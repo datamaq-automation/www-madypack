@@ -8,7 +8,9 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
+from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
 from cotizaciones.application.modelos import Resultado
 from cotizaciones.application.registrar_cotizacion import Entrada, RegistrarCotizacion
@@ -45,7 +47,18 @@ async def _recibir_cotizacion(
     que ambas rutas comparten validación, antispam, idempotencia y contador por hora.
     El caso de uso (SMTP y SQLite, bloqueantes) corre en el threadpool: un correo lento no frena
     a las demás peticiones del proceso."""
-    formulario = await request.form()
+    try:
+        formulario = await request.form(
+            max_fields=MAX_CAMPOS, max_files=0, max_part_size=MAX_PARTE_BYTES
+        )
+    except ErrorHttpStarlette as exc:
+        # Starlette convierte MultiPartException en 400 dentro de FastAPI: demasiados campos,
+        # un archivo o una parte enorme. Lo que llegue por acá es un formulario que no admitimos.
+        if exc.status_code != 400:
+            raise
+        if _quiere_json(request):
+            return JSONResponse({"ok": False, "errores": ["campos"]}, status_code=422)
+        return RedirectResponse(f"{_PAGINA}?error=1#cotizar", status_code=303)
     datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
     try:
         tiempo = int(datos.get("t", "0") or 0)

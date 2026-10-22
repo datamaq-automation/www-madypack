@@ -10,9 +10,11 @@ import secrets
 from collections.abc import Callable
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from cotizaciones.adapters.api.endurecimiento import CabecerasSeguridad, LimiteCuerpo
 from cotizaciones.adapters.api.ip_cliente import IpConfig, parsear_redes
 from cotizaciones.adapters.api.rutas import crear_router, crear_router_compatibilidad
 from cotizaciones.adapters.correo.smtp import CorreoSMTP
@@ -56,6 +58,14 @@ def construir_correo(ajustes: Ajustes) -> Correo | None:
     )
 
 
+async def _error_interno(request: Request, exc: Exception) -> Response:
+    """Error no previsto: el cliente recibe solo {"ok": false}. La traza va al log del servidor."""
+    log.exception("error interno en %s", request.url.path)
+    if request.url.path.startswith("/api") or request.url.path == "/enviar.php":
+        return JSONResponse({"ok": False}, status_code=500)
+    return PlainTextResponse("Error interno", status_code=500)
+
+
 def crear_app(
     ajustes: Ajustes,
     *,
@@ -89,6 +99,10 @@ def crear_app(
     app.include_router(crear_router(caso, ip_config=ip_config, commit=commit))
     # /enviar.php: compatibilidad con el formulario actual. Mismo handler que /api/cotizaciones.
     app.include_router(crear_router_compatibilidad(caso, ip_config=ip_config))
+    # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
+    app.add_middleware(CabecerasSeguridad)
+    app.add_middleware(LimiteCuerpo)
+    app.add_exception_handler(Exception, _error_interno)
     if ajustes.sirve_frontend:
         if ajustes.ruta_frontend.is_dir():
             app.mount("/", StaticFiles(directory=ajustes.ruta_frontend, html=True), name="web")
