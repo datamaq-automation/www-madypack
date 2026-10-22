@@ -1,0 +1,72 @@
+"""Configuración por variables de entorno. Ver backend/.env.example."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# backend/src/cotizaciones/infrastructure/config.py -> raíz del repo
+RAIZ_REPO = Path(__file__).resolve().parents[4]
+RUTA_BACKEND = RAIZ_REPO / "backend"
+
+
+class Ajustes(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore", case_sensitive=False)
+
+    entorno: Literal["dev", "prod"] = "prod"
+    servir_frontend: bool | None = None
+    ruta_frontend: Path = RAIZ_REPO / "frontend"
+    ruta_base_datos: Path = RAIZ_REPO / "datos" / "madypack.db"
+
+    secreto_ip: SecretStr = SecretStr("")
+    limite_envios_hora: int = Field(default=5, ge=1)
+    tiempo_minimo_ms: int = Field(default=3000, ge=0)
+    idempotencia_ventana_seg: int = Field(default=600, ge=1)
+
+    mail_habilitado: bool = False
+    mail_confirmacion: bool = True
+    mail_remitente: str = ""
+    mail_destino: str = ""
+    mail_respuestas: str = ""
+    smtp_host: str = ""
+    smtp_puerto: int = 587
+    smtp_usuario: str = ""
+    smtp_contrasena: SecretStr = SecretStr("")
+    smtp_starttls: bool = True
+
+    consentimiento_version: str = "sin-definir"
+    nivel_log: str = "INFO"
+
+    @property
+    def sirve_frontend(self) -> bool:
+        """Por defecto solo en dev. En prod lo sirve Apache."""
+        if self.servir_frontend is None:
+            return self.entorno == "dev"
+        return self.servir_frontend
+
+    @model_validator(mode="after")
+    def _validar_coherencia(self) -> Ajustes:
+        if self.entorno == "prod" and not self.secreto_ip.get_secret_value():
+            raise ValueError("SECRETO_IP es obligatorio en ENTORNO=prod")
+        if self.mail_habilitado:
+            faltan = [
+                nombre
+                for nombre, valor in (
+                    ("SMTP_HOST", self.smtp_host),
+                    ("MAIL_REMITENTE", self.mail_remitente),
+                    ("MAIL_DESTINO", self.mail_destino),
+                )
+                if not valor
+            ]
+            if faltan:
+                raise ValueError(f"MAIL_HABILITADO=true requiere: {', '.join(faltan)}")
+        return self
+
+
+def cargar_ajustes(archivo_env: Path | None = None) -> Ajustes:
+    """Lee el entorno y, si existe, backend/.env (o el archivo indicado)."""
+    ruta = RUTA_BACKEND / ".env" if archivo_env is None else archivo_env
+    return Ajustes(_env_file=ruta)  # type: ignore[call-arg]
