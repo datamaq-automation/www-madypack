@@ -77,9 +77,49 @@ Sale con 0 si el release anterior quedó activo y responde con su commit en `/ap
 release o el chequeo falló (revisar el servicio a mano). Requiere que la copia instalada en `/usr/local/sbin`
 sea la versión con `--revertir` (copiar otra vez `deploy/instalar.sh` si hace falta).
 
+## Vhost de staging
+
+La plantilla `deploy/vhost-staging.conf.ejemplo` es la que se entrega a DevOps. Decisiones:
+
+- **Puerto 80** solo redirige a HTTPS. **Producción (madypack.com.ar) no se toca.**
+- **Puerto 443**: `DocumentRoot /opt/apache/staging-madypack/current/frontend` con `Options -Indexes` y
+  `AllowOverride None`. El `.htaccess` del frontend **se ignora a propósito**: es de otro hosting. Sus reglas que
+  sí hacen falta están en el vhost: tipos MIME, compresión, caché y cabeceras. El forzado de HTTPS lo hace el puerto 80,
+  y `datos/` no está bajo DocumentRoot.
+- **Basic Auth** (`AuthName "Staging Madypack"`, `AuthUserFile /opt/apache/conf/auth/staging-madypack.htpasswd`) en
+  el `Directory` (estáticos) y en un `LocationMatch "^/(api/|enviar\.php$)"` (URL que van al backend: un `Directory` no
+  rige para ProxyPass).
+- **Proxy**: `ProxyRequests Off`, `ProxyPreserveHost On`, `ProxyPass`/`ProxyPassReverse` de `/api/` y `/enviar.php`
+  hacia `http://127.0.0.1:8002` (misma ruta), y `RequestHeader set X-Forwarded-Proto "https"`.
+- **SSL**: `SSLEngine on` y los certificados de Cloudflare **se conservan del vhost real**; la plantilla no los copia.
+- **Cabeceras** con `Header always set`: `X-Robots-Tag noindex,nofollow`, `X-Content-Type-Options nosniff`,
+  `Referrer-Policy strict-origin-when-cross-origin`, `X-Frame-Options SAMEORIGIN` y `Permissions-Policy`. Pisan las
+  del backend sin duplicarlas.
+- **Módulos**: la plantilla pide `mod_ssl`, `mod_proxy`, `mod_proxy_http`, `mod_headers`, `mod_auth_basic`,
+  `mod_authz_user`. Los bloques de `mod_mime`, `mod_deflate` y `mod_expires` van dentro de `IfModule`: si no están
+  cargados, no hacen nada y no rompen el arranque.
+
+**Qué hace el `.htaccess` que ya no se lee y cómo lo cubre el vhost:**
+
+| Regla del `.htaccess` | En el vhost |
+|---|---|
+| Tipos MIME: webp, woff2, svg, webmanifest | `AddType` en `IfModule mod_mime`. `image/webp` y `font/woff2` están en el `mime.types` de referencia; `image/svg+xml` también; `application/manifest+json` se agrega explícito |
+| Compresión (`DEFLATE`) | `AddOutputFilterByType` en `IfModule mod_deflate`, global |
+| Caché (`ExpiresByType`) | Dentro del `Directory` del frontend (no en las respuestas del backend, que llevan `no-store`) |
+| Cabeceras de seguridad | `Header always set` |
+| Forzar HTTPS | Puerto 80 con `RedirectPermanent` |
+| Proteger `datos/` | No aplica: `datos/` queda fuera de `current/frontend` |
+
+Sin Apache en esta PC no se corrió `httpd -t` sobre la plantilla. La sintaxis es la de Apache 2.4 y hay que validarla en
+el servidor antes de recargar (`/opt/apache/bin/httpd -t`).
+
 **Qué NO está verificado con este procedimiento:** el sudoers real (`visudo -cf`), la `authorized_keys` real
 con el `command=`, el `sshd` con la configuración final, Apache con `remoteip` y el ProxyPass de `/enviar.php`,
 y el arranque de systemd con `ProtectSystem=full`. Son los puntos que este primer despliegue tiene que validar.
+Del vhost: que `httpd -t` acepte la plantilla con los módulos reales del servidor; que el `LocationMatch` pida el
+Basic Auth también para `/api/` y `/enviar.php`; que los MIME, la compresión y la caché se vean en las respuestas
+reales (cabeceras `Content-Type`, `Content-Encoding` y `Cache-Control` de un GET a un `.webp` y a `/`); que la
+redirección del puerto 80 lleve a HTTPS; y que las cabeceras de seguridad aparezcan en las respuestas del backend.
 
 ## Activar el despliegue automático a staging (APAGADO por defecto)
 
@@ -113,7 +153,7 @@ final, y no se imprime en el log.
 | Wrapper SSH (forced command) | `/usr/local/sbin/deploy-madypack-staging-ssh-wrapper` (copia de `deploy/wrapper-ssh.sh`) |
 | Instalador | `/usr/local/sbin/madypack-staging-install` (copia de `deploy/instalar.sh`, root:root 0755) |
 | Configuración del instalador | `/etc/madypack-staging/instalar.env` (root:root 0644, basado en `instalar.env.ejemplo`) |
-| Vhost | `/opt/apache/conf/vhosts/staging.madypack.com.ar.conf` (Basic Auth se mantiene) |
+| Vhost | `/opt/apache/conf/vhosts/staging.madypack.com.ar.conf`. Plantilla sincronizada: `deploy/vhost-staging.conf.ejemplo` (sección "Vhost de staging") |
 | Apache | corre como `apache:webusers`; sirve detrás de Cloudflare con remoteip; `CONFIAR_PROXY=true` |
 | Python | 3.6 y 3.11 instalados; **3.12 lo instala DevOps con dnf** (pendiente) |
 | Disco | 6,8 GB libres: `MADY_CONSERVAR=3` |
@@ -199,8 +239,7 @@ Validar antes de instalar con `visudo -cf <archivo>`. Solo permite el instalador
 **Dependencias del servidor:** `python3.12`, `curl`, `flock` (util-linux), `sha256sum`, `tar`, `sudo`, `timeout`
 (coreutils), `systemctl`.
 
-**Apache:** `mod_proxy`, `mod_proxy_http`, `mod_headers`, `mod_auth_basic`, `mod_rewrite` (para el `.htaccess`
-del frontend). El `DocumentRoot` apunta a `current/frontend` (ver `vhost-staging.conf.ejemplo`).
+**Apache:** ver la sección "Vhost de staging" más arriba.
 
 **IP real del visitante (`CONFIAR_PROXY` y `PROXIES_CONFIABLES`):** la app ve a Apache como la conexión
 directa (`127.0.0.1`). Con `remoteip`, Apache ya tiene la IP real del visitante, y `mod_proxy` la agrega como
@@ -210,7 +249,7 @@ cambia nada: el valor de la izquierda lo escribe el cliente. Solo se lee la cade
 viene de `PROXIES_CONFIABLES`. Si el encabezado tiene algo que no es una IP, se ignora entero.
 Si Apache estuviera en otra máquina, poner su IP en `PROXIES_CONFIABLES`.
 
-**Ruta `/enviar.php` (Issue #2):** el formulario de la página sigue con `action="enviar.php"`. Apache debe hacer
+**Ruta `/enviar.php` (Issue #2):** el formulario de la página sigue con `action="enviar.php"`. El vhost hace
 ProxyPass de `/enviar.php` hacia el backend (`http://127.0.0.1:8002/enviar.php`), con el mismo Basic Auth que `/api/`.
 Ya no existe `frontend/enviar.php`: si Apache lo sirviera como archivo estático, el formulario seguiría con el PHP
 viejo. Verificar que `/enviar.php` responde desde el backend (`303` por GET, y el JSON por POST con
