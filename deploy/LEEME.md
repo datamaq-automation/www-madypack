@@ -121,20 +121,27 @@ Basic Auth también para `/api/` y `/enviar.php`; que los MIME, la compresión y
 reales (cabeceras `Content-Type`, `Content-Encoding` y `Cache-Control` de un GET a un `.webp` y a `/`); que la
 redirección del puerto 80 lleve a HTTPS; y que las cabeceras de seguridad aparezcan en las respuestas del backend.
 
-## Activar el despliegue automático a staging (APAGADO por defecto)
+## Activar el despliegue automático a staging
 
-El job `desplegar-staging` de `.github/workflows/ci.yml` está en el workflow, pero no corre hasta que se
-carguen estas cosas (no están cargadas hoy):
+El job `desplegar-staging` de `.github/workflows/ci.yml` corre solo si se cumplen tres cosas. **Hoy están
+cargadas** (las cargó la orquestadora el 22/10/2026; los valores no van al repo ni a este documento):
 
 - Variable del repo `STAGING_DEPLOY_HABILITADO` = `true`. Sin ella el job queda `skipped`.
-- Secretos del repo: `STAGING_SSH_KEY` (clave privada de la cuenta `deploy-madypack-staging`), `STAGING_HOST`
-  (el host de staging), `STAGING_PORT` (puerto SSH) y `STAGING_HOST_KEY` (línea de `known_hosts` del servidor,
-  verificada a mano antes de cargarla: el job usa `StrictHostKeyChecking=yes`).
+- Secretos del repo, cargados:
+  - `STAGING_SSH_KEY`: llave privada ed25519 dedicada a la cuenta `deploy-madypack-staging`. La privada original se
+    destruyó después de cargarla; la pública está en `authorized_keys` del servidor, con la línea de `command=`.
+  - `STAGING_HOST`: el host de staging.
+  - `STAGING_PORT`: el puerto SSH del servidor.
+  - `STAGING_HOST_KEY`: la línea de `known_hosts` del host, verificada contra su huella real antes de cargarla.
+    El job usa `StrictHostKeyChecking=yes`: nunca `=no`.
 - En el servidor: el wrapper y el instalador instalados, la línea de `authorized_keys` que corresponde a esa
-  clave, y `sudoers` validado. Todo lo de arriba debe estar listo antes de activar la variable.
+  llave, y `sudoers` validado.
+
+Para volver a activarlo en otro entorno: cargar los mismos nombres de variable y secretos, con valores nuevos. Si
+se rota la llave, cambiar `STAGING_SSH_KEY` y la línea de `authorized_keys` juntos.
 
 El job solo corre en push a `develop`, después de que el paquete del commit exacto se arma. Pasa el paquete
-por stdin al wrapper, con el commit como comando SSH. La clave se escribe en un archivo 600 que se borra al
+por stdin al wrapper, con el commit como comando SSH. La llave se escribe en un archivo 600 que se borra al
 final, y no se imprime en el log.
 
 ## Datos reales del servidor (confirmados por DevOps, solo lectura)
@@ -339,22 +346,38 @@ commit, servicio con 2 workers en 127.0.0.1:8002. Eso prueba en un servidor real
 - systemd con `ProtectSystem=full` y `StateDirectory`: el servicio arranca y responde.
 - El ProxyPass de `/api/` por Apache hacia 127.0.0.1:8002.
 
+## Verificado en staging hoy (22/10/2026), sin credencial
+
+El Basic Auth del vhost está **retirado temporalmente** a pedido del dueño. Por eso estas pruebas salen sin
+credencial. Resultados:
+
+- `POST /enviar.php` y `POST /api/cotizaciones` responden `{"ok":true}` y guardan la cotización.
+- `GET /enviar.php` responde `303` a `/index.html#cotizar`.
+- Cantidad menor a 1000: `422`, y no se guarda nada.
+- Honeypot (campo `web` completo): `200` silencioso, y no se guarda nada.
+- La IP queda guardada como hash de 64 caracteres, no en claro.
+- Las cabeceras de seguridad llegan en las respuestas: las pone el vhost (ver la decisión de cabeceras en el
+  código: el backend ya no las repite).
+
+**Cómo se restaura el Basic Auth:** DevOps tiene un respaldo del vhost en el servidor. Restaurarlo y recargar Apache
+(`/opt/apache/bin/httpd -t` y después `systemctl reload httpd`). La ruta exacta del respaldo la confirma DevOps; no
+está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/` y a `/enviar.php`.
+
 ## Qué NO está verificado
 
 - **Correo SMTP real.** El envío de cotizaciones y del mail de prueba (`probar-correo`) no se probó con la casilla
   real. Con `MAIL_HABILITADO=false` las cotizaciones quedan pendientes.
-- **Basic Auth con credencial** en `/api/` y en `/enviar.php`. Las reglas están en el vhost; no se comprobó con una
-  credencial válida ni con una inválida.
-- **`/enviar.php` por el vhost**: el ProxyPass está en la plantilla; no se verificó contra el servidor.
+- **Basic Auth con credencial** en `/api/` y en `/enviar.php`: retirado hoy (ver arriba). Hay que probarlo con
+  credencial válida y con una inválida antes de dar el sitio por terminado.
 - **Rollback en el servidor real** (`instalar.sh --revertir`). Está probado con dobles de `systemctl` y `/api/salud`,
   no en el servidor.
 - **`run.ps1`**: sin PowerShell en la PC de desarrollo. Todos sus subcomandos son de revisión manual.
 - **`visudo -cf`** sobre el sudoers: se usó el archivo en el servidor; no se corrió `visudo` aquí.
-- **Cabeceras del vhost** (`X-Robots-Tag`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`), MIME, compresión y
-  caché en las respuestas reales. La plantilla no se comprobó con `httpd -t` en esta PC.
+- **MIME, compresión y caché del vhost** en las respuestas reales, y `httpd -t` sobre la plantilla. La plantilla no se
+  comprobó con `httpd -t` en esta PC.
 - **Dos workers bajo carga real.** La prueba E2E tiene dos procesos, pero sin tráfico real. No se midió concurrencia.
-- **Activación del job `desplegar-staging`** que corrió en la corrida 39823089152: no está documentado aquí qué variable
-  y qué secretos lo habilitaron. Hay que dejarlo escrito antes de volver a activarlo.
+- **Correo a MadyPack y confirmación al cliente**, con destinatarios reales. Hoy solo se probó que las cotizaciones se
+  guardan.
 
 ## Preguntas abiertas
 
