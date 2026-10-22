@@ -74,8 +74,7 @@ class RegistrarCotizacion:
 
         ahora = self._reloj.ahora()
         ip_hash = self._hash_ip(entrada.ip)
-        self._repo.registrar_intento(ip_hash, ahora)
-        intentos = self._repo.contar_intentos(ip_hash, ahora - timedelta(hours=1))
+        intentos = self._repo.registrar_intento_y_contar(ip_hash, ahora, ahora - timedelta(hours=1))
         if intentos > p.limite_por_hora:
             log.warning("límite por hora superado")
             return Resultado(ok=False, codigo=429)

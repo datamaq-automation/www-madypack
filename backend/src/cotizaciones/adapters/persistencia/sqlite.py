@@ -114,19 +114,26 @@ class RepositorioSQLite:
                 "UPDATE cotizaciones SET estado_confirmacion = ? WHERE id = ?", (estado, id)
             )
 
-    def registrar_intento(self, ip_hash: str, momento: datetime) -> None:
-        with closing(self._conectar()) as con, con:
-            con.execute(
-                "INSERT INTO intentos (ip_hash, marca) VALUES (?, ?)",
-                (ip_hash, int(momento.timestamp())),
-            )
-
-    def contar_intentos(self, ip_hash: str, desde: datetime) -> int:
-        with closing(self._conectar()) as con:
-            fila = con.execute(
-                "SELECT COUNT(*) AS n FROM intentos WHERE ip_hash = ? AND marca >= ?",
-                (ip_hash, int(desde.timestamp())),
-            ).fetchone()
+    def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
+        """BEGIN IMMEDIATE toma el bloqueo de escritura antes de insertar y contar: dos procesos
+        no pueden leer el mismo conteo y pasar los dos por encima del límite."""
+        con = sqlite3.connect(self._ruta, timeout=10, isolation_level=None)
+        con.row_factory = sqlite3.Row
+        with closing(con):
+            con.execute("BEGIN IMMEDIATE")
+            try:
+                con.execute(
+                    "INSERT INTO intentos (ip_hash, marca) VALUES (?, ?)",
+                    (ip_hash, int(momento.timestamp())),
+                )
+                fila = con.execute(
+                    "SELECT COUNT(*) AS n FROM intentos WHERE ip_hash = ? AND marca >= ?",
+                    (ip_hash, int(desde.timestamp())),
+                ).fetchone()
+                con.execute("COMMIT")
+            except BaseException:
+                con.execute("ROLLBACK")
+                raise
         return int(fila["n"])
 
 

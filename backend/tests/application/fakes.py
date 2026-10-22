@@ -34,10 +34,8 @@ class RepositorioEnMemoria:
         clave = self._por_id(id)
         self.registros[clave] = replace(self.registros[clave], estado_confirmacion=estado)
 
-    def registrar_intento(self, ip_hash: str, momento: datetime) -> None:
+    def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
         self.intentos.append((ip_hash, momento))
-
-    def contar_intentos(self, ip_hash: str, desde: datetime) -> int:
         return sum(1 for h, m in self.intentos if h == ip_hash and m >= desde)
 
 

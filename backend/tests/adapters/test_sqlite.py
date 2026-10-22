@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -74,8 +75,35 @@ def test_actualiza_estados_de_mail(tmp_path: Path) -> None:
 
 def test_cuenta_intentos_dentro_de_la_ventana(tmp_path: Path) -> None:
     repo = RepositorioSQLite(tmp_path / "db.sqlite")
-    repo.registrar_intento("h1", AHORA - timedelta(minutes=90))
-    repo.registrar_intento("h1", AHORA - timedelta(minutes=10))
-    repo.registrar_intento("h2", AHORA)
-    assert repo.contar_intentos("h1", AHORA - timedelta(hours=1)) == 1
-    assert repo.contar_intentos("h2", AHORA - timedelta(hours=1)) == 1
+    repo.registrar_intento_y_contar("h1", AHORA - timedelta(minutes=90), AHORA - timedelta(hours=1))
+    assert (
+        repo.registrar_intento_y_contar(
+            "h1", AHORA - timedelta(minutes=10), AHORA - timedelta(hours=1)
+        )
+        == 1
+    )
+    assert repo.registrar_intento_y_contar("h2", AHORA, AHORA - timedelta(hours=1)) == 1
+
+
+def test_conteo_es_atomico_entre_conexiones_concurrentes(tmp_path: Path) -> None:
+    """Simula varios workers: cada hilo tiene su propia conexión al mismo archivo. Con un conteo
+    no atómico varios hilos verían el mismo número; con BEGIN IMMEDIATE, cada intento ve uno más."""
+    ruta = tmp_path / "db.sqlite"
+    RepositorioSQLite(ruta)
+    resultados: list[int] = []
+    lock = threading.Lock()
+    barrera = threading.Barrier(12)
+
+    def intento() -> None:
+        repo = RepositorioSQLite(ruta)
+        barrera.wait()
+        n = repo.registrar_intento_y_contar("misma-ip", AHORA, AHORA - timedelta(hours=1))
+        with lock:
+            resultados.append(n)
+
+    hilos = [threading.Thread(target=intento) for _ in range(12)]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+    assert sorted(resultados) == list(range(1, 13))

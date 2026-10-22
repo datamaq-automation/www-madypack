@@ -21,9 +21,10 @@ class RepositorioCotizaciones(Protocol):
 
     def actualizar_estado_confirmacion(self, id: int, estado: EstadoConfirmacion) -> None: ...
 
-    def registrar_intento(self, ip_hash: str, momento: datetime) -> None: ...
-
-    def contar_intentos(self, ip_hash: str, desde: datetime) -> int: ...
+    def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
+        """Registra el intento y cuenta los de esa IP desde `desde`, en una sola operación
+        atómica. Así varios procesos (workers) no pueden colarse por encima del límite."""
+        ...
 
 
 class Correo(Protocol):
