@@ -43,6 +43,22 @@ Reglas de la arquitectura:
 - Los scripts de `deploy/` se prueban con `backend/tests/deploy/` (instalador y wrapper, en carpetas temporales).
 - Cambiar el lock de dependencias solo con `./scripts/regenerar-requisitos.sh`. Nunca editar los `.txt` a mano.
 
+## Quién decide qué
+
+Decisiones técnicas que resuelvo yo, con criterio, dentro de la arquitectura y el stack ya acordados:
+diseño interno (nombres, módulos, puertos, qué va en cada capa), estrategia de pruebas y CI, parámetros
+internos (tiempos, leases, tamaños de lote, valores por defecto documentados en código) y refactors que no
+cambian el comportamiento externo. Al tomarlas dejo una nota breve en el commit o en el documento que
+corresponda: qué opciones evalué y por qué elegí esta.
+
+Lo que escalo a la orquestadora con opciones y una recomendación, para que lo lleve al dueño: decisiones de
+arquitectura (capas, hosting, despliegue), datos personales y su retención, privacidad y temas legales,
+costos y planes, roles y permisos en GitHub o en servidores, secretos, producción, cambios en el servidor,
+todo lo que ve el público (textos, formulario, contenido) y los casos dudosos que no encajan en lo anterior.
+
+Sin pedido directo del dueño en mi sesión no hago push, no agrego remotos, no toco el VPS y no abro PRs.
+Cada commit es atómico, en español, con el CI en verde antes de commitear.
+
 ## Ramas
 
 - `develop`: trabajo diario. El CI corre en cada push y PR.
