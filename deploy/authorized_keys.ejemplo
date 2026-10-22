@@ -2,7 +2,8 @@
 # /var/lib/deploy-madypack-staging/.ssh/authorized_keys (propiedad de root, no escribible por la cuenta).
 #
 # - command=: /usr/bin/env -i fija el entorno ANTES del wrapper (sshd puede inyectar variables con
-#   PermitUserEnvironment; env -i las descarta). Las rutas son absolutas.
+#   ~/.ssh/environment o environment=; env -i las descarta). Las rutas son absolutas. La
+#   mitigación depende de que ~/.ssh y este archivo sean de root (ver LEEME.md).
 # - La clave solo puede ejecutar el wrapper, que valida el commit por SSH_ORIGINAL_COMMAND y el stream.
 # - no-pty, no-port-forwarding, no-agent-forwarding, no-X11-forwarding: sin terminal ni túneles.
 #

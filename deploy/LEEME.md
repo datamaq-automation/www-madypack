@@ -86,16 +86,26 @@ final, y no se imprime en el log.
 
 ```
 Match User deploy-madypack-staging
-    PermitUserEnvironment no
     PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    AuthenticationMethods publickey
     AllowAgentForwarding no
     AllowTcpForwarding no
+    PermitTunnel no
+    GatewayPorts no
     X11Forwarding no
     PermitTTY no
+    PermitUserRC no
 ```
 
-`PermitUserEnvironment no` evita que `~/.ssh/environment` inyecte `LD_PRELOAD`, `BASH_ENV` o `PATH`.
-`env -i` del `command=` es la segunda barrera, no la única.
+Si el OpenSSH del servidor no acepta `KbdInteractiveAuthentication`, usar `ChallengeResponseAuthentication no`.
+`PermitUserEnvironment` es una directiva global: va fuera de `Match` (`sshd -t` la rechaza dentro). No se
+pone en el bloque.
+
+**La protección contra variables inyectadas depende de dos cosas.** Primero, que `~/.ssh` y `authorized_keys`
+sean de root y no escribibles por la cuenta: así no puede crear `~/.ssh/environment` ni agregar opciones
+`environment=`. Segundo, que el `command=` arranque con `env -i`, que descarta lo que llegue del entorno.
+Si cualquiera de las dos cambia, la mitigación deja de valer.
 
 **authorized_keys** (root, ver `authorized_keys.ejemplo`): la línea con `command=` que ejecuta
 `/usr/bin/env -i PATH=... MADY_INCOMING=... MADY_INSTALADOR=... /usr/local/sbin/deploy-madypack-staging-ssh-wrapper`
@@ -181,7 +191,7 @@ La prueba `test_conteo_es_atomico_entre_conexiones_concurrentes` usa 12 hilos co
 - **`visudo -cf` no se pudo correr aquí (no está instalado).** El sudoers de ejemplo sin validar. DevOps debe validarlo.
 - **El `command=` a través de la shell** de la cuenta: depende del login shell (ver arriba) y no se probó con sshd.
 - **`BASH_ENV` no se puede neutralizar desde el script:** lo lee el propio bash antes de la primera línea.
-  La defensa real son `PermitUserEnvironment no` y `env -i` en el `command=`. La prueba lo cubre con el
+  La defensa real es que `~/.ssh` sea de root (la cuenta no puede crear `~/.ssh/environment`) y `env -i` en el `command=`. La prueba lo cubre con el
   `env -i` exterior, no con un bash invocado directamente.
 - **Job de GitHub Actions** comentado. No corrió en GitHub.
 - **Dos workers reales bajo carga:** no probados (ver arriba).
