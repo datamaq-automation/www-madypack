@@ -46,7 +46,8 @@ print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$requisitos"
   marca="$venv/.instalado-$(basename "$requisitos")"
   if [ "$(cat "$marca" 2>/dev/null)" != "$huella" ]; then
     echo "== instalando dependencias ($(basename "$requisitos"))"
-    "$venv/bin/python" -m pip install --quiet --disable-pip-version-check -r "$requisitos"
+    "$venv/bin/python" -m pip install --quiet --disable-pip-version-check \
+      --only-binary=:all: --require-hashes -r "$requisitos"
     printf '%s' "$huella" > "$marca"
   fi
 }

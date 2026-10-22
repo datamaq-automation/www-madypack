@@ -69,7 +69,7 @@ $marca = Join-Path $Venv '.instalado-requirements.txt'
 $anterior = if (Test-Path $marca) { (Get-Content -Raw $marca).Trim() } else { '' }
 if ($anterior -ne $huella) {
     Write-Host '== instalando dependencias (requirements.txt)'
-    & $VenvPy -m pip install --quiet --disable-pip-version-check -r $Requisitos
+    & $VenvPy -m pip install --quiet --disable-pip-version-check --only-binary=:all: --require-hashes -r $Requisitos
     if ($LASTEXITCODE -ne 0) { throw 'Falló la instalación de dependencias' }
     Set-Content -Path $marca -Value $huella -NoNewline
 }

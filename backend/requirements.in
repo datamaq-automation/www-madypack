@@ -1,0 +1,7 @@
+# Dependencias directas de ejecución. Los pins completos con hashes están en requirements.txt.
+# Regenerar con: ../scripts/regenerar-requisitos.sh
+fastapi==0.159.1
+uvicorn==0.54.0
+pydantic-settings==2.16.1
+python-multipart==0.0.32
+tzdata==2026.5
