@@ -327,19 +327,34 @@ La prueba `test_conteo_es_atomico_entre_conexiones_concurrentes` usa 12 hilos co
 - `systemd-analyze verify` sobre la unidad: solo falla porque el venv no existe aquí.
 - shellcheck sobre `instalar.sh`, `wrapper-ssh.sh`, `run.sh`, `scripts/`.
 
+## Verificado en el servidor (22/10/2026, corrida 39823089152)
+
+Primer despliegue automático real, intento 3: release `5daf9b4` activo en staging, `/api/salud` responde con ese
+commit, servicio con 2 workers en 127.0.0.1:8002. Eso prueba en un servidor real:
+
+- `sshd` con `command=` y la llave real de la cuenta de despliegue (con la línea corregida de `SSH_ORIGINAL_COMMAND`).
+- El shell `/bin/sh` de la cuenta, con `sshd` ejecutando `/bin/sh -c "<command>"`.
+- `sudo` con el sudoers acotado al instalador: solo se aceptan 40 hexadecimales, y el instalador corre bajo `env_reset`.
+- El instalador completo bajo sudo: release, cambio de `current`, reinicio y chequeo.
+- systemd con `ProtectSystem=full` y `StateDirectory`: el servicio arranca y responde.
+- El ProxyPass de `/api/` por Apache hacia 127.0.0.1:8002.
+
 ## Qué NO está verificado
 
-- **No se probó en un servidor real.** Ni systemd en ejecución, ni Apache, ni `sshd` con el `command=`, ni `sudo -n`.
-- **`visudo -cf` no se pudo correr aquí (no está instalado).** El sudoers de ejemplo sin validar. DevOps debe validarlo.
-- **El `command=` a través de la shell** de la cuenta: depende del login shell (ver arriba) y no se probó con sshd.
-- **`BASH_ENV` no se puede neutralizar desde el script:** lo lee el propio bash antes de la primera línea.
-  La defensa real es que `~/.ssh` sea de root (la cuenta no puede crear `~/.ssh/environment`) y `env -i` en el `command=`. La prueba lo cubre con el
-  `env -i` exterior, no con un bash invocado directamente.
-- **Job de GitHub Actions** comentado. No corrió en GitHub.
-- **Dos workers reales bajo carga:** no probados (ver arriba).
-- **Arranque del servicio con `ProtectSystem=full`** y el `StateDirectory`: no comprobado en el servidor.
-- **`pip` con el lock de hashes** instalado en el servidor (Python 3.12 todavía no está).
-- **Rollback con un servicio que falle de verdad:** solo con dobles.
+- **Correo SMTP real.** El envío de cotizaciones y del mail de prueba (`probar-correo`) no se probó con la casilla
+  real. Con `MAIL_HABILITADO=false` las cotizaciones quedan pendientes.
+- **Basic Auth con credencial** en `/api/` y en `/enviar.php`. Las reglas están en el vhost; no se comprobó con una
+  credencial válida ni con una inválida.
+- **`/enviar.php` por el vhost**: el ProxyPass está en la plantilla; no se verificó contra el servidor.
+- **Rollback en el servidor real** (`instalar.sh --revertir`). Está probado con dobles de `systemctl` y `/api/salud`,
+  no en el servidor.
+- **`run.ps1`**: sin PowerShell en la PC de desarrollo. Todos sus subcomandos son de revisión manual.
+- **`visudo -cf`** sobre el sudoers: se usó el archivo en el servidor; no se corrió `visudo` aquí.
+- **Cabeceras del vhost** (`X-Robots-Tag`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`), MIME, compresión y
+  caché en las respuestas reales. La plantilla no se comprobó con `httpd -t` en esta PC.
+- **Dos workers bajo carga real.** La prueba E2E tiene dos procesos, pero sin tráfico real. No se midió concurrencia.
+- **Activación del job `desplegar-staging`** que corrió en la corrida 39823089152: no está documentado aquí qué variable
+  y qué secretos lo habilitaron. Hay que dejarlo escrito antes de volver a activarlo.
 
 ## Preguntas abiertas
 
