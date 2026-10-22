@@ -22,6 +22,8 @@ class Ajustes(BaseSettings):
     ruta_base_datos: Path = RAIZ_REPO / "datos" / "madypack.db"
 
     secreto_ip: SecretStr = SecretStr("")
+    # Detrás de Apache (proxy de confianza): leer la IP real de X-Forwarded-For.
+    confiar_proxy: bool = False
     limite_envios_hora: int = Field(default=5, ge=1)
     tiempo_minimo_ms: int = Field(default=3000, ge=0)
     idempotencia_ventana_seg: int = Field(default=600, ge=1)

@@ -1,0 +1,251 @@
+from __future__ import annotations
+
+import logging
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from cotizaciones.domain.catalogo import MEDIDAS
+from cotizaciones.infrastructure.app import crear_app
+from cotizaciones.infrastructure.config import Ajustes
+from tests.application.fakes import CorreoEnMemoria, RelojFijo
+
+FORMULARIO: dict[str, str] = {
+    "nombre": "Ana Ficticia",
+    "empresa": "Empresa Ficticia SA",
+    "email": "ana@ejemplo.test",
+    "celular": "+54 11 5555-0000",
+    "cantidad": "2000",
+    "tamano": MEDIDAS[0],
+    "manija": "Con manija",
+    "papel": "Kraft",
+    "logo": "Sin logo",
+    "mensaje": "Entrega en Pilar",
+    "novedades": "Sí",
+    "web": "",
+    "t": "5000",
+}
+JSON = {"Accept": "application/json"}
+
+
+def _ajustes(tmp_path: Path, **cambios: Any) -> Ajustes:
+    base: dict[str, Any] = {
+        "entorno": "dev",
+        "ruta_base_datos": tmp_path / "datos" / "test.db",
+        "ruta_frontend": tmp_path / "frontend",
+        "secreto_ip": "secreto-de-prueba-de-sesenta-caracteres-aaaaaaaaaaaaaaaaaaaaaa",
+        "mail_habilitado": False,
+    }
+    return Ajustes(_env_file=None, **{**base, **cambios})  # type: ignore[call-arg]
+
+
+def _cliente(tmp_path: Path, **kwargs: Any) -> tuple[TestClient, FastAPI, Ajustes]:
+    ajustes = kwargs.pop("ajustes", None) or _ajustes(tmp_path)
+    app = crear_app(ajustes, reloj=RelojFijo(), **kwargs)
+    return TestClient(app), app, ajustes
+
+
+def _envio(cliente: TestClient, campos: dict[str, str] | None = None, **extra: Any) -> Any:
+    datos = {**FORMULARIO, **(campos or {})}
+    archivos = {k: (None, v) for k, v in datos.items()}
+    return cliente.post("/api/cotizaciones", files=archivos, **extra)
+
+
+def _filas(ajustes: Ajustes) -> list[tuple[Any, ...]]:
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        return con.execute("SELECT * FROM cotizaciones").fetchall()
+
+
+def test_salud(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    respuesta = cliente.get("/api/salud")
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"estado": "ok"}
+
+
+def test_medidas_son_la_fuente_de_verdad(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    datos = cliente.get("/api/medidas").json()
+    assert datos["medidas"] == list(MEDIDAS)
+    assert datos["cantidad_minima"] == 1000
+
+
+def test_envio_valido_responde_ok_y_guarda(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, headers=JSON)
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"ok": True}
+    assert len(_filas(ajustes)) == 1
+
+
+def test_camino_sin_javascript_redirige_303(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, headers={"Accept": "text/html"}, follow_redirects=False)
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/index.html?enviado=1#cotizar"
+    assert len(_filas(ajustes)) == 1
+
+
+def test_camino_sin_javascript_con_error_redirige_con_marca_de_error(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    respuesta = _envio(
+        cliente, {"cantidad": "10"}, headers={"Accept": "text/html"}, follow_redirects=False
+    )
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/index.html?error=1#cotizar"
+
+
+def test_get_al_endpoint_redirige_a_la_pagina(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    respuesta = cliente.get("/api/cotizaciones", follow_redirects=False)
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/index.html#cotizar"
+
+
+def test_validacion_responde_422_con_campos(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, {"cantidad": "500", "tamano": "99 x 1 x 1 cm"}, headers=JSON)
+    assert respuesta.status_code == 422
+    assert respuesta.json() == {"ok": False, "errores": ["cantidad", "tamano"]}
+    assert _filas(ajustes) == []
+
+
+def test_honeypot_responde_ok_sin_guardar(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, {"web": "algo"}, headers=JSON)
+    assert respuesta.status_code == 200 and respuesta.json() == {"ok": True}
+    assert _filas(ajustes) == []
+
+
+def test_envio_demasiado_rapido_responde_ok_sin_guardar(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, {"t": "400"}, headers=JSON)
+    assert respuesta.json() == {"ok": True}
+    assert _filas(ajustes) == []
+
+
+def test_limite_por_hora_responde_429(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    codigos = [
+        _envio(cliente, {"email": f"ana{i}@ejemplo.test"}, headers=JSON).status_code
+        for i in range(6)
+    ]
+    assert codigos == [200, 200, 200, 200, 200, 429]
+
+
+def test_proxy_de_confianza_separa_clientes_por_x_forwarded_for(tmp_path: Path) -> None:
+    ajustes = _ajustes(tmp_path, confiar_proxy=True)
+    cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
+    codigos = []
+    for i in range(6):
+        cabeceras = {**JSON, "X-Forwarded-For": f"203.0.113.{i}"}
+        codigos.append(
+            _envio(cliente, {"email": f"ana{i}@ejemplo.test"}, headers=cabeceras).status_code
+        )
+    assert codigos == [200] * 6
+
+
+def test_sin_proxy_de_confianza_ignora_x_forwarded_for(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    codigos = []
+    for i in range(6):
+        cabeceras = {**JSON, "X-Forwarded-For": f"198.51.100.{i}"}
+        codigos.append(
+            _envio(cliente, {"email": f"ana{i}@ejemplo.test"}, headers=cabeceras).status_code
+        )
+    assert codigos[-1] == 429
+
+
+def test_idempotency_key_no_duplica_la_fila(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    cabeceras = {**JSON, "Idempotency-Key": "reintento-0001"}
+    _envio(cliente, {"cantidad": "2000"}, headers=cabeceras)
+    _envio(cliente, {"cantidad": "3000"}, headers=cabeceras)
+    assert len(_filas(ajustes)) == 1
+
+
+def test_idempotency_key_invalida_se_ignora(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    cabeceras = {**JSON, "Idempotency-Key": "corta"}
+    _envio(cliente, {"cantidad": "2000"}, headers=cabeceras)
+    _envio(cliente, {"cantidad": "3000"}, headers=cabeceras)
+    assert len(_filas(ajustes)) == 2
+
+
+def test_fallo_del_mail_responde_500_y_el_reintento_envia_sin_duplicar(tmp_path: Path) -> None:
+    ajustes = _ajustes(
+        tmp_path,
+        mail_habilitado=True,
+        smtp_host="smtp.ejemplo.test",
+        mail_remitente="web@ejemplo.test",
+        mail_destino="contacto@ejemplo.test",
+    )
+    cabeceras = {**JSON, "Idempotency-Key": "envio-con-falla-01"}
+
+    roto = _cliente(tmp_path, ajustes=ajustes, correo=CorreoEnMemoria({"madypack"}))[0]
+    primero = _envio(roto, headers=cabeceras)
+    assert primero.status_code == 500 and primero.json() == {"ok": False}
+    assert len(_filas(ajustes)) == 1
+
+    correo = CorreoEnMemoria()
+    sano = _cliente(tmp_path, ajustes=ajustes, correo=correo)[0]
+    segundo = _envio(sano, headers=cabeceras)
+    assert segundo.status_code == 200 and segundo.json() == {"ok": True}
+    assert len(_filas(ajustes)) == 1
+    assert len(correo.enviados) == 2
+
+
+def test_mail_deshabilitado_responde_ok_y_queda_pendiente(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    assert _envio(cliente, headers=JSON).json() == {"ok": True}
+    estado_mail = _filas(ajustes)[0][16]
+    assert estado_mail == "pendiente"
+
+
+def test_ip_se_guarda_solo_como_hash(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    _envio(cliente, headers=JSON)
+    fila = _filas(ajustes)[0]
+    assert "testclient" not in " ".join(str(v) for v in fila)
+    assert len(fila[18]) == 64  # ip_hash: HMAC-SHA256 en hexadecimal
+
+
+def test_logs_no_contienen_datos_personales(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    caplog.set_level(logging.DEBUG)
+    _envio(cliente, {"email": "persona-real-de-prueba@ejemplo.test"}, headers=JSON)
+    _envio(cliente, {"email": "otra-de-prueba@ejemplo.test", "cantidad": "1"}, headers=JSON)
+    texto = "\n".join(r.getMessage() for r in caplog.records)
+    assert "persona-real-de-prueba" not in texto
+    assert "Ana Ficticia" not in texto
+
+
+def test_frontend_no_se_sirve_en_produccion_por_defecto(tmp_path: Path) -> None:
+    ajustes = _ajustes(tmp_path, entorno="prod")
+    (tmp_path / "frontend").mkdir()
+    (tmp_path / "frontend" / "index.html").write_text("<h1>web</h1>", encoding="utf-8")
+    cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
+    assert cliente.get("/").status_code == 404
+    assert cliente.get("/api/salud").status_code == 200
+
+
+def test_frontend_se_sirve_con_el_flag_en_dev(tmp_path: Path) -> None:
+    (tmp_path / "frontend").mkdir()
+    (tmp_path / "frontend" / "index.html").write_text("<h1>web</h1>", encoding="utf-8")
+    cliente, _, _ = _cliente(tmp_path)
+    respuesta = cliente.get("/")
+    assert respuesta.status_code == 200 and "web" in respuesta.text
+    assert cliente.get("/api/salud").json() == {"estado": "ok"}
+
+
+def test_repositorio_inyectable(tmp_path: Path) -> None:
+    repo = RepositorioSQLite(tmp_path / "otro.db")
+    app = crear_app(_ajustes(tmp_path), repositorio=repo, reloj=RelojFijo())
+    assert TestClient(app).get("/api/salud").status_code == 200
