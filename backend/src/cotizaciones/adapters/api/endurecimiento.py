@@ -3,9 +3,18 @@
 Decisiones técnicas tomadas aquí:
 - El límite de cuerpo (64 KB) es constante, no configurable: el formulario más grande (1000
   caracteres de comentarios más campos) cabe holgado, y no hay razón operativa para cambiarlo.
-- El límite se aplica en ASGI y no en la ruta: corta también los cuerpos chunked (sin
-  Content-Length), contando bytes mientras se leen.
-- Cache-Control: no-store solo en /api/* y /enviar.php: son las respuestas con datos del formulario.
+- El límite se aplica en ASGI y no en la ruta: corta también los cuerpos chunked (sin Content-
+  Length), contando bytes mientras se leen.
+- Cache-Control: no-store solo en /api/* y /enviar.php: son las respuestas con datos del
+  formulario.
+- Las cabeceras de seguridad del borde (nosniff, Referrer-Policy, X-Frame-Options, Permissions-
+  Policy, X-Robots-Tag) NO las pone el backend: las pone el vhost de Apache, que es lo único
+  alcanzable desde afuera (el backend escucha en loopback). Si las pusieran los dos, Apache y el
+  backend, las respuestas salen con la cabecera repetida. Opciones evaluadas: (a) el backend no
+  las pone (elegida: simple, no depende de un cambio de vhost y el borde público ya las tiene);
+  (b) Apache borra la cabecera del backend antes de ponerla (exige una regla de vhost más, frágil
+  con otros módulos); (c) una variable para apagarlas detrás de Apache (un interruptor más que hay
+  que recordar).
 """
 
 from __future__ import annotations
@@ -90,7 +99,7 @@ class LimiteCuerpo:
         await self.app(scope, receive_repetido, send)
 
 
-class CabecerasSeguridad:
+class NoGuardarEnCache:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
@@ -100,17 +109,15 @@ class CabecerasSeguridad:
             return
         ruta = str(scope.get("path", ""))
         con_datos = ruta.startswith("/api") or ruta == "/enviar.php"
+        if not con_datos:
+            await self.app(scope, receive, send)
+            return
 
-        async def send_con_cabeceras(mensaje: Mensaje) -> None:
+        async def send_no_store(mensaje: Mensaje) -> None:
             if mensaje["type"] == "http.response.start":
                 cabeceras = list(mensaje.get("headers", []))
-                cabeceras += [
-                    (b"x-content-type-options", b"nosniff"),
-                    (b"referrer-policy", b"strict-origin-when-cross-origin"),
-                ]
-                if con_datos:
-                    cabeceras.append((b"cache-control", b"no-store"))
+                cabeceras.append((b"cache-control", b"no-store"))
                 mensaje = {**mensaje, "headers": cabeceras}
             await send(mensaje)
 
-        await self.app(scope, receive, send_con_cabeceras)
+        await self.app(scope, receive, send_no_store)

@@ -14,7 +14,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from cotizaciones.adapters.api.endurecimiento import CabecerasSeguridad, LimiteCuerpo
+from cotizaciones.adapters.api.endurecimiento import LimiteCuerpo, NoGuardarEnCache
 from cotizaciones.adapters.api.ip_cliente import IpConfig, parsear_redes
 from cotizaciones.adapters.api.rutas import crear_router, crear_router_compatibilidad
 from cotizaciones.adapters.correo.smtp import CorreoSMTP
@@ -100,7 +100,7 @@ def crear_app(
     # /enviar.php: compatibilidad con el formulario actual. Mismo handler que /api/cotizaciones.
     app.include_router(crear_router_compatibilidad(caso, ip_config=ip_config))
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
-    app.add_middleware(CabecerasSeguridad)
+    app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
     app.add_exception_handler(Exception, _error_interno)
     if ajustes.sirve_frontend:

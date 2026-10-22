@@ -105,10 +105,12 @@ def test_demasiados_campos_sin_json_redirige_con_error(cliente: TestClient) -> N
     assert respuesta.headers["location"] == "/index.html?error=1#cotizar"
 
 
-def test_respuestas_llevan_cabeceras_de_seguridad(cliente: TestClient) -> None:
+def test_el_backend_no_repite_las_cabeceras_del_borde(cliente: TestClient) -> None:
+    # nosniff y Referrer-Policy las pone el vhost de Apache. Si el backend también las pusiera,
+    # Apache y el backend las sumarían y salen repetidas (defecto visto en staging).
     respuesta = cliente.get("/api/salud")
-    assert respuesta.headers["x-content-type-options"] == "nosniff"
-    assert respuesta.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert "x-content-type-options" not in respuesta.headers
+    assert "referrer-policy" not in respuesta.headers
 
 
 def test_las_respuestas_con_datos_no_se_guardan_en_cache(cliente: TestClient) -> None:
