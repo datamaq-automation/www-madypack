@@ -5,10 +5,17 @@ set -euo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RAIZ"
-# shellcheck source=lib/venv.sh
+# shellcheck source=scripts/lib/venv.sh
 source "$RAIZ/scripts/lib/venv.sh"
 exigir_python
 preparar_venv "$RAIZ/backend/requirements-dev.txt"
+
+if command -v shellcheck >/dev/null 2>&1; then
+  echo "== shellcheck"
+  shellcheck -x run.sh scripts/ci.sh scripts/lib/venv.sh deploy/instalar.sh
+else
+  echo "== shellcheck: no instalado, se omite (en GitHub Actions sí está)"
+fi
 
 PY="$RAIZ/backend/.venv/bin/python"
 export PYTHONDONTWRITEBYTECODE=1
