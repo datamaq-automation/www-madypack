@@ -6,8 +6,9 @@ name: CI
 on:
   push:
     branches: [main, develop]
+  # formulario-backend: base de PRs apilados (el PR de backend-staging apunta ahí).
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, formulario-backend]
 
 permissions:
   contents: read
