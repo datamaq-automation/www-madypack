@@ -20,7 +20,9 @@ contrato y registra qué está decidido por el dueño y qué son supuestos.
 |---|---|---|
 | **P5** Correo | SMTP autenticado con una casilla institucional dedicada. Se descarta `mail()`. | `adapters/correo/smtp.py`, variables `SMTP_*` |
 | **P12** Serving | Opción A: Apache sirve `frontend/` estático y hace proxy de `/api/` a FastAPI en `127.0.0.1`. `SERVIR_FRONTEND` queda en false en producción. | `README.md`, `infrastructure/config.py` |
-| **P14** URL de producción | `https://madypack.com.ar/`. El cambio en `frontend/` (canonical, og:url, robots, sitemap) es un commit aparte. | Pendiente de aplicar en `frontend/` |
+| **P14** URL de producción | `https://madypack.com.ar/`. Aplicado en `frontend/` (canonical, og:url, datos estructurados y sitemap) en el commit `518b56d`. | `frontend/` |
+
+Abierto tras P14: `frontend/robots.txt` tiene `Disallow: /` y `frontend/.htaccess` envía `X-Robots-Tag: noindex, nofollow`. Hay que decidir ambos antes de publicar en madypack.com.ar, porque bloquean la indexación.
 
 ### 0.2 Supuestos, pendientes de confirmación del dueño
 
