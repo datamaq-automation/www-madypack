@@ -257,7 +257,18 @@ def test_fallo_del_chequeo_revierte_y_sale_con_1(entorno: Entorno) -> None:
         check=True,
         timeout=60,
     )
+    # El commit del clon es nuevo: su hash no puede ser el del origen. Si el empaquetado devolviera
+    # otro commit, sería que tomó un paquete viejo, no que el clon no hizo commit.
+    commit_clon = subprocess.run(
+        ["git", "-C", str(clon), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    ).stdout.strip()
+    assert commit_clon != commit_1, "el clon no creó su commit extra"
     segundo, commit_2 = _empaquetar(entorno, "HEAD", repo=clon)
+    assert commit_2 == commit_clon, "el empaquetado del clon no tomó su HEAD"
     assert commit_1 != commit_2
     entorno.falla.write_text(commit_2, encoding="utf-8")
     resultado = _desplegar(entorno, segundo)

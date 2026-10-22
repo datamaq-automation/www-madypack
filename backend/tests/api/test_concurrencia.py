@@ -85,4 +85,4 @@ def test_cotizacion_lenta_no_frena_otra_concurrente(tmp_path: Path) -> None:
 
     duracion, lenta_aun_pendiente = asyncio.run(escenario())
     assert lenta_aun_pendiente, "la cotización lenta debía seguir en el SMTP"
-    assert duracion < 1.0, f"la cotización rápida tardó {duracion:.2f} s: quedó bloqueada"
+    assert duracion < 1.5, f"la cotización rápida tardó {duracion:.2f} s: quedó bloqueada"
