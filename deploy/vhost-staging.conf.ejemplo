@@ -1,0 +1,40 @@
+# EJEMPLO para DevOps. No aplicado. Fragmento del VirtualHost de staging.madypack.com.ar.
+# Sirve el frontend estático desde current/ y reenvía /api/ al backend en loopback.
+# Mantiene el Basic Auth que ya existe en el sitio de staging (ajustar las rutas reales).
+
+<VirtualHost *:443>
+    ServerName staging.madypack.com.ar
+
+    # El frontend viene del release activo (enlace current/, cambio atómico).
+    DocumentRoot /opt/apache/staging-madypack/current/frontend
+
+    <Directory /opt/apache/staging-madypack/current/frontend>
+        Options -Indexes
+        AllowOverride All
+        # Basic Auth existente del sitio de staging (placeholder: ajustar a la configuración real).
+        AuthType Basic
+        AuthName "Staging MadyPack"
+        AuthUserFile /etc/apache2/madypack-staging.htpasswd
+        Require valid-user
+    </Directory>
+
+    # API: mismo Basic Auth que el sitio. mod_proxy agrega X-Forwarded-For con la IP del cliente
+    # (la última entrada es la que vio Apache). El backend lo lee con CONFIAR_PROXY=true; el
+    # proxy debe ser el único punto de entrada al puerto 8100 (que escucha solo en loopback).
+    <Location /api/>
+        AuthType Basic
+        AuthName "Staging MadyPack"
+        AuthUserFile /etc/apache2/madypack-staging.htpasswd
+        Require valid-user
+    </Location>
+    ProxyPreserveHost On
+    ProxyPass        /api/ http://127.0.0.1:8100/api/
+    ProxyPassReverse /api/ http://127.0.0.1:8100/api/
+
+    Header always set X-Robots-Tag "noindex, nofollow"
+
+    SSLEngine on
+    # Certificados y cadena: ajustar a los del servidor de staging.
+    # SSLCertificateFile    /etc/letsencrypt/live/staging.madypack.com.ar/fullchain.pem
+    # SSLCertificateKeyFile /etc/letsencrypt/live/staging.madypack.com.ar/privkey.pem
+</VirtualHost>

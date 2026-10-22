@@ -1,0 +1,38 @@
+# BORRADOR para DevOps (no instalado en ningún servidor). Rutas, usuario, puerto y nombre
+# del servicio son placeholders a confirmar: ver deploy/LEEME.md.
+[Unit]
+Description=MadyPack backend (staging)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Usuario sin privilegios, sin shell de administración y sin home.
+User=madypack-staging
+Group=madypack-staging
+WorkingDirectory=/opt/apache/staging-madypack/current/backend
+Environment=PYTHONPATH=/opt/apache/staging-madypack/current/backend/src
+# Secretos y configuración del servicio: archivo fuera del release y del repo (root:madypack-staging 0640).
+# Ahí va RUTA_BASE_DATOS=/opt/apache/staging-madypack/datos/madypack.db y ENTORNO=prod.
+EnvironmentFile=/etc/madypack/staging.env
+# Solo loopback: Apache hace de proxy de /api/. Puerto a confirmar por DevOps (8002 u 8100).
+ExecStart=/opt/apache/staging-madypack/venv/bin/python -m uvicorn cotizaciones.infrastructure.app:crear_app_desde_entorno --factory --host 127.0.0.1 --port 8100
+Restart=on-failure
+RestartSec=3
+
+# Endurecimiento: sin acceso a /home, sin escalar privilegios, sistema de archivos de solo lectura
+# salvo la carpeta de datos.
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/apache/staging-madypack/datos
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictNamespaces=true
+
+[Install]
+WantedBy=multi-user.target
