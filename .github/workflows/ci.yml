@@ -19,7 +19,7 @@ concurrency:
 jobs:
   ci:
     name: ruff, mypy y pytest
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       # actions/checkout v4.2.2
@@ -38,7 +38,7 @@ jobs:
     # Solo en push: el paquete es de los commits que llegan a develop o main.
     if: github.event_name == 'push'
     needs: ci
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       # actions/checkout v4.2.2
@@ -80,7 +80,7 @@ jobs:
   #   name: desplegar a staging
   #   if: github.ref == 'refs/heads/develop'
   #   needs: paquete
-  #   runs-on: ubuntu-24.04
+  #   runs-on: ubuntu-latest
   #   environment: staging
   #   permissions:
   #     contents: read
