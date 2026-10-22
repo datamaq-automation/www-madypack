@@ -210,3 +210,34 @@ def test_sin_confirmacion_configurada_queda_no_aplica() -> None:
     registro = next(iter(repo.registros.values()))
     assert registro.estado_confirmacion == "no_aplica"
     assert correo is not None and len(correo.enviados) == 1
+
+
+def test_otro_proceso_con_el_reclamo_no_manda_el_mail_otra_vez() -> None:
+    """Carrera: un duplicado llega mientras otro proceso envía el mismo mail."""
+    caso, repo, _, reloj = _caso(correo=CorreoEnMemoria({"madypack"}))
+    primero = caso.ejecutar(_entrada())  # falla el mail: queda pendiente
+    assert primero.codigo == 500
+    registro = next(iter(repo.registros.values()))
+    assert registro.id is not None
+    # Otro proceso toma el reclamo del envío pendiente.
+    ahora = reloj.ahora()
+    assert repo.reclamar(registro.id, "mail", ahora + timedelta(minutes=5), ahora)
+    correo_nuevo = CorreoEnMemoria()
+    caso_otro = RegistrarCotizacion(repo, correo_nuevo, reloj, hash_ip_de_prueba, _politica())
+    resultado = caso_otro.ejecutar(_entrada())
+    assert resultado.codigo == 200 and resultado.ok
+    assert correo_nuevo.enviados == []
+
+
+def test_reclamo_vencido_se_retoma_y_envia_una_vez() -> None:
+    caso, repo, _, reloj = _caso(correo=CorreoEnMemoria({"madypack"}))
+    assert caso.ejecutar(_entrada()).codigo == 500
+    registro = next(iter(repo.registros.values()))
+    assert registro.id is not None
+    ahora = reloj.ahora()
+    repo.reclamar(registro.id, "mail", ahora + timedelta(minutes=5), ahora)  # proceso caído
+    reloj.avanzar(600)  # el reclamo venció
+    correo_nuevo = CorreoEnMemoria()
+    caso_nuevo = RegistrarCotizacion(repo, correo_nuevo, reloj, hash_ip_de_prueba, _politica())
+    assert caso_nuevo.ejecutar(_entrada()).codigo == 200
+    assert len(correo_nuevo.enviados) == 2  # MadyPack y confirmación, una sola vez

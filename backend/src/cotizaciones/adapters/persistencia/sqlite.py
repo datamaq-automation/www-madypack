@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Final, cast
+from typing import Final, Literal, cast
 
 from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Registro
 from cotizaciones.domain.cotizacion import Cotizacion
@@ -33,7 +33,11 @@ CREATE TABLE IF NOT EXISTS cotizaciones (
     estado_confirmacion    TEXT    NOT NULL CHECK (
         estado_confirmacion IN ('pendiente', 'enviada', 'fallida', 'no_aplica')),
     ip_hash                TEXT    NOT NULL,
-    retencion_hasta        TEXT
+    retencion_hasta        TEXT,
+    reclamo_mail_hasta     TEXT,
+    reclamo_confirmacion_hasta TEXT,
+    intentos_mail          INTEGER NOT NULL DEFAULT 0,
+    intentos_confirmacion  INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS intentos (
     ip_hash TEXT    NOT NULL,
@@ -55,6 +59,20 @@ class RepositorioSQLite:
         ruta.parent.mkdir(parents=True, exist_ok=True)
         with self._conectar() as con:
             con.executescript(_ESQUEMA)
+            self._migrar(con)
+
+    @staticmethod
+    def _migrar(con: sqlite3.Connection) -> None:
+        existentes = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
+        nuevas = {
+            "reclamo_mail_hasta": "TEXT",
+            "reclamo_confirmacion_hasta": "TEXT",
+            "intentos_mail": "INTEGER NOT NULL DEFAULT 0",
+            "intentos_confirmacion": "INTEGER NOT NULL DEFAULT 0",
+        }
+        for columna, tipo in nuevas.items():
+            if columna not in existentes:
+                con.execute(f"ALTER TABLE cotizaciones ADD COLUMN {columna} {tipo}")
 
     def _conectar(self) -> sqlite3.Connection:
         con = sqlite3.connect(self._ruta, timeout=10)
@@ -104,15 +122,79 @@ class RepositorioSQLite:
             ).fetchone()
         return None if fila is None else _a_registro(fila)
 
-    def actualizar_estado_mail(self, id: int, estado: EstadoMail) -> None:
-        with closing(self._conectar()) as con, con:
-            con.execute("UPDATE cotizaciones SET estado_mail = ? WHERE id = ?", (estado, id))
-
-    def actualizar_estado_confirmacion(self, id: int, estado: EstadoConfirmacion) -> None:
-        with closing(self._conectar()) as con, con:
-            con.execute(
-                "UPDATE cotizaciones SET estado_confirmacion = ? WHERE id = ?", (estado, id)
+    def reclamar(self, id: int, tipo: TipoEnvio, hasta: datetime, ahora: datetime) -> bool:
+        """Toma el derecho a enviar ese mail. Atómico: solo un proceso gana el reclamo. Un reclamo
+        vencido (proceso caído) se puede volver a tomar. Solo aplica si el envío está pendiente y,
+        para la confirmación, si el mail a MadyPack ya salió."""
+        columna = _COLUMNA_RECLAMO[tipo]
+        if tipo == "mail":
+            condicion = "estado_mail = 'pendiente'"
+        else:
+            condicion = (
+                "estado_mail = 'enviado' AND estado_confirmacion IN ('pendiente', 'fallida')"
             )
+        con = sqlite3.connect(self._ruta, timeout=10, isolation_level=None)
+        with closing(con):
+            cursor = con.execute(
+                f"UPDATE cotizaciones SET {columna} = ? "
+                f"WHERE id = ? AND {condicion} "
+                f"AND ({columna} IS NULL OR {columna} < ?)",
+                (_iso_fijo(hasta), id, _iso_fijo(ahora)),
+            )
+            return cursor.rowcount == 1
+
+    def terminar(self, id: int, tipo: TipoEnvio, exito: bool) -> None:
+        """Cierra el reclamo. Éxito: estado enviado. Fallo: el envío sigue pendiente (mail) o
+        fallida (confirmación) y suma un intento."""
+        columna = _COLUMNA_RECLAMO[tipo]
+        intentos = _COLUMNA_INTENTOS[tipo]
+        with closing(self._conectar()) as con, con:
+            if tipo == "mail":
+                if exito:
+                    con.execute(
+                        f"UPDATE cotizaciones SET estado_mail = 'enviado', {columna} = NULL "
+                        "WHERE id = ?",
+                        (id,),
+                    )
+                else:
+                    con.execute(
+                        f"UPDATE cotizaciones SET {columna} = NULL, {intentos} = {intentos} + 1 "
+                        "WHERE id = ?",
+                        (id,),
+                    )
+            elif exito:
+                con.execute(
+                    f"UPDATE cotizaciones SET estado_confirmacion = 'enviada', {columna} = NULL "
+                    "WHERE id = ?",
+                    (id,),
+                )
+            else:
+                con.execute(
+                    f"UPDATE cotizaciones SET estado_confirmacion = 'fallida', {columna} = NULL, "
+                    f"{intentos} = {intentos} + 1 WHERE id = ?",
+                    (id,),
+                )
+
+    def listar_reenviables(self, tipo: TipoEnvio, limite: int) -> list[int]:
+        """Ids de cotizaciones con ese envío pendiente o fallido, los más viejos primero."""
+        if tipo == "mail":
+            condicion = "estado_mail = 'pendiente'"
+        else:
+            condicion = (
+                "estado_mail = 'enviado' AND estado_confirmacion IN ('pendiente', 'fallida')"
+            )
+        with closing(self._conectar()) as con:
+            filas = con.execute(
+                f"SELECT id FROM cotizaciones WHERE {condicion} ORDER BY id LIMIT ?", (limite,)
+            ).fetchall()
+        return [int(fila["id"]) for fila in filas]
+
+    def obtener(self, id: int) -> Registro | None:
+        with closing(self._conectar()) as con:
+            fila = con.execute(
+                f"SELECT {_COLUMNAS} FROM cotizaciones WHERE id = ?", (id,)
+            ).fetchone()
+        return None if fila is None else _a_registro(fila)
 
     def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
         """BEGIN IMMEDIATE toma el bloqueo de escritura antes de insertar y contar: dos procesos
@@ -135,6 +217,19 @@ class RepositorioSQLite:
                 con.execute("ROLLBACK")
                 raise
         return int(fila["n"])
+
+
+TipoEnvio = Literal["mail", "confirmacion"]
+_COLUMNA_RECLAMO: Final = {
+    "mail": "reclamo_mail_hasta",
+    "confirmacion": "reclamo_confirmacion_hasta",
+}
+_COLUMNA_INTENTOS: Final = {"mail": "intentos_mail", "confirmacion": "intentos_confirmacion"}
+
+
+def _iso_fijo(momento: datetime) -> str:
+    """ISO con microsegundos siempre: el orden de texto coincide con el orden temporal."""
+    return momento.astimezone(UTC).isoformat(timespec="microseconds")
 
 
 def _iso(momento: datetime) -> str:

@@ -6,6 +6,22 @@ despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
 - `develop` → staging.madypack.com.ar (futuro). Diseñado, no activo.
 - `main` → madypack.com.ar. **Sin diseño de despliegue a producción.** Producción sigue siendo WordPress.
 
+## Activar el despliegue automático a staging (APAGADO por defecto)
+
+El job `desplegar-staging` de `.github/workflows/ci.yml` está en el workflow, pero no corre hasta que se
+carguen estas cosas (no están cargadas hoy):
+
+- Variable del repo `STAGING_DEPLOY_HABILITADO` = `true`. Sin ella el job queda `skipped`.
+- Secretos del repo: `STAGING_SSH_KEY` (clave privada de la cuenta `deploy-madypack-staging`), `STAGING_HOST`
+  (el host de staging), `STAGING_PORT` (puerto SSH) y `STAGING_HOST_KEY` (línea de `known_hosts` del servidor,
+  verificada a mano antes de cargarla: el job usa `StrictHostKeyChecking=yes`).
+- En el servidor: el wrapper y el instalador instalados, la línea de `authorized_keys` que corresponde a esa
+  clave, y `sudoers` validado. Todo lo de arriba debe estar listo antes de activar la variable.
+
+El job solo corre en push a `develop`, después de que el paquete del commit exacto se arma. Pasa el paquete
+por stdin al wrapper, con el commit como comando SSH. La clave se escribe en un archivo 600 que se borra al
+final, y no se imprime en el log.
+
 ## Datos reales del servidor (confirmados por DevOps, solo lectura)
 
 | Concepto | Valor |
@@ -70,16 +86,26 @@ despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
 
 ```
 Match User deploy-madypack-staging
-    PermitUserEnvironment no
     PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    AuthenticationMethods publickey
     AllowAgentForwarding no
     AllowTcpForwarding no
+    PermitTunnel no
+    GatewayPorts no
     X11Forwarding no
     PermitTTY no
+    PermitUserRC no
 ```
 
-`PermitUserEnvironment no` evita que `~/.ssh/environment` inyecte `LD_PRELOAD`, `BASH_ENV` o `PATH`.
-`env -i` del `command=` es la segunda barrera, no la única.
+Si el OpenSSH del servidor no acepta `KbdInteractiveAuthentication`, usar `ChallengeResponseAuthentication no`.
+`PermitUserEnvironment` es una directiva global: va fuera de `Match` (`sshd -t` la rechaza dentro). No se
+pone en el bloque.
+
+**La protección contra variables inyectadas depende de dos cosas.** Primero, que `~/.ssh` y `authorized_keys`
+sean de root y no escribibles por la cuenta: así no puede crear `~/.ssh/environment` ni agregar opciones
+`environment=`. Segundo, que el `command=` arranque con `env -i`, que descarta lo que llegue del entorno.
+Si cualquiera de las dos cambia, la mitigación deja de valer.
 
 **authorized_keys** (root, ver `authorized_keys.ejemplo`): la línea con `command=` que ejecuta
 `/usr/bin/env -i PATH=... MADY_INCOMING=... MADY_INSTALADOR=... /usr/local/sbin/deploy-madypack-staging-ssh-wrapper`
@@ -100,6 +126,14 @@ Validar antes de instalar con `visudo -cf <archivo>`. Solo permite el instalador
 
 **Apache:** `mod_proxy`, `mod_proxy_http`, `mod_headers`, `mod_auth_basic`, `mod_rewrite` (para el `.htaccess`
 del frontend). El `DocumentRoot` apunta a `current/frontend` (ver `vhost-staging.conf.ejemplo`).
+
+**IP real del visitante (`CONFIAR_PROXY` y `PROXIES_CONFIABLES`):** la app ve a Apache como la conexión
+directa (`127.0.0.1`). Con `remoteip`, Apache ya tiene la IP real del visitante, y `mod_proxy` la agrega como
+último valor de `X-Forwarded-For`. La app recorre esa cadena de derecha a izquierda, saltando los proxies de
+confianza, y se queda con el primer valor que no lo es. Así, un `X-Forwarded-For` que mande el visitante no
+cambia nada: el valor de la izquierda lo escribe el cliente. Solo se lee la cadena si la conexión directa
+viene de `PROXIES_CONFIABLES`. Si el encabezado tiene algo que no es una IP, se ignora entero.
+Si Apache estuviera en otra máquina, poner su IP en `PROXIES_CONFIABLES`.
 
 **Ruta `/enviar.php` (Issue #2):** el formulario de la página sigue con `action="enviar.php"`. Apache debe hacer
 ProxyPass de `/enviar.php` hacia el backend (`http://127.0.0.1:8002/enviar.php`), con el mismo Basic Auth que `/api/`.
@@ -157,7 +191,7 @@ La prueba `test_conteo_es_atomico_entre_conexiones_concurrentes` usa 12 hilos co
 - **`visudo -cf` no se pudo correr aquí (no está instalado).** El sudoers de ejemplo sin validar. DevOps debe validarlo.
 - **El `command=` a través de la shell** de la cuenta: depende del login shell (ver arriba) y no se probó con sshd.
 - **`BASH_ENV` no se puede neutralizar desde el script:** lo lee el propio bash antes de la primera línea.
-  La defensa real son `PermitUserEnvironment no` y `env -i` en el `command=`. La prueba lo cubre con el
+  La defensa real es que `~/.ssh` sea de root (la cuenta no puede crear `~/.ssh/environment`) y `env -i` en el `command=`. La prueba lo cubre con el
   `env -i` exterior, no con un bash invocado directamente.
 - **Job de GitHub Actions** comentado. No corrió en GitHub.
 - **Dos workers reales bajo carga:** no probados (ver arriba).

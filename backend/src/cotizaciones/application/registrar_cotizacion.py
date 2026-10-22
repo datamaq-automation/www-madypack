@@ -29,6 +29,9 @@ from cotizaciones.domain.cotizacion import ErroresDeValidacion, validar_cotizaci
 
 log = logging.getLogger("cotizaciones")
 
+# Un reclamo de envío vence si el proceso que lo tomó cae: después otro puede tomarlo.
+LEASE_ENVIO = timedelta(minutes=5)
+
 
 @dataclass(frozen=True, slots=True)
 class Politica:
@@ -101,24 +104,31 @@ class RegistrarCotizacion:
             resultado_mail = self._enviar_madypack(registro)
             if resultado_mail == "fallo":
                 return Resultado(ok=False, codigo=500, id=registro.id)
-            if resultado_mail == "deshabilitado":
+            if resultado_mail in ("deshabilitado", "en_curso"):
+                # "en_curso": otro proceso ya lo está enviando; no se manda dos veces.
                 return Resultado(ok=True, codigo=200, id=registro.id)
             registro = replace(registro, estado_mail="enviado")
 
         self._enviar_confirmacion(registro)
         return Resultado(ok=True, codigo=200, id=registro.id)
 
-    def _enviar_madypack(self, registro: Registro) -> Literal["enviado", "deshabilitado", "fallo"]:
+    def _enviar_madypack(
+        self, registro: Registro
+    ) -> Literal["enviado", "deshabilitado", "en_curso", "fallo"]:
         assert registro.id is not None
         if not self._politica.mail_habilitado or self._correo is None:
             log.warning("mail no enviado (MAIL_HABILITADO=false) id=%s", registro.id)
             return "deshabilitado"
+        ahora = self._reloj.ahora()
+        if not self._repo.reclamar(registro.id, "mail", ahora + LEASE_ENVIO, ahora):
+            return "en_curso"
         try:
             self._correo.enviar(mensaje_madypack(registro, self._politica.destino))
         except ErrorDeEnvio:
+            self._repo.terminar(registro.id, "mail", exito=False)
             log.error("falló el envío del mail a MadyPack id=%s", registro.id)
             return "fallo"
-        self._repo.actualizar_estado_mail(registro.id, "enviado")
+        self._repo.terminar(registro.id, "mail", exito=True)
         return "enviado"
 
     def _enviar_confirmacion(self, registro: Registro) -> None:
@@ -127,14 +137,16 @@ class RegistrarCotizacion:
             return
         if not self._politica.mail_habilitado or self._correo is None:
             return
-        try:
-            mensaje = mensaje_confirmacion(registro, self._politica.respuestas)
-            self._correo.enviar(mensaje)
-        except ErrorDeEnvio:
-            log.error("falló la confirmación al cliente id=%s", registro.id)
-            self._repo.actualizar_estado_confirmacion(registro.id, "fallida")
+        ahora = self._reloj.ahora()
+        if not self._repo.reclamar(registro.id, "confirmacion", ahora + LEASE_ENVIO, ahora):
             return
-        self._repo.actualizar_estado_confirmacion(registro.id, "enviada")
+        try:
+            self._correo.enviar(mensaje_confirmacion(registro, self._politica.respuestas))
+        except ErrorDeEnvio:
+            self._repo.terminar(registro.id, "confirmacion", exito=False)
+            log.error("falló la confirmación al cliente id=%s", registro.id)
+            return
+        self._repo.terminar(registro.id, "confirmacion", exito=True)
 
     def _clave(self, entrada: Entrada, contenido: Mapping[str, object], ahora: datetime) -> str:
         """Clave del Idempotency-Key si vino; si no, huella del contenido dentro de una

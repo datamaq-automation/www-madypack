@@ -1,16 +1,29 @@
 ﻿<#
-Arranca el backend de www-madypack en 127.0.0.1 (equivalente de run.sh para Windows).
-Uso: .\run.ps1 [-Modo dev|prod] [-Puerto N]
-  dev   recarga automática y sirve frontend\ (por defecto)
-  prod  sin recarga; el frontend lo sirve Apache (ver README)
+Backend de www-madypack en Windows (equivalente de run.sh). SIN VERIFICAR EN EJECUCIÓN: no hay
+PowerShell 7 (pwsh) en la PC de desarrollo; se revisó a mano para PowerShell 5.1.
+
+Uso:
+  .\run.ps1                                  desarrollo (recarga, sirve frontend)
+  .\run.ps1 prod -Puerto 8002                producción (sin recarga)
+  .\run.ps1 reenviar-pendientes [-Confirmar] [-Lote 50] [-Pausa 1]
+  .\run.ps1 probar-correo -Destino casilla@ejemplo.com
+  .\run.ps1 respaldar-base [-Destino C:\carpeta]
+
 Funciona desde cualquier directorio. No pisa backend\.env si ya existe.
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('dev', 'prod')]
-    [string]$Modo = 'dev',
+    [Parameter(Position = 0)]
+    [ValidateSet('dev', 'prod', 'reenviar-pendientes', 'probar-correo', 'respaldar-base')]
+    [string]$Comando = 'dev',
     [ValidateRange(1, 65535)]
-    [int]$Puerto = 8000
+    [int]$Puerto = 8000,
+    [switch]$Confirmar,
+    [ValidateRange(1, 1000000)]
+    [int]$Lote = 50,
+    [ValidateRange(0, 3600)]
+    [double]$Pausa = 1.0,
+    [string]$Destino = ''
 )
 
 Set-StrictMode -Version Latest
@@ -24,7 +37,7 @@ $Requisitos = Join-Path $Backend 'requirements.txt'
 $Src = Join-Path $Backend 'src'
 
 function Get-PythonValido {
-    # Devuelve el primer lanzador con Python 3.12 o superior, o $null.
+    # Primer lanzador con Python 3.12 o superior, o $null.
     $candidatos = @(
         @('py', '-3.14'), @('py', '-3.13'), @('py', '-3.12'),
         @('python3.14'), @('python3.13'), @('python3.12'),
@@ -80,18 +93,51 @@ if (-not (Test-Path $envArchivo)) {
     Write-Host '== creado backend\.env a partir de .env.example (revisar los valores)'
 }
 
-$env:ENTORNO = $Modo
 $env:PYTHONPATH = $Src
+
+# Subcomandos de mantenimiento: mismos argumentos que en run.sh.
+if ($Comando -in @('reenviar-pendientes', 'probar-correo', 'respaldar-base')) {
+    $modulo = switch ($Comando) {
+        'reenviar-pendientes' { 'cotizaciones.infrastructure.reenviar_pendientes' }
+        'probar-correo'       { 'cotizaciones.infrastructure.probar_correo' }
+        'respaldar-base'      { 'cotizaciones.infrastructure.respaldar_base' }
+    }
+    $argumentos = @('-m', $modulo)
+    switch ($Comando) {
+        'reenviar-pendientes' {
+            if ($Confirmar) { $argumentos += '--confirmar' }
+            $argumentos += @('--lote', [string]$Lote, '--pausa', [string]$Pausa)
+        }
+        'probar-correo' {
+            if ($Destino -eq '') { throw 'probar-correo necesita -Destino <casilla>' }
+            $argumentos += @('--destino', $Destino)
+        }
+        'respaldar-base' {
+            if ($Destino -ne '') { $argumentos += @('--destino', $Destino) }
+        }
+    }
+    Push-Location $Backend
+    try {
+        & $VenvPy @argumentos
+        exit $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
+}
+
+# Desarrollo o producción: el servidor de la API.
+$modo = if ($Comando -eq 'prod') { 'prod' } else { 'dev' }
+$env:ENTORNO = $modo
 
 $argumentos = @(
     '-m', 'uvicorn', 'cotizaciones.infrastructure.app:crear_app_desde_entorno',
     '--factory', '--host', '127.0.0.1', '--port', [string]$Puerto
 )
-if ($Modo -eq 'dev') {
+if ($modo -eq 'dev') {
     $argumentos += @('--reload', '--reload-dir', $Src)
 }
 
-Write-Host "== backend en http://127.0.0.1:$Puerto  (modo $Modo)"
+Write-Host "== backend en http://127.0.0.1:$Puerto  (modo $modo)"
 Push-Location $Backend
 try {
     & $VenvPy @argumentos

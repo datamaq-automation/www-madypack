@@ -8,7 +8,7 @@
 # El instalador vuelve a validar todo: este script no es la última barrera.
 #
 # Entorno: authorized_keys lo ejecuta con `/usr/bin/env -i PATH=...`, así no llegan variables
-# inyectadas (PermitUserEnvironment). Aun así el script se re-ejecuta con el entorno limpio y usa
+# inyectadas (~/.ssh/environment, si la cuenta pudiera escribirlo). Aun así el script se re-ejecuta con el entorno limpio y usa
 # rutas absolutas para todo.
 
 # Primera línea útil: si no vino ya limpio, se re-ejecuta sin variables heredadas.
