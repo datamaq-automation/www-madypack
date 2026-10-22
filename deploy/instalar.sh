@@ -6,6 +6,7 @@
 # Los paquetes llegan a $MADY_INCOMING como madypack-backend-<commit>.tar.gz y su .sha256.
 #
 # Uso: instalar.sh <commit de 40 caracteres hexadecimales>
+#      instalar.sh --revertir <commit>   activa un release ya presente en releases/ (rollback manual)
 set -euo pipefail
 
 # Entorno fijo: nada heredado (PATH, BASH_ENV, LD_PRELOAD...) influye en lo que se ejecuta.
@@ -61,7 +62,7 @@ elif [ -e "$MADY_CONFIG_DEFAULT" ]; then
 fi
 
 uso() {
-  echo "uso: instalar <commit de 40 caracteres hexadecimales>" >&2
+  echo "uso: instalar [--revertir] <commit de 40 caracteres hexadecimales>" >&2
   exit 2
 }
 
@@ -92,7 +93,54 @@ fi
 [[ "$MADY_SALUD_URL" =~ ^http://127\.0\.0\.1:[0-9]+/api/salud$ ]] \
   || die "MADY_SALUD_URL debe apuntar a 127.0.0.1 y a /api/salud"
 
-# --- Pedido: un único argumento, el commit ----------------------------------------------------
+# --- Funciones de activación, reinicio, chequeo y poda (las usan instalar y --revertir) ----------
+activar() {
+  # mv -T sobre el mismo sistema de archivos: el cambio de enlace es atómico.
+  ln -sfn "$RELEASES/$1" "$MADY_RAIZ/current.nuevo"
+  mv -Tf "$MADY_RAIZ/current.nuevo" "$CURRENT"
+}
+
+reiniciar() {
+  local prefijo=()
+  if [ "$MADY_USAR_SUDO" = "1" ]; then
+    prefijo=(sudo -n)
+  fi
+  ${prefijo[@]+"${prefijo[@]}"} "$MADY_SYSTEMCTL" restart "$MADY_SERVICIO"
+}
+
+verificar_salud() {
+  # Espera a que /api/salud reporte el commit pedido (el valor ya fue validado como hexadecimal).
+  local i cuerpo
+  for ((i = 1; i <= MADY_REINTENTOS; i++)); do
+    cuerpo="$(curl -fsS --max-time 5 "$MADY_SALUD_URL" 2>/dev/null || true)"
+    if [[ "$cuerpo" =~ \"commit\"[[:space:]]*:[[:space:]]*\"$1\" ]]; then
+      return 0
+    fi
+    sleep "$MADY_ESPERA"
+  done
+  return 1
+}
+
+podar() {
+  local actual nombre_release n=0
+  actual="$(basename "$(readlink "$CURRENT")")"
+  while read -r nombre_release; do
+    [[ "$nombre_release" =~ ^[0-9a-f]{40}$ ]] || continue
+    n=$((n + 1))
+    if [ "$n" -gt "$MADY_CONSERVAR" ] && [ "$nombre_release" != "$actual" ]; then
+      rm -rf -- "${RELEASES:?}/$nombre_release"
+      echo "== borrado release viejo $nombre_release"
+    fi
+  done < <(find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' | sort -rn | cut -d' ' -f2-)
+}
+
+
+# --- Pedido: el commit. Con --revertir solo se activa un release ya presente (sin paquete). ------
+modo="instalar"
+if [ "${1:-}" = "--revertir" ]; then
+  modo="revertir"
+  shift
+fi
 [ "$#" -eq 1 ] || uso
 commit="$1"
 [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || uso
@@ -110,6 +158,22 @@ flock -n 9 || die "hay otro despliegue en curso"
 
 if [ -e "$CURRENT" ] && [ ! -L "$CURRENT" ]; then
   die "$CURRENT existe y no es un enlace: revisar a mano"
+fi
+
+# --- Reversión manual: activar un release que ya está en releases/ ------------------------------
+if [ "$modo" = "revertir" ]; then
+  [ -d "$RELEASES/$commit" ] || die "no hay release $commit en releases/"
+  activo=""
+  if [ -L "$CURRENT" ]; then
+    activo="$(basename "$(readlink "$CURRENT")")"
+  fi
+  echo "== revirtiendo a $commit (activo hasta ahora: ${activo:-ninguno})"
+  activar "$commit"
+  if reiniciar && verificar_salud "$commit"; then
+    echo "== reversión a $commit OK"
+    exit 0
+  fi
+  die "la reversión a $commit falló: revisar el servicio"
 fi
 
 # --- Verificación del paquete --------------------------------------------------------------------
@@ -175,6 +239,9 @@ if [ ! -x "$VENV/bin/python" ]; then
   echo "== creando venv"
   "$MADY_PYTHON" -m venv "$VENV"
 fi
+# pip fijado y verificado por hash antes de instalar las dependencias del release.
+"$VENV/bin/python" -m pip install --quiet --disable-pip-version-check \
+  --only-binary=:all: --require-hashes -r "$destino/backend/requirements-pip.txt"
 "$VENV/bin/python" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' \
   || die "el venv usa Python anterior a 3.12"
 huella="$(sha256sum "$req")"
@@ -192,46 +259,6 @@ anterior=""
 if [ -L "$CURRENT" ]; then
   anterior="$(basename "$(readlink "$CURRENT")")"
 fi
-
-activar() {
-  # mv -T sobre el mismo sistema de archivos: el cambio de enlace es atómico.
-  ln -sfn "$RELEASES/$1" "$MADY_RAIZ/current.nuevo"
-  mv -Tf "$MADY_RAIZ/current.nuevo" "$CURRENT"
-}
-
-reiniciar() {
-  local prefijo=()
-  if [ "$MADY_USAR_SUDO" = "1" ]; then
-    prefijo=(sudo -n)
-  fi
-  ${prefijo[@]+"${prefijo[@]}"} "$MADY_SYSTEMCTL" restart "$MADY_SERVICIO"
-}
-
-verificar_salud() {
-  # Espera a que /api/salud reporte el commit pedido (el valor ya fue validado como hexadecimal).
-  local i cuerpo
-  for ((i = 1; i <= MADY_REINTENTOS; i++)); do
-    cuerpo="$(curl -fsS --max-time 5 "$MADY_SALUD_URL" 2>/dev/null || true)"
-    if [[ "$cuerpo" =~ \"commit\"[[:space:]]*:[[:space:]]*\"$1\" ]]; then
-      return 0
-    fi
-    sleep "$MADY_ESPERA"
-  done
-  return 1
-}
-
-podar() {
-  local actual nombre_release n=0
-  actual="$(basename "$(readlink "$CURRENT")")"
-  while read -r nombre_release; do
-    [[ "$nombre_release" =~ ^[0-9a-f]{40}$ ]] || continue
-    n=$((n + 1))
-    if [ "$n" -gt "$MADY_CONSERVAR" ] && [ "$nombre_release" != "$actual" ]; then
-      rm -rf -- "${RELEASES:?}/$nombre_release"
-      echo "== borrado release viejo $nombre_release"
-    fi
-  done < <(find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' | sort -rn | cut -d' ' -f2-)
-}
 
 echo "== activando $commit"
 activar "$commit"

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
+import stat
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
@@ -53,10 +55,24 @@ _COLUMNAS: Final = (
 )
 
 
+def _modo_privado(ruta: Path) -> None:
+    """La base tiene datos personales: 0600 al crearla y al abrirla. Si ya existe con permisos
+    abiertos (p. ej. 0644 de una instalación anterior), se corrige. El -wal y el -shm también, si
+    existen. El -journal de SQLite toma los permisos de la base, así que sale 0600 solo.
+    Decisión técnica: se corrige al abrir y no con un proceso aparte, porque cada arranque de la
+    app pasa por aquí y no hace falta un paso manual de DevOps."""
+    if not ruta.exists():
+        os.close(os.open(ruta, os.O_WRONLY | os.O_CREAT, 0o600))
+    for archivo in (ruta, ruta.with_name(ruta.name + "-wal"), ruta.with_name(ruta.name + "-shm")):
+        if archivo.exists() and stat.S_IMODE(archivo.stat().st_mode) & 0o077:
+            archivo.chmod(0o600)
+
+
 class RepositorioSQLite:
     def __init__(self, ruta: Path) -> None:
         self._ruta = ruta
-        ruta.parent.mkdir(parents=True, exist_ok=True)
+        ruta.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        _modo_privado(ruta)
         with self._conectar() as con:
             con.executescript(_ESQUEMA)
             self._migrar(con)

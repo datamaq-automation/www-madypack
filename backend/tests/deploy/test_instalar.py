@@ -118,6 +118,7 @@ def _paquete(
     archivos: dict[str, bytes] = {
         "VERSION": (version if version is not None else commit).encode() + b"\n",
         "backend/requirements.txt": b"",
+        "backend/requirements-pip.txt": b"",  # vacío: el instalador no necesita red en pruebas
         "frontend/index.html": b"<h1>ficticio</h1>",
     }
     archivos.update(extra or {})
@@ -409,3 +410,70 @@ def test_path_hostil_no_cambia_las_herramientas(entorno: Entorno, systemctl: Pat
     assert resultado.returncode == 0, resultado.stderr
     assert not marca.exists()
     assert _activo(entorno) == A
+
+
+def _revertir(
+    e: Entorno, commit: str, systemctl: Path, **env: str
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", str(INSTALAR), "--revertir", commit],
+        env=_env(e, systemctl, **env),
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+
+
+def test_revertir_activa_un_release_presente(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl).returncode == 0
+    assert _activo(entorno) == B
+    resultado = _revertir(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    assert "reversión a" in resultado.stdout
+    assert _activo(entorno) == A
+    assert entorno.servido.read_text() == A
+    # No toca el paquete ni descarga nada: solo cambia el enlace y reinicia.
+    assert (entorno.raiz / "releases" / B).is_dir()
+
+
+def test_revertir_sin_release_presente_falla_sin_tocar_current(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    resultado = _revertir(entorno, C, systemctl)
+    assert resultado.returncode == 1
+    assert "no hay release" in resultado.stderr
+    assert _activo(entorno) == A
+
+
+def test_revertir_con_chequeo_fallido_sale_con_1(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl).returncode == 0
+    resultado = _revertir(entorno, A, systemctl, FAKE_FALLA=A)
+    assert resultado.returncode == 1
+    assert "la reversión a" in resultado.stderr
+
+
+@pytest.mark.parametrize(
+    "argumentos", [["--revertir"], ["--revertir", "x y"], ["--revertir", "a" * 39]]
+)
+def test_revertir_con_argumentos_invalidos_sale_con_uso(
+    entorno: Entorno, systemctl: Path, argumentos: list[str]
+) -> None:
+    resultado = subprocess.run(
+        ["bash", str(INSTALAR), *argumentos],
+        env=_env(entorno, systemctl),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert resultado.returncode == 2
+    assert "uso:" in resultado.stderr

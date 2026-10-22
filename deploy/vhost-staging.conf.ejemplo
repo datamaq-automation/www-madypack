@@ -1,50 +1,87 @@
-# EJEMPLO para DevOps. No aplicado. Fragmento del VirtualHost de staging.madypack.com.ar.
-# Sirve el frontend estático desde current/ y reenvía /api/ al backend en loopback.
-# Mantiene el Basic Auth que ya existe en el sitio de staging (ajustar las rutas reales).
+# EJEMPLO sincronizado con el vhost de staging que se entrega a DevOps. NO aplicado en ningún servidor.
+# Decisiones técnicas aprobadas por la orquestadora (sesión de backend):
+# - Puerto 80 solo redirige a HTTPS. Producción (madypack.com.ar) NO se toca aquí.
+# - El frontend se sirve desde current/frontend. Su .htaccess se IGNORA a propósito (AllowOverride None):
+#   es de otro hosting. Sus reglas que sí hacen falta pasan a este vhost: tipos MIME, compresión, caché y
+#   cabeceras. El forzado de HTTPS lo hace este vhost, y datos/ no está bajo DocumentRoot.
+# - Basic Auth en el Directory (estáticos) y en LocationMatch (URLs que van al backend: un Directory no
+#   rige para las URL de ProxyPass).
+# - Requiere mod_ssl, mod_proxy, mod_proxy_http, mod_headers, mod_auth_basic, mod_authz_user,
+#   mod_mime, mod_deflate y mod_expires (los bloques opcionales se activan solo si el módulo está cargado).
 
+# --- Puerto 80: solo redirige a HTTPS ----------------------------------------------------------------
+<VirtualHost *:80>
+    ServerName staging.madypack.com.ar
+    RedirectPermanent / https://staging.madypack.com.ar/
+</VirtualHost>
+
+# --- Puerto 443 --------------------------------------------------------------------------------------
 <VirtualHost *:443>
     ServerName staging.madypack.com.ar
 
-    # El frontend viene del release activo (enlace current/, cambio atómico).
+    SSLEngine on
+    # CONSERVAR las líneas SSL del vhost real (no se copian aquí): SSLCertificateFile, SSLCertificateKeyFile
+    # y la cadena de certificados de Cloudflare que ya usa el servidor. Esta plantilla no las modifica.
+
+    # Frontend estático desde el release activo (enlace current/, cambio atómico).
     DocumentRoot /opt/apache/staging-madypack/current/frontend
 
     <Directory /opt/apache/staging-madypack/current/frontend>
         Options -Indexes
-        AllowOverride All
-        # Basic Auth existente del sitio de staging (placeholder: ajustar a la configuración real).
+        AllowOverride None
         AuthType Basic
-        AuthName "Staging MadyPack"
-        AuthUserFile /etc/apache2/madypack-staging.htpasswd
+        AuthName "Staging Madypack"
+        AuthUserFile /opt/apache/conf/auth/staging-madypack.htpasswd
         Require valid-user
+        <IfModule mod_expires.c>
+            ExpiresActive On
+            ExpiresDefault "access plus 1 hour"
+            ExpiresByType text/html "access plus 0 seconds"
+            ExpiresByType image/webp "access plus 1 year"
+            ExpiresByType image/svg+xml "access plus 1 year"
+            ExpiresByType image/png "access plus 1 year"
+            ExpiresByType image/jpeg "access plus 1 year"
+            ExpiresByType image/x-icon "access plus 1 year"
+            ExpiresByType font/woff2 "access plus 1 year"
+        </IfModule>
     </Directory>
 
-    # API: mismo Basic Auth que el sitio. mod_proxy agrega X-Forwarded-For con la IP del cliente
-    # (la última entrada es la que vio Apache). El backend lo lee con CONFIAR_PROXY=true; el
-    # proxy debe ser el único punto de entrada al puerto 8002 (que escucha solo en loopback).
-    <Location /api/>
+    # Basic Auth también para las URL que van al backend. Un Directory no rige para ProxyPass.
+    <LocationMatch "^/(api/|enviar\.php$)">
         AuthType Basic
-        AuthName "Staging MadyPack"
-        AuthUserFile /etc/apache2/madypack-staging.htpasswd
+        AuthName "Staging Madypack"
+        AuthUserFile /opt/apache/conf/auth/staging-madypack.htpasswd
         Require valid-user
-    </Location>
+    </LocationMatch>
+
+    # Proxy hacia el backend en loopback (mismo puerto y misma ruta). mod_proxy agrega X-Forwarded-For con la
+    # IP que vio Apache (remoteip ya dejó la IP real del visitante). El backend lo lee con CONFIAR_PROXY=true
+    # y PROXIES_CONFIABLES=127.0.0.1,::1. El puerto 8002 solo escucha en loopback.
+    ProxyRequests Off
     ProxyPreserveHost On
-    ProxyPass        /api/ http://127.0.0.1:8002/api/
-    ProxyPassReverse /api/ http://127.0.0.1:8002/api/
-    # /enviar.php: ruta de compatibilidad que usa el formulario de la página (#2). El backend la
-    # atiende con el mismo handler. Mismo Basic Auth que /api/.
-    <Location /enviar.php>
-        AuthType Basic
-        AuthName "Staging MadyPack"
-        AuthUserFile /etc/apache2/madypack-staging.htpasswd
-        Require valid-user
-    </Location>
+    ProxyPass        /api/       http://127.0.0.1:8002/api/
+    ProxyPassReverse /api/       http://127.0.0.1:8002/api/
     ProxyPass        /enviar.php http://127.0.0.1:8002/enviar.php
     ProxyPassReverse /enviar.php http://127.0.0.1:8002/enviar.php
+    RequestHeader set X-Forwarded-Proto "https"
 
+    # Tipos MIME que el frontend necesita (el .htaccess ya no se lee).
+    <IfModule mod_mime.c>
+        AddType image/webp .webp
+        AddType font/woff2 .woff2
+        AddType image/svg+xml .svg
+        AddType application/manifest+json .webmanifest
+    </IfModule>
+
+    # Compresión (opcional: solo si mod_deflate está cargado).
+    <IfModule mod_deflate.c>
+        AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml application/manifest+json
+    </IfModule>
+
+    # Cabeceras de seguridad. "always set" reemplaza las que ya pone el backend, sin duplicarlas.
     Header always set X-Robots-Tag "noindex, nofollow"
-
-    SSLEngine on
-    # Certificados y cadena: ajustar a los del servidor de staging.
-    # SSLCertificateFile    /etc/letsencrypt/live/staging.madypack.com.ar/fullchain.pem
-    # SSLCertificateKeyFile /etc/letsencrypt/live/staging.madypack.com.ar/privkey.pem
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 </VirtualHost>

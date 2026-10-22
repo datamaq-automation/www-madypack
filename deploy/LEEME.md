@@ -6,20 +6,142 @@ despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
 - `develop` → staging.madypack.com.ar (futuro). Diseñado, no activo.
 - `main` → madypack.com.ar. **Sin diseño de despliegue a producción.** Producción sigue siendo WordPress.
 
-## Activar el despliegue automático a staging (APAGADO por defecto)
+## Primer despliegue manual
 
-El job `desplegar-staging` de `.github/workflows/ci.yml` está en el workflow, pero no corre hasta que se
-carguen estas cosas (no están cargadas hoy):
+Objetivo: validar toda la cadena (paquete, wrapper, instalador, systemd, Apache) antes de automatizarla.
+Se hace desde la PC del dueño o de DevOps, con los scripts del repo (`scripts/`). No necesita Actions.
+
+**1. Preparar el paquete (en la PC, con el árbol limpio).**
+
+```bash
+git status                       # debe quedar limpio
+scripts/empaquetar.sh            # HEAD; o: scripts/empaquetar.sh <commit>
+```
+
+Deja `salida-despliegue/madypack-backend-<commit>.tar.gz` y su `.sha256` (la carpeta está ignorada por git).
+Es el mismo contenido que arma el job `paquete` del CI (lista de archivos y contenido idénticos, verificado
+contra el artefacto del CI de un commit; los bytes del `.tar.gz` pueden diferir por las marcas de tiempo de gzip,
+y el instalador verifica el SHA del paquete que recibe, así que no hay problema).
+
+**2. Enviar por un solo stream (en la PC).** La llave y el `known_hosts` los pasa el dueño; el script no los crea
+ni los guarda, y no imprime la llave. La llave debe ser de permisos 600.
+
+```bash
+scripts/desplegar-staging.sh salida-despliegue/madypack-backend-<commit>.tar.gz \
+  --llave RUTA_DE_LA_LLAVE --known-hosts RUTA_DEL_KNOWN_HOSTS \
+  --host HOST_DE_STAGING --puerto PUERTO_SSH
+```
+
+El script verifica el SHA256 antes de enviar. Muestra solo la salida del instalador y su código de salida
+(0 = OK; 1 = el chequeo falló y se revirtió; 2 = argumentos o paquete inválidos, no se envió nada).
+
+**3. Respaldar la base ANTES de desplegar (en el servidor, como `madypack-staging`).** Con el venv y el
+`PYTHONPATH` del release actual, el mismo comando que `./run.sh respaldar-base`:
+
+```bash
+cd /opt/apache/staging-madypack/current/backend
+PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m cotizaciones.infrastructure.respaldar_base \
+  --destino /var/lib/madypack-staging/respaldos
+```
+
+**4. Verificar en el servidor.**
+
+```bash
+readlink /opt/apache/staging-madypack/current        # debe apuntar a releases/<commit>
+systemctl status staging-madypack.service             # active (running)
+```
+
+Verificar la salud por HTTPS con el Basic Auth del sitio. La credencial se pasa por variable de entorno y no se
+imprime: se lee sin eco y se usa de inmediato.
+
+```bash
+read -rs -p "Basic Auth (usuario:clave): " STAGING_BASIC_AUTH; echo
+curl -fsS -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/api/salud | grep -o '"commit":"[0-9a-f]*"'
+unset STAGING_BASIC_AUTH
+```
+
+El `commit` que devuelve debe ser el del paquete enviado. Además, con el mismo Basic Auth, un GET a `/enviar.php` debe responder desde el backend con `303`:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/enviar.php
+```
+
+**Rollback (si algo sale mal).** Activa un release que ya está en `releases/` (el instalador conserva los últimos
+`MADY_CONSERVAR`, tres por defecto). Lo ejecuta DevOps con sudo, porque el forced command no hace rollback.
+
+```bash
+sudo /usr/local/sbin/madypack-staging-install --revertir <COMMIT_ANTERIOR>
+```
+
+Sale con 0 si el release anterior quedó activo y responde con su commit en `/api/salud`; con 1 si no hay ese
+release o el chequeo falló (revisar el servicio a mano). Requiere que la copia instalada en `/usr/local/sbin`
+sea la versión con `--revertir` (copiar otra vez `deploy/instalar.sh` si hace falta).
+
+## Vhost de staging
+
+La plantilla `deploy/vhost-staging.conf.ejemplo` es la que se entrega a DevOps. Decisiones:
+
+- **Puerto 80** solo redirige a HTTPS. **Producción (madypack.com.ar) no se toca.**
+- **Puerto 443**: `DocumentRoot /opt/apache/staging-madypack/current/frontend` con `Options -Indexes` y
+  `AllowOverride None`. El `.htaccess` del frontend **se ignora a propósito**: es de otro hosting. Sus reglas que
+  sí hacen falta están en el vhost: tipos MIME, compresión, caché y cabeceras. El forzado de HTTPS lo hace el puerto 80,
+  y `datos/` no está bajo DocumentRoot.
+- **Basic Auth** (`AuthName "Staging Madypack"`, `AuthUserFile /opt/apache/conf/auth/staging-madypack.htpasswd`) en
+  el `Directory` (estáticos) y en un `LocationMatch "^/(api/|enviar\.php$)"` (URL que van al backend: un `Directory` no
+  rige para ProxyPass).
+- **Proxy**: `ProxyRequests Off`, `ProxyPreserveHost On`, `ProxyPass`/`ProxyPassReverse` de `/api/` y `/enviar.php`
+  hacia `http://127.0.0.1:8002` (misma ruta), y `RequestHeader set X-Forwarded-Proto "https"`.
+- **SSL**: `SSLEngine on` y los certificados de Cloudflare **se conservan del vhost real**; la plantilla no los copia.
+- **Cabeceras** con `Header always set`: `X-Robots-Tag noindex,nofollow`, `X-Content-Type-Options nosniff`,
+  `Referrer-Policy strict-origin-when-cross-origin`, `X-Frame-Options SAMEORIGIN` y `Permissions-Policy`. Pisan las
+  del backend sin duplicarlas.
+- **Módulos**: la plantilla pide `mod_ssl`, `mod_proxy`, `mod_proxy_http`, `mod_headers`, `mod_auth_basic`,
+  `mod_authz_user`. Los bloques de `mod_mime`, `mod_deflate` y `mod_expires` van dentro de `IfModule`: si no están
+  cargados, no hacen nada y no rompen el arranque.
+
+**Qué hace el `.htaccess` que ya no se lee y cómo lo cubre el vhost:**
+
+| Regla del `.htaccess` | En el vhost |
+|---|---|
+| Tipos MIME: webp, woff2, svg, webmanifest | `AddType` en `IfModule mod_mime`. `image/webp` y `font/woff2` están en el `mime.types` de referencia; `image/svg+xml` también; `application/manifest+json` se agrega explícito |
+| Compresión (`DEFLATE`) | `AddOutputFilterByType` en `IfModule mod_deflate`, global |
+| Caché (`ExpiresByType`) | Dentro del `Directory` del frontend (no en las respuestas del backend, que llevan `no-store`) |
+| Cabeceras de seguridad | `Header always set` |
+| Forzar HTTPS | Puerto 80 con `RedirectPermanent` |
+| Proteger `datos/` | No aplica: `datos/` queda fuera de `current/frontend` |
+
+Sin Apache en esta PC no se corrió `httpd -t` sobre la plantilla. La sintaxis es la de Apache 2.4 y hay que validarla en
+el servidor antes de recargar (`/opt/apache/bin/httpd -t`).
+
+**Qué NO está verificado con este procedimiento:** el sudoers real (`visudo -cf`), la `authorized_keys` real
+con el `command=`, el `sshd` con la configuración final, Apache con `remoteip` y el ProxyPass de `/enviar.php`,
+y el arranque de systemd con `ProtectSystem=full`. Son los puntos que este primer despliegue tiene que validar.
+Del vhost: que `httpd -t` acepte la plantilla con los módulos reales del servidor; que el `LocationMatch` pida el
+Basic Auth también para `/api/` y `/enviar.php`; que los MIME, la compresión y la caché se vean en las respuestas
+reales (cabeceras `Content-Type`, `Content-Encoding` y `Cache-Control` de un GET a un `.webp` y a `/`); que la
+redirección del puerto 80 lleve a HTTPS; y que las cabeceras de seguridad aparezcan en las respuestas del backend.
+
+## Activar el despliegue automático a staging
+
+El job `desplegar-staging` de `.github/workflows/ci.yml` corre solo si se cumplen tres cosas. **Hoy están
+cargadas** (las cargó la orquestadora el 22/10/2026; los valores no van al repo ni a este documento):
 
 - Variable del repo `STAGING_DEPLOY_HABILITADO` = `true`. Sin ella el job queda `skipped`.
-- Secretos del repo: `STAGING_SSH_KEY` (clave privada de la cuenta `deploy-madypack-staging`), `STAGING_HOST`
-  (el host de staging), `STAGING_PORT` (puerto SSH) y `STAGING_HOST_KEY` (línea de `known_hosts` del servidor,
-  verificada a mano antes de cargarla: el job usa `StrictHostKeyChecking=yes`).
+- Secretos del repo, cargados:
+  - `STAGING_SSH_KEY`: llave privada ed25519 dedicada a la cuenta `deploy-madypack-staging`. La privada original se
+    destruyó después de cargarla; la pública está en `authorized_keys` del servidor, con la línea de `command=`.
+  - `STAGING_HOST`: el host de staging.
+  - `STAGING_PORT`: el puerto SSH del servidor.
+  - `STAGING_HOST_KEY`: la línea de `known_hosts` del host, verificada contra su huella real antes de cargarla.
+    El job usa `StrictHostKeyChecking=yes`: nunca `=no`.
 - En el servidor: el wrapper y el instalador instalados, la línea de `authorized_keys` que corresponde a esa
-  clave, y `sudoers` validado. Todo lo de arriba debe estar listo antes de activar la variable.
+  llave, y `sudoers` validado.
+
+Para volver a activarlo en otro entorno: cargar los mismos nombres de variable y secretos, con valores nuevos. Si
+se rota la llave, cambiar `STAGING_SSH_KEY` y la línea de `authorized_keys` juntos.
 
 El job solo corre en push a `develop`, después de que el paquete del commit exacto se arma. Pasa el paquete
-por stdin al wrapper, con el commit como comando SSH. La clave se escribe en un archivo 600 que se borra al
+por stdin al wrapper, con el commit como comando SSH. La llave se escribe en un archivo 600 que se borra al
 final, y no se imprime en el log.
 
 ## Datos reales del servidor (confirmados por DevOps, solo lectura)
@@ -38,7 +160,7 @@ final, y no se imprime en el log.
 | Wrapper SSH (forced command) | `/usr/local/sbin/deploy-madypack-staging-ssh-wrapper` (copia de `deploy/wrapper-ssh.sh`) |
 | Instalador | `/usr/local/sbin/madypack-staging-install` (copia de `deploy/instalar.sh`, root:root 0755) |
 | Configuración del instalador | `/etc/madypack-staging/instalar.env` (root:root 0644, basado en `instalar.env.ejemplo`) |
-| Vhost | `/opt/apache/conf/vhosts/staging.madypack.com.ar.conf` (Basic Auth se mantiene) |
+| Vhost | `/opt/apache/conf/vhosts/staging.madypack.com.ar.conf`. Plantilla sincronizada: `deploy/vhost-staging.conf.ejemplo` (sección "Vhost de staging") |
 | Apache | corre como `apache:webusers`; sirve detrás de Cloudflare con remoteip; `CONFIAR_PROXY=true` |
 | Python | 3.6 y 3.11 instalados; **3.12 lo instala DevOps con dnf** (pendiente) |
 | Disco | 6,8 GB libres: `MADY_CONSERVAR=3` |
@@ -108,8 +230,36 @@ sean de root y no escribibles por la cuenta: así no puede crear `~/.ssh/environ
 Si cualquiera de las dos cambia, la mitigación deja de valer.
 
 **authorized_keys** (root, ver `authorized_keys.ejemplo`): la línea con `command=` que ejecuta
-`/usr/bin/env -i PATH=... MADY_INCOMING=... MADY_INSTALADOR=... /usr/local/sbin/deploy-madypack-staging-ssh-wrapper`
-y las opciones `no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding`.
+`/usr/bin/env -i PATH=... SSH_ORIGINAL_COMMAND="$SSH_ORIGINAL_COMMAND" MADY_INCOMING=... MADY_INSTALADOR=...
+/usr/local/sbin/deploy-madypack-staging-ssh-wrapper`, y las opciones
+`no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding`.
+
+**Por qué `SSH_ORIGINAL_COMMAND` va de nuevo en el `command=` (defecto corregido).** sshd pone el commit que manda
+el cliente en `SSH_ORIGINAL_COMMAND` y ejecuta `<shell de la cuenta> -c "<command>"`. El `command=` arranca con
+`/usr/bin/env -i`, que BORRA ese entorno. Sin el reenvío el wrapper no recibía el commit y salía con uso (exit 2).
+Cómo se corrige: la línea pasa la variable como argumento, `SSH_ORIGINAL_COMMAND=\"$SSH_ORIGINAL_COMMAND\"`
+(en el archivo, las comillas `\"` son escapes de authorized_keys, y sshd las convierte en `"`). La shell expande la
+variable entre comillas dobles, y el resultado de una expansión no se vuelve a interpretar: un valor hostil
+(`; id`, `$(id)`, comillas, vacío o de 41 caracteres) llega como texto y no ejecuta nada. El wrapper sigue
+exigiendo exactamente 40 hexadecimales. La prueba `backend/tests/deploy/test_authorized_keys.py` extrae la línea
+real y la ejecuta con `/bin/sh -c` y la variable en el entorno, como sshd. No simula el ssh a mano.
+
+**Diferencias entre la prueba y el flujo real (lo que se sabe y lo que no):**
+
+- *Shell de la cuenta:* sshd ejecuta `<shell de la cuenta> -c "<command>"`. En el servidor, la cuenta tiene `/bin/sh`.
+  La prueba usa `/bin/sh` de la PC (dash en Debian/Ubuntu). En distribuciones donde `/bin/sh` es bash, la expansión
+  entre comillas dobles es la misma. No se probó con sshd real.
+- *Variables:* sshd deja en el entorno, además de `SSH_ORIGINAL_COMMAND`, variables como `HOME`, `USER`, `SHELL`, `PATH`
+  y `LOGNAME`. `env -i` las borra todas: el wrapper solo ve lo que la línea le pasa. La prueba pone solo `PATH`,
+  `HOME`, `USER` y `SSH_ORIGINAL_COMMAND`.
+- *Stream:* el tar llega por stdin al comando. sshd no lo toca. Aquí también.
+- *Escapes:* las reglas de escape de la prueba (`\"` y `\\`) son las de authorized_keys tal como las documenta
+  OpenSSH. No se comprobó con el `sshd` del servidor.
+- *sudo:* la línea no fija `MADY_USAR_SUDO`, así que en el servidor el wrapper usa el default `1` y llama
+  `/usr/bin/sudo -n`. La prueba pone `MADY_USAR_SUDO=0`, porque no hay sudo ni sudoers en la PC. El camino con sudo
+  no está probado aquí: lo cubren el `visudo -cf` y la prueba en el servidor.
+- *Config del instalador:* con sudo, el entorno se reinicia (`env_reset`) y el instalador lee su configuración de
+  `/etc/madypack-staging/instalar.env`. En la prueba, esa configuración la fija el doble del instalador.
 
 **sudoers** (ver `sudoers.ejemplo`): `/etc/sudoers.d/deploy-madypack-staging`, modo 0440, root:root.
 Validar antes de instalar con `visudo -cf <archivo>`. Solo permite el instalador, sin contraseña, con
@@ -124,8 +274,7 @@ Validar antes de instalar con `visudo -cf <archivo>`. Solo permite el instalador
 **Dependencias del servidor:** `python3.12`, `curl`, `flock` (util-linux), `sha256sum`, `tar`, `sudo`, `timeout`
 (coreutils), `systemctl`.
 
-**Apache:** `mod_proxy`, `mod_proxy_http`, `mod_headers`, `mod_auth_basic`, `mod_rewrite` (para el `.htaccess`
-del frontend). El `DocumentRoot` apunta a `current/frontend` (ver `vhost-staging.conf.ejemplo`).
+**Apache:** ver la sección "Vhost de staging" más arriba.
 
 **IP real del visitante (`CONFIAR_PROXY` y `PROXIES_CONFIABLES`):** la app ve a Apache como la conexión
 directa (`127.0.0.1`). Con `remoteip`, Apache ya tiene la IP real del visitante, y `mod_proxy` la agrega como
@@ -135,7 +284,7 @@ cambia nada: el valor de la izquierda lo escribe el cliente. Solo se lee la cade
 viene de `PROXIES_CONFIABLES`. Si el encabezado tiene algo que no es una IP, se ignora entero.
 Si Apache estuviera en otra máquina, poner su IP en `PROXIES_CONFIABLES`.
 
-**Ruta `/enviar.php` (Issue #2):** el formulario de la página sigue con `action="enviar.php"`. Apache debe hacer
+**Ruta `/enviar.php` (Issue #2):** el formulario de la página sigue con `action="enviar.php"`. El vhost hace
 ProxyPass de `/enviar.php` hacia el backend (`http://127.0.0.1:8002/enviar.php`), con el mismo Basic Auth que `/api/`.
 Ya no existe `frontend/enviar.php`: si Apache lo sirviera como archivo estático, el formulario seguiría con el PHP
 viejo. Verificar que `/enviar.php` responde desde el backend (`303` por GET, y el JSON por POST con
@@ -185,19 +334,50 @@ La prueba `test_conteo_es_atomico_entre_conexiones_concurrentes` usa 12 hilos co
 - `systemd-analyze verify` sobre la unidad: solo falla porque el venv no existe aquí.
 - shellcheck sobre `instalar.sh`, `wrapper-ssh.sh`, `run.sh`, `scripts/`.
 
+## Verificado en el servidor (22/10/2026, corrida 39823089152)
+
+Primer despliegue automático real, intento 3: release `5daf9b4` activo en staging, `/api/salud` responde con ese
+commit, servicio con 2 workers en 127.0.0.1:8002. Eso prueba en un servidor real:
+
+- `sshd` con `command=` y la llave real de la cuenta de despliegue (con la línea corregida de `SSH_ORIGINAL_COMMAND`).
+- El shell `/bin/sh` de la cuenta, con `sshd` ejecutando `/bin/sh -c "<command>"`.
+- `sudo` con el sudoers acotado al instalador: solo se aceptan 40 hexadecimales, y el instalador corre bajo `env_reset`.
+- El instalador completo bajo sudo: release, cambio de `current`, reinicio y chequeo.
+- systemd con `ProtectSystem=full` y `StateDirectory`: el servicio arranca y responde.
+- El ProxyPass de `/api/` por Apache hacia 127.0.0.1:8002.
+
+## Verificado en staging hoy (22/10/2026), sin credencial
+
+El Basic Auth del vhost está **retirado temporalmente** a pedido del dueño. Por eso estas pruebas salen sin
+credencial. Resultados:
+
+- `POST /enviar.php` y `POST /api/cotizaciones` responden `{"ok":true}` y guardan la cotización.
+- `GET /enviar.php` responde `303` a `/index.html#cotizar`.
+- Cantidad menor a 1000: `422`, y no se guarda nada.
+- Honeypot (campo `web` completo): `200` silencioso, y no se guarda nada.
+- La IP queda guardada como hash de 64 caracteres, no en claro.
+- Las cabeceras de seguridad llegan en las respuestas: las pone el vhost (ver la decisión de cabeceras en el
+  código: el backend ya no las repite).
+
+**Cómo se restaura el Basic Auth:** DevOps tiene un respaldo del vhost en el servidor. Restaurarlo y recargar Apache
+(`/opt/apache/bin/httpd -t` y después `systemctl reload httpd`). La ruta exacta del respaldo la confirma DevOps; no
+está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/` y a `/enviar.php`.
+
 ## Qué NO está verificado
 
-- **No se probó en un servidor real.** Ni systemd en ejecución, ni Apache, ni `sshd` con el `command=`, ni `sudo -n`.
-- **`visudo -cf` no se pudo correr aquí (no está instalado).** El sudoers de ejemplo sin validar. DevOps debe validarlo.
-- **El `command=` a través de la shell** de la cuenta: depende del login shell (ver arriba) y no se probó con sshd.
-- **`BASH_ENV` no se puede neutralizar desde el script:** lo lee el propio bash antes de la primera línea.
-  La defensa real es que `~/.ssh` sea de root (la cuenta no puede crear `~/.ssh/environment`) y `env -i` en el `command=`. La prueba lo cubre con el
-  `env -i` exterior, no con un bash invocado directamente.
-- **Job de GitHub Actions** comentado. No corrió en GitHub.
-- **Dos workers reales bajo carga:** no probados (ver arriba).
-- **Arranque del servicio con `ProtectSystem=full`** y el `StateDirectory`: no comprobado en el servidor.
-- **`pip` con el lock de hashes** instalado en el servidor (Python 3.12 todavía no está).
-- **Rollback con un servicio que falle de verdad:** solo con dobles.
+- **Correo SMTP real.** El envío de cotizaciones y del mail de prueba (`probar-correo`) no se probó con la casilla
+  real. Con `MAIL_HABILITADO=false` las cotizaciones quedan pendientes.
+- **Basic Auth con credencial** en `/api/` y en `/enviar.php`: retirado hoy (ver arriba). Hay que probarlo con
+  credencial válida y con una inválida antes de dar el sitio por terminado.
+- **Rollback en el servidor real** (`instalar.sh --revertir`). Está probado con dobles de `systemctl` y `/api/salud`,
+  no en el servidor.
+- **`run.ps1`**: sin PowerShell en la PC de desarrollo. Todos sus subcomandos son de revisión manual.
+- **`visudo -cf`** sobre el sudoers: se usó el archivo en el servidor; no se corrió `visudo` aquí.
+- **MIME, compresión y caché del vhost** en las respuestas reales, y `httpd -t` sobre la plantilla. La plantilla no se
+  comprobó con `httpd -t` en esta PC.
+- **Dos workers bajo carga real.** La prueba E2E tiene dos procesos, pero sin tráfico real. No se midió concurrencia.
+- **Correo a MadyPack y confirmación al cliente**, con destinatarios reales. Hoy solo se probó que las cotizaciones se
+  guardan.
 
 ## Preguntas abiertas
 
