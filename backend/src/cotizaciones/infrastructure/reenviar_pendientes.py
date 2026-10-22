@@ -86,8 +86,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--lote", type=int, default=50, help="máximo por tipo de mail")
     parser.add_argument("--pausa", type=float, default=1.0, help="segundos entre envíos")
     args = parser.parse_args(argv)
-    if args.lote < 1 or args.pausa < 0:
-        print("--lote debe ser >= 1 y --pausa >= 0", file=sys.stderr)
+    if args.lote < 1:
+        print("--lote debe ser >= 1", file=sys.stderr)
+        return 2
+    if args.pausa < 0:
+        print("--pausa debe ser >= 0", file=sys.stderr)
         return 2
     codigo, texto = ejecutar_reenvio(cargar_ajustes(), args.confirmar, args.lote, args.pausa)
     stream = sys.stderr if codigo == 2 else sys.stdout
