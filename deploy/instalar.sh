@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # instalar.sh: despliegue atómico de un release de madypack-backend (BORRADOR, ver deploy/LEEME.md).
 #
-# Lo ejecuta el servidor como forced command de una clave SSH restringida. El cliente solo puede
-# pedir "instalar <commit>": el commit se valida con una regex y no se interpola en ningún shell.
+# Lo llama deploy/wrapper-ssh.sh por sudo, con un único argumento: el commit. El wrapper ya valida
+# el pedido, pero este script vuelve a validar todo: no confía en quien lo llama.
 # Los paquetes llegan a $MADY_INCOMING como madypack-backend-<commit>.tar.gz y su .sha256.
 #
-# Uso (CLI, para pruebas o DevOps):  instalar.sh <commit>
-# Uso (SSH forced command):          SSH_ORIGINAL_COMMAND="instalar <commit>"
+# Uso: instalar.sh <commit de 40 caracteres hexadecimales>
 set -euo pipefail
+
+# Entorno fijo: nada heredado (PATH, BASH_ENV, LD_PRELOAD...) influye en lo que se ejecuta.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+unset BASH_ENV ENV LD_PRELOAD LD_LIBRARY_PATH CDPATH GLOBIGNORE
 
 # ---------------------------------------------------------------------------------------------
 # Configuración. Se toma del entorno (unidad systemd o archivo de DevOps). Sin valores por defecto
@@ -27,13 +31,33 @@ MADY_ESPERA="${MADY_ESPERA:-2}"
 
 die() { echo "instalar: $*" >&2; exit 1; }
 
-# Configuración desde un archivo propiedad de root (no del usuario de despliegue). El forced command
-# de authorized_keys lo fija con MADY_CONFIG=..., así el cliente no puede elegirlo.
+# Configuración desde un archivo de root. Antes de leerlo (source) se verifica dueño, grupo y que
+# ni grupo ni otros puedan escribirlo: si no, se aborta. Las variables MADY_UID_CONFIG y
+# MADY_GID_CONFIG existen solo para las pruebas (en el servidor son 0).
+MADY_CONFIG_DEFAULT="/etc/madypack-staging/instalar.env"
+
+verificar_config() {
+  local archivo="$1" datos uid gid modo
+  [ -f "$archivo" ] && [ ! -L "$archivo" ] || die "la configuración $archivo no es un archivo regular"
+  datos="$(stat -c '%u %g %a' -- "$archivo")" || die "no se pudo leer la configuración $archivo"
+  read -r uid gid modo <<< "$datos"
+  [ "$uid" = "${MADY_UID_CONFIG:-0}" ] || die "la configuración no pertenece al dueño esperado"
+  [ "$gid" = "${MADY_GID_CONFIG:-0}" ] || die "la configuración no pertenece al grupo esperado"
+  if (( (8#$modo & 022) != 0 )); then
+    die "la configuración es escribible por grupo u otros"
+  fi
+}
+
 if [ -n "${MADY_CONFIG:-}" ]; then
-  [ -f "$MADY_CONFIG" ] && [ ! -L "$MADY_CONFIG" ] || die "MADY_CONFIG no es un archivo regular"
+  verificar_config "$MADY_CONFIG"
   # shellcheck source=/dev/null
   . "$MADY_CONFIG"
+elif [ -e "$MADY_CONFIG_DEFAULT" ]; then
+  verificar_config "$MADY_CONFIG_DEFAULT"
+  # shellcheck source=/dev/null
+  . "$MADY_CONFIG_DEFAULT"
 fi
+
 uso() {
   echo "uso: instalar <commit de 40 caracteres hexadecimales>" >&2
   exit 2
@@ -65,17 +89,9 @@ fi
 [[ "$MADY_SALUD_URL" =~ ^http://127\.0\.0\.1:[0-9]+/api/salud$ ]] \
   || die "MADY_SALUD_URL debe apuntar a 127.0.0.1 y a /api/salud"
 
-# --- Parseo del pedido (SSH_ORIGINAL_COMMAND o argumentos) ---------------------------------------
-commit=""
-if [ -n "${SSH_ORIGINAL_COMMAND:-}" ]; then
-  # read solo separa por espacios: nada del texto del cliente se ejecuta.
-  read -r -a palabras <<< "$SSH_ORIGINAL_COMMAND"
-  [ "${#palabras[@]}" -eq 2 ] && [ "${palabras[0]}" = "instalar" ] || uso
-  commit="${palabras[1]}"
-else
-  [ "$#" -eq 1 ] || uso
-  commit="$1"
-fi
+# --- Pedido: un único argumento, el commit ----------------------------------------------------
+[ "$#" -eq 1 ] || uso
+commit="$1"
 [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || uso
 
 RELEASES="$MADY_RAIZ/releases"
@@ -134,6 +150,19 @@ else
   mv "$tmp" "$destino"
 fi
 
+# Release de root, legible por todos y sin escritura para grupo ni otros: la cuenta del servicio
+# (madypack-staging) puede leerlo pero no modificarlo. Solo escribe /var/lib/madypack-staging.
+ajustar_permisos() {
+  if [ "$(id -u)" -eq 0 ]; then
+    chown -R root:root -- "$1"
+  fi
+  chmod -R u+rwX,go+rX,go-w -- "$1"
+  if [ -n "$(find "$1" -perm /022 -print -quit)" ]; then
+    die "quedan permisos de escritura para grupo u otros en el release"
+  fi
+}
+ajustar_permisos "$destino"
+
 # --- Venv compartido, actualizado solo si cambian los requisitos ---------------------------------
 req="$destino/backend/requirements.txt"
 [ -f "$req" ] || die "el paquete no trae backend/requirements.txt"
@@ -148,7 +177,8 @@ huella="${huella%% *}"
 marca="$VENV/.requisitos.sha256"
 if [ "$(cat "$marca" 2>/dev/null || true)" != "$huella" ]; then
   echo "== instalando requisitos"
-  "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check -r "$req"
+  "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check \
+    --only-binary=:all: --require-hashes -r "$req"
   printf '%s' "$huella" > "$marca"
 fi
 

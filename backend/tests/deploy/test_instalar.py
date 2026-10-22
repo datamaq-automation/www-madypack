@@ -271,31 +271,6 @@ def test_argumentos_maliciosos_salen_con_uso(
     assert not (entorno.raiz / "current").exists()
 
 
-def test_ssh_original_command_acepta_solo_instalar_commit(
-    entorno: Entorno, systemctl: Path
-) -> None:
-    _paquete(entorno, A)
-    ok = subprocess.run(
-        ["bash", str(INSTALAR)],
-        env=_env(entorno, systemctl, SSH_ORIGINAL_COMMAND=f"instalar {A}"),
-        capture_output=True,
-        text=True,
-        timeout=180,
-        check=False,
-    )
-    assert ok.returncode == 0, ok.stderr
-    for comando in ("bash -c id", f"instalar {A}; rm -rf /", f"instalar {A} extra", "instalar"):
-        rechazo = subprocess.run(
-            ["bash", str(INSTALAR)],
-            env=_env(entorno, systemctl, SSH_ORIGINAL_COMMAND=comando),
-            capture_output=True,
-            text=True,
-            timeout=60,
-            check=False,
-        )
-        assert rechazo.returncode == 2, comando
-
-
 @pytest.mark.parametrize(
     "cambio",
     [
@@ -332,6 +307,7 @@ def test_configuracion_desde_archivo_de_root(entorno: Entorno, systemctl: Path) 
         'MADY_REINTENTOS="2"\n',
         encoding="utf-8",
     )
+    config.chmod(0o644)  # sin escritura para grupo ni otros, como en el servidor
     # Sin MADY_* salvo MADY_RAIZ, que necesita el doble de systemctl para saber el release activo.
     entorno_sin_config = {
         k: v
@@ -340,11 +316,96 @@ def test_configuracion_desde_archivo_de_root(entorno: Entorno, systemctl: Path) 
     }
     resultado = subprocess.run(
         ["bash", str(INSTALAR), A],
-        env={**entorno_sin_config, "MADY_CONFIG": str(config)},
+        env={
+            **entorno_sin_config,
+            "MADY_CONFIG": str(config),
+            "MADY_UID_CONFIG": str(os.getuid()),
+            "MADY_GID_CONFIG": str(os.getgid()),
+        },
         capture_output=True,
         text=True,
         timeout=180,
         check=False,
     )
     assert resultado.returncode == 0, resultado.stderr
+    assert _activo(entorno) == A
+
+
+def _config(e: Entorno, modo: int) -> Path:
+    config = e.raiz.parent / "instalar.env"
+    config.write_text(f'MADY_RAIZ="{e.raiz}"\n', encoding="utf-8")
+    config.chmod(modo)
+    return config
+
+
+def test_config_de_otro_dueno_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    # Sin MADY_UID_CONFIG el dueño esperado es root: un archivo de otra cuenta se rechaza.
+    _paquete(entorno, A)
+    config = _config(entorno, 0o644)
+    resultado = _instalar(entorno, A, systemctl, MADY_CONFIG=str(config))
+    assert resultado.returncode == 1
+    assert "dueño esperado" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+@pytest.mark.parametrize("modo", [0o666, 0o664, 0o646])
+def test_config_escribible_por_grupo_u_otros_se_rechaza(
+    entorno: Entorno, systemctl: Path, modo: int
+) -> None:
+    _paquete(entorno, A)
+    config = _config(entorno, modo)
+    resultado = _instalar(
+        entorno,
+        A,
+        systemctl,
+        MADY_CONFIG=str(config),
+        MADY_UID_CONFIG=str(os.getuid()),
+        MADY_GID_CONFIG=str(os.getgid()),
+    )
+    assert resultado.returncode == 1
+    assert "escribible por grupo u otros" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_config_que_es_un_enlace_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    real = _config(entorno, 0o644)
+    enlace = entorno.raiz.parent / "enlace.env"
+    enlace.symlink_to(real)
+    resultado = _instalar(
+        entorno,
+        A,
+        systemctl,
+        MADY_CONFIG=str(enlace),
+        MADY_UID_CONFIG=str(os.getuid()),
+        MADY_GID_CONFIG=str(os.getgid()),
+    )
+    assert resultado.returncode == 1
+    assert "no es un archivo regular" in resultado.stderr
+
+
+def test_release_no_es_escribible_por_grupo_ni_otros(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    release = entorno.raiz / "releases" / A
+    escribibles = [p for p in release.rglob("*") if p.stat().st_mode & 0o022]
+    assert escribibles == []
+
+
+def test_path_hostil_no_cambia_las_herramientas(entorno: Entorno, systemctl: Path) -> None:
+    # Un sha256sum falso al frente del PATH no debe usarse: el instalador fija su PATH.
+    _paquete(entorno, A)
+    trampa = entorno.raiz.parent / "trampa"
+    trampa.mkdir()
+    marca = entorno.raiz.parent / "marca-trampa"
+    for herramienta in ("sha256sum", "tar", "curl"):
+        falsa = trampa / herramienta
+        falsa.write_text(
+            f'#!/bin/sh\necho "{herramienta}" >> "{marca}"\nexit 1\n', encoding="utf-8"
+        )
+        falsa.chmod(0o755)
+    hostil = f"{trampa}:{os.environ['PATH']}"
+    resultado = _instalar(entorno, A, systemctl, PATH=hostil)
+    assert resultado.returncode == 0, resultado.stderr
+    assert not marca.exists()
     assert _activo(entorno) == A
