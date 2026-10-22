@@ -61,16 +61,42 @@ def test_consentimiento_se_guarda_por_persona(tmp_path: Path) -> None:
     assert si.consentimiento_at == AHORA
 
 
-def test_actualiza_estados_de_mail(tmp_path: Path) -> None:
+def test_reclamo_y_cierre_de_envio(tmp_path: Path) -> None:
     repo = RepositorioSQLite(tmp_path / "db.sqlite")
     guardado, _ = repo.guardar_si_nueva(_registro())
     assert guardado.id is not None
-    repo.actualizar_estado_mail(guardado.id, "enviado")
-    repo.actualizar_estado_confirmacion(guardado.id, "fallida")
-    leido = repo.obtener_por_clave("fp:1")
-    assert leido is not None
-    assert leido.estado_mail == "enviado"
-    assert leido.estado_confirmacion == "fallida"
+    hasta = AHORA + timedelta(minutes=5)
+    assert repo.reclamar(guardado.id, "mail", hasta, AHORA) is True
+    # Otro proceso no puede tomar el mismo envío mientras el reclamo vive.
+    assert repo.reclamar(guardado.id, "mail", hasta, AHORA) is False
+    repo.terminar(guardado.id, "mail", exito=True)
+    leido = repo.obtener(guardado.id)
+    assert leido is not None and leido.estado_mail == "enviado"
+    # La confirmación solo se reclama con el mail ya enviado.
+    assert repo.reclamar(guardado.id, "confirmacion", hasta, AHORA) is True
+    repo.terminar(guardado.id, "confirmacion", exito=False)
+    leido = repo.obtener(guardado.id)
+    assert leido is not None and leido.estado_confirmacion == "fallida"
+
+
+def test_reclamo_vencido_se_puede_retomar(tmp_path: Path) -> None:
+    repo = RepositorioSQLite(tmp_path / "db.sqlite")
+    guardado, _ = repo.guardar_si_nueva(_registro())
+    assert guardado.id is not None
+    assert repo.reclamar(guardado.id, "mail", AHORA + timedelta(minutes=5), AHORA)
+    despues = AHORA + timedelta(minutes=6)
+    assert repo.reclamar(guardado.id, "mail", despues + timedelta(minutes=5), despues)
+
+
+def test_listar_reenviables_incluye_pendientes_y_fallidas(tmp_path: Path) -> None:
+    repo = RepositorioSQLite(tmp_path / "db.sqlite")
+    pendiente, _ = repo.guardar_si_nueva(_registro("fp:p"))
+    enviada, _ = repo.guardar_si_nueva(_registro("fp:e"))
+    assert pendiente.id is not None and enviada.id is not None
+    assert repo.reclamar(enviada.id, "mail", AHORA + timedelta(minutes=5), AHORA)
+    repo.terminar(enviada.id, "mail", exito=True)
+    assert repo.listar_reenviables("mail", 10) == [pendiente.id]
+    assert repo.listar_reenviables("confirmacion", 10) == [enviada.id]
 
 
 def test_cuenta_intentos_dentro_de_la_ventana(tmp_path: Path) -> None:
