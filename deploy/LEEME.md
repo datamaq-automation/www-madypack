@@ -1,112 +1,179 @@
 # Despliegue a staging: BORRADOR para DevOps
 
-Estado: **borrador, no aplicado en ningún servidor.** Todo lo de esta carpeta es para revisión de
-DevOps. El repo no despliega nada solo: el job de despliegue de `.github/workflows/ci.yml` está
-comentado.
+Estado: **borrador, no aplicado en ningún servidor.** Este repo no despliega nada solo. El job de
+despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
 
-Rama `develop` → staging.madypack.com.ar (futuro). Rama `main` → madypack.com.ar (futuro, **no se
-diseñó ningún despliegue a producción**; producción sigue siendo WordPress).
+- `develop` → staging.madypack.com.ar (futuro). Diseñado, no activo.
+- `main` → madypack.com.ar. **Sin diseño de despliegue a producción.** Producción sigue siendo WordPress.
 
-## Archivos
+## Datos reales del servidor (confirmados por DevOps, solo lectura)
 
-| Archivo | Qué es |
+| Concepto | Valor |
 |---|---|
-| `instalar.sh` | Instalador de releases que corre en el servidor como forced command. |
-| `madypack-staging.service` | Unidad systemd del backend (usuario sin privilegios, loopback). |
-| `vhost-staging.conf.ejemplo` | Fragmento de Apache: frontend desde `current/`, `/api/` por proxy, Basic Auth. |
-| `authorized_keys.ejemplo` | Línea de la clave restringida (`command=`, sin pty ni reenvíos). Sin llaves reales. |
-| `despliegue-staging.env.ejemplo` | Configuración de `instalar.sh` (`MADY_CONFIG`), propiedad de root. |
+| Servicio | `staging-madypack.service` (hoy deshabilitado) |
+| Usuario del servicio | `madypack-staging` (sin shell) |
+| Puerto del backend | `8002` (loopback) |
+| Workers | `2` |
+| Carpeta de releases | `/opt/apache/staging-madypack` (hoy root:root con un index.html estático) |
+| Base SQLite | `/var/lib/madypack-staging/madypack.db` (StateDirectory) |
+| Archivo de entorno del servicio | `/etc/madypack-staging/staging.env` (root:madypack-staging 0640) |
+| Cuenta de despliegue | `deploy-madypack-staging`, sin shell, home `/var/lib/deploy-madypack-staging` |
+| Incoming | `/var/lib/deploy-madypack-staging/incoming` |
+| Wrapper SSH (forced command) | `/usr/local/sbin/deploy-madypack-staging-ssh-wrapper` (copia de `deploy/wrapper-ssh.sh`) |
+| Instalador | `/usr/local/sbin/madypack-staging-install` (copia de `deploy/instalar.sh`, root:root 0755) |
+| Configuración del instalador | `/etc/madypack-staging/instalar.env` (root:root 0644, basado en `instalar.env.ejemplo`) |
+| Vhost | `/opt/apache/conf/vhosts/staging.madypack.com.ar.conf` (Basic Auth se mantiene) |
+| Apache | corre como `apache:webusers`; sirve detrás de Cloudflare con remoteip; `CONFIAR_PROXY=true` |
+| Python | 3.6 y 3.11 instalados; **3.12 lo instala DevOps con dnf** (pendiente) |
+| Disco | 6,8 GB libres: `MADY_CONSERVAR=3` |
+| Recarga de Apache | `systemctl reload httpd`, tras `/opt/apache/bin/httpd -t` (solo si cambia el vhost) |
 
 ## Flujo completo
 
-1. Se hace push a `develop`. `ci.yml` corre `./scripts/ci.sh` con Python 3.12.
-2. Si el CI pasa, el job `paquete` arma `madypack-backend-<commit>.tar.gz` con `git archive` del
-   commit exacto, agrega `VERSION` con el commit y calcula `.sha256`. Los sube como artefacto.
-3. (**pendiente**) El paquete y su `.sha256` llegan a `incoming/` del servidor. El mecanismo lo
-   define DevOps (ver "Preguntas abiertas").
-4. (**pendiente**) El job de despliegue, con el entorno `staging` y solo en `develop`, ejecuta por SSH:
-   `instalar <commit>`. La clave restringida solo permite ese comando.
-5. `instalar.sh`:
-   - valida el pedido (`SSH_ORIGINAL_COMMAND` con dos palabras y commit de 40 hexadecimales) y la configuración;
-   - toma un lock (`flock`), así no hay dos despliegues a la vez;
-   - verifica el SHA256 del paquete contra su `.sha256` y que el nombre coincida;
-   - rechaza rutas absolutas, `..`, enlaces y especiales en el tar, y que `VERSION` no coincida con el commit;
-   - extrae en `releases/<commit>/` (si ya existe, lo reutiliza);
-   - crea o actualiza `venv/` solo si cambió `backend/requirements.txt` (hash guardado);
-   - cambia `current` con `ln` + `mv -T` (atómico);
-   - reinicia **solo** `MADY_SERVICIO` (con `sudo -n systemctl restart`);
-   - espera a que `http://127.0.0.1:<puerto>/api/salud` responda con `"commit":"<commit>"`;
-   - si el chequeo falla, vuelve `current` al release anterior, reinicia y verifica que responda;
-   - si todo está bien, borra el paquete de `incoming/` y conserva los últimos `MADY_CONSERVAR` releases
-     (nunca borra el actual).
-6. Un chequeo externo puede repetir `curl https://staging.madypack.com.ar/api/salud` (con Basic Auth)
-   para ver el commit desplegado.
+1. Push a `develop`. `ci.yml` corre `./scripts/ci.sh` con Python 3.12 (ruff, mypy, shellcheck, pytest).
+2. Si el CI pasa, el job `paquete` arma `madypack-backend-<commit>.tar.gz` con `git archive` del commit
+   exacto, agrega `VERSION` y calcula `.sha256`. Los sube como artefacto.
+3. **Transporte (un solo stream):** el job hace `tar -cf - <paquete>.tar.gz <paquete>.tar.gz.sha256`
+   por stdin y ejecuta por SSH `<commit>` como cuenta `deploy-madypack-staging`. No hay scp ni sftp.
+4. **Wrapper** (`deploy/wrapper-ssh.sh`, forced command):
+   - limpia el entorno (`env -i`, PATH fijo, sin `BASH_ENV` ni `LD_PRELOAD`) y usa rutas absolutas;
+   - valida que `SSH_ORIGINAL_COMMAND` sea exactamente 40 hexadecimales;
+   - lee el stream con límite de 100 MB y de 120 s;
+   - exige un tar con **exactamente dos archivos regulares**, con los nombres esperados; rechaza enlaces,
+     rutas con `..` o absolutas, y tars truncados;
+   - extrae solo esos dos archivos a `incoming/`, sin seguir enlaces;
+   - llama al instalador por `sudo -n` con el commit validado. Si el instalador falla, borra lo que dejó en incoming.
+5. **Instalador** (`deploy/instalar.sh`, root). Vuelve a validar todo; no confía en el wrapper:
+   - PATH fijo al inicio; lee `/etc/madypack-staging/instalar.env` solo si es archivo regular, de root:root y sin escritura para grupo ni otros;
+   - toma un lock (`flock`); verifica el SHA256 del paquete contra su `.sha256` y el nombre;
+   - rechaza rutas inseguras, enlaces y `VERSION` que no coincide;
+   - extrae en `releases/<commit>/`, lo deja **de root y sin escritura para grupo ni otros** (la cuenta del
+     servicio puede leer, no modificar);
+   - crea o actualiza `venv/` con `pip --only-binary=:all: --require-hashes` (solo si cambian los requisitos);
+   - cambia `current` con `ln` + `mv -T` (atómico); Apache sigue el enlace sin recargar;
+   - reinicia **solo** `staging-madypack.service` (root, sin sudo adicional);
+   - espera a que `http://127.0.0.1:8002/api/salud` responda con el commit nuevo;
+   - si falla, vuelve `current` al release anterior, reinicia y verifica; si también falla, sale con error;
+   - si todo va bien, borra el paquete de incoming y conserva `MADY_CONSERVAR=3` releases (nunca el actual).
 
-## Qué debe preparar DevOps
+## Configuración que debe quedar en el servidor
 
-- **Rutas y puerto a confirmar:** `/opt/apache/staging-madypack` (placeholder), y el puerto del backend
-  (8002 u 8100; el ejemplo usa 8100). Cambiarlos en `despliegue-staging.env.ejemplo`, en la unidad y en el vhost.
-- **Usuarios:**
-  - `madypack-staging`: ejecuta el backend. Sin shell de administración ni home.
-  - `madypack-deploy`: recibe las conexiones SSH y ejecuta `instalar.sh`. Dueño de `releases/`, `current` y `venv/`.
-- **Archivo de configuración** `/etc/madypack/despliegue-staging.env` (root:root 0644, basado en el ejemplo).
-- **Archivo de secretos del servicio** `/etc/madypack/staging.env` (root:madypack-staging 0640): `ENTORNO=prod`,
-  `SECRETO_IP`, `RUTA_BASE_DATOS=/opt/apache/staging-madypack/datos/madypack.db`, `CONFIAR_PROXY=true`,
-  `SMTP_*` y `MAIL_*`. Nunca va en el repo ni en el release.
-- **sudoers acotado** para `madypack-deploy`, solo ese comando:
-  `madypack-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart madypack-staging.service`
-- **sshd:** la clave del job va en `authorized_keys` con la línea de `authorized_keys.ejemplo`.
-  Recomendado: `PasswordAuthentication no` para esa cuenta, `AllowUsers madypack-deploy`.
-- **Known hosts:** la línea de `known_hosts` del servidor va al secreto `DEPLOY_HOST_KEY` del entorno
-  `staging` de GitHub, y se verifica a mano antes de usarla.
-- **Secretos de GitHub** (entorno `staging`, solo para `develop`): `DEPLOY_SSH_KEY`, `DEPLOY_HOST`,
-  `DEPLOY_PORT`, `DEPLOY_HOST_KEY`.
-- **Dependencias del servidor:** `python3.12`, `curl`, `flock` (util-linux), `sha256sum`, `tar`, `sudo`.
-- **Apache:** `mod_proxy`, `mod_proxy_http`, `mod_headers`, `mod_auth_basic`, `mod_rewrite` (para el `.htaccess`
-  de `frontend/`) y `AllowOverride` acorde.
+**Cuenta de despliegue:**
+
+- Login shell: **`/bin/sh` (o `/bin/bash`), no `/usr/sbin/nologin` ni `/bin/false`.** `sshd` ejecuta el
+  `command=` a través de la shell de la cuenta (`$SHELL -c "..."`). Con `nologin` o `false` el forced command
+  nunca corre. La cuenta no tiene acceso interactivo porque `command=` y `no-pty` lo impiden.
+- Home `/var/lib/deploy-madypack-staging`. **`~/.ssh` y `authorized_keys` propiedad de root**, no escribibles
+  por la cuenta. Así la cuenta no puede agregarse claves ni cambiar la línea `command=`.
+
+**sshd** (`/etc/ssh/sshd_config`):
+
+```
+Match User deploy-madypack-staging
+    PermitUserEnvironment no
+    PasswordAuthentication no
+    AllowAgentForwarding no
+    AllowTcpForwarding no
+    X11Forwarding no
+    PermitTTY no
+```
+
+`PermitUserEnvironment no` evita que `~/.ssh/environment` inyecte `LD_PRELOAD`, `BASH_ENV` o `PATH`.
+`env -i` del `command=` es la segunda barrera, no la única.
+
+**authorized_keys** (root, ver `authorized_keys.ejemplo`): la línea con `command=` que ejecuta
+`/usr/bin/env -i PATH=... MADY_INCOMING=... MADY_INSTALADOR=... /usr/local/sbin/deploy-madypack-staging-ssh-wrapper`
+y las opciones `no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding`.
+
+**sudoers** (ver `sudoers.ejemplo`): `/etc/sudoers.d/deploy-madypack-staging`, modo 0440, root:root.
+Validar antes de instalar con `visudo -cf <archivo>`. Solo permite el instalador, sin contraseña, con
+`env_reset`. Visto que el instalador corre como root, `MADY_USAR_SUDO=0` en su configuración.
+
+**Archivos de configuración** (root:root):
+
+- `/etc/madypack-staging/instalar.env` (0644), a partir de `instalar.env.ejemplo`.
+- `/etc/madypack-staging/staging.env` (root:madypack-staging 0640), a partir de `staging.env.ejemplo`.
+  Ahí van `SECRETO_IP` y `SMTP_CONTRASENA`. Nunca en el repo ni en el chat.
+
+**Dependencias del servidor:** `python3.12`, `curl`, `flock` (util-linux), `sha256sum`, `tar`, `sudo`, `timeout`
+(coreutils), `systemctl`.
+
+**Apache:** `mod_proxy`, `mod_proxy_http`, `mod_headers`, `mod_auth_basic`, `mod_rewrite` (para el `.htaccess`
+del frontend). El `DocumentRoot` apunta a `current/frontend` (ver `vhost-staging.conf.ejemplo`).
+
+**Copia de los scripts:** `instalar.sh` y `wrapper-ssh.sh` se copian a `/usr/local/sbin/` (root:root 0755).
+Si cambian en el repo hay que volver a copiarlos. DevOps puede verificar el SHA256 contra el commit.
+
+## Dependencias de Python
+
+`backend/requirements.txt` tiene **hashes** (pip-tools). Se instala con
+`pip install --only-binary=:all: --require-hashes`: solo wheels, y cada archivo tiene que coincidir con
+su SHA256. Así no se ejecuta código de un `setup.py` ni entra una dependencia alterada.
+
+Regenerar el lock (desde la raíz, con red):
+
+```bash
+./scripts/regenerar-requisitos.sh
+```
+
+## Por qué dos workers son seguros
+
+El límite de 5 envíos por hora y la idempotencia viven en **SQLite**, no en memoria:
+
+- El conteo de intentos se hace en una transacción `BEGIN IMMEDIATE`: registrar y contar son una sola
+  operación. Dos workers no pueden leer el mismo conteo.
+- La idempotencia usa `INSERT ... ON CONFLICT`: atómica.
+- `SECRETO_IP` viene del mismo archivo de entorno para ambos workers, así que la huella de IP es la misma.
+
+La prueba `test_conteo_es_atomico_entre_conexiones_concurrentes` usa 12 hilos con conexiones separadas.
+**Todavía no se probó con dos procesos reales de uvicorn bajo carga.**
 
 ## Cómo se prueba (lo que sí está probado)
 
-Desde la raíz del repo:
-
 ```bash
-./scripts/ci.sh      # incluye shellcheck de deploy/instalar.sh y las pruebas de despliegue
+./scripts/ci.sh      # ruff, mypy, shellcheck y 146 pruebas
 ```
 
-`backend/tests/deploy/test_instalar.py` ejecuta `instalar.sh` de verdad en una carpeta temporal, con
-un `systemctl` doble y un `/api/salud` doble en un hilo local. Cubre:
-
-- release nuevo activado y verificado;
-- poda de releases viejos respetando `MADY_CONFIG`;
-- **fallo del chequeo y rollback** al release anterior;
-- fallo sin release anterior (mensaje claro, sin tocar `current`);
-- SHA256 inválido, `.sha256` de otro archivo y `VERSION` que no coincide;
-- rutas inseguras (`../`) y enlaces dentro del tar;
-- argumentos maliciosos (`../`, `;`, `$(...)`, mayúsculas, longitudes raras, dos argumentos) → salida 2;
-- `SSH_ORIGINAL_COMMAND` con comandos extra → salida 2;
-- configuración inválida (rutas relativas, `..`, servicio sin `.service`, puerto no numérico, URL de salud fuera de loopback);
-- configuración desde `MADY_CONFIG`.
+- `backend/tests/deploy/test_instalar.py` (32): `instalar.sh` real en una carpeta temporal, con un systemctl
+  doble y un /api/salud doble. Release nuevo, poda, **rollback**, SHA256 inválido, rutas `../`, enlaces,
+  argumentos maliciosos, configuración de otro dueño o escribible, layout de permisos del release, PATH hostil.
+- `backend/tests/deploy/test_wrapper.py` (21): `wrapper-ssh.sh` con el stream por stdin. Tar con un archivo
+  extra, sin sha, nombres distintos, enlace, ruta `../`, truncado, exceso de tamaño, stream que no termina
+  (timeout), pedidos inválidos, y **entorno hostil** (`LD_PRELOAD`, `BASH_ENV`, `PATH` con trampas).
+- `backend/tests/deploy/test_config_staging.py` (3): `staging.env.ejemplo` tiene todas las variables de
+  `Ajustes` y los valores decididos; la unidad arranca uvicorn en loopback con 2 workers.
+- `systemd-analyze verify` sobre la unidad: solo falla porque el venv no existe aquí.
+- shellcheck sobre `instalar.sh`, `wrapper-ssh.sh`, `run.sh`, `scripts/`.
 
 ## Qué NO está verificado
 
-- **No se probó en un servidor real.** Ni `systemd` (solo `systemd-analyze verify` sobre la unidad, que
-  reporta solo las rutas placeholder), ni Apache, ni `sshd` con la forced command, ni `sudo -n`.
-- **El job de despliegue está comentado y no se probó** con GitHub Actions (no hay `actionlint` local).
-- **El mecanismo de subida a `incoming/` no existe todavía.** La clave con `command=` no permite `scp`.
-- **`pip install` con los requisitos reales** en el servidor no se corrió (las pruebas usan `requirements.txt` vacío).
-- **El rollback se probó con dobles** (`systemctl` y `/api/salud` falsos), no con un servicio que falle de verdad.
-- **La protección de `systemd`** (`ProtectSystem=strict`, `ReadWritePaths`) no se comprobó: falta ver que el
-  backend arranque con esas restricciones (la base de datos debe estar en `ReadWritePaths`).
-- **Basic Auth y certificados** del vhost son placeholders.
+- **No se probó en un servidor real.** Ni systemd en ejecución, ni Apache, ni `sshd` con el `command=`, ni `sudo -n`.
+- **`visudo -cf` no se pudo correr aquí (no está instalado).** El sudoers de ejemplo sin validar. DevOps debe validarlo.
+- **El `command=` a través de la shell** de la cuenta: depende del login shell (ver arriba) y no se probó con sshd.
+- **`BASH_ENV` no se puede neutralizar desde el script:** lo lee el propio bash antes de la primera línea.
+  La defensa real son `PermitUserEnvironment no` y `env -i` en el `command=`. La prueba lo cubre con el
+  `env -i` exterior, no con un bash invocado directamente.
+- **Job de GitHub Actions** comentado. No corrió en GitHub.
+- **Dos workers reales bajo carga:** no probados (ver arriba).
+- **Arranque del servicio con `ProtectSystem=full`** y el `StateDirectory`: no comprobado en el servidor.
+- **`pip` con el lock de hashes** instalado en el servidor (Python 3.12 todavía no está).
+- **Rollback con un servicio que falle de verdad:** solo con dobles.
 
 ## Preguntas abiertas
 
-1. **¿Cómo llega el paquete a `incoming/`?** Con la clave de `command=` no hay `scp`. Opciones: (a) una
-   segunda clave, con `internal-sftp` chroot restringido solo a `incoming/`; (b) el propio job envía el tar
-   por stdin a un segundo forced command. Hay que elegir antes de activar el job.
-2. **Rutas, puerto y nombre del servicio** de staging (ver arriba).
-3. **¿Se usa `madypack-deploy` como dueño de `current/`** o se separa el usuario que despliega del que ejecuta?
-4. **¿`CONFIAR_PROXY` y Basic Auth** en el mismo vhost, o el Basic Auth va solo en el frontend?
-5. **¿Staging necesita `noindex`?** El vhost de ejemplo lo pone; el `.htaccess` del frontend también.
-6. **Retención de `incoming/`** y de releases (`MADY_CONSERVAR=5` por defecto).
-7. **Destino de producción** (`main`): el diseño no lo cubre a propósito.
+1. **Producción (`main`):** no tiene diseño de despliegue a propósito. Pendiente de decisión del dueño.
+2. **Login shell de la cuenta `deploy-madypack-staging`:** hay que cambiarlo a `/bin/sh` o `/bin/bash` para
+   que el forced command corra. ¿DevOps lo acepta? Es la única excepción a "sin shell".
+3. **`visudo -cf`** sobre el sudoers antes de instalarlo (DevOps).
+4. **Python 3.12** con dnf: cuándo queda instalado (bloquea el primer despliegue).
+
+## Respondidas por el informe de DevOps
+
+| Pregunta anterior | Respuesta |
+|---|---|
+| ¿Cómo llega el paquete a incoming? | Stream por stdin al wrapper forzado (sin scp ni sftp). |
+| Rutas, puerto y nombre del servicio | `/opt/apache/staging-madypack`, puerto 8002, `staging-madypack.service`. |
+| ¿Quién es dueño de `current/` y `venv/`? | root. La cuenta de despliegue no es dueña de nada del release. |
+| ¿`CONFIAR_PROXY` y Basic Auth? | Mismo vhost. `CONFIAR_PROXY=true`. Apache detrás de Cloudflare con remoteip. |
+| ¿Staging lleva `noindex`? | Sí. Lo pone el vhost (`X-Robots-Tag`). |
+| Retención de incoming y de releases | `MADY_CONSERVAR=3`. El wrapper borra incoming si falla; el instalador lo borra si todo va bien. |
