@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Arranca el backend de www-madypack en 127.0.0.1.
+# Uso: ./run.sh [dev|prod] [--puerto N]
+#   dev   recarga automática al cambiar código y sirve frontend/ (por defecto)
+#   prod  sin recarga; el frontend lo sirve Apache (ver README)
+# Funciona desde cualquier directorio. No pisa backend/.env si ya existe.
+set -euo pipefail
+
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$RAIZ"
+# shellcheck source=scripts/lib/venv.sh
+source "$RAIZ/scripts/lib/venv.sh"
+
+modo="dev"
+puerto="8000"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    dev|prod) modo="$1" ;;
+    --puerto)
+      shift
+      if [ $# -eq 0 ] || ! [[ "$1" =~ ^[0-9]+$ ]] || [ "$1" -lt 1 ] || [ "$1" -gt 65535 ]; then
+        echo "Error: --puerto necesita un número entre 1 y 65535." >&2
+        exit 2
+      fi
+      puerto="$1"
+      ;;
+    -h|--help)
+      sed -n '2,7p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "Error: opción desconocida '$1'. Uso: ./run.sh [dev|prod] [--puerto N]" >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+exigir_python
+preparar_venv "$RAIZ/backend/requirements.txt"
+
+if [ ! -f "$RAIZ/backend/.env" ]; then
+  cp "$RAIZ/backend/.env.example" "$RAIZ/backend/.env"
+  echo "== creado backend/.env a partir de .env.example (revisar los valores)"
+fi
+
+export ENTORNO="$modo"
+cd "$RAIZ/backend"
+export PYTHONPATH="$RAIZ/backend/src"
+
+echo "== backend en http://127.0.0.1:$puerto  (modo $modo)"
+argumentos=(-m uvicorn cotizaciones.infrastructure.app:crear_app_desde_entorno
+  --factory --host 127.0.0.1 --port "$puerto")
+if [ "$modo" = "dev" ]; then
+  argumentos+=(--reload --reload-dir "$RAIZ/backend/src")
+fi
+exec "$RAIZ/backend/.venv/bin/python" "${argumentos[@]}"
