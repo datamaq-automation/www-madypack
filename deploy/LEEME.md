@@ -6,6 +6,78 @@ despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
 - `develop` → staging.madypack.com.ar (futuro). Diseñado, no activo.
 - `main` → madypack.com.ar. **Sin diseño de despliegue a producción.** Producción sigue siendo WordPress.
 
+## Primer despliegue manual
+
+Objetivo: validar toda la cadena (paquete, wrapper, instalador, systemd, Apache) antes de automatizarla.
+Se hace desde la PC del dueño o de DevOps, con los scripts del repo (`scripts/`). No necesita Actions.
+
+**1. Preparar el paquete (en la PC, con el árbol limpio).**
+
+```bash
+git status                       # debe quedar limpio
+scripts/empaquetar.sh            # HEAD; o: scripts/empaquetar.sh <commit>
+```
+
+Deja `salida-despliegue/madypack-backend-<commit>.tar.gz` y su `.sha256` (la carpeta está ignorada por git).
+Es el mismo contenido que arma el job `paquete` del CI (lista de archivos y contenido idénticos, verificado
+contra el artefacto del CI de un commit; los bytes del `.tar.gz` pueden diferir por las marcas de tiempo de gzip,
+y el instalador verifica el SHA del paquete que recibe, así que no hay problema).
+
+**2. Enviar por un solo stream (en la PC).** La llave y el `known_hosts` los pasa el dueño; el script no los crea
+ni los guarda, y no imprime la llave. La llave debe ser de permisos 600.
+
+```bash
+scripts/desplegar-staging.sh salida-despliegue/madypack-backend-<commit>.tar.gz \
+  --llave RUTA_DE_LA_LLAVE --known-hosts RUTA_DEL_KNOWN_HOSTS \
+  --host HOST_DE_STAGING --puerto PUERTO_SSH
+```
+
+El script verifica el SHA256 antes de enviar. Muestra solo la salida del instalador y su código de salida
+(0 = OK; 1 = el chequeo falló y se revirtió; 2 = argumentos o paquete inválidos, no se envió nada).
+
+**3. Respaldar la base ANTES de desplegar (en el servidor, como `madypack-staging`).** Con el venv y el
+`PYTHONPATH` del release actual, el mismo comando que `./run.sh respaldar-base`:
+
+```bash
+cd /opt/apache/staging-madypack/current/backend
+PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m cotizaciones.infrastructure.respaldar_base \
+  --destino /var/lib/madypack-staging/respaldos
+```
+
+**4. Verificar en el servidor.**
+
+```bash
+readlink /opt/apache/staging-madypack/current        # debe apuntar a releases/<commit>
+systemctl status staging-madypack.service             # active (running)
+```
+
+Verificar la salud por HTTPS con el Basic Auth del sitio. La credencial se pasa por variable de entorno y no se
+imprime: se lee sin eco y se usa de inmediato.
+
+```bash
+read -rs -p "Basic Auth (usuario:clave): " STAGING_BASIC_AUTH; echo
+curl -fsS -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/api/salud | grep -o '"commit":"[0-9a-f]*"'
+unset STAGING_BASIC_AUTH
+```
+
+El `commit` que devuelve debe ser el del paquete enviado. Además: `curl -sI https://staging.madypack.com.ar/enviar.php`
+con el mismo Basic Auth debe responder desde el backend (`303` por GET, con la misma ruta de redirección).
+
+**Rollback (si algo sale mal).** Activa un release que ya está en `releases/` (el instalador conserva los últimos
+`MADY_CONSERVAR`, tres por defecto). Lo ejecuta DevOps con sudo, porque el forced command no hace rollback.
+
+```bash
+sudo /usr/local/sbin/madypack-staging-install --revertir <COMMIT_ANTERIOR>
+```
+
+Sale con 0 si el release anterior quedó activo y responde con su commit en `/api/salud`; con 1 si no hay ese
+release o el chequeo falló (revisar el servicio a mano). Requiere que la copia instalada en `/usr/local/sbin`
+sea la versión con `--revertir` (copiar otra vez `deploy/instalar.sh` si hace falta).
+
+**Qué NO está verificado con este procedimiento:** el sudoers real (`visudo -cf`), la `authorized_keys` real
+con el `command=`, el `sshd` con la configuración final, Apache con `remoteip` y el ProxyPass de `/enviar.php`,
+y el arranque de systemd con `ProtectSystem=full`. Son los puntos que este primer despliegue tiene que validar.
+
 ## Activar el despliegue automático a staging (APAGADO por defecto)
 
 El job `desplegar-staging` de `.github/workflows/ci.yml` está en el workflow, pero no corre hasta que se
