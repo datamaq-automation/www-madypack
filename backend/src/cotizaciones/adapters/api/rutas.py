@@ -7,6 +7,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 from cotizaciones.application.modelos import Resultado
 from cotizaciones.application.registrar_cotizacion import Entrada, RegistrarCotizacion
@@ -42,6 +43,37 @@ def _respuesta_sin_js(resultado: Resultado) -> RedirectResponse:
     return RedirectResponse(f"{_PAGINA}?{marca}#cotizar", status_code=303)
 
 
+async def _recibir_cotizacion(
+    request: Request,
+    caso: RegistrarCotizacion,
+    confiar_proxy: bool,
+    idempotency_key: str | None,
+) -> Response:
+    """Lógica única del formulario. La usan /api/cotizaciones y /enviar.php (compatibilidad), así
+    que ambas rutas comparten validación, antispam, idempotencia y contador por hora.
+    El caso de uso (SMTP y SQLite, bloqueantes) corre en el threadpool: un correo lento no frena
+    a las demás peticiones del proceso."""
+    formulario = await request.form()
+    datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
+    try:
+        tiempo = int(datos.get("t", "0") or 0)
+    except ValueError:
+        tiempo = 0
+    clave = (
+        idempotency_key if idempotency_key and _CLAVE_IDEMPOTENCIA.match(idempotency_key) else None
+    )
+    entrada = Entrada(
+        datos=datos,
+        ip=_ip_cliente(request, confiar_proxy),
+        tiempo_relleno_ms=tiempo,
+        clave_idempotencia=clave,
+    )
+    resultado = await run_in_threadpool(caso.ejecutar, entrada)
+    if _quiere_json(request):
+        return _respuesta_json(resultado)
+    return _respuesta_sin_js(resultado)
+
+
 def crear_router(caso: RegistrarCotizacion, confiar_proxy: bool, commit: str) -> APIRouter:
     router = APIRouter(prefix="/api")
 
@@ -69,26 +101,25 @@ def crear_router(caso: RegistrarCotizacion, confiar_proxy: bool, commit: str) ->
         request: Request,
         idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
     ) -> Response:
-        formulario = await request.form()
-        datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
-        try:
-            tiempo = int(datos.get("t", "0") or 0)
-        except ValueError:
-            tiempo = 0
-        clave = (
-            idempotency_key
-            if idempotency_key and _CLAVE_IDEMPOTENCIA.match(idempotency_key)
-            else None
-        )
-        entrada = Entrada(
-            datos=datos,
-            ip=_ip_cliente(request, confiar_proxy),
-            tiempo_relleno_ms=tiempo,
-            clave_idempotencia=clave,
-        )
-        resultado = caso.ejecutar(entrada)
-        if _quiere_json(request):
-            return _respuesta_json(resultado)
-        return _respuesta_sin_js(resultado)
+        return await _recibir_cotizacion(request, caso, confiar_proxy, idempotency_key)
+
+    return router
+
+
+def crear_router_compatibilidad(caso: RegistrarCotizacion, confiar_proxy: bool) -> APIRouter:
+    """Ruta /enviar.php: lo que el formulario de la página usa hoy. Es un alias del mismo handler,
+    no una redirección (una redirección perdería el cuerpo del POST). Solo compatibilidad."""
+    router = APIRouter()
+
+    @router.get("/enviar.php", include_in_schema=False)
+    def sin_formulario_compat() -> RedirectResponse:
+        return RedirectResponse(f"{_PAGINA}#cotizar", status_code=303)
+
+    @router.post("/enviar.php", include_in_schema=False)
+    async def enviar_compat(
+        request: Request,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+    ) -> Response:
+        return await _recibir_cotizacion(request, caso, confiar_proxy, idempotency_key)
 
     return router
