@@ -26,6 +26,14 @@ MADY_REINTENTOS="${MADY_REINTENTOS:-15}"
 MADY_ESPERA="${MADY_ESPERA:-2}"
 
 die() { echo "instalar: $*" >&2; exit 1; }
+
+# Configuración desde un archivo propiedad de root (no del usuario de despliegue). El forced command
+# de authorized_keys lo fija con MADY_CONFIG=..., así el cliente no puede elegirlo.
+if [ -n "${MADY_CONFIG:-}" ]; then
+  [ -f "$MADY_CONFIG" ] && [ ! -L "$MADY_CONFIG" ] || die "MADY_CONFIG no es un archivo regular"
+  # shellcheck source=/dev/null
+  . "$MADY_CONFIG"
+fi
 uso() {
   echo "uso: instalar <commit de 40 caracteres hexadecimales>" >&2
   exit 2

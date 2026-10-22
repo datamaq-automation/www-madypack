@@ -316,3 +316,35 @@ def test_configuracion_invalida_falla_antes_de_tocar_nada(
     resultado = _instalar(entorno, A, systemctl, **cambio)
     assert resultado.returncode == 1
     assert _activo(entorno) is None
+
+
+def test_configuracion_desde_archivo_de_root(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    config = entorno.raiz.parent / "despliegue.env"
+    config.write_text(
+        f'MADY_RAIZ="{entorno.raiz}"\n'
+        'MADY_SERVICIO="madypack-staging.service"\n'
+        f'MADY_PUERTO="{entorno.puerto}"\n'
+        f'MADY_PYTHON="{sys.executable}"\n'
+        f'MADY_SYSTEMCTL="{systemctl}"\n'
+        'MADY_USAR_SUDO="0"\n'
+        'MADY_ESPERA="0"\n'
+        'MADY_REINTENTOS="2"\n',
+        encoding="utf-8",
+    )
+    # Sin MADY_* salvo MADY_RAIZ, que necesita el doble de systemctl para saber el release activo.
+    entorno_sin_config = {
+        k: v
+        for k, v in _env(entorno, systemctl).items()
+        if not k.startswith("MADY_") or k == "MADY_RAIZ"
+    }
+    resultado = subprocess.run(
+        ["bash", str(INSTALAR), A],
+        env={**entorno_sin_config, "MADY_CONFIG": str(config)},
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    assert _activo(entorno) == A
