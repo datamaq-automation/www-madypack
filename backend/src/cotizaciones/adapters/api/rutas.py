@@ -42,12 +42,13 @@ def _respuesta_sin_js(resultado: Resultado) -> RedirectResponse:
     return RedirectResponse(f"{_PAGINA}?{marca}#cotizar", status_code=303)
 
 
-def crear_router(caso: RegistrarCotizacion, confiar_proxy: bool) -> APIRouter:
+def crear_router(caso: RegistrarCotizacion, confiar_proxy: bool, commit: str) -> APIRouter:
     router = APIRouter(prefix="/api")
 
     @router.get("/salud")
     def salud() -> dict[str, str]:
-        return {"estado": "ok"}
+        # Solo lo necesario para verificar un despliegue: sin rutas ni versiones de librerías.
+        return {"estado": "ok", "commit": commit}
 
     @router.get("/medidas")
     def medidas() -> dict[str, object]:

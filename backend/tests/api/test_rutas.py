@@ -65,7 +65,14 @@ def test_salud(tmp_path: Path) -> None:
     cliente, _, _ = _cliente(tmp_path)
     respuesta = cliente.get("/api/salud")
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"estado": "ok"}
+    assert respuesta.json()["estado"] == "ok"
+
+
+def test_salud_informa_el_commit_y_nada_mas(tmp_path: Path) -> None:
+    ajustes = _ajustes(tmp_path, commit="abcdef1234567890abcdef1234567890abcdef12")
+    cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
+    datos = cliente.get("/api/salud").json()
+    assert datos == {"estado": "ok", "commit": "abcdef1234567890abcdef1234567890abcdef12"}
 
 
 def test_medidas_son_la_fuente_de_verdad(tmp_path: Path) -> None:
@@ -242,7 +249,7 @@ def test_frontend_se_sirve_con_el_flag_en_dev(tmp_path: Path) -> None:
     cliente, _, _ = _cliente(tmp_path)
     respuesta = cliente.get("/")
     assert respuesta.status_code == 200 and "web" in respuesta.text
-    assert cliente.get("/api/salud").json() == {"estado": "ok"}
+    assert cliente.get("/api/salud").json()["estado"] == "ok"
 
 
 def test_repositorio_inyectable(tmp_path: Path) -> None:

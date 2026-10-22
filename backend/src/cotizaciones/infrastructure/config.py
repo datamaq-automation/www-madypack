@@ -40,6 +40,8 @@ class Ajustes(BaseSettings):
     smtp_starttls: bool = True
 
     consentimiento_version: str = "sin-definir"
+    # Commit desplegado. Lo fija run/deploy; si falta se lee el archivo VERSION de la raíz.
+    commit: str = ""
     nivel_log: str = "INFO"
 
     @field_validator("servir_frontend", mode="before")
