@@ -1,0 +1,149 @@
+"""Caso de uso: registrar una cotización y mandar sus mails.
+
+Orden (igual que el formulario PHP anterior):
+  1. honeypot y tiempo mínimo -> respuesta silenciosa, no se guarda nada;
+  2. límite de envíos por hora -> 429;
+  3. validación -> 422 con los campos inválidos;
+  4. guardar (idempotente por clave) -> si la clave ya existe, no se duplica;
+  5. mail a MadyPack; si falla -> 500, la cotización queda guardada como "pendiente";
+  6. confirmación al cliente (no cambia la respuesta si falla).
+
+Reintentos: la misma clave (encabezado Idempotency-Key, o huella del contenido dentro de una
+ventana de tiempo) devuelve la cotización existente y reintenta solo el mail pendiente.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
+from typing import Literal
+
+from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
+from cotizaciones.application.modelos import Registro, Resultado
+from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
+from cotizaciones.domain.cotizacion import ErroresDeValidacion, validar_cotizacion
+
+log = logging.getLogger("cotizaciones")
+
+
+@dataclass(frozen=True, slots=True)
+class Politica:
+    limite_por_hora: int
+    tiempo_minimo_ms: int
+    ventana_idempotencia_seg: int
+    mail_habilitado: bool
+    mail_confirmacion: bool
+    destino: str
+    respuestas: str
+    consentimiento_version: str
+
+
+@dataclass(frozen=True, slots=True)
+class Entrada:
+    datos: Mapping[str, str]
+    ip: str
+    tiempo_relleno_ms: int
+    clave_idempotencia: str | None = None
+
+
+class RegistrarCotizacion:
+    def __init__(
+        self,
+        repositorio: RepositorioCotizaciones,
+        correo: Correo | None,
+        reloj: Reloj,
+        hash_ip: Callable[[str], str],
+        politica: Politica,
+    ) -> None:
+        self._repo = repositorio
+        self._correo = correo
+        self._reloj = reloj
+        self._hash_ip = hash_ip
+        self._politica = politica
+
+    def ejecutar(self, entrada: Entrada) -> Resultado:
+        p = self._politica
+        if entrada.datos.get("web", "").strip():
+            return Resultado.silencioso()
+        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
+            return Resultado.silencioso()
+
+        ahora = self._reloj.ahora()
+        ip_hash = self._hash_ip(entrada.ip)
+        self._repo.registrar_intento(ip_hash, ahora)
+        intentos = self._repo.contar_intentos(ip_hash, ahora - timedelta(hours=1))
+        if intentos > p.limite_por_hora:
+            log.warning("límite por hora superado")
+            return Resultado(ok=False, codigo=429)
+
+        try:
+            cotizacion = validar_cotizacion(entrada.datos)
+        except ErroresDeValidacion as exc:
+            return Resultado(ok=False, codigo=422, errores=tuple(exc.campos))
+
+        nuevo = Registro(
+            cotizacion=cotizacion,
+            clave=self._clave(entrada, cotizacion.contenido(), ahora),
+            creada_en=ahora,
+            consentimiento_at=ahora,
+            consentimiento_version=p.consentimiento_version,
+            ip_hash=ip_hash,
+            estado_confirmacion="pendiente" if p.mail_confirmacion else "no_aplica",
+        )
+        registro, creada = self._repo.guardar_si_nueva(nuevo)
+        if not creada:
+            log.info("cotización repetida id=%s, no se duplica", registro.id)
+
+        if registro.estado_mail != "enviado":
+            resultado_mail = self._enviar_madypack(registro)
+            if resultado_mail == "fallo":
+                return Resultado(ok=False, codigo=500, id=registro.id)
+            if resultado_mail == "deshabilitado":
+                return Resultado(ok=True, codigo=200, id=registro.id)
+            registro = replace(registro, estado_mail="enviado")
+
+        self._enviar_confirmacion(registro)
+        return Resultado(ok=True, codigo=200, id=registro.id)
+
+    def _enviar_madypack(self, registro: Registro) -> Literal["enviado", "deshabilitado", "fallo"]:
+        assert registro.id is not None
+        if not self._politica.mail_habilitado or self._correo is None:
+            log.warning("mail no enviado (MAIL_HABILITADO=false) id=%s", registro.id)
+            return "deshabilitado"
+        try:
+            self._correo.enviar(mensaje_madypack(registro, self._politica.destino))
+        except ErrorDeEnvio:
+            log.error("falló el envío del mail a MadyPack id=%s", registro.id)
+            return "fallo"
+        self._repo.actualizar_estado_mail(registro.id, "enviado")
+        return "enviado"
+
+    def _enviar_confirmacion(self, registro: Registro) -> None:
+        assert registro.id is not None
+        if registro.estado_confirmacion in ("enviada", "no_aplica"):
+            return
+        if not self._politica.mail_habilitado or self._correo is None:
+            return
+        try:
+            mensaje = mensaje_confirmacion(registro, self._politica.respuestas)
+            self._correo.enviar(mensaje)
+        except ErrorDeEnvio:
+            log.error("falló la confirmación al cliente id=%s", registro.id)
+            self._repo.actualizar_estado_confirmacion(registro.id, "fallida")
+            return
+        self._repo.actualizar_estado_confirmacion(registro.id, "enviada")
+
+    def _clave(self, entrada: Entrada, contenido: Mapping[str, object], ahora: datetime) -> str:
+        """Clave del Idempotency-Key si vino; si no, huella del contenido dentro de una
+        ventana de tiempo (un mismo formulario reenviado en esa ventana no se duplica)."""
+        if entrada.clave_idempotencia:
+            return "cli:" + entrada.clave_idempotencia
+        bucket = int(ahora.timestamp()) // self._politica.ventana_idempotencia_seg
+        payload = json.dumps(
+            {"contenido": contenido, "bucket": bucket}, sort_keys=True, ensure_ascii=False
+        )
+        return "fp:" + hashlib.sha256(payload.encode()).hexdigest()

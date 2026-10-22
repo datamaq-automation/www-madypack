@@ -1,0 +1,212 @@
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import timedelta
+
+from cotizaciones.application.puertos import Correo
+from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from cotizaciones.domain.catalogo import MEDIDAS
+from tests.application.fakes import (
+    CorreoEnMemoria,
+    RelojFijo,
+    RepositorioEnMemoria,
+    hash_ip_de_prueba,
+)
+
+DATOS: dict[str, str] = {
+    "nombre": "Ana Ficticia",
+    "empresa": "Empresa Ficticia SA",
+    "email": "ana@ejemplo.test",
+    "celular": "+54 11 5555-0000",
+    "cantidad": "2000",
+    "tamano": MEDIDAS[1],
+    "manija": "Sin manija",
+    "papel": "Blanco",
+    "logo": "Con logo",
+    "mensaje": "Entrega en Pilar",
+    "novedades": "Sí",
+}
+
+
+def _politica(**cambios: object) -> Politica:
+    base = Politica(
+        limite_por_hora=5,
+        tiempo_minimo_ms=3000,
+        ventana_idempotencia_seg=600,
+        mail_habilitado=True,
+        mail_confirmacion=True,
+        destino="destino@ejemplo.test",
+        respuestas="respuestas@ejemplo.test",
+        consentimiento_version="v-prueba",
+    )
+    return replace(base, **cambios)  # type: ignore[arg-type]
+
+
+def _caso(
+    politica: Politica | None = None,
+    correo: Correo | None = None,
+    repo: RepositorioEnMemoria | None = None,
+    reloj: RelojFijo | None = None,
+) -> tuple[RegistrarCotizacion, RepositorioEnMemoria, CorreoEnMemoria | None, RelojFijo]:
+    repo = repo or RepositorioEnMemoria()
+    reloj = reloj or RelojFijo()
+    if correo is None and (politica is None or politica.mail_habilitado):
+        correo = CorreoEnMemoria()
+    caso = RegistrarCotizacion(repo, correo, reloj, hash_ip_de_prueba, politica or _politica())
+    return caso, repo, correo if isinstance(correo, CorreoEnMemoria) else None, reloj
+
+
+def _entrada(tiempo: int = 5000, **campos: str) -> Entrada:
+    return Entrada(datos={**DATOS, **campos}, ip="203.0.113.7", tiempo_relleno_ms=tiempo)
+
+
+def test_flujo_feliz_guarda_envia_y_confirma() -> None:
+    caso, repo, correo, _ = _caso()
+    resultado = caso.ejecutar(_entrada())
+    assert resultado.ok and resultado.codigo == 200
+    assert correo is not None and len(correo.enviados) == 2
+    assert correo.enviados[0].destinatario == "destino@ejemplo.test"
+    assert correo.enviados[1].destinatario == "ana@ejemplo.test"
+    registro = next(iter(repo.registros.values()))
+    assert registro.estado_mail == "enviado"
+    assert registro.estado_confirmacion == "enviada"
+    assert registro.cotizacion.acepta_promociones is True
+    assert registro.consentimiento_version == "v-prueba"
+
+
+def test_confirmacion_no_incluye_comentarios() -> None:
+    caso, _, correo, _ = _caso()
+    caso.ejecutar(_entrada())
+    assert correo is not None
+    confirmacion = correo.enviados[1]
+    assert "Entrega en Pilar" not in confirmacion.texto
+    assert "Entrega en Pilar" not in confirmacion.html
+
+
+def test_honeypot_responde_silencioso_y_no_guarda() -> None:
+    caso, repo, correo, _ = _caso()
+    resultado = caso.ejecutar(_entrada(web="robot"))
+    assert resultado.ok and resultado.codigo == 200 and resultado.id is None
+    assert repo.registros == {} and correo is not None and correo.enviados == []
+
+
+def test_envio_demasiado_rapido_responde_silencioso() -> None:
+    caso, repo, _, _ = _caso()
+    resultado = caso.ejecutar(_entrada(tiempo=500))
+    assert resultado.ok and resultado.codigo == 200
+    assert repo.registros == {}
+
+
+def test_tiempo_cero_sin_javascript_no_aplica_el_control() -> None:
+    caso, repo, _, _ = _caso()
+    assert caso.ejecutar(_entrada(tiempo=0)).ok
+    assert len(repo.registros) == 1
+
+
+def test_limite_por_hora_responde_429_a_partir_del_sexto() -> None:
+    caso, repo, _, _ = _caso()
+    codigos = []
+    for i in range(6):
+        datos = {**DATOS, "email": f"ana{i}@ejemplo.test"}
+        codigos.append(caso.ejecutar(Entrada(datos, "198.51.100.1", 5000)).codigo)
+    assert codigos == [200, 200, 200, 200, 200, 429]
+    assert len(repo.registros) == 5
+
+
+def test_limite_se_libera_pasada_la_hora() -> None:
+    caso, _, _, reloj = _caso()
+    for _ in range(5):
+        caso.ejecutar(_entrada())
+    assert caso.ejecutar(_entrada()).codigo == 429
+    reloj.avanzar(int(timedelta(hours=1).total_seconds()) + 1)
+    resultado = caso.ejecutar(_entrada(cantidad="2500"))
+    assert resultado.codigo == 200  # la ventana de una hora se liberó
+
+
+def test_validacion_responde_422_con_campos() -> None:
+    caso, repo, _, _ = _caso()
+    resultado = caso.ejecutar(_entrada(cantidad="500", email="mal"))
+    assert resultado.codigo == 422 and not resultado.ok
+    assert resultado.errores == ("cantidad", "email")
+    assert repo.registros == {}
+
+
+def test_mail_deshabilitado_guarda_pendiente_y_responde_ok() -> None:
+    politica = _politica(mail_habilitado=False)
+    caso, repo, _, _ = _caso(politica=politica)
+    resultado = caso.ejecutar(_entrada())
+    assert resultado.ok and resultado.codigo == 200
+    registro = next(iter(repo.registros.values()))
+    assert registro.estado_mail == "pendiente"
+    assert registro.estado_confirmacion == "pendiente"
+
+
+def test_fallo_del_mail_responde_500_y_queda_pendiente() -> None:
+    caso, repo, correo, _ = _caso(correo=CorreoEnMemoria({"madypack"}))
+    resultado = caso.ejecutar(_entrada())
+    assert resultado.codigo == 500 and not resultado.ok
+    assert resultado.id is not None
+    registro = next(iter(repo.registros.values()))
+    assert registro.estado_mail == "pendiente"
+    assert correo is not None and correo.enviados == []
+
+
+def test_reintento_tras_fallo_reenvia_sin_duplicar_fila() -> None:
+    repo = RepositorioEnMemoria()
+    reloj = RelojFijo()
+    primero = CorreoEnMemoria({"madypack"})
+    caso = RegistrarCotizacion(repo, primero, reloj, hash_ip_de_prueba, _politica())
+    assert caso.ejecutar(_entrada()).codigo == 500
+
+    segundo = CorreoEnMemoria()
+    caso = RegistrarCotizacion(repo, segundo, reloj, hash_ip_de_prueba, _politica())
+    resultado = caso.ejecutar(_entrada())
+    assert resultado.codigo == 200 and resultado.ok
+    assert len(repo.registros) == 1
+    assert len(segundo.enviados) == 2
+    assert next(iter(repo.registros.values())).estado_mail == "enviado"
+
+
+def test_reenvio_de_cotizacion_ya_enviada_no_manda_mails_de_nuevo() -> None:
+    caso, repo, correo, _ = _caso()
+    caso.ejecutar(_entrada())
+    assert correo is not None
+    antes = len(correo.enviados)
+    resultado = caso.ejecutar(_entrada())
+    assert resultado.ok
+    assert len(repo.registros) == 1
+    assert len(correo.enviados) == antes
+
+
+def test_clave_de_idempotencia_explicita_distingue_o_une_envios() -> None:
+    caso, repo, _, _ = _caso()
+    caso.ejecutar(Entrada(DATOS, "203.0.113.7", 5000, clave_idempotencia="abc"))
+    caso.ejecutar(
+        Entrada({**DATOS, "cantidad": "3000"}, "203.0.113.7", 5000, clave_idempotencia="abc")
+    )
+    assert len(repo.registros) == 1
+
+
+def test_contenido_igual_fuera_de_la_ventana_crea_otra_cotizacion() -> None:
+    caso, repo, _, reloj = _caso()
+    caso.ejecutar(_entrada())
+    reloj.avanzar(601)
+    caso.ejecutar(_entrada())
+    assert len(repo.registros) == 2
+
+
+def test_falla_la_confirmacion_no_cambia_la_respuesta() -> None:
+    caso, repo, _, _ = _caso(correo=CorreoEnMemoria({"confirmacion"}))
+    resultado = caso.ejecutar(_entrada())
+    assert resultado.ok and resultado.codigo == 200
+    registro = next(iter(repo.registros.values()))
+    assert registro.estado_mail == "enviado"
+    assert registro.estado_confirmacion == "fallida"
+
+
+def test_sin_confirmacion_configurada_queda_no_aplica() -> None:
+    caso, repo, correo, _ = _caso(politica=_politica(mail_confirmacion=False))
+    caso.ejecutar(_entrada())
+    registro = next(iter(repo.registros.values()))
+    assert registro.estado_confirmacion == "no_aplica"
+    assert correo is not None and len(correo.enviados) == 1

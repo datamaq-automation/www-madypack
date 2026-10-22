@@ -8,8 +8,15 @@ from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajuste
 
 
 def _ajustes(monkeypatch: pytest.MonkeyPatch, **entorno: str) -> Ajustes:
-    for var in ("ENTORNO", "SECRETO_IP", "SERVIR_FRONTEND", "MAIL_HABILITADO", "SMTP_HOST",
-                "MAIL_REMITENTE", "MAIL_DESTINO"):
+    for var in (
+        "ENTORNO",
+        "SECRETO_IP",
+        "SERVIR_FRONTEND",
+        "MAIL_HABILITADO",
+        "SMTP_HOST",
+        "MAIL_REMITENTE",
+        "MAIL_DESTINO",
+    ):
         monkeypatch.delenv(var, raising=False)
     for clave, valor in entorno.items():
         monkeypatch.setenv(clave, valor)

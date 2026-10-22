@@ -1,0 +1,139 @@
+"""Texto de los mails. Son funciones puras: reciben la cotización y devuelven el mensaje."""
+
+from __future__ import annotations
+
+from html import escape
+from zoneinfo import ZoneInfo
+
+from cotizaciones.application.modelos import Mensaje, Registro
+from cotizaciones.domain.cotizacion import Cotizacion
+
+ZONA_LOCAL = ZoneInfo("America/Argentina/Buenos_Aires")
+DIRECCION = "Ruta Panamericana km 36.7, Garín, Buenos Aires"
+CONTACTO = "atencionalcliente@madypack.com.ar · WhatsApp +54 9 11 2579-4649"
+
+
+def _cantidad(valor: int) -> str:
+    return f"{valor:,}".replace(",", ".") + " unidades"
+
+
+def _fila(etiqueta: str, valor: str | int | bool) -> tuple[str, str]:
+    if isinstance(valor, bool):
+        return etiqueta, "Sí" if valor else "No"
+    if isinstance(valor, int):
+        return etiqueta, _cantidad(valor)
+    return etiqueta, valor if valor else "—"
+
+
+def _tabla(filas: list[tuple[str, str]]) -> str:
+    cuerpo = "".join(
+        f'<tr><th style="text-align:left;padding:8px;border:1px solid #d6dde8;background:#eef1f6;">'
+        f"{escape(etiqueta)}</th>"
+        f'<td style="padding:8px;border:1px solid #d6dde8;">{escape(valor)}</td></tr>'
+        for etiqueta, valor in filas
+    )
+    return f'<table style="width:100%;border-collapse:collapse;font-size:14px;">{cuerpo}</table>'
+
+
+def _datos_contacto(cot: Cotizacion) -> list[tuple[str, str]]:
+    return [
+        _fila("Nombre y apellido", cot.nombre),
+        _fila("Empresa", cot.empresa),
+        _fila("Email", cot.email),
+        _fila("Celular", cot.celular),
+    ]
+
+
+def _detalle_pedido(cot: Cotizacion) -> list[tuple[str, str]]:
+    return [
+        _fila("Cantidad", cot.cantidad),
+        _fila("Tamaño", cot.tamano),
+        _fila("Manija", cot.manija),
+        _fila("Tipo de papel", cot.papel),
+        _fila("Logo personalizado", cot.logo),
+    ]
+
+
+def mensaje_madypack(registro: Registro, destino: str) -> Mensaje:
+    """Mail interno con todo el detalle, comentarios incluidos."""
+    cot = registro.cotizacion
+    fecha = registro.creada_en.astimezone(ZONA_LOCAL).strftime("%d/%m/%Y %H:%M")
+    filas = [
+        *_datos_contacto(cot),
+        *_detalle_pedido(cot),
+        _fila("Comentarios", cot.comentarios),
+        _fila("Acepta promociones", cot.acepta_promociones),
+    ]
+    html = (
+        '<!DOCTYPE html><html lang="es"><body style="font-family:Arial,sans-serif;color:#0f172a;">'
+        '<h2 style="color:#1e3a7b;font-size:20px;">Nueva solicitud de cotización</h2>'
+        f'<p style="font-size:13px;color:#4b5563;">Enviada desde la web el {fecha} h</p>'
+        f"{_tabla(filas)}"
+        '<p style="font-size:13px;color:#4b5563;">'
+        "Respondé este mail para contestarle al cliente.</p>"
+        "</body></html>"
+    )
+    texto = f"Nueva solicitud de cotización ({fecha})\n\n" + "".join(
+        f"{etiqueta}: {valor}\n" for etiqueta, valor in filas
+    )
+    asunto = f"Cotización web · {cot.nombre} · {_cantidad(cot.cantidad)}"
+    return Mensaje(
+        destinatario=destino,
+        asunto=asunto,
+        texto=texto,
+        html=html,
+        responder_a=cot.email,
+    )
+
+
+def mensaje_confirmacion(registro: Registro, respuestas: str) -> Mensaje:
+    """Confirmación para el cliente. NO incluye comentarios: evita usar el formulario para
+    mandar texto libre a terceros."""
+    cot = registro.cotizacion
+    nombre = cot.nombre.split(" ")[0][:40]
+    filas_pedido = _detalle_pedido(cot)
+    filas_contacto = [
+        *_datos_contacto(cot),
+        _fila("Acepta promociones", cot.acepta_promociones),
+    ]
+    pie = (
+        f"MadyPack · Cooperativa de trabajo<br>{DIRECCION}<br>{CONTACTO}<br><br>"
+        "Recibiste este mail porque completaste el formulario de cotización en nuestra web. "
+        "Para pedir acceso, corrección o eliminación de tus datos, o darte de baja de las "
+        "novedades, respondé este mail."
+    )
+    html = (
+        '<!DOCTYPE html><html lang="es"><body style="font-family:Arial,sans-serif;color:#0f172a;">'
+        '<p style="font-size:22px;font-weight:bold;color:#1e3a7b;">MADYPACK</p>'
+        '<h1 style="font-size:22px;color:#1e3a7b;">'
+        f"¡Gracias por contactarte, {escape(nombre)}!</h1>"
+        '<p style="font-size:15px;color:#4b5563;">Recibimos tu solicitud de cotización. Un asesor '
+        "de MadyPack va a analizar tu pedido y se va a poner en contacto con vos por e-mail muy "
+        "pronto.</p>"
+        '<p style="font-size:15px;color:#4b5563;">'
+        "Si querés corregir o sumar algo, respondé este mail.</p>"
+        "<h3>Tu pedido</h3>"
+        f"{_tabla(filas_pedido)}"
+        "<h3>Tus datos de contacto</h3>"
+        f"{_tabla(filas_contacto)}"
+        f'<p style="font-size:12px;color:#4b5563;">{pie}</p>'
+        "</body></html>"
+    )
+    texto = (
+        f"¡Gracias por contactarte, {nombre}!\n\n"
+        "Recibimos tu solicitud de cotización. Un asesor de MadyPack va a analizar tu pedido y "
+        "se va a poner en contacto con vos por e-mail muy pronto.\n"
+        "Si querés corregir o sumar algo, respondé este mail.\n\n"
+        "TU PEDIDO\n"
+        + "".join(f"{e}: {v}\n" for e, v in filas_pedido)
+        + "\nTUS DATOS DE CONTACTO\n"
+        + "".join(f"{e}: {v}\n" for e, v in filas_contacto)
+        + f"\nMadyPack · Cooperativa de trabajo\n{DIRECCION}\n{CONTACTO}\n"
+    )
+    return Mensaje(
+        destinatario=cot.email,
+        asunto="Recibimos tu solicitud de cotización · MadyPack",
+        texto=texto,
+        html=html,
+        responder_a=respuestas,
+    )
