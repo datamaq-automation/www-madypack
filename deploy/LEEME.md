@@ -6,6 +6,22 @@ despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
 - `develop` → staging.madypack.com.ar (futuro). Diseñado, no activo.
 - `main` → madypack.com.ar. **Sin diseño de despliegue a producción.** Producción sigue siendo WordPress.
 
+## Activar el despliegue automático a staging (APAGADO por defecto)
+
+El job `desplegar-staging` de `.github/workflows/ci.yml` está en el workflow, pero no corre hasta que se
+carguen estas cosas (no están cargadas hoy):
+
+- Variable del repo `STAGING_DEPLOY_HABILITADO` = `true`. Sin ella el job queda `skipped`.
+- Secretos del repo: `STAGING_SSH_KEY` (clave privada de la cuenta `deploy-madypack-staging`), `STAGING_HOST`
+  (el host de staging), `STAGING_PORT` (puerto SSH) y `STAGING_HOST_KEY` (línea de `known_hosts` del servidor,
+  verificada a mano antes de cargarla: el job usa `StrictHostKeyChecking=yes`).
+- En el servidor: el wrapper y el instalador instalados, la línea de `authorized_keys` que corresponde a esa
+  clave, y `sudoers` validado. Todo lo de arriba debe estar listo antes de activar la variable.
+
+El job solo corre en push a `develop`, después de que el paquete del commit exacto se arma. Pasa el paquete
+por stdin al wrapper, con el commit como comando SSH. La clave se escribe en un archivo 600 que se borra al
+final, y no se imprime en el log.
+
 ## Datos reales del servidor (confirmados por DevOps, solo lectura)
 
 | Concepto | Valor |
