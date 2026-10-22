@@ -16,6 +16,7 @@ import re
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -163,7 +164,9 @@ def entorno(tmp_path: Path):  # type: ignore[no-untyped-def]
 
 
 def _empaquetar(e: Entorno, commit: str = "HEAD", repo: Path = RAIZ) -> tuple[Path, str]:
-    salida = e.base / "salida"
+    # Carpeta de salida propia de cada llamada: si se reutiliza, el glob puede devolver el paquete
+    # de otra llamada (el orden de archivos cambia entre máquinas).
+    salida = Path(tempfile.mkdtemp(dir=e.base, prefix="salida-"))
     resultado = subprocess.run(
         [
             str(repo / "scripts" / "empaquetar.sh"),
