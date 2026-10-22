@@ -24,6 +24,8 @@ class Ajustes(BaseSettings):
     secreto_ip: SecretStr = SecretStr("")
     # Detrás de Apache (proxy de confianza): leer la IP real de X-Forwarded-For.
     confiar_proxy: bool = False
+    # IPs o redes (CIDR) de los proxies de confianza, separadas por comas.
+    proxies_confiables: str = "127.0.0.1,::1"
     limite_envios_hora: int = Field(default=5, ge=1)
     tiempo_minimo_ms: int = Field(default=3000, ge=0)
     idempotencia_ventana_seg: int = Field(default=600, ge=1)
@@ -43,6 +45,17 @@ class Ajustes(BaseSettings):
     # Commit desplegado. Lo fija run/deploy; si falta se lee el archivo VERSION de la raíz.
     commit: str = ""
     nivel_log: str = "INFO"
+
+    @field_validator("proxies_confiables")
+    @classmethod
+    def _proxies_validos(cls, valor: str) -> str:
+        from cotizaciones.adapters.api.ip_cliente import parsear_redes
+
+        try:
+            parsear_redes(valor)
+        except ValueError as exc:
+            raise ValueError(f"PROXIES_CONFIABLES tiene una IP o red inválida: {exc}") from None
+        return valor
 
     @field_validator("servir_frontend", mode="before")
     @classmethod

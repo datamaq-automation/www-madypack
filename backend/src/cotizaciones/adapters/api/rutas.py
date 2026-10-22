@@ -9,21 +9,13 @@ from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
+from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
 from cotizaciones.application.modelos import Resultado
 from cotizaciones.application.registrar_cotizacion import Entrada, RegistrarCotizacion
 from cotizaciones.domain.catalogo import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 _CLAVE_IDEMPOTENCIA = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
 _PAGINA = "/index.html"
-
-
-def _ip_cliente(request: Request, confiar_proxy: bool) -> str:
-    if confiar_proxy:
-        reenviada = request.headers.get("x-forwarded-for", "")
-        if reenviada:
-            # Apache agrega la IP del cliente al final de la lista.
-            return reenviada.split(",")[-1].strip()
-    return request.client.host if request.client else "desconocida"
 
 
 def _quiere_json(request: Request) -> bool:
@@ -46,7 +38,7 @@ def _respuesta_sin_js(resultado: Resultado) -> RedirectResponse:
 async def _recibir_cotizacion(
     request: Request,
     caso: RegistrarCotizacion,
-    confiar_proxy: bool,
+    ip_config: IpConfig,
     idempotency_key: str | None,
 ) -> Response:
     """Lógica única del formulario. La usan /api/cotizaciones y /enviar.php (compatibilidad), así
@@ -64,7 +56,12 @@ async def _recibir_cotizacion(
     )
     entrada = Entrada(
         datos=datos,
-        ip=_ip_cliente(request, confiar_proxy),
+        ip=ip_del_cliente(
+            request.client.host if request.client else "",
+            request.headers.get("x-forwarded-for"),
+            ip_config.confiar_proxy,
+            ip_config.proxies,
+        ),
         tiempo_relleno_ms=tiempo,
         clave_idempotencia=clave,
     )
@@ -74,7 +71,7 @@ async def _recibir_cotizacion(
     return _respuesta_sin_js(resultado)
 
 
-def crear_router(caso: RegistrarCotizacion, confiar_proxy: bool, commit: str) -> APIRouter:
+def crear_router(caso: RegistrarCotizacion, ip_config: IpConfig, commit: str) -> APIRouter:
     router = APIRouter(prefix="/api")
 
     @router.get("/salud")
@@ -101,12 +98,12 @@ def crear_router(caso: RegistrarCotizacion, confiar_proxy: bool, commit: str) ->
         request: Request,
         idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
     ) -> Response:
-        return await _recibir_cotizacion(request, caso, confiar_proxy, idempotency_key)
+        return await _recibir_cotizacion(request, caso, ip_config, idempotency_key)
 
     return router
 
 
-def crear_router_compatibilidad(caso: RegistrarCotizacion, confiar_proxy: bool) -> APIRouter:
+def crear_router_compatibilidad(caso: RegistrarCotizacion, ip_config: IpConfig) -> APIRouter:
     """Ruta /enviar.php: lo que el formulario de la página usa hoy. Es un alias del mismo handler,
     no una redirección (una redirección perdería el cuerpo del POST). Solo compatibilidad."""
     router = APIRouter()
@@ -120,6 +117,6 @@ def crear_router_compatibilidad(caso: RegistrarCotizacion, confiar_proxy: bool) 
         request: Request,
         idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
     ) -> Response:
-        return await _recibir_cotizacion(request, caso, confiar_proxy, idempotency_key)
+        return await _recibir_cotizacion(request, caso, ip_config, idempotency_key)
 
     return router

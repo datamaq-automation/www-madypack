@@ -13,6 +13,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from cotizaciones.adapters.api.ip_cliente import IpConfig, parsear_redes
 from cotizaciones.adapters.api.rutas import crear_router, crear_router_compatibilidad
 from cotizaciones.adapters.correo.smtp import CorreoSMTP
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
@@ -81,9 +82,13 @@ def crear_app(
     )
     app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
-    app.include_router(crear_router(caso, confiar_proxy=ajustes.confiar_proxy, commit=commit))
+    ip_config = IpConfig(
+        confiar_proxy=ajustes.confiar_proxy,
+        proxies=parsear_redes(ajustes.proxies_confiables),
+    )
+    app.include_router(crear_router(caso, ip_config=ip_config, commit=commit))
     # /enviar.php: compatibilidad con el formulario actual. Mismo handler que /api/cotizaciones.
-    app.include_router(crear_router_compatibilidad(caso, confiar_proxy=ajustes.confiar_proxy))
+    app.include_router(crear_router_compatibilidad(caso, ip_config=ip_config))
     if ajustes.sirve_frontend:
         if ajustes.ruta_frontend.is_dir():
             app.mount("/", StaticFiles(directory=ajustes.ruta_frontend, html=True), name="web")
