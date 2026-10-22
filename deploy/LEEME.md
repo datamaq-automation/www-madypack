@@ -117,6 +117,14 @@ Validar antes de instalar con `visudo -cf <archivo>`. Solo permite el instalador
 **Apache:** `mod_proxy`, `mod_proxy_http`, `mod_headers`, `mod_auth_basic`, `mod_rewrite` (para el `.htaccess`
 del frontend). El `DocumentRoot` apunta a `current/frontend` (ver `vhost-staging.conf.ejemplo`).
 
+**IP real del visitante (`CONFIAR_PROXY` y `PROXIES_CONFIABLES`):** la app ve a Apache como la conexión
+directa (`127.0.0.1`). Con `remoteip`, Apache ya tiene la IP real del visitante, y `mod_proxy` la agrega como
+último valor de `X-Forwarded-For`. La app recorre esa cadena de derecha a izquierda, saltando los proxies de
+confianza, y se queda con el primer valor que no lo es. Así, un `X-Forwarded-For` que mande el visitante no
+cambia nada: el valor de la izquierda lo escribe el cliente. Solo se lee la cadena si la conexión directa
+viene de `PROXIES_CONFIABLES`. Si el encabezado tiene algo que no es una IP, se ignora entero.
+Si Apache estuviera en otra máquina, poner su IP en `PROXIES_CONFIABLES`.
+
 **Ruta `/enviar.php` (Issue #2):** el formulario de la página sigue con `action="enviar.php"`. Apache debe hacer
 ProxyPass de `/enviar.php` hacia el backend (`http://127.0.0.1:8002/enviar.php`), con el mismo Basic Auth que `/api/`.
 Ya no existe `frontend/enviar.php`: si Apache lo sirviera como archivo estático, el formulario seguiría con el PHP
