@@ -223,8 +223,36 @@ sean de root y no escribibles por la cuenta: así no puede crear `~/.ssh/environ
 Si cualquiera de las dos cambia, la mitigación deja de valer.
 
 **authorized_keys** (root, ver `authorized_keys.ejemplo`): la línea con `command=` que ejecuta
-`/usr/bin/env -i PATH=... MADY_INCOMING=... MADY_INSTALADOR=... /usr/local/sbin/deploy-madypack-staging-ssh-wrapper`
-y las opciones `no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding`.
+`/usr/bin/env -i PATH=... SSH_ORIGINAL_COMMAND="$SSH_ORIGINAL_COMMAND" MADY_INCOMING=... MADY_INSTALADOR=...
+/usr/local/sbin/deploy-madypack-staging-ssh-wrapper`, y las opciones
+`no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding`.
+
+**Por qué `SSH_ORIGINAL_COMMAND` va de nuevo en el `command=` (defecto corregido).** sshd pone el commit que manda
+el cliente en `SSH_ORIGINAL_COMMAND` y ejecuta `<shell de la cuenta> -c "<command>"`. El `command=` arranca con
+`/usr/bin/env -i`, que BORRA ese entorno. Sin el reenvío el wrapper no recibía el commit y salía con uso (exit 2).
+Cómo se corrige: la línea pasa la variable como argumento, `SSH_ORIGINAL_COMMAND=\"$SSH_ORIGINAL_COMMAND\"`
+(en el archivo, las comillas `\"` son escapes de authorized_keys, y sshd las convierte en `"`). La shell expande la
+variable entre comillas dobles, y el resultado de una expansión no se vuelve a interpretar: un valor hostil
+(`; id`, `$(id)`, comillas, vacío o de 41 caracteres) llega como texto y no ejecuta nada. El wrapper sigue
+exigiendo exactamente 40 hexadecimales. La prueba `backend/tests/deploy/test_authorized_keys.py` extrae la línea
+real y la ejecuta con `/bin/sh -c` y la variable en el entorno, como sshd. No simula el ssh a mano.
+
+**Diferencias entre la prueba y el flujo real (lo que se sabe y lo que no):**
+
+- *Shell de la cuenta:* sshd ejecuta `<shell de la cuenta> -c "<command>"`. En el servidor, la cuenta tiene `/bin/sh`.
+  La prueba usa `/bin/sh` de la PC (dash en Debian/Ubuntu). En distribuciones donde `/bin/sh` es bash, la expansión
+  entre comillas dobles es la misma. No se probó con sshd real.
+- *Variables:* sshd deja en el entorno, además de `SSH_ORIGINAL_COMMAND`, variables como `HOME`, `USER`, `SHELL`, `PATH`
+  y `LOGNAME`. `env -i` las borra todas: el wrapper solo ve lo que la línea le pasa. La prueba pone solo `PATH`,
+  `HOME`, `USER` y `SSH_ORIGINAL_COMMAND`.
+- *Stream:* el tar llega por stdin al comando. sshd no lo toca. Aquí también.
+- *Escapes:* las reglas de escape de la prueba (`\"` y `\\`) son las de authorized_keys tal como las documenta
+  OpenSSH. No se comprobó con el `sshd` del servidor.
+- *sudo:* la línea no fija `MADY_USAR_SUDO`, así que en el servidor el wrapper usa el default `1` y llama
+  `/usr/bin/sudo -n`. La prueba pone `MADY_USAR_SUDO=0`, porque no hay sudo ni sudoers en la PC. El camino con sudo
+  no está probado aquí: lo cubren el `visudo -cf` y la prueba en el servidor.
+- *Config del instalador:* con sudo, el entorno se reinicia (`env_reset`) y el instalador lee su configuración de
+  `/etc/madypack-staging/instalar.env`. En la prueba, esa configuración la fija el doble del instalador.
 
 **sudoers** (ver `sudoers.ejemplo`): `/etc/sudoers.d/deploy-madypack-staging`, modo 0440, root:root.
 Validar antes de instalar con `visudo -cf <archivo>`. Solo permite el instalador, sin contraseña, con
