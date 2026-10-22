@@ -30,6 +30,10 @@ echo "== ruff format --check"
 "$PY" -m ruff format --check --no-cache .
 echo "== mypy"
 "$PY" -m mypy --cache-dir=/dev/null
-echo "== pytest"
-"$PY" -m pytest -q
+echo "== pytest (con cobertura: solo se informa, sin umbral)"
+# El archivo de datos de cobertura va a un directorio temporal: el CI no deja nada en el repo.
+COV_DIR="$(mktemp -d)"
+trap 'rm -rf "$COV_DIR"' EXIT
+COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage run -m pytest -q
+COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
 echo "== CI local OK"
