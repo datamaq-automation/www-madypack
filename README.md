@@ -81,6 +81,16 @@ ProxyPassReverse /api/ http://127.0.0.1:8000/api/
 
 Con `ENTORNO=prod`, `SERVIR_FRONTEND` queda en false. El backend escucha solo en `127.0.0.1`.
 
+## Ramas y despliegue
+
+- `develop`: rama de trabajo. Cada push corre el CI (`.github/workflows/ci.yml`) y arma el paquete del
+  commit exacto. Su despliegue a **staging** (staging.madypack.com.ar) está diseñado, pero **no activo**.
+- `main`: producción futura (madypack.com.ar). **No hay despliegue a producción diseñado todavía**;
+  producción sigue siendo WordPress.
+- El borrador de despliegue (instalador, unidad systemd, vhost de ejemplo, clave restringida) está en
+  `deploy/`. Ver `deploy/LEEME.md`: qué prepara DevOps, qué se probó y qué no está verificado.
+- `/api/salud` devuelve el commit desplegado (`COMMIT` o el archivo `VERSION` del paquete).
+
 ## Pruebas
 
 ```bash

@@ -62,6 +62,13 @@ Todos son configurables por variable de entorno. Cambiarlos requiere confirmaci�
 Estado del frontend: `frontend/index.html` todavía envía a `enviar.php`. Cambiar el `action` a
 `/api/cotizaciones` es un cambio aparte, pendiente de autorización.
 
+### 0.4 Flujo de ramas y despliegue
+
+- `develop` → staging (futuro). `main` → producción (futuro, sin diseño todavía).
+- `GET /api/salud` responde `{"estado": "ok", "commit": "<hash>"}`. El hash sale de la variable `COMMIT`
+  o del archivo `VERSION` del paquete; si falta, `desconocida`. No expone rutas ni versiones de librerías.
+- El despliegue está en `deploy/` como borrador para DevOps (ver `deploy/LEEME.md`). Nada se aplica en ningún servidor.
+
 ## 1. Resumen
 
 - El formulario hace `POST` a `enviar.php` con `fetch` y `FormData` (`multipart/form-data`), con

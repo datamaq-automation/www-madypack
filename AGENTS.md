@@ -25,6 +25,8 @@ Reglas de la arquitectura:
 - Probar el SMTP (un mail de prueba, solo con MAIL_HABILITADO=true): `./run.sh probar-correo --destino <casilla>`.
 - CI completa: `./scripts/ci.sh` (ruff check, ruff format --check, mypy estricto, pytest).
 - Solo tests: `backend/.venv/bin/python -m pytest -q` desde `backend/`.
+- Pruebas del instalador de despliegue (`backend/tests/deploy/`): ejecutan `deploy/instalar.sh` en una carpeta temporal con dobles de systemctl y de /api/salud.
+- Shellcheck (si está instalado) sobre `run.sh`, `scripts/` y `deploy/instalar.sh`.
 
 ## Tests
 
@@ -34,6 +36,13 @@ Reglas de la arquitectura:
 - API con `TestClient`: `backend/tests/api/`.
 - Configuración: `backend/tests/test_config.py`.
 - Los datos de prueba son ficticios (`ana@ejemplo.test`, nombres inventados). No usar datos reales.
+
+## Ramas
+
+- `develop`: trabajo diario. El CI corre en cada push y PR.
+- `main`: producción futura. Hoy no tiene despliegue diseñado.
+- Nunca crear un workflow que despliegue desde `main` sin una decisión explícita del dueño.
+- Los scripts de despliegue (`deploy/`) son borradores para DevOps: no se ejecutan en ningún servidor desde el repo.
 
 ## Reglas de trabajo
 
