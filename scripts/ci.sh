@@ -12,7 +12,7 @@ preparar_venv "$RAIZ/backend/requirements-dev.txt"
 
 if command -v shellcheck >/dev/null 2>&1; then
   echo "== shellcheck"
-  shellcheck -x run.sh scripts/ci.sh scripts/lib/venv.sh deploy/instalar.sh
+  shellcheck -x run.sh scripts/ci.sh scripts/lib/venv.sh scripts/regenerar-requisitos.sh deploy/instalar.sh deploy/wrapper-ssh.sh
 else
   echo "== shellcheck: no instalado, se omite (en GitHub Actions sí está)"
 fi

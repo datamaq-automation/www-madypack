@@ -1,9 +1,9 @@
 # EJEMPLO para DevOps. No hay llaves reales en el repo. Una línea por clave, en
-# /home/<usuario>/.ssh/authorized_keys del servidor de staging.
+# /var/lib/deploy-madypack-staging/.ssh/authorized_keys (propiedad de root, no escribible por la cuenta).
 #
-# - command=: la clave solo puede ejecutar instalar.sh con la configuración fijada aquí.
-#   El cliente elige únicamente "instalar <commit>" (SSH_ORIGINAL_COMMAND), que el script valida.
+# - command=: /usr/bin/env -i fija el entorno ANTES del wrapper (sshd puede inyectar variables con
+#   PermitUserEnvironment; env -i las descarta). Las rutas son absolutas.
+# - La clave solo puede ejecutar el wrapper, que valida el commit por SSH_ORIGINAL_COMMAND y el stream.
 # - no-pty, no-port-forwarding, no-agent-forwarding, no-X11-forwarding: sin terminal ni túneles.
-# - MADY_CONFIG apunta a un archivo propiedad de root (no escribible por madypack-deploy).
 #
-command="MADY_CONFIG=/etc/madypack/despliegue-staging.env /opt/apache/staging-madypack/deploy/instalar.sh",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA...REEMPLAZAR-POR-LA-CLAVE-PUBLICA... github-actions-develop-staging
+command="/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin MADY_INCOMING=/var/lib/deploy-madypack-staging/incoming MADY_INSTALADOR=/usr/local/sbin/madypack-staging-install /usr/local/sbin/deploy-madypack-staging-ssh-wrapper",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA...REEMPLAZAR-POR-LA-CLAVE-PUBLICA... github-actions-develop-staging

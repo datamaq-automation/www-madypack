@@ -72,7 +72,9 @@ jobs:
   #   DEPLOY_HOST        host de staging
   #   DEPLOY_PORT        puerto SSH
   #   DEPLOY_HOST_KEY    línea de known_hosts del servidor (fijada, sin StrictHostKeyChecking=no)
-  # La subida del paquete a incoming/ depende de la decisión de DevOps (ver deploy/LEEME.md).
+  #   DEPLOY_USUARIO     cuenta de despliegue (deploy-madypack-staging)
+  # Transporte: un único stream por stdin al wrapper forzado (deploy/wrapper-ssh.sh).
+  # El comando SSH es solo el commit; el wrapper valida el stream y llama al instalador.
   #
   # desplegar-staging:
   #   name: desplegar a staging
@@ -95,11 +97,14 @@ jobs:
   #         install -m 700 -d ~/.ssh
   #         printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
   #         printf '%s\n' "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
-  #     - name: Subir el paquete y ejecutar instalar.sh (pendiente de DevOps)
+  #     - name: Enviar el paquete por stdin al wrapper y desplegar
   #       env:
   #         DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
   #         DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+  #         DEPLOY_USUARIO: ${{ secrets.DEPLOY_USUARIO }}
   #       run: |
-  #         # ssh -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" -o UserKnownHostsFile=~/.ssh/known_hosts \
-  #         #   "$DEPLOY_HOST" "instalar ${GITHUB_SHA}"
-  #         echo "Despliegue a staging no activo"; exit 1
+  #         tar -cf - "madypack-backend-${GITHUB_SHA}.tar.gz" \
+  #             "madypack-backend-${GITHUB_SHA}.tar.gz.sha256" \
+  #           | ssh -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" \
+  #               -o UserKnownHostsFile=~/.ssh/known_hosts \
+  #               "$DEPLOY_USUARIO@$DEPLOY_HOST" "${GITHUB_SHA}"

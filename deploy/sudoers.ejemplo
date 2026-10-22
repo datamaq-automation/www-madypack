@@ -1,0 +1,8 @@
+# EJEMPLO para DevOps. No aplicado. Archivo /etc/sudoers.d/deploy-madypack-staging (modo 0440, root:root).
+# Validar ANTES de instalar:   visudo -cf /etc/sudoers.d/deploy-madypack-staging
+#
+# La cuenta de despliegue solo puede ejecutar el instalador como root, sin contraseña.
+# env_reset (por defecto) impide que variables heredadas (MADY_CONFIG, PATH...) lleguen al instalador.
+# El instalador valida su único argumento (el commit) y todo lo demás; el comodín es el argumento.
+Defaults:deploy-madypack-staging env_reset
+deploy-madypack-staging ALL=(root) NOPASSWD: /usr/local/sbin/madypack-staging-install *
