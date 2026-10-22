@@ -1,0 +1,29 @@
+# Datos de clientes: nunca versionar (el CSV de cotizaciones tiene datos personales)
+datos/
+cgi-bin/
+*.csv
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python (backend)
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# Node (si el frontend lo necesita en el futuro)
+node_modules/
