@@ -23,6 +23,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.deploy.comando_forzado import adaptar_a_prueba, leer_command
+
 RAIZ = Path(__file__).resolve().parents[3]
 EMPAQUETAR = RAIZ / "scripts" / "empaquetar.sh"
 DESPLEGAR = RAIZ / "scripts" / "desplegar-staging.sh"
@@ -42,7 +44,8 @@ fi
 """
 
 SSH_DOBLE = """#!/bin/bash
-# Doble de ssh: ejecuta el wrapper real como lo haría sshd con el command= de authorized_keys.
+# Doble de ssh: sshd ejecuta `/bin/sh -c "<command>"` con SSH_ORIGINAL_COMMAND en el entorno. El
+# command= es el de deploy/authorized_keys.ejemplo, con solo las rutas cambiadas a las de la prueba.
 comando=""
 destino=""
 while [ $# -gt 0 ]; do
@@ -54,9 +57,8 @@ while [ $# -gt 0 ]; do
 done
 [ "$destino" = "deploy-madypack-staging@{host}" ] \
   || {{ echo "ssh doble: destino inesperado" >&2; exit 255; }}
-exec /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin \\
-  MADY_INCOMING="{incoming}" MADY_INSTALADOR="{doble}" MADY_USAR_SUDO=0 MADY_TIMEOUT_SEG=20 \\
-  SSH_ORIGINAL_COMMAND="$comando" /bin/bash "{wrapper}"
+export SSH_ORIGINAL_COMMAND="$comando"
+exec /bin/sh -c "$(cat '{cmdfile}')"
 """
 
 INSTALADOR_DOBLE = """#!/bin/bash
@@ -142,10 +144,9 @@ def entorno(tmp_path: Path):  # type: ignore[no-untyped-def]
     bin_ssh = tmp_path / "bin"
     bin_ssh.mkdir()
     ssh = bin_ssh / "ssh"
-    ssh.write_text(
-        SSH_DOBLE.format(host=HOST, incoming=incoming, doble=doble, wrapper=WRAPPER),
-        encoding="utf-8",
-    )
+    cmdfile = tmp_path / "command.txt"
+    cmdfile.write_text(adaptar_a_prueba(leer_command(), WRAPPER, doble, incoming), encoding="utf-8")
+    ssh.write_text(SSH_DOBLE.format(host=HOST, cmdfile=cmdfile), encoding="utf-8")
     ssh.chmod(0o755)
 
     llave = tmp_path / "llave_falsa"

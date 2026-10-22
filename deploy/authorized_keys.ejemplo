@@ -1,10 +1,13 @@
 # EJEMPLO para DevOps. No hay llaves reales en el repo. Una línea por clave, en
 # /var/lib/deploy-madypack-staging/.ssh/authorized_keys (propiedad de root, no escribible por la cuenta).
 #
-# - command=: /usr/bin/env -i fija el entorno ANTES del wrapper (sshd puede inyectar variables con
-#   ~/.ssh/environment o environment=; env -i las descarta). Las rutas son absolutas. La
-#   mitigación depende de que ~/.ssh y este archivo sean de root (ver LEEME.md).
-# - La clave solo puede ejecutar el wrapper, que valida el commit por SSH_ORIGINAL_COMMAND y el stream.
+# - sshd ejecuta el command= con la shell de la cuenta (/bin/sh -c "<command>") y pone el commit del
+#   cliente en SSH_ORIGINAL_COMMAND. El command= arranca con /usr/bin/env -i, que BORRA ese entorno: por eso
+#   la línea vuelve a pasar la variable como argumento, expandida por la shell:
+#   SSH_ORIGINAL_COMMAND=\"$SSH_ORIGINAL_COMMAND\". Las comillas \" dentro de command= son escapes de
+#   authorized_keys (sshd las convierte en "). La expansión entre comillas dobles no se vuelve a interpretar:
+#   un valor hostil llega como texto y no ejecuta nada. El wrapper igual exige 40 hexadecimales.
+# - Las rutas son absolutas. La mitigación depende de que ~/.ssh y este archivo sean de root (ver LEEME.md).
 # - no-pty, no-port-forwarding, no-agent-forwarding, no-X11-forwarding: sin terminal ni túneles.
 #
-command="/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin MADY_INCOMING=/var/lib/deploy-madypack-staging/incoming MADY_INSTALADOR=/usr/local/sbin/madypack-staging-install /usr/local/sbin/deploy-madypack-staging-ssh-wrapper",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA...REEMPLAZAR-POR-LA-CLAVE-PUBLICA... github-actions-develop-staging
+command="/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin SSH_ORIGINAL_COMMAND=\"$SSH_ORIGINAL_COMMAND\" MADY_INCOMING=/var/lib/deploy-madypack-staging/incoming MADY_INSTALADOR=/usr/local/sbin/madypack-staging-install /usr/local/sbin/deploy-madypack-staging-ssh-wrapper",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA...REEMPLAZAR-POR-LA-CLAVE-PUBLICA... github-actions-develop-staging
