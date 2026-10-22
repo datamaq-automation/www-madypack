@@ -1,0 +1,303 @@
+# Contrato de API: formulario de cotización
+
+Documento de análisis del frontend actual (`frontend/`) y del formulario PHP que hoy lo procesa
+(`docs/referencia/enviar.php`). Describe lo que el backend FastAPI tiene que cumplir para que el
+frontend siga funcionando sin cambios de comportamiento, y propone la arquitectura.
+
+Fuentes revisadas: `frontend/index.html` (formulario y JS, líneas 362–690), `frontend/enviar.php`,
+`frontend/.htaccess`, `frontend/LEEME.md`, `frontend/politica-de-privacidad.html`.
+
+---
+
+## 1. Resumen
+
+- El formulario hace `POST` a `enviar.php` con `fetch` y `FormData` (`multipart/form-data`), con
+  cabecera `Accept: application/json`.
+- El backend nuevo expone un único endpoint: `POST /api/cotizaciones`.
+- Por cada envío válido hace tres cosas: mail a MadyPack, mail de confirmación al cliente y una
+  fila en la base de clientes (hoy `datos/cotizaciones.csv`).
+- No hay precios ni catálogo dinámico: todo está escrito a mano en el HTML y en el PHP (ver §10).
+
+## 2. Endpoint
+
+| Método | Ruta | Entrada | Salida |
+|---|---|---|---|
+| `POST` | `/api/cotizaciones` | `multipart/form-data` (campos de §3) | JSON `{"ok": bool}` (§4) |
+
+Compatibilidad: hoy el `action` del HTML es `enviar.php`. Hay que cambiarlo a `/api/cotizaciones`
+(o dejar un `enviar.php` que haga proxy, si se quiere mantener la URL vieja unas semanas).
+El PHP también tiene un camino sin JavaScript (ver §4.3); decidir si se mantiene (pregunta P7).
+
+## 3. Campos del formulario
+
+Los nombres son exactamente los del HTML (`name=`). Límites y reglas según el frontend (JS/HTML)
+y el PHP. Donde no coinciden, se indica.
+
+| Campo (`name`) | Tipo HTML | Obligatorio | Límite | Regla | Valores válidos | Columna en la base |
+|---|---|---|---|---|---|---|
+| `nombre` | text | **sí** (JS y PHP) | 120 | no vacío tras `trim` | texto libre | Nombre y apellido |
+| `empresa` | text | no | 120 | — | texto libre | Empresa |
+| `email` | email | **sí** | 160 | `FILTER_VALIDATE_EMAIL` | email | Email |
+| `celular` | tel | no | 40 | si se completa, ≥ 8 dígitos | texto libre | Celular |
+| `cantidad` | number | **ver P2** | — | mínimo 1000 (`min=1000`, JS y PHP) | entero ≥ 1000 | Cantidad |
+| `tamano` | select | no | 60 | debe estar en la lista | 10 medidas (abajo) | Tamaño |
+| `manija` | radio | no | 20 | debe estar en la lista | `Con manija`, `Sin manija`, `Mixto` | Manija |
+| `papel` | radio | no | 20 | debe estar en la lista | `Kraft`, `Blanco`, `Mixto` | Tipo de papel |
+| `logo` | radio | no | 20 | debe estar en la lista | `Con logo`, `Sin logo`, `Mixto` | Logo personalizado |
+| `mensaje` | textarea | no | 1000 | se respetan saltos de línea; más de una línea vacía seguida se reduce a una | texto libre | Comentarios |
+| `novedades` | checkbox | no | — | `Sí` si viene; si no, `No` | `Sí` / ausente | Acepta promociones |
+| `web` | text (honeypot) | no, **debe venir vacío** | — | ver §5 | — | — |
+| `t` | hidden | no | — | milisegundos desde que cargó la página | entero ≥ 0 | — (solo antispam) |
+
+Medidas válidas de `tamano` (deben coincidir en el HTML y en el backend):
+`12 x 8 x 19 cm`, `12 x 8 x 26 cm`, `12 x 8 x 41 cm`, `16 x 10 x 24 cm`, `22 x 10 x 30 cm`,
+`22 x 10 x 41 cm`, `26 x 12 x 36 cm`, `28 x 16 x 38 cm`, `30 x 12 x 32 cm`, `30 x 12 x 41 cm`.
+
+Notas de comportamiento actual:
+
+- Un valor fuera de la lista en `manija`, `papel`, `logo` o `tamano` **no da error**: el PHP lo
+  vacía y sigue. El backend nuevo puede hacer lo mismo (para no romper) o responder 422; decidir (P8).
+- `cantidad` vacía **pasa** la validación (JS y PHP): el input no tiene `required` y el JS solo
+  valida `rangeUnderflow` si hay valor. El texto de la UI dice "Mínimo: 1.000", así que el comportamiento
+  real puede no ser el deseado (P2).
+- La cantidad se guarda formateada: `1000` → `1.000 unidades`.
+- Los saltos de línea de `mensaje` se preservan; en el resto de los campos se reemplazan por espacio
+  (evita inyección de cabeceras en el asunto del mail).
+
+## 4. Formato de respuesta
+
+### 4.1 Con `Accept: application/json` (camino normal, lo usa el JS)
+
+| Caso | HTTP | Cuerpo |
+|---|---|---|
+| Enviado (mail a MadyPack OK) | 200 | `{"ok": true}` |
+| Validación fallida | 422 | `{"ok": false}` |
+| Límite por hora superado | 429 | `{"ok": false}` |
+| Falló el envío del mail a MadyPack | 500 | `{"ok": false}` |
+| Honeypot o envío demasiado rápido (robot) | 200 | `{"ok": true}` (silencioso) |
+
+Qué hace el JS con cada caso (`index.html` ~l. 647–670):
+
+- `r.json()` falla o no es JSON → se trata como `{ok: false}`.
+- `ok: true` → pantalla "¡Gracias por contactarte!" con el mensaje de éxito.
+- `ok: false`, o error de red → mensaje "No pudimos enviar tu solicitud…" con enlace a WhatsApp.
+- El JS **no lee** los errores por campo del servidor. Las validaciones de campo ya se muestran en el
+  cliente. El backend puede devolver `"errores": ["email", ...]` como dato extra sin romper nada.
+- Mientras espera, el botón queda deshabilitado con texto "Enviando…".
+
+### 4.2 Sin JavaScript (camino de respaldo del PHP)
+
+Si la petición no pide JSON, el PHP responde `303` a `index.html?enviado=1#cotizar` o
+`index.html?error=1#cotizar`. El JS de la página muestra éxito si ve `enviado=1` (no muestra nada
+especial para `error=1`). Ver P7.
+
+### 4.3 Método distinto de POST
+
+El PHP redirige con `303` a `index.html#cotizar`. En FastAPI: `405`.
+
+## 5. Antispam
+
+1. **Honeypot `web`**: el campo está oculto (`aria-hidden`, `tabindex=-1`, fuera de la vista). Si viene
+   con algún valor → `200 {"ok": true}` y no se envía nada.
+2. **Tiempo mínimo**: `t` < 3000 ms → mismo tratamiento silencioso. Si `t` no viene o es 0 (sin JS),
+   el control no aplica.
+3. **Límite por hora**: máximo **5 envíos por hora** desde la misma conexión (`MAX_ENVIOS_HORA = 5`).
+   Ventana deslizante de 3600 s. Lo cuenta el PHP **antes** de enviar, así que un envío que falla también
+   consume cupo. Exceso → `429`.
+   - Clave: `sha256(IP + "|madypack")`. No se guarda la IP en claro, pero la sal es fija y la IPv4 tiene
+     pocas combinaciones: es un seudónimo débil. En el backend conviene HMAC con secreto en variable de entorno.
+   - Almacenamiento actual: `datos/limite.json` (archivo con lock). En el backend: tabla o Redis con TTL.
+   - Detrás de un proxy hay que leer la IP real (`X-Forwarded-For` de confianza, solo desde el proxy).
+
+Pendiente de decidir (P9): agregar un captcha invisible (Turnstile o hCaptcha) como capa extra. El
+frontend no lo tiene hoy; sumarlo requiere cambios en el HTML.
+
+## 6. Mails
+
+Ambos se envían en `multipart/alternative` (texto plano + HTML), `Content-Type: text/…; charset=UTF-8`,
+con base64. El remitente es una casilla del mismo dominio (`web@madypack.com.ar`, nombre visible "MadyPack").
+
+### 6.1 A MadyPack (siempre que el formulario sea válido y no sea robot)
+
+- **Para:** `contacto@madypack.com.ar`
+- **Responder a:** email del cliente
+- **Asunto:** `Cotización web · {Nombre y apellido}` + ` · {Cantidad}` si hay cantidad.
+- **Cuerpo:** título "Nueva solicitud de cotización", fecha y hora (zona `America/Argentina/Buenos_Aires`),
+  y una tabla con las secciones *Datos de contacto*, *Detalle del pedido* (incluye Comentarios) y
+  *Comunicaciones* (Acepta promociones). Los campos vacíos se muestran como "—".
+- El email del cliente es un enlace `mailto:`.
+
+### 6.2 Confirmación al cliente (si `MAIL_CONFIRMACION = true` y el mail a MadyPack salió bien)
+
+- **Para:** email del cliente
+- **Responder a:** `contacto@madypack.com.ar`
+- **Asunto:** `Recibimos tu solicitud de cotización · MadyPack`
+- **Cuerpo:** saludo con el primer nombre, aviso de que un asesor se va a comunicar por e-mail, resumen
+  con *Tu pedido* (cantidad, tamaño, manija, papel, logo) y *Tus datos de contacto* (nombre, empresa,
+  email, celular, acepta promociones), botón a WhatsApp, pie con dirección y aviso de derecho de acceso,
+  corrección, eliminación y baja.
+- **No incluye Comentarios** a propósito: evita que el formulario se use para mandar texto libre a terceros.
+
+### 6.3 Errores de envío
+
+- Si falla el mail a MadyPack → no se manda la confirmación y la respuesta es `500`, **pero la fila
+  igual se guarda en el CSV** (ver §7). Un reintento del cliente genera un duplicado.
+- Si falla la confirmación → no afecta la respuesta (`200`), solo queda `No` en la columna
+  "Confirmación al cliente" del CSV.
+
+En el backend, el envío debe ser un puerto de aplicación (`Correo`) con una implementación por SMTP
+o por API de proveedor. Hoy se usa la función `mail()` de PHP (pregunta P5).
+
+## 7. Almacenamiento
+
+### 7.1 Hoy
+
+Archivo `datos/cotizaciones.csv`:
+
+- Separador `;`, UTF-8 con BOM (para que Excel lea los acentos).
+- Columnas, en orden: `Fecha` (`d/m/Y H:i`, hora local de Buenos Aires, sin segundos ni zona), los 11 campos
+  de §3 (con sus nombres en español), `Mail a MadyPack` (`Sí`/`No`) y `Confirmación al cliente` (`Sí`/`No`).
+- Protección contra fórmulas: una celda que empieza con `=`, `+`, `-` o `@` se prefija con `'`.
+- Se escribe con `flock`. Se abre con Excel o Google Sheets para mandar promociones.
+- Protección de acceso: solo la regla `RewriteRule ^datos/ - [F,L]` de `.htaccess`. Depende de que
+  mod_rewrite esté activo.
+
+### 7.2 Propuesta para el backend
+
+Tabla `cotizaciones` (SQLite al principio, PostgreSQL si crece), **fuera de cualquier carpeta pública**:
+
+| Columna | Tipo | Nota |
+|---|---|---|
+| `id` | entero / UUID | clave primaria |
+| `creada_en` | timestamp con zona (UTC) | la fecha local se calcula al mostrar |
+| `nombre`, `empresa`, `email`, `celular` | texto | `email` normalizado a minúsculas |
+| `cantidad` | entero | guardar el número; el formato "unidades" se hace al mostrar |
+| `tamano`, `manija`, `papel`, `logo` | texto (o enum) | nulos si no se eligieron |
+| `comentarios` | texto, máx. 1000 | |
+| `acepta_promociones` | booleano | ver §8 |
+| `consentimiento_at` | timestamp | fecha del consentimiento; igual a `creada_en` mientras el formulario lo capture |
+| `consentimiento_version` | texto | versión del texto de privacidad mostrado en el momento |
+| `mail_madypack_enviado`, `confirmacion_enviada` | booleano | |
+| `ip_hash` | texto | HMAC, solo para antispam; ver retención (P10) |
+
+Reglas:
+
+- Guardar la fila **antes** de enviar los mails, con estado `pendiente` → `enviada` / `fallida`. Así un
+  reintento no duplica y queda rastro de lo que falló (corrige el problema de §6.3).
+- Exportación para la herramienta de mailing: endpoint o script que genere el CSV con el mismo formato
+  de hoy (BOM, `;`, protección de fórmulas), solo para el equipo.
+- Bajas (derecho de baja / supresión): hoy se hacen a mano en la planilla. Propuesta: campo
+  `acepta_promociones = false` y `baja_at` con una ruta de baja (decidir, P11).
+
+## 8. Consentimiento de promociones (Ley 25.326)
+
+Estado actual:
+
+- El checkbox `novedades` viene **marcado por defecto** (`checked` en el HTML). El comentario del HTML dice
+  "premarcado a pedido de MadyPack; se puede desmarcar".
+- El texto dice: "Quiero recibir novedades y promociones de MadyPack por e-mail. Puedo desmarcar la casilla o
+  darme de baja cuando quiera." Hay un párrafo con el uso de los datos y link a la política de privacidad.
+- Lo que se guarda: `Sí`/`No` y la fecha del envío (`Fecha`), por persona.
+- El mail de confirmación repite si aceptó o no, y cómo darse de baja.
+
+Riesgos a revisar con un abogado (no es una conclusión legal):
+
+- Una casilla **premarcada** puede no cumplir el requisito de consentimiento libre, expreso e informado.
+  La alternativa habitual es dejarla desmarcada por defecto (P11). Las dos cosas son decisiones del dueño.
+- Falta registrar **qué texto** se mostró (versión de la política) y el medio de baja con su fecha.
+- La política de privacidad tiene placeholders sin completar: `[Razón social de la cooperativa]` y `[XX-XXXXXXXX-X]`
+  (CUIT). Hay que completarlos antes de publicar (ver la nota "Antes de publicar" en `frontend/LEEME.md`).
+
+## 9. Arquitectura propuesta del backend
+
+Capas de siempre (como `www-madypack` antes), sin Jinja2:
+
+```
+backend/
+  pyproject.toml            FastAPI, pydantic v2, pydantic-settings, SQLAlchemy (o sqlite3), pytest
+  .env.example              variables de configuración (sin valores reales)
+  src/cotizaciones/
+    domain/                 entidades y reglas puras, sin framework
+      cotizacion.py         Cotizacion; Cantidad (>= 1000); enums Manija, Papel, Logo, Tamano (10 medidas)
+      errores.py            ValidacionError, LimiteExcedido
+    application/           casos de uso y puertos (interfaces)
+      registrar_cotizacion.py   valida, aplica antispam, guarda, envía mails, devuelve resultado
+      puertos.py            RepositorioCotizaciones, Correo, LimiteEnvios, Reloj, GeneradorDeIds
+    adapters/
+      api/                  router FastAPI /api/cotizaciones, parseo de formulario, mapeo de errores a 422/429/500
+      persistencia/         repositorio (SQLite/PostgreSQL)
+      correo/               implementación SMTP o API del proveedor
+      plantillas/           mails como funciones Python que devuelven texto y HTML (sin Jinja2)
+    infrastructure/
+      config.py             lectura de variables de entorno
+      wiring.py             composición: arma las dependencias
+      limite.py             contador por hora (tabla o Redis)
+      logging.py
+  tests/
+    domain/                 reglas puras
+    application/            casos de uso con dobles de prueba (fakes) de los puertos
+    adapters/               contrato del repositorio y de correo; plantillas
+    api/                    TestClient: cada código de respuesta de §4
+```
+
+Reglas del caso de uso (mismo orden que el PHP, para no cambiar comportamiento):
+
+1. Honeypot / tiempo mínimo → 200 silencioso, sin guardar ni enviar.
+2. Límite por hora → 429.
+3. Limpieza y validación → 422 con la lista de campos (dato extra, §4.1).
+4. Guardar la cotización (estado `pendiente`).
+5. Mail a MadyPack → si falla, estado `fallida` y 500.
+6. Confirmación al cliente si está activada y el paso 5 salió bien.
+7. Actualizar estados y responder 200.
+
+Qué sirve el frontend (dos opciones; decidir, P12):
+
+- **A. Apache + proxy (recomendada si el VPS tiene Apache con `mod_proxy`):** Apache sirve `frontend/`
+  (con `.htaccess`: HTTPS, cabeceras, caché) y reenvía `/api/*` a `uvicorn` en `127.0.0.1`. El
+  frontend no cambia más que el `action`. La base queda fuera de la raíz web.
+- **B. FastAPI sirve todo:** `StaticFiles` para `frontend/` y la API en `/api`. Un solo proceso, pero hay
+  que trasladar a la app las cabeceras y redirecciones del `.htaccess`.
+
+Despliegue (cuando corresponda, con aprobación del dueño): `uvicorn` como servicio systemd, variables de
+entorno en un archivo fuera del repo, base y logs fuera de la raíz pública.
+
+## 10. Dependencias externas (preguntas para el dueño)
+
+Lo que el frontend asume y no está en el repo. No se inventan respuestas.
+
+| Dato | Dónde está hoy | Pregunta |
+|---|---|---|
+| Precios | No aparecen en el HTML. El título dice "a precio de fábrica". | **P1.** ¿Se van a mostrar precios? ¿De dónde salen (planilla, ERP, a mano)? |
+| Catálogo de productos (3 tarjetas) | HTML fijo; `data-papel` y `data-manija` precargan el formulario. | **P3.** ¿Cambia seguido? ¿Quién lo edita y dónde está la fuente de verdad? |
+| Medidas (`tamano`) | Duplicadas en el HTML y en el PHP. | **P3b.** ¿La lista se mantiene en un solo lugar (por ejemplo, un endpoint `/api/opciones`)? |
+| Pedido mínimo 1.000 unidades | Duplicado en el HTML (`min`), el JS, el PHP y el texto. | **P2.** ¿Es fijo? ¿Es obligatorio o solo orientativo? |
+| Reseñas de Google | No están. `LEEME.md` describe una opción con Google Places. | **P4.** ¿Se quieren? Requiere cuenta de Google Cloud con facturación y una clave de API. |
+| Mapa de Google (iframe) | Embebido en `index.html`. Google recibe datos del visitante. | **P4b.** ¿Se mantiene? Queda reflejado en la política de privacidad. |
+| WhatsApp, dirección, teléfono, mail | Hardcodeados en varios lugares del HTML y del PHP. | **P13.** ¿Se centralizan en configuración? |
+| URL canónica y `og:url` | Apuntan a `testing.madypack.com.ar` (`index.html` l. 10; `politica-de-privacidad.html` l. 8). | **P14.** ¿Cuál es la URL de producción? Hay que cambiarla antes de publicar. |
+| Razón social y CUIT | Placeholders en la política de privacidad. | **P15.** ¿Cuáles son los datos legales de la cooperativa? |
+| Casilla de mail | `web@madypack.com.ar` y `contacto@madypack.com.ar`. | **P5.** ¿Hay SMTP o API de correo disponible en el VPS? ¿Se usa `mail()` o SMTP? |
+
+## 11. Preguntas abiertas (resumen)
+
+- **P1.** ¿Se van a mostrar precios? ¿Fuente de datos?
+- **P2.** ¿`cantidad` es obligatoria? ¿El mínimo de 1.000 es fijo?
+- **P3.** Catálogo y medidas: ¿fuente de verdad y frecuencia de cambios?
+- **P4.** ¿Reseñas de Google y mapa: se mantienen?
+- **P5.** Correo: ¿`mail()` del hosting o SMTP / API? ¿Qué casilla?
+- **P6.** ¿Se mantiene el registro de cada envío en un CSV como base de clientes, o solo la base de datos?
+- **P7.** ¿Se mantiene el camino sin JavaScript (redirección `303`)?
+- **P8.** Valores fuera de lista en `manija`, `papel`, `logo`, `tamano`: ¿se descartan en silencio o se rechaza con 422?
+- **P9.** ¿Agregar captcha invisible (Turnstile / hCaptcha)?
+- **P10.** Retención: ¿cuánto tiempo se guarda la fila y el hash de IP?
+- **P11.** Consentimiento: ¿casilla premarcada o desmarcada por defecto? ¿Revisión legal antes de publicar?
+- **P12.** Arquitectura de serving: ¿Apache con proxy (A) o FastAPI sirve todo (B)? ¿Qué tiene el VPS?
+- **P13.** ¿Datos de contacto en un archivo de configuración?
+- **P14.** URL de producción (hoy apunta a `testing.madypack.com.ar`).
+- **P15.** Datos legales de la cooperativa para la política de privacidad.
+
+## 12. Pendientes que no bloquean el backend
+
+- Los mails tienen texto fijo en el PHP. Revisar redacción con el dueño antes de migrar.
+- La protección del `datos/` depende de `.htaccess`. El backend no debe guardar nada en una carpeta pública.
+- El formulario no tiene un identificador de versión; si cambian campos, hay que coordinar frontend y backend.
