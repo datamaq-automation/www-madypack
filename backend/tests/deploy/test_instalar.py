@@ -118,6 +118,7 @@ def _paquete(
     archivos: dict[str, bytes] = {
         "VERSION": (version if version is not None else commit).encode() + b"\n",
         "backend/requirements.txt": b"",
+        "backend/requirements-pip.txt": b"",  # vacío: el instalador no necesita red en pruebas
         "frontend/index.html": b"<h1>ficticio</h1>",
     }
     archivos.update(extra or {})

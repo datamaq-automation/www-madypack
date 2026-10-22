@@ -77,6 +77,10 @@ if ($LASTEXITCODE -ne 0) {
     throw 'backend\.venv usa Python anterior a 3.12. Borrá la carpeta backend\.venv y volvé a correr el script.'
 }
 
+# pip fijado y verificado por hash antes de instalar las dependencias (SIN VERIFICAR EN EJECUCIÓN).
+& $VenvPy -m pip install --quiet --disable-pip-version-check --only-binary=:all: --require-hashes -r (Join-Path $Backend 'requirements-pip.txt')
+if ($LASTEXITCODE -ne 0) { throw 'Falló la instalación del pip fijado' }
+
 $huella = (Get-FileHash -Algorithm SHA256 -Path $Requisitos).Hash
 $marca = Join-Path $Venv '.instalado-requirements.txt'
 $anterior = if (Test-Path $marca) { (Get-Content -Raw $marca).Trim() } else { '' }

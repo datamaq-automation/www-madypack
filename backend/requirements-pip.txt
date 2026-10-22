@@ -1,0 +1,7 @@
+# pip fijado y verificado por hash. Se instala ANTES que el resto de las dependencias (ci.sh,
+# run.sh, run.ps1 y el instalador del servidor), con --require-hashes. El pip original del venv
+# no se usa para las dependencias: así el pip que las instala es el fijado, no el de ensurepip.
+# Origen del hash: https://pypi.org/pypi/pip/26.2.2/json (digests del wheel py3-none-any).
+# Regenerar: cambiar la versión y el hash con ese JSON; no editar a mano sin verificarlo.
+pip==26.2.2 \
+    --hash=sha256:fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70

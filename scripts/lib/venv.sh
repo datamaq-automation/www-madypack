@@ -40,6 +40,10 @@ preparar_venv() {
     exit 1
   fi
 
+  # pip fijado y verificado por hash, antes de cualquier otra instalación.
+  "$venv/bin/python" -m pip install --quiet --disable-pip-version-check \
+    --only-binary=:all: --require-hashes -r "$RAIZ/backend/requirements-pip.txt"
+
   local huella marca
   huella="$("$python_sistema" -c 'import hashlib, sys
 print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$requisitos")"

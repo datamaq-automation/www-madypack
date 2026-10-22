@@ -161,10 +161,16 @@ def entorno(tmp_path: Path):  # type: ignore[no-untyped-def]
         servidor.server_close()
 
 
-def _empaquetar(e: Entorno, commit: str = "HEAD") -> tuple[Path, str]:
+def _empaquetar(e: Entorno, commit: str = "HEAD", repo: Path = RAIZ) -> tuple[Path, str]:
     salida = e.base / "salida"
     resultado = subprocess.run(
-        [str(EMPAQUETAR), commit, "--salida", str(salida), "--permitir-sucio"],
+        [
+            str(repo / "scripts" / "empaquetar.sh"),
+            commit,
+            "--salida",
+            str(salida),
+            "--permitir-sucio",
+        ],
         capture_output=True,
         text=True,
         timeout=120,
@@ -223,9 +229,31 @@ def test_la_llave_no_aparece_en_la_salida(entorno: Entorno) -> None:
 
 
 def test_fallo_del_chequeo_revierte_y_sale_con_1(entorno: Entorno) -> None:
-    primero, commit_1 = _empaquetar(entorno, "HEAD~1")
+    primero, commit_1 = _empaquetar(entorno)
     assert _desplegar(entorno, primero).returncode == 0
-    segundo, commit_2 = _empaquetar(entorno, "HEAD")
+    # Segundo release con un commit distinto: un clon temporal con un commit extra, para no depender
+    # del historial (los commits viejos no traen requirements-pip.txt).
+    clon = entorno.base / "clon"
+    subprocess.run(["git", "clone", "-q", str(RAIZ), str(clon)], check=True, timeout=120)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(clon),
+            "-c",
+            "user.name=prueba",
+            "-c",
+            "user.email=prueba@ejemplo.test",
+            "commit",
+            "--allow-empty",
+            "-q",
+            "-m",
+            "commit de prueba para el rollback",
+        ],
+        check=True,
+        timeout=60,
+    )
+    segundo, commit_2 = _empaquetar(entorno, "HEAD", repo=clon)
     assert commit_1 != commit_2
     entorno.falla.write_text(commit_2, encoding="utf-8")
     resultado = _desplegar(entorno, segundo)

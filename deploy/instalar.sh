@@ -239,6 +239,9 @@ if [ ! -x "$VENV/bin/python" ]; then
   echo "== creando venv"
   "$MADY_PYTHON" -m venv "$VENV"
 fi
+# pip fijado y verificado por hash antes de instalar las dependencias del release.
+"$VENV/bin/python" -m pip install --quiet --disable-pip-version-check \
+  --only-binary=:all: --require-hashes -r "$destino/backend/requirements-pip.txt"
 "$VENV/bin/python" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' \
   || die "el venv usa Python anterior a 3.12"
 huella="$(sha256sum "$req")"
