@@ -91,6 +91,14 @@ Con `ENTORNO=prod`, `SERVIR_FRONTEND` queda en false. El backend escucha solo en
   `deploy/`. Ver `deploy/LEEME.md`: qué prepara DevOps, qué se probó y qué no está verificado.
 - `/api/salud` devuelve el commit desplegado (`COMMIT` o el archivo `VERSION` del paquete).
 
+## Despliegue (staging, borrador)
+
+- Transporte: un stream por stdin al wrapper forzado (`deploy/wrapper-ssh.sh`) y el instalador
+  `deploy/instalar.sh` como root. Detalle y requisitos del servidor en `deploy/LEEME.md`.
+- Dependencias de Python con hashes: `backend/requirements*.txt`. Regenerar con
+  `./scripts/regenerar-requisitos.sh`. Se instalan con `--only-binary=:all: --require-hashes`.
+- Staging corre con dos workers. El límite por hora y la idempotencia son atómicos en SQLite.
+
 ## Pruebas
 
 ```bash

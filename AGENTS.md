@@ -37,6 +37,12 @@ Reglas de la arquitectura:
 - Configuración: `backend/tests/test_config.py`.
 - Los datos de prueba son ficticios (`ana@ejemplo.test`, nombres inventados). No usar datos reales.
 
+## Despliegue
+
+- Transporte: el workflow envía un único stream por stdin al wrapper forzado. No hay scp ni sftp.
+- Los scripts de `deploy/` se prueban con `backend/tests/deploy/` (instalador y wrapper, en carpetas temporales).
+- Cambiar el lock de dependencias solo con `./scripts/regenerar-requisitos.sh`. Nunca editar los `.txt` a mano.
+
 ## Ramas
 
 - `develop`: trabajo diario. El CI corre en cada push y PR.

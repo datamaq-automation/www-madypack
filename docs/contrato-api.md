@@ -69,6 +69,15 @@ Estado del frontend: `frontend/index.html` todavía envía a `enviar.php`. Cambi
   o del archivo `VERSION` del paquete; si falta, `desconocida`. No expone rutas ni versiones de librerías.
 - El despliegue está en `deploy/` como borrador para DevOps (ver `deploy/LEEME.md`). Nada se aplica en ningún servidor.
 
+### 0.5 Segunda tanda: staging real y dos workers
+
+- Staging: puerto 8002, dos workers (`--workers 2`), SQLite en `/var/lib/madypack-staging/`.
+- El límite de 5 envíos por hora y la idempotencia viven en SQLite, no en memoria. El conteo es atómico
+  (`BEGIN IMMEDIATE`), así que varios workers no lo rompen.
+- `CONFIAR_PROXY=true`: Apache detrás de Cloudflare con remoteip. Se lee la IP real de `X-Forwarded-For`.
+- Los archivos de ejemplo del servidor (`deploy/staging.env.ejemplo`, `deploy/instalar.env.ejemplo`)
+  están sincronizados con la configuración por una prueba (`backend/tests/deploy/test_config_staging.py`).
+
 ## 1. Resumen
 
 - El formulario hace `POST` a `enviar.php` con `fetch` y `FormData` (`multipart/form-data`), con
