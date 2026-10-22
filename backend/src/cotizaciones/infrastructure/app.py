@@ -5,8 +5,10 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import os
 import secrets
 from collections.abc import Callable
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -91,6 +93,10 @@ def crear_app(
 
 
 def crear_app_desde_entorno() -> FastAPI:
-    """Entrada para uvicorn --factory. Lee backend/.env y las variables de entorno."""
+    """Entrada para uvicorn --factory. Lee el archivo de entorno y las variables de entorno.
+
+    El archivo es backend/.env, salvo que MADY_ARCHIVO_ENV indique otro. Las pruebas de punta
+    a punta lo apuntan a una ruta inexistente para no depender de la configuración local."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    return crear_app(cargar_ajustes())
+    ruta = os.environ.get("MADY_ARCHIVO_ENV")
+    return crear_app(cargar_ajustes(Path(ruta) if ruta else None))

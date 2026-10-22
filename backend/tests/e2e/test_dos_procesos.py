@@ -56,6 +56,8 @@ def entorno(tmp_path: Path) -> Iterator[dict[str, object]]:
     registro = tmp_path / "uvicorn.log"
     variables = {
         **os.environ,
+        # Aislamiento: la app no lee backend/.env; con una ruta inexistente solo usa variables.
+        "MADY_ARCHIVO_ENV": str(tmp_path / "no-existe.env"),
         "PYTHONPATH": str(BACKEND / "src"),
         "ENTORNO": "prod",
         "SECRETO_IP": SECRETO,
