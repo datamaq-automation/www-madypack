@@ -75,3 +75,9 @@ def test_cargar_ajustes_lee_archivo_env(tmp_path: Path, monkeypatch: pytest.Monk
     ajustes = cargar_ajustes(archivo)
     assert ajustes.entorno == "dev"
     assert ajustes.limite_envios_hora == 7
+
+
+def test_servir_frontend_vacio_usa_el_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    ajustes = _ajustes(monkeypatch, ENTORNO="dev", SERVIR_FRONTEND="")
+    assert ajustes.servir_frontend is None
+    assert ajustes.sirve_frontend is True

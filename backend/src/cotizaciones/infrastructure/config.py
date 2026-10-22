@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/src/cotizaciones/infrastructure/config.py -> raíz del repo
@@ -41,6 +41,12 @@ class Ajustes(BaseSettings):
 
     consentimiento_version: str = "sin-definir"
     nivel_log: str = "INFO"
+
+    @field_validator("servir_frontend", mode="before")
+    @classmethod
+    def _vacio_es_por_defecto(cls, valor: object) -> object:
+        """SERVIR_FRONTEND= (vacío, como en .env.example) significa 'usar el default'."""
+        return None if valor == "" else valor
 
     @property
     def sirve_frontend(self) -> bool:
