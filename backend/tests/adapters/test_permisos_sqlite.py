@@ -1,0 +1,51 @@
+"""La base SQLite tiene datos personales: queda con modo 0600 (#2 de la tanda de seguridad)."""
+
+from __future__ import annotations
+
+import os
+import stat
+from datetime import UTC, datetime
+from pathlib import Path
+
+from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+
+
+def _modo(ruta: Path) -> int:
+    return stat.S_IMODE(os.stat(ruta).st_mode)
+
+
+def test_base_nueva_nace_con_modo_600(tmp_path: Path) -> None:
+    ruta = tmp_path / "datos" / "madypack.db"
+    RepositorioSQLite(ruta)
+    assert _modo(ruta) == 0o600
+
+
+def test_base_preexistente_con_0644_pasa_a_0600_y_conserva_los_datos(tmp_path: Path) -> None:
+    ruta = tmp_path / "madypack.db"
+    repo = RepositorioSQLite(ruta)
+    repo.registrar_intento_y_contar("h", _ahora(), _ahora())
+    os.chmod(ruta, 0o644)  # como la base que se creó en el servidor
+    RepositorioSQLite(ruta)  # abrirla corrige el modo
+    assert _modo(ruta) == 0o600
+    assert RepositorioSQLite(ruta).registrar_intento_y_contar("h", _ahora(), _ahora()) == 2
+
+
+def test_wal_y_shm_preexistentes_tambien_se_corrigen(tmp_path: Path) -> None:
+    ruta = tmp_path / "madypack.db"
+    RepositorioSQLite(ruta)
+    for extra in (ruta.with_name(ruta.name + "-wal"), ruta.with_name(ruta.name + "-shm")):
+        extra.write_bytes(b"")
+        os.chmod(extra, 0o644)
+    RepositorioSQLite(ruta)
+    assert _modo(ruta.with_name(ruta.name + "-wal")) == 0o600
+    assert _modo(ruta.with_name(ruta.name + "-shm")) == 0o600
+
+
+def test_carpeta_nueva_se_crea_privada(tmp_path: Path) -> None:
+    carpeta = tmp_path / "nueva"
+    RepositorioSQLite(carpeta / "madypack.db")
+    assert _modo(carpeta) & 0o077 == 0
+
+
+def _ahora() -> datetime:
+    return datetime(2026, 10, 22, 12, 0, tzinfo=UTC)
