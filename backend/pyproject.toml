@@ -22,3 +22,12 @@ files = ["src", "tests"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-p no:cacheprovider"
+
+[tool.coverage.run]
+source = ["cotizaciones"]
+branch = true
+
+[tool.coverage.report]
+# Solo informa. No hay umbral: un porcentaje bajo no rompe el CI.
+show_missing = true
+precision = 1

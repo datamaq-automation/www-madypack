@@ -1,0 +1,123 @@
+"""Reenvío de mails pendientes o fallidos. Usa el mismo reclamo que el envío de la petición, así
+que un reenvío y una petición (o dos reenvíos) no mandan el mismo mail dos veces.
+
+Solo cuenta ids, nunca datos personales: ni en el resultado ni en el log."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import timedelta
+
+from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
+from cotizaciones.application.modelos import TipoEnvio
+from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
+
+log = logging.getLogger("cotizaciones.reenvio")
+
+LEASE = timedelta(minutes=5)
+
+
+@dataclass(frozen=True, slots=True)
+class Resumen:
+    confirmado: bool
+    pendientes_mail: int
+    pendientes_confirmacion: int
+    enviados: int = 0
+    fallidos: int = 0
+    omitidos: int = 0  # otro proceso ya lo tenía reclamado
+
+
+class ReenviarPendientes:
+    def __init__(
+        self,
+        repositorio: RepositorioCotizaciones,
+        correo: Correo | None,
+        reloj: Reloj,
+        destino: str,
+        respuestas: str,
+        mail_confirmacion: bool,
+        lote: int,
+        pausa: float,
+        pausar: Callable[[float], None],
+    ) -> None:
+        self._repo = repositorio
+        self._correo = correo
+        self._reloj = reloj
+        self._destino = destino
+        self._respuestas = respuestas
+        self._mail_confirmacion = mail_confirmacion
+        self._lote = lote
+        self._pausa = pausa
+        self._pausar = pausar
+
+    def ejecutar(self, confirmar: bool) -> Resumen:
+        if not confirmar:
+            # Simulación: cuenta lo que haría y no toca nada.
+            ids_mail = self._repo.listar_reenviables("mail", self._lote)
+            ids_conf = self._confirmaciones_reenviables()
+            return Resumen(False, len(ids_mail), len(ids_conf))
+        if self._correo is None:
+            raise ValueError("para enviar hace falta un correo configurado")
+
+        # Primero los mails a MadyPack, y después las confirmaciones: un mail reenviado aquí
+        # habilita su confirmación en la misma corrida.
+        enviados = fallidos = omitidos = 0
+        ids_mail = self._repo.listar_reenviables("mail", self._lote)
+        pendientes_mail = len(ids_mail)
+        primera = True
+        for id_ in ids_mail:
+            primera = self._pausar_si_corresponde(primera)
+            resultado = self._enviar_uno(id_, "mail")
+            enviados, fallidos, omitidos = _sumar(resultado, enviados, fallidos, omitidos)
+        ids_conf = self._confirmaciones_reenviables()
+        for id_ in ids_conf:
+            primera = self._pausar_si_corresponde(primera)
+            resultado = self._enviar_uno(id_, "confirmacion")
+            enviados, fallidos, omitidos = _sumar(resultado, enviados, fallidos, omitidos)
+        log.info(
+            "reenvío terminado: enviados=%s fallidos=%s omitidos=%s", enviados, fallidos, omitidos
+        )
+        return Resumen(True, pendientes_mail, len(ids_conf), enviados, fallidos, omitidos)
+
+    def _confirmaciones_reenviables(self) -> list[int]:
+        if not self._mail_confirmacion:
+            return []
+        return self._repo.listar_reenviables("confirmacion", self._lote)
+
+    def _pausar_si_corresponde(self, primera: bool) -> bool:
+        if not primera and self._pausa > 0:
+            self._pausar(self._pausa)
+        return False
+
+    def _enviar_uno(self, id_: int, tipo: TipoEnvio) -> str:
+        registro = self._repo.obtener(id_)
+        if registro is None:
+            return "omitido"
+        ahora = self._reloj.ahora()
+        if not self._repo.reclamar(id_, tipo, ahora + LEASE, ahora):
+            return "omitido"
+        mensaje = (
+            mensaje_madypack(registro, self._destino)
+            if tipo == "mail"
+            else mensaje_confirmacion(registro, self._respuestas)
+        )
+        try:
+            assert self._correo is not None
+            self._correo.enviar(mensaje)
+        except ErrorDeEnvio:
+            self._repo.terminar(id_, tipo, exito=False)
+            log.error("falló el reenvío tipo=%s id=%s", tipo, id_)
+            return "fallido"
+        self._repo.terminar(id_, tipo, exito=True)
+        log.info("reenviado tipo=%s id=%s", tipo, id_)
+        return "enviado"
+
+
+def _sumar(resultado: str, enviados: int, fallidos: int, omitidos: int) -> tuple[int, int, int]:
+    if resultado == "enviado":
+        return enviados + 1, fallidos, omitidos
+    if resultado == "fallido":
+        return enviados, fallidos + 1, omitidos
+    return enviados, fallidos, omitidos + 1

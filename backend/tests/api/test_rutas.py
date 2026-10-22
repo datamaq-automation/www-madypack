@@ -147,7 +147,8 @@ def test_limite_por_hora_responde_429(tmp_path: Path) -> None:
 
 def test_proxy_de_confianza_separa_clientes_por_x_forwarded_for(tmp_path: Path) -> None:
     ajustes = _ajustes(tmp_path, confiar_proxy=True)
-    cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
+    # La conexión directa viene de 127.0.0.1 (proxy de confianza por defecto).
+    cliente = TestClient(crear_app(ajustes, reloj=RelojFijo()), client=("127.0.0.1", 50000))
     codigos = []
     for i in range(6):
         cabeceras = {**JSON, "X-Forwarded-For": f"203.0.113.{i}"}

@@ -6,8 +6,9 @@ name: CI
 on:
   push:
     branches: [main, develop]
+  # formulario-backend: base de PRs apilados (el PR de backend-staging apunta ahí).
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, formulario-backend]
 
 permissions:
   contents: read
@@ -66,45 +67,51 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  # BORRADOR, NO ACTIVO. Despliegue a staging solo desde develop, con el entorno "staging".
-  # Secretos que se usarán (se cargan en el entorno "staging" de GitHub, nunca en el repo):
-  #   DEPLOY_SSH_KEY     clave privada restringida (forced command en el servidor)
-  #   DEPLOY_HOST        host de staging
-  #   DEPLOY_PORT        puerto SSH
-  #   DEPLOY_HOST_KEY    línea de known_hosts del servidor (fijada, sin StrictHostKeyChecking=no)
-  #   DEPLOY_USUARIO     cuenta de despliegue (deploy-madypack-staging)
-  # Transporte: un único stream por stdin al wrapper forzado (deploy/wrapper-ssh.sh).
-  # El comando SSH es solo el commit; el wrapper valida el stream y llama al instalador.
-  #
-  # desplegar-staging:
-  #   name: desplegar a staging
-  #   if: github.ref == 'refs/heads/develop'
-  #   needs: paquete
-  #   runs-on: ubuntu-latest
-  #   environment: staging
-  #   permissions:
-  #     contents: read
-  #   steps:
-  #     - name: Descargar el paquete
-  #       uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
-  #       with:
-  #         name: madypack-paquete-${{ github.sha }}
-  #     - name: Preparar clave y known_hosts
-  #       env:
-  #         DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-  #         DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
-  #       run: |
-  #         install -m 700 -d ~/.ssh
-  #         printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-  #         printf '%s\n' "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts && chmod 600 ~/.ssh/known_hosts
-  #     - name: Enviar el paquete por stdin al wrapper y desplegar
-  #       env:
-  #         DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-  #         DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-  #         DEPLOY_USUARIO: ${{ secrets.DEPLOY_USUARIO }}
-  #       run: |
-  #         tar -cf - "madypack-backend-${GITHUB_SHA}.tar.gz" \
-  #             "madypack-backend-${GITHUB_SHA}.tar.gz.sha256" \
-  #           | ssh -i ~/.ssh/id_deploy -p "$DEPLOY_PORT" \
-  #               -o UserKnownHostsFile=~/.ssh/known_hosts \
-  #               "$DEPLOY_USUARIO@$DEPLOY_HOST" "${GITHUB_SHA}"
+  # Despliegue a staging. APAGADO por defecto: solo corre en push a develop y si la variable del repo
+  # STAGING_DEPLOY_HABILITADO vale 'true'. Sin environment (GitHub Free no lo soporta en repos
+  # privados). Secretos del repo: STAGING_SSH_KEY, STAGING_HOST, STAGING_PORT, STAGING_HOST_KEY.
+  # Transporte: un stream por stdin al wrapper forzado (deploy/wrapper-ssh.sh). Ver deploy/LEEME.md.
+  desplegar-staging:
+    name: desplegar a staging (apagado por defecto)
+    needs: paquete
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/develop' &&
+      vars.STAGING_DEPLOY_HABILITADO == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # actions/download-artifact v4.3.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: madypack-paquete-${{ github.sha }}
+      - name: Preparar clave y known_hosts (archivos 600, se borran al final)
+        env:
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          STAGING_HOST_KEY: ${{ secrets.STAGING_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$STAGING_SSH_KEY" > "$RUNNER_TEMP/ssh/id_deploy"
+          chmod 600 "$RUNNER_TEMP/ssh/id_deploy"
+          printf '%s\n' "$STAGING_HOST_KEY" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/known_hosts"
+      - name: Enviar el paquete por stdin al wrapper y desplegar
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_PORT: ${{ secrets.STAGING_PORT }}
+        run: |
+          set -euo pipefail
+          tar -cf - "madypack-backend-${GITHUB_SHA}.tar.gz" \
+              "madypack-backend-${GITHUB_SHA}.tar.gz.sha256" \
+            | ssh -p "$STAGING_PORT" -i "$RUNNER_TEMP/ssh/id_deploy" \
+                -o IdentitiesOnly=yes \
+                -o BatchMode=yes \
+                -o StrictHostKeyChecking=yes \
+                -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+                "deploy-madypack-staging@$STAGING_HOST" "$GITHUB_SHA"
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"

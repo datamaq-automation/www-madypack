@@ -10,6 +10,7 @@ from cotizaciones.domain.cotizacion import Cotizacion
 
 EstadoMail = Literal["pendiente", "enviado"]
 EstadoConfirmacion = Literal["pendiente", "enviada", "fallida", "no_aplica"]
+TipoEnvio = Literal["mail", "confirmacion"]
 
 
 @dataclass(frozen=True, slots=True)

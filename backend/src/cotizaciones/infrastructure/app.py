@@ -5,13 +5,18 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import os
 import secrets
 from collections.abc import Callable
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from cotizaciones.adapters.api.rutas import crear_router
+from cotizaciones.adapters.api.endurecimiento import CabecerasSeguridad, LimiteCuerpo
+from cotizaciones.adapters.api.ip_cliente import IpConfig, parsear_redes
+from cotizaciones.adapters.api.rutas import crear_router, crear_router_compatibilidad
 from cotizaciones.adapters.correo.smtp import CorreoSMTP
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.application.puertos import Correo, Reloj, RepositorioCotizaciones
@@ -53,6 +58,14 @@ def construir_correo(ajustes: Ajustes) -> Correo | None:
     )
 
 
+async def _error_interno(request: Request, exc: Exception) -> Response:
+    """Error no previsto: el cliente recibe solo {"ok": false}. La traza va al log del servidor."""
+    log.exception("error interno en %s", request.url.path)
+    if request.url.path.startswith("/api") or request.url.path == "/enviar.php":
+        return JSONResponse({"ok": False}, status_code=500)
+    return PlainTextResponse("Error interno", status_code=500)
+
+
 def crear_app(
     ajustes: Ajustes,
     *,
@@ -79,7 +92,17 @@ def crear_app(
     )
     app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
-    app.include_router(crear_router(caso, confiar_proxy=ajustes.confiar_proxy, commit=commit))
+    ip_config = IpConfig(
+        confiar_proxy=ajustes.confiar_proxy,
+        proxies=parsear_redes(ajustes.proxies_confiables),
+    )
+    app.include_router(crear_router(caso, ip_config=ip_config, commit=commit))
+    # /enviar.php: compatibilidad con el formulario actual. Mismo handler que /api/cotizaciones.
+    app.include_router(crear_router_compatibilidad(caso, ip_config=ip_config))
+    # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
+    app.add_middleware(CabecerasSeguridad)
+    app.add_middleware(LimiteCuerpo)
+    app.add_exception_handler(Exception, _error_interno)
     if ajustes.sirve_frontend:
         if ajustes.ruta_frontend.is_dir():
             app.mount("/", StaticFiles(directory=ajustes.ruta_frontend, html=True), name="web")
@@ -89,6 +112,10 @@ def crear_app(
 
 
 def crear_app_desde_entorno() -> FastAPI:
-    """Entrada para uvicorn --factory. Lee backend/.env y las variables de entorno."""
+    """Entrada para uvicorn --factory. Lee el archivo de entorno y las variables de entorno.
+
+    El archivo es backend/.env, salvo que MADY_ARCHIVO_ENV indique otro. Las pruebas de punta
+    a punta lo apuntan a una ruta inexistente para no depender de la configuración local."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    return crear_app(cargar_ajustes())
+    ruta = os.environ.get("MADY_ARCHIVO_ENV")
+    return crear_app(cargar_ajustes(Path(ruta) if ruta else None))

@@ -1,0 +1,150 @@
+"""Concurrencia real: hilos con conexiones SQLite separadas (como dos procesos sobre la misma base).
+
+- Reenvío: varias ejecuciones simultáneas de reenviar-pendientes sobre las mismas cotizaciones.
+  Cada mail sale una sola vez.
+- Peticiones: varias peticiones con el mismo contenido a la vez. Un solo juego de mails.
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+from pathlib import Path
+
+from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from cotizaciones.application.modelos import Mensaje
+from cotizaciones.application.reenviar_pendientes import ReenviarPendientes
+from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from cotizaciones.infrastructure.reloj import RelojSistema
+from tests.application.fakes import RelojFijo, hash_ip_de_prueba
+
+
+class CorreoConcurrente:
+    """Cuenta los envíos. Seguro entre hilos. Tarda `retardo` segundos por mail."""
+
+    def __init__(self, retardo: float = 0.0) -> None:
+        self._lock = threading.Lock()
+        self.enviados: list[tuple[str, str, str]] = []
+        self._retardo = retardo
+
+    def enviar(self, mensaje: Mensaje) -> None:
+        if self._retardo:
+            time.sleep(self._retardo)
+        with self._lock:
+            # El cuerpo identifica la cotización (el mail a MadyPack tiene el email del cliente).
+            self.enviados.append((mensaje.destinatario, mensaje.asunto, mensaje.texto))
+
+
+def _politica(mail_habilitado: bool) -> Politica:
+    return Politica(
+        limite_por_hora=1000,
+        tiempo_minimo_ms=0,
+        ventana_idempotencia_seg=600,
+        mail_habilitado=mail_habilitado,
+        mail_confirmacion=True,
+        destino="destino@ejemplo.test",
+        respuestas="respuestas@ejemplo.test",
+        consentimiento_version="v",
+    )
+
+
+def _datos(email: str) -> dict[str, str]:
+    return {
+        "nombre": "Ana Ficticia",
+        "email": email,
+        "cantidad": "2000",
+        "novedades": "Sí",
+        "t": "5000",
+    }
+
+
+def _arrancar(hilos: list[threading.Thread]) -> None:
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join(timeout=60)
+        assert not h.is_alive(), "un hilo no terminó"
+
+
+def test_reenvios_simultaneos_no_mandan_un_mail_dos_veces(tmp_path: Path) -> None:
+    ruta = tmp_path / "madypack.db"
+    base = RepositorioSQLite(ruta)
+    reloj = RelojFijo()
+    # 6 cotizaciones con el mail sin enviar.
+    crear = RegistrarCotizacion(base, None, reloj, hash_ip_de_prueba, _politica(False))
+    for i in range(6):
+        crear.ejecutar(Entrada(_datos(f"p{i}@ejemplo.test"), "203.0.113.1", 5000))
+
+    correo = CorreoConcurrente(retardo=0.02)
+    barrera = threading.Barrier(4)
+    resumenes: list[object] = []
+    lock = threading.Lock()
+
+    def reenviar() -> None:
+        repo = RepositorioSQLite(ruta)  # conexión propia, como otro proceso
+        reenviador = ReenviarPendientes(
+            repo,
+            correo,
+            RelojSistema(),
+            "destino@ejemplo.test",
+            "respuestas@ejemplo.test",
+            True,
+            50,
+            0.0,
+            lambda s: None,
+        )
+        barrera.wait()
+        resumen = reenviador.ejecutar(confirmar=True)
+        with lock:
+            resumenes.append(resumen)
+
+    _arrancar([threading.Thread(target=reenviar) for _ in range(4)])
+
+    # Dos mails por cotización (MadyPack y confirmación), exactamente una vez cada uno.
+    assert len(correo.enviados) == 12, f"envíos: {len(correo.enviados)}"
+    assert len(set(correo.enviados)) == 12, "hubo un mail repetido"
+    assert all(r.enviados >= 0 and r.fallidos == 0 for r in resumenes)  # type: ignore[attr-defined]
+    assert sum(r.enviados for r in resumenes) == 12  # type: ignore[attr-defined]
+    assert sum(1 for r in base.listar_reenviables("mail", 50)) == 0
+    assert sum(1 for r in base.listar_reenviables("confirmacion", 50)) == 0
+
+
+def test_peticiones_con_el_mismo_contenido_envian_una_vez(tmp_path: Path) -> None:
+    ruta = tmp_path / "madypack.db"
+    RepositorioSQLite(ruta)
+    correo = CorreoConcurrente(retardo=0.3)  # tarda: las peticiones se solapan
+    datos = _datos("igual@ejemplo.test")
+    barrera = threading.Barrier(4)
+    codigos: list[int] = []
+    lock = threading.Lock()
+
+    def peticion() -> None:
+        caso = RegistrarCotizacion(
+            RepositorioSQLite(ruta), correo, RelojSistema(), hash_ip_de_prueba, _politica(True)
+        )
+        barrera.wait()
+        resultado = caso.ejecutar(Entrada(datos, "203.0.113.9", 5000))
+        with lock:
+            codigos.append(resultado.codigo)
+
+    _arrancar([threading.Thread(target=peticion) for _ in range(4)])
+
+    assert codigos == [200, 200, 200, 200]
+    assert len(correo.enviados) == 2, f"envíos: {len(correo.enviados)}"  # MadyPack + confirmación
+    with _conectar(ruta) as filas:
+        assert filas == 1
+
+
+def _conectar(ruta: Path):  # type: ignore[no-untyped-def]
+    import sqlite3
+    from contextlib import contextmanager
+
+    @contextmanager
+    def ctx():  # type: ignore[no-untyped-def]
+        con = sqlite3.connect(ruta)
+        try:
+            yield con.execute("SELECT COUNT(*) FROM cotizaciones").fetchone()[0]
+        finally:
+            con.close()
+
+    return ctx()

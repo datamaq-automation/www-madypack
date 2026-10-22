@@ -20,7 +20,7 @@
 
     # API: mismo Basic Auth que el sitio. mod_proxy agrega X-Forwarded-For con la IP del cliente
     # (la última entrada es la que vio Apache). El backend lo lee con CONFIAR_PROXY=true; el
-    # proxy debe ser el único punto de entrada al puerto 8100 (que escucha solo en loopback).
+    # proxy debe ser el único punto de entrada al puerto 8002 (que escucha solo en loopback).
     <Location /api/>
         AuthType Basic
         AuthName "Staging MadyPack"
@@ -28,8 +28,18 @@
         Require valid-user
     </Location>
     ProxyPreserveHost On
-    ProxyPass        /api/ http://127.0.0.1:8100/api/
-    ProxyPassReverse /api/ http://127.0.0.1:8100/api/
+    ProxyPass        /api/ http://127.0.0.1:8002/api/
+    ProxyPassReverse /api/ http://127.0.0.1:8002/api/
+    # /enviar.php: ruta de compatibilidad que usa el formulario de la página (#2). El backend la
+    # atiende con el mismo handler. Mismo Basic Auth que /api/.
+    <Location /enviar.php>
+        AuthType Basic
+        AuthName "Staging MadyPack"
+        AuthUserFile /etc/apache2/madypack-staging.htpasswd
+        Require valid-user
+    </Location>
+    ProxyPass        /enviar.php http://127.0.0.1:8002/enviar.php
+    ProxyPassReverse /enviar.php http://127.0.0.1:8002/enviar.php
 
     Header always set X-Robots-Tag "noindex, nofollow"
 
