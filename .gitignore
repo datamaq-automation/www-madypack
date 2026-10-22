@@ -27,3 +27,6 @@ htmlcov/
 
 # Node (si el frontend lo necesita en el futuro)
 node_modules/
+
+# Salida de scripts/empaquetar.sh (paquetes para despliegue manual)
+salida-despliegue/

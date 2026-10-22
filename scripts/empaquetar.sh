@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Arma el MISMO paquete que el job "paquete" del CI (.github/workflows/ci.yml):
+#   git archive del commit + VERSION con el commit + tar.gz + SHA256.
+# Uso: scripts/empaquetar.sh [COMMIT] [--salida CARPETA] [--permitir-sucio]
+#   COMMIT           por defecto HEAD. Se resuelve a su hash completo.
+#   --salida         carpeta de salida; por defecto <raíz>/salida-despliegue (ignorada por git).
+#   --permitir-sucio no exige árbol limpio. OJO: el paquete sale del COMMIT, no del árbol de trabajo:
+#                    los cambios sin commitear NO entran en el paquete.
+# Sale con 0 si el paquete quedó escrito. No toca backend/.env ni datos: git archive solo incluye lo
+# versionado.
+set -euo pipefail
+
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$RAIZ"
+
+commit_pedido="HEAD"
+salida="$RAIZ/salida-despliegue"
+permitir_sucio=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --salida)
+      [ $# -ge 2 ] || { echo "empaquetar: --salida necesita una carpeta" >&2; exit 2; }
+      salida="$2"
+      shift 2
+      ;;
+    --permitir-sucio) permitir_sucio=1; shift ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    -*) echo "empaquetar: opción desconocida '$1'" >&2; exit 2 ;;
+    *)
+      [ "$commit_pedido" = "HEAD" ] || { echo "empaquetar: demasiados argumentos" >&2; exit 2; }
+      commit_pedido="$1"
+      shift
+      ;;
+  esac
+done
+
+if ! sha="$(git rev-parse --verify --quiet "${commit_pedido}^{commit}")"; then
+  echo "empaquetar: '$commit_pedido' no es un commit" >&2
+  exit 2
+fi
+if [ -n "$(git status --porcelain)" ]; then
+  if [ "$permitir_sucio" -ne 1 ]; then
+    echo "empaquetar: el árbol de trabajo tiene cambios sin commitear. Commitealos o usá --permitir-sucio." >&2
+    exit 1
+  fi
+  echo "empaquetar: AVISO: hay cambios sin commitear; no entran en el paquete (sale de $sha)." >&2
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+git archive --format=tar "$sha" | tar -xf - -C "$tmp"
+printf '%s\n' "$sha" > "$tmp/VERSION"
+
+nombre="madypack-backend-${sha}.tar.gz"
+mkdir -p "$salida"
+tar -czf "$salida/$nombre" -C "$tmp" .
+(cd "$salida" && sha256sum "$nombre" > "$nombre.sha256")
+
+echo "Paquete listo: $salida/$nombre"
+echo "Commit: $sha"
+echo "SHA256: $(cut -d' ' -f1 "$salida/$nombre.sha256")"
