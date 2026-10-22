@@ -60,8 +60,11 @@ curl -fsS -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/api/salud | g
 unset STAGING_BASIC_AUTH
 ```
 
-El `commit` que devuelve debe ser el del paquete enviado. Además: `curl -sI https://staging.madypack.com.ar/enviar.php`
-con el mismo Basic Auth debe responder desde el backend (`303` por GET, con la misma ruta de redirección).
+El `commit` que devuelve debe ser el del paquete enviado. Además, con el mismo Basic Auth, un GET a `/enviar.php` debe responder desde el backend con `303`:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/enviar.php
+```
 
 **Rollback (si algo sale mal).** Activa un release que ya está en `releases/` (el instalador conserva los últimos
 `MADY_CONSERVAR`, tres por defecto). Lo ejecuta DevOps con sudo, porque el forced command no hace rollback.
