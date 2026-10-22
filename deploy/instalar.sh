@@ -38,7 +38,9 @@ MADY_CONFIG_DEFAULT="/etc/madypack-staging/instalar.env"
 
 verificar_config() {
   local archivo="$1" datos uid gid modo
-  [ -f "$archivo" ] && [ ! -L "$archivo" ] || die "la configuración $archivo no es un archivo regular"
+  if [ ! -f "$archivo" ] || [ -L "$archivo" ]; then
+    die "la configuración $archivo no es un archivo regular"
+  fi
   datos="$(stat -c '%u %g %a' -- "$archivo")" || die "no se pudo leer la configuración $archivo"
   read -r uid gid modo <<< "$datos"
   [ "$uid" = "${MADY_UID_CONFIG:-0}" ] || die "la configuración no pertenece al dueño esperado"
@@ -67,8 +69,9 @@ uso() {
 [[ "$MADY_RAIZ" =~ ^/[A-Za-z0-9/._-]+$ ]] || die "MADY_RAIZ debe ser una ruta absoluta simple"
 [[ "$MADY_RAIZ" != *"/../"* && "$MADY_RAIZ" != */.. ]] || die "MADY_RAIZ no puede tener '..'"
 [[ "$MADY_SERVICIO" =~ ^[A-Za-z0-9@._-]+\.service$ ]] || die "MADY_SERVICIO debe terminar en .service"
-[[ "$MADY_PUERTO" =~ ^[0-9]+$ ]] && [ "$MADY_PUERTO" -ge 1 ] && [ "$MADY_PUERTO" -le 65535 ] \
-  || die "MADY_PUERTO debe ser un número de puerto"
+if ! [[ "$MADY_PUERTO" =~ ^[0-9]+$ ]] || [ "$MADY_PUERTO" -lt 1 ] || [ "$MADY_PUERTO" -gt 65535 ]; then
+  die "MADY_PUERTO debe ser un número de puerto"
+fi
 [[ "$MADY_CONSERVAR" =~ ^[1-9][0-9]*$ ]] || die "MADY_CONSERVAR debe ser un entero positivo"
 [[ "$MADY_REINTENTOS" =~ ^[1-9][0-9]*$ ]] || die "MADY_REINTENTOS debe ser un entero positivo"
 [[ "$MADY_ESPERA" =~ ^[0-9]+$ ]] || die "MADY_ESPERA debe ser un entero"
@@ -111,7 +114,9 @@ fi
 
 # --- Verificación del paquete --------------------------------------------------------------------
 for archivo in "$paquete" "$sumfile"; do
-  [ -f "$archivo" ] && [ ! -L "$archivo" ] || die "falta $(basename "$archivo") en incoming"
+  if [ ! -f "$archivo" ] || [ -L "$archivo" ]; then
+    die "falta $(basename "$archivo") en incoming"
+  fi
 done
 
 esperado=""

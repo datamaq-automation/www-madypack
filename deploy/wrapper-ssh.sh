@@ -51,7 +51,9 @@ sumnombre="$nombre.sha256"
 /usr/bin/mkdir -p "$MADY_INCOMING"
 trabajo="$(/usr/bin/mktemp -d "$MADY_INCOMING/.recepcion-XXXXXXXX")"
 recibido=0
-# shellcheck disable=SC2329 # se invoca desde trap
+# cleanup se invoca desde el trap EXIT, que shellcheck no sigue: por eso marca sus líneas como
+# inalcanzables (SC2317 en shellcheck 0.10, SC2329 en 0.11). Directiva acotada a esta función.
+# shellcheck disable=SC2317,SC2329
 cleanup() {
   /usr/bin/rm -rf -- "$trabajo"
   # Si no se llegó a instalar, no dejar los archivos a medias en incoming.
@@ -94,7 +96,9 @@ extraido="$trabajo/extraido"
 /usr/bin/tar -xf "$stream" -C "$extraido" --no-same-owner "$nombre" "$sumnombre" \
   || die "no se pudo extraer el paquete"
 for archivo in "$nombre" "$sumnombre"; do
-  [ -f "$extraido/$archivo" ] && [ ! -L "$extraido/$archivo" ] || die "extracción insegura de $archivo"
+  if [ ! -f "$extraido/$archivo" ] || [ -L "$extraido/$archivo" ]; then
+    die "extracción insegura de $archivo"
+  fi
 done
 /usr/bin/mv -f -- "$extraido/$nombre" "$MADY_INCOMING/$nombre"
 /usr/bin/mv -f -- "$extraido/$sumnombre" "$MADY_INCOMING/$sumnombre"
