@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Arranca el backend de www-madypack en 127.0.0.1.
 # Uso: ./run.sh [dev|prod] [--puerto N]
+#      ./run.sh probar-correo --destino <casilla>   (manda UN mail de prueba, ver README)
 #   dev   recarga automática al cambiar código y sirve frontend/ (por defecto)
 #   prod  sin recarga; el frontend lo sirve Apache (ver README)
 # Funciona desde cualquier directorio. No pisa backend/.env si ya existe.
@@ -10,6 +11,23 @@ RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$RAIZ"
 # shellcheck source=scripts/lib/venv.sh
 source "$RAIZ/scripts/lib/venv.sh"
+
+preparar_env() {
+  if [ ! -f "$RAIZ/backend/.env" ]; then
+    cp "$RAIZ/backend/.env.example" "$RAIZ/backend/.env"
+    echo "== creado backend/.env a partir de .env.example (revisar los valores)"
+  fi
+}
+
+if [ "${1:-}" = "probar-correo" ]; then
+  shift
+  exigir_python
+  preparar_venv "$RAIZ/backend/requirements.txt"
+  preparar_env
+  cd "$RAIZ/backend"
+  export PYTHONPATH="$RAIZ/backend/src"
+  exec "$RAIZ/backend/.venv/bin/python" -m cotizaciones.infrastructure.probar_correo "$@"
+fi
 
 modo="dev"
 puerto="8000"
@@ -39,10 +57,7 @@ done
 exigir_python
 preparar_venv "$RAIZ/backend/requirements.txt"
 
-if [ ! -f "$RAIZ/backend/.env" ]; then
-  cp "$RAIZ/backend/.env.example" "$RAIZ/backend/.env"
-  echo "== creado backend/.env a partir de .env.example (revisar los valores)"
-fi
+preparar_env
 
 export ENTORNO="$modo"
 cd "$RAIZ/backend"

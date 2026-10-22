@@ -39,7 +39,7 @@ def _secreto(ajustes: Ajustes) -> bytes:
     return secrets.token_bytes(32)
 
 
-def _correo(ajustes: Ajustes) -> Correo | None:
+def construir_correo(ajustes: Ajustes) -> Correo | None:
     if not ajustes.mail_habilitado:
         return None
     return CorreoSMTP(
@@ -62,7 +62,7 @@ def crear_app(
     repo = repositorio or RepositorioSQLite(ajustes.ruta_base_datos)
     caso = RegistrarCotizacion(
         repositorio=repo,
-        correo=correo if correo is not None else _correo(ajustes),
+        correo=correo if correo is not None else construir_correo(ajustes),
         reloj=reloj or RelojSistema(),
         hash_ip=crear_hash_ip(_secreto(ajustes)),
         politica=Politica(

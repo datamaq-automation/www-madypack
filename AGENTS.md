@@ -22,6 +22,7 @@ Reglas de la arquitectura:
 
 - Backend en desarrollo: `./run.sh` (Linux/macOS) o `.\run.ps1` (Windows).
 - Backend en producción: `./run.sh prod --puerto 8000`. Exige `SECRETO_IP`.
+- Probar el SMTP (un mail de prueba, solo con MAIL_HABILITADO=true): `./run.sh probar-correo --destino <casilla>`.
 - CI completa: `./scripts/ci.sh` (ruff check, ruff format --check, mypy estricto, pytest).
 - Solo tests: `backend/.venv/bin/python -m pytest -q` desde `backend/`.
 

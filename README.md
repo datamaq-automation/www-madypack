@@ -59,6 +59,18 @@ Los puntos principales:
 - `SECRETO_IP`: clave para el hash de IP. Obligatoria en prod.
 - `CONFIAR_PROXY=true` detrás de Apache, para leer la IP real del cliente.
 
+## Probar el envío de correo
+
+Manda **un** mail de prueba con datos ficticios a la casilla que indiques. Solo funciona con
+`MAIL_HABILITADO=true` en `backend/.env`. No imprime credenciales.
+
+```bash
+./run.sh probar-correo --destino casilla@ejemplo.com
+```
+
+Sin `MAIL_HABILITADO=true` sale con código 2 y no envía nada. Si el SMTP falla, sale con código 1 y
+el mensaje indica qué revisar.
+
 ## Producción (decidido por el dueño: Apache sirve el frontend y hace proxy de la API)
 
 ```apache
