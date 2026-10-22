@@ -120,6 +120,13 @@ Con `ENTORNO=prod`, `SERVIR_FRONTEND` queda en false. El backend escucha solo en
 
 ## Pruebas
 
+Prueba de punta a punta con dos procesos reales (`backend/tests/e2e/`): uvicorn con 2 workers, una base
+SQLite temporal y un SMTP de prueba. Verifica el límite de 6 por hora entre procesos, la idempotencia
+(duplicados sin filas ni mails extra), que no hay "database is locked" y que los mails salen. Dura unos
+2 segundos y corre dentro de `./scripts/ci.sh`. Para correrla sola, desde `backend/`:
+`.venv/bin/python -m pytest tests/e2e -q`.
+
+
 ```bash
 ./scripts/ci.sh
 ```
