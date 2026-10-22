@@ -71,6 +71,25 @@ Manda **un** mail de prueba con datos ficticios a la casilla que indiques. Solo 
 Sin `MAIL_HABILITADO=true` sale con código 2 y no envía nada. Si el SMTP falla, sale con código 1 y
 el mensaje indica qué revisar.
 
+## Reenviar mails pendientes
+
+Si el correo estuvo apagado o falló, la cotización queda guardada con el mail "pendiente". Este comando
+los reenvía:
+
+```bash
+./run.sh reenviar-pendientes                 # simulación: cuenta, no envía
+./run.sh reenviar-pendientes --confirmar     # envía de verdad (requiere MAIL_HABILITADO=true)
+./run.sh reenviar-pendientes --confirmar --lote 20 --pausa 2
+```
+
+- Sin `--confirmar` no envía nada. Con `MAIL_HABILITADO=false` tampoco, y lo dice.
+- `--lote` limita cuántos se procesan por tipo de mail. `--pausa` espera entre envíos.
+- Es seguro ejecutarlo dos veces o en paralelo: cada envío se reclama antes de salir, así que no se manda dos veces.
+- La salida muestra solo conteos. Los logs solo tienen ids, nunca datos personales.
+- Código de salida: 0 ok, 1 hubo fallos (quedan pendientes para la próxima corrida), 2 uso incorrecto.
+- En Windows: `backend\.venv\Scripts\python -m cotizaciones.infrastructure.reenviar_pendientes --confirmar`
+  (desde `backend/`, con `PYTHONPATH=src`). `run.ps1` todavía no tiene el subcomando.
+
 ## Producción (decidido por el dueño: Apache sirve el frontend y hace proxy de la API)
 
 ```apache
