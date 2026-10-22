@@ -92,10 +92,22 @@ Estado del frontend: `frontend/index.html` todavía envía a `enviar.php`. Cambi
 | Método | Ruta | Entrada | Salida |
 |---|---|---|---|
 | `POST` | `/api/cotizaciones` | `multipart/form-data` (campos de §3) | JSON `{"ok": bool}` (§4) |
+| `POST` | `/enviar.php` | igual que arriba | igual que arriba |
+| `GET` | `/api/cotizaciones` | — | `303` a `/index.html#cotizar` |
+| `GET` | `/enviar.php` | — | `303` a `/index.html#cotizar` |
 
-Compatibilidad: hoy el `action` del HTML es `enviar.php`. Hay que cambiarlo a `/api/cotizaciones`
-(o dejar un `enviar.php` que haga proxy, si se quiere mantener la URL vieja unas semanas).
-El PHP también tiene un camino sin JavaScript (ver §4.3); decidir si se mantiene (pregunta P7).
+Rutas canónicas y de compatibilidad (decisión del Issue #2):
+
+- `/api/cotizaciones` es la ruta nueva y canónica.
+- `/enviar.php` es **solo compatibilidad**: es el `action` del formulario de la página, que no cambió.
+  Es un alias del mismo handler, no una redirección (una redirección perdería el cuerpo del POST).
+  Mismo caso de uso, mismas validaciones, antispam, idempotencia, respuestas 200/422/429/500 y el 303
+  del camino sin JavaScript. Ambas rutas comparten el contador por hora y la idempotencia.
+- `frontend/enviar.php` (el PHP viejo) se quitó del repo. Su copia de referencia está en
+  `docs/referencia/enviar.php`. Apache hace ProxyPass de `/enviar.php` hacia el backend
+  (ver `deploy/vhost-staging.conf.ejemplo`).
+
+El PHP también tenía un camino sin JavaScript (ver §4.3), que se mantiene (P7).
 
 ## 3. Campos del formulario
 

@@ -101,6 +101,12 @@ Validar antes de instalar con `visudo -cf <archivo>`. Solo permite el instalador
 **Apache:** `mod_proxy`, `mod_proxy_http`, `mod_headers`, `mod_auth_basic`, `mod_rewrite` (para el `.htaccess`
 del frontend). El `DocumentRoot` apunta a `current/frontend` (ver `vhost-staging.conf.ejemplo`).
 
+**Ruta `/enviar.php` (Issue #2):** el formulario de la página sigue con `action="enviar.php"`. Apache debe hacer
+ProxyPass de `/enviar.php` hacia el backend (`http://127.0.0.1:8002/enviar.php`), con el mismo Basic Auth que `/api/`.
+Ya no existe `frontend/enviar.php`: si Apache lo sirviera como archivo estático, el formulario seguiría con el PHP
+viejo. Verificar que `/enviar.php` responde desde el backend (`303` por GET, y el JSON por POST con
+`Accept: application/json`).
+
 **Copia de los scripts:** `instalar.sh` y `wrapper-ssh.sh` se copian a `/usr/local/sbin/` (root:root 0755).
 Si cambian en el repo hay que volver a copiarlos. DevOps puede verificar el SHA256 contra el commit.
 
