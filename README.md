@@ -90,6 +90,20 @@ los reenvía:
 - En Windows: `backend\.venv\Scripts\python -m cotizaciones.infrastructure.reenviar_pendientes --confirmar`
   (desde `backend/`, con `PYTHONPATH=src`). `run.ps1` todavía no tiene el subcomando.
 
+## Respaldar la base
+
+Copia consistente de la base SQLite, aunque la app esté escribiendo. DevOps lo corre antes de cada despliegue:
+
+```bash
+./run.sh respaldar-base                       # guarda en backend/datos/respaldos/
+./run.sh respaldar-base --destino /ruta/carpeta
+```
+
+- Usa la API de backup de SQLite (no copia el archivo en caliente). Verifica `integrity_check` antes de publicar.
+- El archivo sale con permisos 600 y nombre con fecha (`madypack-AAAAMMDD-HHMMSS.db`). No pisa respaldos existentes.
+- La salida muestra solo la ruta y el conteo de cotizaciones. Nunca datos personales.
+- Código de salida: 0 ok, 1 no se pudo respaldar (base inexistente, integridad fallida, sin permisos).
+
 ## Producción (decidido por el dueño: Apache sirve el frontend y hace proxy de la API)
 
 ```apache
