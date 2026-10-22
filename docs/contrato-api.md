@@ -9,6 +9,54 @@ Fuentes revisadas: `frontend/index.html` (formulario y JS, líneas 362–690), `
 
 ---
 
+## 0. Estado de la implementación
+
+El backend está implementado en `backend/` con tests (ver `README.md`). Este documento describe el
+contrato y registra qué está decidido por el dueño y qué son supuestos.
+
+### 0.1 Decidido por el dueño
+
+| Pregunta | Decisión | Dónde se aplica |
+|---|---|---|
+| **P5** Correo | SMTP autenticado con una casilla institucional dedicada. Se descarta `mail()`. | `adapters/correo/smtp.py`, variables `SMTP_*` |
+| **P12** Serving | Opción A: Apache sirve `frontend/` estático y hace proxy de `/api/` a FastAPI en `127.0.0.1`. `SERVIR_FRONTEND` queda en false en producción. | `README.md`, `infrastructure/config.py` |
+| **P14** URL de producción | `https://madypack.com.ar/`. El cambio en `frontend/` (canonical, og:url, robots, sitemap) es un commit aparte. | Pendiente de aplicar en `frontend/` |
+
+### 0.2 Supuestos, pendientes de confirmación del dueño
+
+Todos son configurables por variable de entorno. Cambiarlos requiere confirmación del dueño.
+
+| Pregunta | Supuesto implementado | Configuración |
+|---|---|---|
+| P1, P3 Precios y catálogo | Sin precios. El catálogo de medidas, manijas, papeles y logos vive una sola vez en el backend y se valida contra él. Se expone en `GET /api/medidas`. El HTML no cambia todavía. | `domain/catalogo.py` |
+| P2 Cantidad | Obligatoria, mínimo 1.000 y máximo 10.000.000. | `domain/cotizacion.py` |
+| P6 Almacenamiento | SQLite es la base de clientes. El CSV de hoy no se mantiene. Exportación a planilla: pendiente. | `RUTA_BASE_DATOS` |
+| P7 Camino sin JavaScript | Se mantiene: un POST sin `Accept: application/json` responde `303` a `/index.html?enviado=1#cotizar` o `?error=1#cotizar`. | `adapters/api/rutas.py` |
+| P8 Valores fuera de lista | Responden `422` con el campo en `errores`. | `domain/cotizacion.py` |
+| P9 Antispam sin captcha | Honeypot `web`, tiempo mínimo `t` (3000 ms), límite de 5 envíos por hora por IP con hash HMAC. | `RegistrarCotizacion` |
+| P10 Retención | Campo `retencion_hasta` preparado, sin política ni borrado automático. | `adapters/persistencia/sqlite.py` |
+| P11 Consentimiento | El backend guarda lo que llega (Sí/No por persona, fecha y versión del texto). **No se cambió** la casilla premarcada de `frontend/`. | Tabla `cotizaciones` |
+| P13 Datos de contacto | Vienen de configuración (`MAIL_*`, `SMTP_*`). | `.env.example` |
+| P15 Razón social y CUIT | Sin cambios. Siguen como placeholders en la política de privacidad. | Pendiente |
+
+### 0.3 Desviaciones respecto del texto original
+
+- **Idempotencia y mail pendiente (corrige el defecto del PHP).** Un reintento no duplica la fila.
+  Si el mail a MadyPack falla, la respuesta es `500`, la cotización queda con `estado_mail='pendiente'`
+  y un reintento reenvía solo el mail. La clave es el encabezado `Idempotency-Key` (opcional, 8 a
+  128 caracteres) o, si no viene, una huella del contenido dentro de una ventana de
+  `IDEMPOTENCIA_VENTANA_SEG` segundos (600 por defecto).
+- **Con `MAIL_HABILITADO=false`** la cotización se guarda y la respuesta es `200 {"ok": true}`. El mail
+  queda `pendiente` y el log lo registra. No se trata como error.
+- **`CONFIAR_PROXY`**: detrás de Apache, se lee la IP real de `X-Forwarded-For` (el último valor, el
+  que agrega el proxy). Sin esta opción la cabecera se ignora, para que nadie eluda el límite.
+- **`GET /api/cotizaciones`** responde `303` a `/index.html#cotizar` (equivale al `GET` de `enviar.php`).
+- **Logs** sin datos personales: solo se registran identificadores y estados.
+- **IP** guardada solo como HMAC-SHA256 con `SECRETO_IP`.
+
+Estado del frontend: `frontend/index.html` todavía envía a `enviar.php`. Cambiar el `action` a
+`/api/cotizaciones` es un cambio aparte, pendiente de autorización.
+
 ## 1. Resumen
 
 - El formulario hace `POST` a `enviar.php` con `fetch` y `FormData` (`multipart/form-data`), con

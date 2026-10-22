@@ -1,21 +1,83 @@
 # www-madypack
 
 Sitio de **MadyPack** (bolsas de papel, fábrica cooperativa en Garín, Buenos Aires).
-Monorepo: frontend estático y backend FastAPI.
+Monorepo con el frontend estático y el backend FastAPI del formulario de cotización.
 
 ## Estructura
 
 ```
-frontend/   Onepage estática tal cual está en el hosting (index.html, assets, enviar.php legado)
-backend/    API FastAPI (vacío por ahora; ver docs/contrato-api.md)
-docs/       Contrato de API y material de referencia
-  referencia/enviar.php   Formulario PHP actual, solo como referencia (será reemplazado)
+frontend/        Onepage estática tal cual está en el hosting. Sin cambios por ahora.
+backend/         API FastAPI (capas domain, application, adapters, infrastructure)
+  src/cotizaciones/
+  tests/
+  requirements.txt       dependencias de ejecución (pinneadas)
+  requirements-dev.txt   dependencias de desarrollo y pruebas
+  .env.example           variables de configuración, sin valores reales
+scripts/
+  ci.sh                  ruff, mypy y pytest (lo corre scripts/ci-todos.sh del repo padre)
+  lib/venv.sh            helper compartido: detecta Python 3.12+ y prepara backend/.venv
+run.sh / run.ps1 Arranque del backend (Linux/macOS y Windows)
+docs/
+  contrato-api.md        contrato del formulario, decisiones del dueño y supuestos
+  referencia/enviar.php  formulario PHP anterior, solo como referencia
+datos/           base SQLite local (ignorada por git, fuera de frontend/)
 ```
+
+## Cómo correrlo
+
+Requisitos: Python 3.12 o superior.
+
+- Linux / macOS: `./run.sh` (desarrollo) o `./run.sh prod --puerto 8000`.
+- Windows (PowerShell): `.\run.ps1` o `.\run.ps1 -Modo prod -Puerto 8000`.
+
+El script crea `backend/.venv`, instala las dependencias solo si cambiaron y copia
+`backend/.env.example` a `backend/.env` si no existe. Después arranca uvicorn en `127.0.0.1`.
+
+- `dev`: recarga automática y sirve `frontend/` desde FastAPI (en `http://127.0.0.1:8000/`).
+- `prod`: sin recarga. El frontend lo sirve Apache (ver abajo). Exige `SECRETO_IP` en `backend/.env`.
+
+Rutas útiles con el backend levantado:
+
+- `GET /api/salud`: estado del servicio.
+- `GET /api/medidas`: catálogo del formulario (medidas, manijas, papeles, logos, cantidad mínima).
+- `POST /api/cotizaciones`: recibe el formulario (`multipart/form-data`).
+
+## Configuración
+
+Todo se configura con variables de entorno o `backend/.env`. La lista completa y comentada está en
+`backend/.env.example`. Nunca se guardan secretos en el repo.
+
+Los puntos principales:
+
+- `MAIL_HABILITADO=false` por defecto. Con `false` la cotización se guarda y el mail queda
+  "pendiente" (en el log queda constancia).
+- `SMTP_*`, `MAIL_REMITENTE`, `MAIL_DESTINO`: correo por SMTP autenticado.
+- `RUTA_BASE_DATOS`: SQLite fuera de `frontend/`.
+- `SECRETO_IP`: clave para el hash de IP. Obligatoria en prod.
+- `CONFIAR_PROXY=true` detrás de Apache, para leer la IP real del cliente.
+
+## Producción (decidido por el dueño: Apache sirve el frontend y hace proxy de la API)
+
+```apache
+DocumentRoot /ruta/a/frontend
+ProxyPass        /api/ http://127.0.0.1:8000/api/
+ProxyPassReverse /api/ http://127.0.0.1:8000/api/
+```
+
+Con `ENTORNO=prod`, `SERVIR_FRONTEND` queda en false. El backend escucha solo en `127.0.0.1`.
+
+## Pruebas
+
+```bash
+./scripts/ci.sh
+```
+
+Corre ruff (lint y formato), mypy en modo estricto y pytest. Usa datos ficticios; no toca el VPS
+ni la base de datos real.
 
 ## Estado
 
-- Frontend importado desde el VPS (ver commit del frontend).
-- Backend: pendiente. El diseño propuesto está en [docs/contrato-api.md](docs/contrato-api.md).
-- Sin remoto todavía: el nombre del repo en GitHub se define más adelante.
-
-Para trabajar en el repo, ver [AGENTS.md](AGENTS.md).
+- Backend implementado y con tests. Ver `docs/contrato-api.md` para el contrato y los supuestos pendientes.
+- El frontend todavía envía a `enviar.php`. Cambiar el `action` a `/api/cotizaciones` es un cambio
+  aparte, pendiente de autorización.
+- Sin remoto: el nombre del repo en GitHub lo decide el dueño.
