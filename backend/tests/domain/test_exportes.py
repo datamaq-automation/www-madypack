@@ -34,8 +34,9 @@ def test_estado_desconocido_tambien_se_cuenta() -> None:
 
 
 def test_los_estados_conocidos_siempre_aparecen() -> None:
-    datos = construir_export(date(2026, 10, 22), [])
-    assert set(datos["por_estado"]) >= set(ESTADOS_MAIL)
+    por_estado = construir_export(date(2026, 10, 22), [])["por_estado"]
+    assert isinstance(por_estado, dict)
+    assert set(por_estado) >= set(ESTADOS_MAIL)
 
 
 def test_dia_de_negocio_usa_argentina() -> None:
