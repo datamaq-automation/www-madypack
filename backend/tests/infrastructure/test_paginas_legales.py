@@ -83,3 +83,14 @@ def test_contacto_muestra_el_correo_publicado() -> None:
     texto = (FRONTEND / "contacto/index.html").read_text(encoding="utf-8")
     assert "atencionalcliente@madypack.com.ar" in texto
     assert "5491125794649" in texto
+
+
+def test_terminos_no_tiene_la_frase_de_plantilla() -> None:
+    texto = (FRONTEND / "terminos-y-condiciones/index.html").read_text(encoding="utf-8")
+    assert "se recomienda crear y enlazar" not in texto
+
+
+def test_terminos_enlaza_la_pagina_de_contacto_directa() -> None:
+    texto = (FRONTEND / "terminos-y-condiciones/index.html").read_text(encoding="utf-8")
+    assert 'href="https://madypack.com.ar/contacto/"' in texto
+    assert "google.com/search" not in texto
