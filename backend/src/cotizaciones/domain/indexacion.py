@@ -22,6 +22,8 @@ BOTS_PERMITIDOS: Final[tuple[str, ...]] = (
     "meta-externalagent",
     "MistralAI-Training",
     "Amzn-SearchBot",
+    "Amazonbot",
+    "Google-Extended",
     "Applebot-Extended",
     "Googlebot",
     "Bingbot",
@@ -32,7 +34,6 @@ BOTS_PERMITIDOS: Final[tuple[str, ...]] = (
 BOTS_BLOQUEADOS: Final[tuple[str, ...]] = (
     "CCBot",
     "Bytespider",
-    "Amazonbot",
     "Diffbot",
     "magpie-crawler",
     "KimiBot",

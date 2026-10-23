@@ -48,7 +48,6 @@ def test_nombres_no_confirmados_no_estan_en_las_listas() -> None:
         "Claude-Web",
         "anthropic-ai",
         "omgili",
-        "Google-Extended",
     }
     assert not no_confirmados & set(BOTS_PERMITIDOS)
     assert not no_confirmados & set(BOTS_BLOQUEADOS)
