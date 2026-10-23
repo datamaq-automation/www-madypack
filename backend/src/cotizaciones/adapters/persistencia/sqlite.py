@@ -67,8 +67,14 @@ def _modo_privado(ruta: Path) -> None:
     if not ruta.exists():
         os.close(os.open(ruta, os.O_WRONLY | os.O_CREAT, 0o600))
     for archivo in (ruta, ruta.with_name(ruta.name + "-wal"), ruta.with_name(ruta.name + "-shm")):
-        if archivo.exists() and stat.S_IMODE(archivo.stat().st_mode) & 0o077:
-            archivo.chmod(0o600)
+        # SQLite borra el -wal y el -shm al cerrar la última conexión. Otro proceso puede hacerlo
+        # entre la comprobación y el stat: si el archivo ya no está, no hay nada que corregir.
+        try:
+            modo = archivo.stat().st_mode
+            if stat.S_IMODE(modo) & 0o077:
+                archivo.chmod(0o600)
+        except FileNotFoundError:
+            continue
 
 
 # Escrituras que chocan con otra conexión: 3 intentos en total, con una espera corta entre ellos.
