@@ -28,16 +28,24 @@ Ejemplo:
 
 Las claves se escriben ordenadas. Con los mismos datos, el archivo es idéntico byte a byte.
 
+## Archivo por fecha
+
+Cada día escribe su propio archivo: `<directorio>/AAAA-MM-DD.json`, con la fecha de negocio. Así queda historial y mady-hub lee un archivo por día, o un rango de archivos.
+
+- Sin `EXPORT_COTIZACIONES_RUTA`, el directorio es `datos/exportes/`.
+- Si la variable apunta a una carpeta existente, se usa esa carpeta.
+- Si apunta a un archivo, se usa su carpeta; el nombre del archivo que se da se ignora y el nombre sale de la fecha.
+
 ## Comando
 
     python -m cotizaciones.infrastructure.exportar_cotizaciones [--fecha AAAA-MM-DD]
 
 - Sin `--fecha`, usa el día de hoy en Argentina.
 - Lee la base en solo lectura: nunca la crea ni la modifica. Si el archivo de la base no existe, falla.
-- Escribe el archivo de forma atómica, con permisos `0600`.
+- Escribe el archivo del día de forma atómica, con permisos `0600`. Repetir la misma fecha deja el mismo archivo, byte a byte.
 - Variables:
   - `RUTA_BASE_DATOS`: la base SQLite. Default: `datos/madypack.db`.
-  - `EXPORT_COTIZACIONES_RUTA`: el archivo de salida. Default: `datos/exportes/cotizaciones-agregado.json`. Está fuera de `frontend/`, así que no se publica.
+  - `EXPORT_COTIZACIONES_RUTA`: directorio de salida, o un archivo cuya carpeta se usa. Default: `datos/exportes/`. Está fuera de `frontend/`, así que no se publica.
 
 ## Programación
 

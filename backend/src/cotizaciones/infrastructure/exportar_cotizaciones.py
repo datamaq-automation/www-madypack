@@ -2,12 +2,15 @@
 
 Uso: python -m cotizaciones.infrastructure.exportar_cotizaciones [--fecha AAAA-MM-DD]
 
+Escribe un archivo por día de negocio: <directorio>/AAAA-MM-DD.json, para tener historial.
+
 Variables:
-  RUTA_BASE_DATOS            base SQLite (default: datos/madypack.db).
-  EXPORT_COTIZACIONES_RUTA   archivo de salida (default: datos/exportes/cotizaciones-agregado.json).
+  RUTA_BASE_DATOS           base SQLite (default: datos/madypack.db).
+  EXPORT_COTIZACIONES_RUTA  directorio de salida, o un archivo cuya carpeta se usa
+                            (default: datos/exportes).
 
 Lee la base en solo lectura y escribe el JSON de forma atómica, con permisos 0600.
-Es idempotente: con los mismos datos produce el mismo archivo.
+Es idempotente por fecha: con los mismos datos, el archivo de ese día es idéntico byte a byte.
 La programación diaria la define DevOps.
 """
 
@@ -24,7 +27,19 @@ from pathlib import Path
 from cotizaciones.domain.exportes import ZONA_NEGOCIO, construir_export, dia_de_negocio
 from cotizaciones.infrastructure.config import RAIZ_REPO, cargar_ajustes
 
-RUTA_SALIDA_POR_DEFECTO = RAIZ_REPO / "datos" / "exportes" / "cotizaciones-agregado.json"
+DIRECTORIO_SALIDA_POR_DEFECTO = RAIZ_REPO / "datos" / "exportes"
+
+
+def resolver_directorio(valor: str | None) -> Path:
+    """Si `valor` es una carpeta existente, esa. Si no, la carpeta de `valor` (si es un archivo)."""
+    if not valor:
+        return DIRECTORIO_SALIDA_POR_DEFECTO
+    ruta = Path(valor)
+    return ruta if ruta.is_dir() else ruta.parent
+
+
+def nombre_del_dia(fecha: date) -> str:
+    return f"{fecha.isoformat()}.json"
 
 
 def leer_creaciones(ruta_db: Path) -> list[tuple[str, str]]:
@@ -54,17 +69,17 @@ def escribir_atomico(ruta: Path, texto: str) -> None:
     os.replace(temporal, ruta)
 
 
-def exportar(ruta_db: Path, ruta_salida: Path, fecha: date) -> dict[str, object]:
+def exportar(ruta_db: Path, directorio: Path, fecha: date) -> tuple[Path, dict[str, object]]:
+    """Escribe <directorio>/AAAA-MM-DD.json y devuelve (ruta, datos)."""
     estados = [
         estado
         for creada, estado in leer_creaciones(ruta_db)
         if dia_de_negocio(datetime.fromisoformat(creada)) == fecha
     ]
     datos = construir_export(fecha, estados)
-    escribir_atomico(
-        ruta_salida, json.dumps(datos, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
-    )
-    return datos
+    ruta = directorio / nombre_del_dia(fecha)
+    escribir_atomico(ruta, json.dumps(datos, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    return ruta, datos
 
 
 def main(argv: list[str]) -> int:
@@ -74,12 +89,12 @@ def main(argv: list[str]) -> int:
     try:
         fecha = date.fromisoformat(args.fecha) if args.fecha else datetime.now(ZONA_NEGOCIO).date()
         ruta_db = cargar_ajustes().ruta_base_datos
-        ruta_salida = Path(os.environ.get("EXPORT_COTIZACIONES_RUTA") or RUTA_SALIDA_POR_DEFECTO)
-        datos = exportar(ruta_db, ruta_salida, fecha)
+        directorio = resolver_directorio(os.environ.get("EXPORT_COTIZACIONES_RUTA"))
+        ruta, datos = exportar(ruta_db, directorio, fecha)
     except (OSError, ValueError, sqlite3.Error) as error:
         print(f"exportar_cotizaciones: {error}", file=sys.stderr)
         return 1
-    print(f"export escrito en {ruta_salida}: {datos['total']} cotizaciones del {fecha.isoformat()}")
+    print(f"export escrito en {ruta}: {datos['total']} cotizaciones del {fecha.isoformat()}")
     return 0
 
 
