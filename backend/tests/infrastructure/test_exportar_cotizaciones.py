@@ -1,0 +1,256 @@
+from __future__ import annotations
+
+import grp
+import json
+import os
+import re
+import sqlite3
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import pytest
+
+from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from cotizaciones.application.modelos import Registro
+from cotizaciones.domain.cotizacion import Cotizacion
+from cotizaciones.infrastructure.config import RAIZ_REPO
+from cotizaciones.infrastructure.exportar_cotizaciones import (
+    DIRECTORIO_SALIDA_POR_DEFECTO,
+    exportar,
+    main,
+    nombre_del_dia,
+    resolver_directorio,
+)
+
+DIA = date(2026, 10, 22)
+OTRO_DIA = date(2026, 10, 23)
+PATRON_NOMBRE = re.compile(r"^\d{4}-\d{2}-\d{2}\.json$")
+
+
+def _cotizacion(clave: str, creada_en: datetime, estado: str) -> Registro:
+    cot = Cotizacion(
+        nombre="Ana Ficticia",
+        empresa="Empresa Ficticia SA",
+        email="ana@ejemplo.test",
+        celular="+54 11 5555-0000",
+        cantidad=2000,
+        tamano="22 x 10 x 30 cm",
+        manija="Con manija",
+        papel="Kraft",
+        logo="Sin logo",
+        comentarios="Entrega en Pilar, calle ficticia 123",
+        acepta_promociones=True,
+    )
+    return Registro(
+        cotizacion=cot,
+        clave=clave,
+        creada_en=creada_en,
+        consentimiento_at=creada_en,
+        consentimiento_version="v1",
+        ip_hash="hash-ficticio",
+        estado_mail=estado,  # type: ignore[arg-type]
+    )
+
+
+@pytest.fixture
+def base(tmp_path: Path) -> Path:
+    ruta = tmp_path / "datos" / "madypack.db"
+    repo = RepositorioSQLite(ruta)
+    # Día de negocio 2026-10-22 (Argentina, UTC-3): entre 03:00 UTC del 22 y 03:00 UTC del 23.
+    repo.guardar_si_nueva(_cotizacion("a", datetime(2026, 10, 22, 15, 0, tzinfo=UTC), "enviado"))
+    repo.guardar_si_nueva(_cotizacion("b", datetime(2026, 10, 22, 16, 0, tzinfo=UTC), "pendiente"))
+    # 02:30 UTC del 23 = 23:30 del 22 en Argentina: cuenta para el 22.
+    repo.guardar_si_nueva(_cotizacion("c", datetime(2026, 10, 23, 2, 30, tzinfo=UTC), "enviado"))
+    # 03:00 UTC del 23 = 00:00 del 23 en Argentina: cuenta para el 23.
+    repo.guardar_si_nueva(_cotizacion("d", datetime(2026, 10, 23, 3, 0, tzinfo=UTC), "pendiente"))
+    return ruta
+
+
+def test_escribe_un_archivo_por_fecha_con_el_conteo(base: Path, tmp_path: Path) -> None:
+    ruta, datos = exportar(base, tmp_path / "salida", DIA)
+    assert ruta == tmp_path / "salida" / "2026-10-22.json"
+    assert datos == {
+        "version": 1,
+        "fecha": "2026-10-22",
+        "total": 3,
+        "por_estado": {"enviado": 2, "pendiente": 1},
+    }
+    assert json.loads(ruta.read_text(encoding="utf-8")) == datos
+
+
+def test_dos_fechas_producen_dos_archivos(base: Path, tmp_path: Path) -> None:
+    salida = tmp_path / "salida"
+    ruta_1, datos_1 = exportar(base, salida, DIA)
+    ruta_2, datos_2 = exportar(base, salida, OTRO_DIA)
+    assert ruta_1.name == "2026-10-22.json"
+    assert ruta_2.name == "2026-10-23.json"
+    assert datos_1["total"] == 3
+    assert datos_2["total"] == 1
+    assert sorted(p.name for p in salida.iterdir()) == ["2026-10-22.json", "2026-10-23.json"]
+
+
+def test_el_nombre_cumple_el_patron_por_fecha() -> None:
+    assert nombre_del_dia(DIA) == "2026-10-22.json"
+    assert PATRON_NOMBRE.match(nombre_del_dia(date(2026, 1, 5)))
+
+
+def test_repetir_una_fecha_no_cambia_el_archivo(base: Path, tmp_path: Path) -> None:
+    salida = tmp_path / "salida"
+    ruta, _ = exportar(base, salida, DIA)
+    primera = ruta.read_bytes()
+    exportar(base, salida, DIA)
+    assert ruta.read_bytes() == primera
+
+
+def test_el_archivo_no_tiene_datos_personales(base: Path, tmp_path: Path) -> None:
+    ruta, _ = exportar(base, tmp_path / "salida", DIA)
+    texto = ruta.read_text(encoding="utf-8")
+    for dato in ("Ana Ficticia", "ana@ejemplo.test", "5555-0000", "calle ficticia", "Pilar"):
+        assert dato not in texto
+    assert set(json.loads(texto)) == {"version", "fecha", "total", "por_estado"}
+
+
+def test_dia_sin_cotizaciones_da_estructura_vacia(base: Path, tmp_path: Path) -> None:
+    ruta, datos = exportar(base, tmp_path / "salida", date(2026, 1, 1))
+    assert ruta.name == "2026-01-01.json"
+    assert datos == {
+        "version": 1,
+        "fecha": "2026-01-01",
+        "total": 0,
+        "por_estado": {"enviado": 0, "pendiente": 0},
+    }
+
+
+def test_base_sin_tabla_da_estructura_vacia(tmp_path: Path) -> None:
+    ruta_db = tmp_path / "vacia.db"
+    sqlite3.connect(ruta_db).close()
+    _, datos = exportar(ruta_db, tmp_path / "salida", DIA)
+    assert datos["total"] == 0
+
+
+def test_no_modifica_la_base(base: Path, tmp_path: Path) -> None:
+    antes = base.read_bytes()
+    exportar(base, tmp_path / "salida", DIA)
+    assert base.read_bytes() == antes
+
+
+def test_archivo_con_modo_0640(base: Path, tmp_path: Path) -> None:
+    ruta, _ = exportar(base, tmp_path / "salida", DIA)
+    assert ruta.stat().st_mode & 0o777 == 0o640
+
+
+def _grupo_propio() -> str:
+    try:
+        return grp.getgrgid(os.getgid()).gr_name
+    except KeyError:
+        pytest.skip("el grupo primario del proceso no tiene nombre en el sistema")
+
+
+def test_sin_variable_de_grupo_queda_el_del_proceso(base: Path, tmp_path: Path) -> None:
+    ruta, _ = exportar(base, tmp_path / "salida", DIA)
+    assert ruta.stat().st_gid == os.getgid()
+
+
+def test_con_grupo_definido_el_archivo_lo_lleva(base: Path, tmp_path: Path) -> None:
+    ruta, _ = exportar(base, tmp_path / "salida", DIA, grupo=_grupo_propio())
+    assert ruta.stat().st_gid == os.getgid()
+    assert ruta.stat().st_mode & 0o777 == 0o640
+
+
+def test_grupo_inexistente_falla_sin_escribir(base: Path, tmp_path: Path) -> None:
+    salida = tmp_path / "salida"
+    with pytest.raises(ValueError, match="no existe en el sistema"):
+        exportar(base, salida, DIA, grupo="grupo-que-no-existe-xyz")
+    assert not salida.exists()
+
+
+def test_fallo_al_cambiar_el_grupo_no_deja_temporal(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if os.geteuid() == 0:
+        pytest.skip("como root el cambio de grupo no falla")
+    salida = tmp_path / "salida"
+    # root existe siempre; un usuario sin permiso no puede asignarlo.
+    with pytest.raises(OSError):
+        exportar(base, salida, DIA, grupo="root")
+    assert not (salida / "2026-10-22.json").exists()
+    assert not (salida / "2026-10-22.json.tmp").exists()
+
+
+def test_cli_con_grupo_inexistente_sale_con_1(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    carpeta = tmp_path / "cli"
+    monkeypatch.setenv("ENTORNO", "dev")
+    monkeypatch.setenv("RUTA_BASE_DATOS", str(base))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_GRUPO", "grupo-que-no-existe-xyz")
+    assert main(["--fecha", "2026-10-22"]) == 1
+    assert not carpeta.exists()
+
+
+def test_cli_con_grupo_vacio_no_cambia_nada(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    carpeta = tmp_path / "cli"
+    monkeypatch.setenv("ENTORNO", "dev")
+    monkeypatch.setenv("RUTA_BASE_DATOS", str(base))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_GRUPO", "")
+    assert main(["--fecha", "2026-10-22"]) == 0
+    assert (carpeta / "2026-10-22.json").stat().st_gid == os.getgid()
+
+
+def test_resolver_directorio_acepta_carpeta_o_archivo(tmp_path: Path) -> None:
+    carpeta = tmp_path / "carpeta"
+    carpeta.mkdir()
+    assert resolver_directorio(str(carpeta)) == carpeta
+    assert resolver_directorio(str(carpeta / "algo.json")) == carpeta
+    assert resolver_directorio(str(tmp_path / "nueva")) == tmp_path / "nueva"
+    assert resolver_directorio(None) == DIRECTORIO_SALIDA_POR_DEFECTO
+
+
+def test_default_queda_fuera_del_frontend() -> None:
+    assert DIRECTORIO_SALIDA_POR_DEFECTO.is_relative_to(RAIZ_REPO / "datos")
+    assert not DIRECTORIO_SALIDA_POR_DEFECTO.is_relative_to(RAIZ_REPO / "frontend")
+
+
+def test_cli_con_carpeta_de_entorno(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    carpeta = tmp_path / "cli"
+    carpeta.mkdir()
+    monkeypatch.setenv("ENTORNO", "dev")
+    monkeypatch.setenv("RUTA_BASE_DATOS", str(base))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta))
+    assert main(["--fecha", "2026-10-22"]) == 0
+    assert json.loads((carpeta / "2026-10-22.json").read_text(encoding="utf-8"))["total"] == 3
+
+
+def test_cli_con_archivo_de_entorno_usa_su_carpeta(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    carpeta = tmp_path / "cli"
+    carpeta.mkdir()
+    monkeypatch.setenv("ENTORNO", "dev")
+    monkeypatch.setenv("RUTA_BASE_DATOS", str(base))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta / "lo-que-sea.json"))
+    assert main(["--fecha", "2026-10-22"]) == 0
+    assert (carpeta / "2026-10-22.json").is_file()
+
+
+def test_cli_sin_base_falla_y_no_escribe(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    carpeta = tmp_path / "cli"
+    monkeypatch.setenv("ENTORNO", "dev")
+    monkeypatch.setenv("RUTA_BASE_DATOS", str(tmp_path / "no-existe.db"))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta))
+    assert main(["--fecha", "2026-10-22"]) == 1
+    assert not carpeta.exists()
+    assert not (tmp_path / "no-existe.db").exists()
+
+
+def test_fecha_invalida_falla_sin_escribir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    carpeta = tmp_path / "cli"
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta))
+    assert main(["--fecha", "22/10/2026"]) == 1
+    assert not carpeta.exists()
