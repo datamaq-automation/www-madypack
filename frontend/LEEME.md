@@ -9,13 +9,30 @@
 | `assets/` | Imágenes (WebP), íconos y logos (SVG optimizados), tipografía Inter. |
 | `datos/` | Acá se va armando `cotizaciones.csv`, la base de clientes. Está bloqueada al público. |
 | `.htaccess` | Compresión, caché, seguridad y bloqueo de `datos/` (hostings con Apache). |
-| `robots.txt`, `sitemap.xml` | Para buscadores. |
+| `robots.txt`, `sitemap.xml` | No están en el repo: los genera el despliegue según `INDEXABLE` (ver abajo). |
 | `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` | Íconos de la pestaña, del celular y de los resultados de Google. |
 | `assets/img/og-madypack.jpg` | La imagen que aparece al compartir el link en WhatsApp, redes, etc. |
 
+## Indexación (`INDEXABLE`)
+
+Staging y producción usan el mismo código. La diferencia es la variable `INDEXABLE` del entorno (default `false`):
+
+- `false` (staging): `robots.txt` con `Disallow: /`, `noindex, nofollow` en las páginas y en la cabecera `X-Robots-Tag`.
+- `true` (producción): `robots.txt` con `Allow: /` y el `Sitemap`, sin `noindex`.
+
+El despliegue arma la carpeta publicada desde el repo y corre, una sola vez, sobre esa copia:
+
+    python -m cotizaciones.infrastructure.indexacion <carpeta-publicada>
+
+Reemplaza las marcas `<!--INDEXABLE:meta-robots-->` y `# INDEXABLE:x-robots-tag` y escribe `robots.txt` y `sitemap.xml`. Si una marca falta, falla: no genera dos veces sobre la misma copia.
+
+**Corte a producción:** cambiar `INDEXABLE=true` en el entorno de producción, copiar el repo a una carpeta nueva, correr el comando de arriba sobre esa copia y publicarla. No se toca el vhost.
+
+**Paso manual antes del corte:** revisar que los nombres de bots de `backend/src/cotizaciones/domain/indexacion.py` sigan vigentes en la documentación oficial de cada proveedor. El despliegue de staging no lo hace.
+
 ## 1. Antes de subir
 
-1. **Dominio.** Todo está armado para `https://madypack.com.ar/`. Si el dominio es otro, buscar y reemplazar `madypack.com.ar` en `index.html`, `robots.txt` y `sitemap.xml` (salvo la dirección de mail).
+1. **Dominio.** Todo está armado para `https://madypack.com.ar/`. Si el dominio es otro, buscar y reemplazar `madypack.com.ar` en `index.html` y en `backend/src/cotizaciones/domain/indexacion.py` (salvo la dirección de mail).
 2. **Mail.** Abrir `enviar.php` y revisar el bloque de configuración del principio:
    - `MAIL_DESTINO`: a dónde llegan las cotizaciones.
    - `MAIL_REMITENTE`: tiene que ser una casilla **del mismo dominio** del sitio (por ejemplo `web@madypack.com.ar`). Si se usa una de Gmail, los mails suelen caer en spam o no llegar.
