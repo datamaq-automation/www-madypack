@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import functools
 import os
 import sqlite3
 import stat
+import time
+from collections.abc import Callable
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
@@ -68,12 +71,44 @@ def _modo_privado(ruta: Path) -> None:
             archivo.chmod(0o600)
 
 
+# Escrituras que chocan con otra conexión: 3 intentos en total, con una espera corta entre ellos.
+# Si se agotan, el error sube y la API responde 500 (el cliente puede reintentar).
+_INTENTOS_BLOQUEO: Final = 3
+_ESPERAS_BLOQUEO: Final = (0.05, 0.1)
+
+
+def _es_bloqueo(error: sqlite3.OperationalError) -> bool:
+    texto = str(error).lower()
+    return "locked" in texto or "busy" in texto
+
+
+def _con_reintento_si_bloqueada[**P, R](metodo: Callable[P, R]) -> Callable[P, R]:
+    """Repite la operación solo si SQLite reportó la base bloqueada. Cualquier otro error sube.
+    Válido porque cada escritura es una sola transacción: si falla, no quedó nada a medias."""
+
+    @functools.wraps(metodo)
+    def envoltorio(*args: P.args, **kwargs: P.kwargs) -> R:
+        for intento in range(_INTENTOS_BLOQUEO):
+            try:
+                return metodo(*args, **kwargs)
+            except sqlite3.OperationalError as error:
+                if not _es_bloqueo(error) or intento == _INTENTOS_BLOQUEO - 1:
+                    raise
+                time.sleep(_ESPERAS_BLOQUEO[intento])
+        raise AssertionError("inalcanzable")
+
+    return envoltorio
+
+
 class RepositorioSQLite:
-    def __init__(self, ruta: Path) -> None:
+    def __init__(self, ruta: Path, espera_ms: int = 10_000) -> None:
         self._ruta = ruta
+        self._espera_ms = espera_ms
         ruta.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         _modo_privado(ruta)
         with self._conectar() as con:
+            # WAL persiste en el archivo: lectores y escritor no se bloquean entre sí.
+            con.execute("PRAGMA journal_mode=WAL")
             con.executescript(_ESQUEMA)
             self._migrar(con)
 
@@ -90,11 +125,17 @@ class RepositorioSQLite:
             if columna not in existentes:
                 con.execute(f"ALTER TABLE cotizaciones ADD COLUMN {columna} {tipo}")
 
-    def _conectar(self) -> sqlite3.Connection:
-        con = sqlite3.connect(self._ruta, timeout=10)
+    def _conectar(self, aislado: bool = False) -> sqlite3.Connection:
+        con = sqlite3.connect(
+            self._ruta,
+            timeout=self._espera_ms / 1000,
+            isolation_level=None if aislado else "DEFERRED",
+        )
+        con.execute(f"PRAGMA busy_timeout={int(self._espera_ms)}")
         con.row_factory = sqlite3.Row
         return con
 
+    @_con_reintento_si_bloqueada
     def guardar_si_nueva(self, registro: Registro) -> tuple[Registro, bool]:
         c = registro.cotizacion
         with closing(self._conectar()) as con, con:
@@ -138,6 +179,7 @@ class RepositorioSQLite:
             ).fetchone()
         return None if fila is None else _a_registro(fila)
 
+    @_con_reintento_si_bloqueada
     def reclamar(self, id: int, tipo: TipoEnvio, hasta: datetime, ahora: datetime) -> bool:
         """Toma el derecho a enviar ese mail. Atómico: solo un proceso gana el reclamo. Un reclamo
         vencido (proceso caído) se puede volver a tomar. Solo aplica si el envío está pendiente y,
@@ -159,6 +201,7 @@ class RepositorioSQLite:
             )
             return cursor.rowcount == 1
 
+    @_con_reintento_si_bloqueada
     def terminar(self, id: int, tipo: TipoEnvio, exito: bool) -> None:
         """Cierra el reclamo. Éxito: estado enviado. Fallo: el envío sigue pendiente (mail) o
         fallida (confirmación) y suma un intento."""
@@ -212,14 +255,15 @@ class RepositorioSQLite:
             ).fetchone()
         return None if fila is None else _a_registro(fila)
 
+    @_con_reintento_si_bloqueada
     def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
         """BEGIN IMMEDIATE toma el bloqueo de escritura antes de insertar y contar: dos procesos
         no pueden leer el mismo conteo y pasar los dos por encima del límite."""
-        con = sqlite3.connect(self._ruta, timeout=10, isolation_level=None)
-        con.row_factory = sqlite3.Row
-        with closing(con):
+        with closing(self._conectar(aislado=True)) as con:
             con.execute("BEGIN IMMEDIATE")
             try:
+                # Purga: las marcas fuera de la ventana ya no cuentan para ninguna IP.
+                con.execute("DELETE FROM intentos WHERE marca < ?", (int(desde.timestamp()),))
                 con.execute(
                     "INSERT INTO intentos (ip_hash, marca) VALUES (?, ?)",
                     (ip_hash, int(momento.timestamp())),
