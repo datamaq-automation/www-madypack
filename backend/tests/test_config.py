@@ -16,7 +16,6 @@ def _ajustes(monkeypatch: pytest.MonkeyPatch, **entorno: str) -> Ajustes:
         "SMTP_HOST",
         "MAIL_REMITENTE",
         "MAIL_DESTINO",
-        "INDEXABLE",
     ):
         monkeypatch.delenv(var, raising=False)
     for clave, valor in entorno.items():
@@ -91,11 +90,3 @@ def test_archivo_de_entorno_inexistente_usa_solo_las_variables(
     ajustes = cargar_ajustes(tmp_path / "no-existe.env")
     assert ajustes.entorno == "dev"
     assert ajustes.limite_envios_hora == 5
-
-
-def test_indexable_es_false_por_defecto(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _ajustes(monkeypatch, ENTORNO="dev").indexable is False
-
-
-def test_indexable_se_activa_con_la_variable(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _ajustes(monkeypatch, ENTORNO="dev", INDEXABLE="true").indexable is True

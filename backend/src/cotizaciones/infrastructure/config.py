@@ -44,8 +44,6 @@ class Ajustes(BaseSettings):
     consentimiento_version: str = "sin-definir"
     # Commit desplegado. Lo fija run/deploy; si falta se lee el archivo VERSION de la raíz.
     commit: str = ""
-    # Indexación en buscadores. false (default): robots con Disallow y noindex en las respuestas.
-    indexable: bool = False
     nivel_log: str = "INFO"
 
     @field_validator("proxies_confiables")
