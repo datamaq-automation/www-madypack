@@ -28,6 +28,8 @@ Reemplaza las marcas `<!--INDEXABLE:meta-robots-->` y `# INDEXABLE:x-robots-tag`
 
 **Corte a producción:** cambiar `INDEXABLE=true` en el entorno de producción, copiar el repo a una carpeta nueva, correr el comando de arriba sobre esa copia y publicarla. No se toca el vhost.
 
+**Paso manual antes del corte:** revisar que los nombres de bots de `backend/src/cotizaciones/domain/indexacion.py` sigan vigentes en la documentación oficial de cada proveedor. El despliegue de staging no lo hace.
+
 ## 1. Antes de subir
 
 1. **Dominio.** Todo está armado para `https://madypack.com.ar/`. Si el dominio es otro, buscar y reemplazar `madypack.com.ar` en `index.html` y en `backend/src/cotizaciones/domain/indexacion.py` (salvo la dirección de mail).
