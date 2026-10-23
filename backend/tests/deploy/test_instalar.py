@@ -103,6 +103,15 @@ def _env(e: Entorno, systemctl: Path, **extra: str) -> dict[str, str]:
     return {**base, **extra}
 
 
+_CODIGO_GENERADOR = (
+    "backend/src/cotizaciones/__init__.py",
+    "backend/src/cotizaciones/domain/__init__.py",
+    "backend/src/cotizaciones/domain/indexacion.py",
+    "backend/src/cotizaciones/infrastructure/__init__.py",
+    "backend/src/cotizaciones/infrastructure/indexacion.py",
+)
+
+
 def _paquete(
     e: Entorno,
     commit: str,
@@ -119,8 +128,13 @@ def _paquete(
         "VERSION": (version if version is not None else commit).encode() + b"\n",
         "backend/requirements.txt": b"",
         "backend/requirements-pip.txt": b"",  # vacío: el instalador no necesita red en pruebas
-        "frontend/index.html": b"<h1>ficticio</h1>",
+        "frontend/index.html": b"<h1>ficticio</h1>\n<!--INDEXABLE:meta-robots-->\n",
+        "frontend/politica-de-privacidad.html": b"<p>ficticio</p>\n<!--INDEXABLE:meta-robots-->\n",
+        "frontend/.htaccess": b"# INDEXABLE:x-robots-tag\n",
     }
+    # El generador de indexación viaja en el paquete, como en el commit real.
+    for ruta in _CODIGO_GENERADOR:
+        archivos[ruta] = (RAIZ_REPO / ruta).read_bytes()
     archivos.update(extra or {})
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
@@ -477,3 +491,112 @@ def test_revertir_con_argumentos_invalidos_sale_con_uso(
     )
     assert resultado.returncode == 2
     assert "uso:" in resultado.stderr
+
+
+def _frontend_del_release(e: Entorno, commit: str) -> Path:
+    return e.raiz / "releases" / commit / "frontend"
+
+
+def test_indexacion_false_deja_staging_noindex(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="false")
+    assert resultado.returncode == 0, resultado.stderr
+    frontend = _frontend_del_release(entorno, A)
+    assert (frontend / "robots.txt").read_text(encoding="utf-8") == "User-agent: *\nDisallow: /\n"
+    assert 'name="robots" content="noindex, nofollow"' in (frontend / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'Header always set X-Robots-Tag "noindex, nofollow"' in (
+        frontend / ".htaccess"
+    ).read_text(encoding="utf-8")
+
+
+def test_indexacion_true_publica_robots_y_sitemap(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="true")
+    assert resultado.returncode == 0, resultado.stderr
+    frontend = _frontend_del_release(entorno, A)
+    robots = (frontend / "robots.txt").read_text(encoding="utf-8")
+    assert robots.startswith("User-agent: *\nAllow: /\n")
+    assert "Sitemap: https://madypack.com.ar/sitemap.xml" in robots
+    assert "noindex" not in (frontend / "index.html").read_text(encoding="utf-8")
+    assert "X-Robots-Tag" not in (frontend / ".htaccess").read_text(encoding="utf-8")
+    assert "<loc>https://madypack.com.ar/politica-de-privacidad.html</loc>" in (
+        frontend / "sitemap.xml"
+    ).read_text(encoding="utf-8")
+
+
+def test_sin_variable_indexable_queda_en_false(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    robots = (_frontend_del_release(entorno, A) / "robots.txt").read_text(encoding="utf-8")
+    assert robots == "User-agent: *\nDisallow: /\n"
+
+
+def test_indexable_desde_archivo_de_root(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    config = entorno.raiz.parent / "despliegue-indexable.env"
+    config.write_text(
+        f'MADY_RAIZ="{entorno.raiz}"\n'
+        'MADY_SERVICIO="madypack-staging.service"\n'
+        f'MADY_PUERTO="{entorno.puerto}"\n'
+        f'MADY_PYTHON="{sys.executable}"\n'
+        f'MADY_SYSTEMCTL="{systemctl}"\n'
+        'MADY_USAR_SUDO="0"\n'
+        'MADY_ESPERA="0"\n'
+        'MADY_REINTENTOS="2"\n'
+        'INDEXABLE="true"\n',
+        encoding="utf-8",
+    )
+    config.chmod(0o644)
+    entorno_sin_config = {
+        k: v
+        for k, v in _env(entorno, systemctl).items()
+        if not k.startswith("MADY_") or k == "MADY_RAIZ"
+    }
+    resultado = subprocess.run(
+        ["bash", str(INSTALAR), A],
+        env={
+            **entorno_sin_config,
+            "MADY_CONFIG": str(config),
+            "MADY_UID_CONFIG": str(os.getuid()),
+            "MADY_GID_CONFIG": str(os.getgid()),
+        },
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    robots = (_frontend_del_release(entorno, A) / "robots.txt").read_text(encoding="utf-8")
+    assert robots.startswith("User-agent: *\nAllow: /\n")
+
+
+def test_marca_faltante_aborta_sin_activar_nada(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, extra={"frontend/index.html": b"<h1>sin marca</h1>"})
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="false")
+    assert resultado.returncode == 1
+    assert "no se pudo generar la indexación" in resultado.stderr
+    assert _activo(entorno) is None
+    assert not (entorno.raiz / "releases" / A).exists()
+
+
+def test_indexable_invalido_aborta_sin_activar_nada(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="si")
+    assert resultado.returncode == 1
+    assert "no se pudo generar la indexación" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_cambiar_indexable_reemplaza_el_release_del_mismo_commit(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl, INDEXABLE="false").returncode == 0
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="true")
+    assert resultado.returncode == 0, resultado.stderr
+    robots = (_frontend_del_release(entorno, A) / "robots.txt").read_text(encoding="utf-8")
+    assert robots.startswith("User-agent: *\nAllow: /\n")
+    assert not (entorno.raiz / "releases" / f"{A}.reemplazado").exists()

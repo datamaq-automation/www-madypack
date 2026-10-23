@@ -211,10 +211,21 @@ tar -xzf "$paquete" -C "$tmp" --no-same-owner
 [ "$(cat "$tmp/VERSION" 2>/dev/null || true)" = "$commit" ] \
   || die "el VERSION del paquete no coincide con el commit pedido"
 
+# --- Indexación: robots.txt, sitemap.xml y noindex según INDEXABLE (de instalar.env; sin valor, false)
+# Corre sobre la copia nueva, antes de promover el release: si falla, no se activa nada.
+export INDEXABLE="${INDEXABLE:-false}"
+PYTHONPATH="$tmp/backend/src" "$MADY_PYTHON" -m cotizaciones.infrastructure.indexacion "$tmp/frontend" \
+  || die "no se pudo generar la indexación (robots.txt, sitemap.xml y noindex)"
 destino="$RELEASES/$commit"
-if [ -d "$destino" ]; then
-  echo "== release $commit ya presente: se reutiliza"
+if [ -d "$destino" ] && diff -rq "$tmp" "$destino" >/dev/null 2>&1; then
+  echo "== release $commit ya presente, con la misma indexación: se reutiliza"
   rm -rf "$tmp"
+elif [ -d "$destino" ]; then
+  echo "== release $commit ya presente con otra indexación: se reemplaza"
+  rm -rf "$destino.reemplazado"
+  mv "$destino" "$destino.reemplazado"
+  mv "$tmp" "$destino"
+  rm -rf "$destino.reemplazado"
 else
   mv "$tmp" "$destino"
 fi
