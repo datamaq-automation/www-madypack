@@ -30,3 +30,25 @@ def test_con_false_no_hay_allow_de_bots() -> None:
     robots = robots_txt(indexable=False)
     assert robots == "User-agent: *\nDisallow: /\n"
     assert "Allow" not in robots
+
+
+def test_nombres_no_confirmados_no_estan_en_las_listas() -> None:
+    # No confirmados en documentación oficial, o deprecados: fuera de la lista hasta confirmarlos.
+    no_confirmados = {
+        "CitibotSiteCrawler",
+        "QualifiedBot",
+        "Cotoyogi",
+        "FishBot",
+        "BorderxBot",
+        "NavuBot",
+        "WARDBot",
+        "cohere-ai",
+        "atlassian-bot",
+        "PetalBot",
+        "Claude-Web",
+        "anthropic-ai",
+        "omgili",
+        "Google-Extended",
+    }
+    assert not no_confirmados & set(BOTS_PERMITIDOS)
+    assert not no_confirmados & set(BOTS_BLOQUEADOS)

@@ -10,8 +10,8 @@ BASE_PUBLICA: Final = "https://madypack.com.ar"
 # Rutas públicas que existen hoy en el frontend. Cada página nueva se agrega acá.
 RUTAS_PUBLICAS: Final[tuple[str, ...]] = ("/", "/politica-de-privacidad.html")
 
-# Bots que se permiten explícitamente con INDEXABLE=true: búsqueda, respuesta de IA y entrenamiento
-# (decisión del dueño, 22/10). Los de Google y Bing ya entran por "User-agent: *".
+# Bots que se permiten explícitamente con INDEXABLE=true. Confirmados en documentación oficial:
+# búsqueda, respuesta de IA y entrenamiento. Google y Bing también entran por "User-agent: *".
 BOTS_PERMITIDOS: Final[tuple[str, ...]] = (
     "OAI-SearchBot",
     "ChatGPT-User",
@@ -19,7 +19,9 @@ BOTS_PERMITIDOS: Final[tuple[str, ...]] = (
     "Claude-SearchBot",
     "ClaudeBot",
     "GPTBot",
-    "Google-Extended",
+    "meta-externalagent",
+    "MistralAI-Training",
+    "Amzn-SearchBot",
     "Applebot-Extended",
     "Googlebot",
     "Bingbot",
@@ -32,25 +34,10 @@ BOTS_BLOQUEADOS: Final[tuple[str, ...]] = (
     "Bytespider",
     "Amazonbot",
     "Diffbot",
-    "meta-externalagent",
-    "anthropic-ai",
-    "cohere-ai",
-    "MistralAI-Training",
-    "omgili",
-    "Claude-Web",
     "magpie-crawler",
     "KimiBot",
-    "CitibotSiteCrawler",
     "Google-CloudVertexBot",
-    "QualifiedBot",
-    "Cotoyogi",
     "ICC-Crawler",
-    "atlassian-bot",
-    "FishBot",
-    "BorderxBot",
-    "NavuBot",
-    "WARDBot",
-    "PetalBot",
 )
 
 # Marcas que el HTML y el .htaccess llevan en el repo. El generador las reemplaza.
