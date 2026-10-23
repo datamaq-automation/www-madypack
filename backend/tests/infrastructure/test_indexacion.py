@@ -42,7 +42,8 @@ def test_con_true_queda_indexable(frontend: Path) -> None:
     robots = _leer(frontend / "robots.txt")
     assert robots.startswith("User-agent: *\nAllow: /\n")
     assert "Sitemap: https://madypack.com.ar/sitemap.xml" in robots
-    assert "User-agent: GPTBot\nDisallow: /" in robots
+    assert "User-agent: GPTBot\nAllow: /" in robots
+    assert "User-agent: CCBot\nDisallow: /" in robots
     assert "noindex" not in _leer(frontend / "index.html")
     assert "noindex" not in _leer(frontend / "politica-de-privacidad.html")
     assert "X-Robots-Tag" not in _leer(frontend / ".htaccess")

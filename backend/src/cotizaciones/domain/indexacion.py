@@ -10,22 +10,47 @@ BASE_PUBLICA: Final = "https://madypack.com.ar"
 # Rutas públicas que existen hoy en el frontend. Cada página nueva se agrega acá.
 RUTAS_PUBLICAS: Final[tuple[str, ...]] = ("/", "/politica-de-privacidad.html")
 
-# Bots de entrenamiento de IA: bloqueados en producción (política del dueño).
-BOTS_ENTRENAMIENTO: Final[tuple[str, ...]] = (
-    "Amazonbot",
-    "Applebot-Extended",
-    "Bytespider",
-    "CCBot",
+# Bots que se permiten explícitamente con INDEXABLE=true: búsqueda, respuesta de IA y entrenamiento
+# (decisión del dueño, 22/10). Los de Google y Bing ya entran por "User-agent: *".
+BOTS_PERMITIDOS: Final[tuple[str, ...]] = (
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "PerplexityBot",
+    "Claude-SearchBot",
     "ClaudeBot",
-    "Diffbot",
-    "Google-Extended",
     "GPTBot",
-    "omgili",
+    "Google-Extended",
+    "Applebot-Extended",
+    "Googlebot",
+    "Bingbot",
+)
+
+# Bots que se bloquean con INDEXABLE=true. Los buscadores comerciales (Baiduspider, SemrushBot-SWA,
+# AwarioSmartBot, AwarioRssBot, GoogleOther) quedan fuera: entran por "User-agent: *".
+BOTS_BLOQUEADOS: Final[tuple[str, ...]] = (
+    "CCBot",
+    "Bytespider",
+    "Amazonbot",
+    "Diffbot",
+    "meta-externalagent",
     "anthropic-ai",
-    "Claude-Web",
     "cohere-ai",
     "MistralAI-Training",
-    "meta-externalagent",
+    "omgili",
+    "Claude-Web",
+    "magpie-crawler",
+    "KimiBot",
+    "CitibotSiteCrawler",
+    "Google-CloudVertexBot",
+    "QualifiedBot",
+    "Cotoyogi",
+    "ICC-Crawler",
+    "atlassian-bot",
+    "FishBot",
+    "BorderxBot",
+    "NavuBot",
+    "WARDBot",
+    "PetalBot",
 )
 
 # Marcas que el HTML y el .htaccess llevan en el repo. El generador las reemplaza.
@@ -38,8 +63,11 @@ HEADER_NOINDEX: Final = 'Header always set X-Robots-Tag "noindex, nofollow"'
 def robots_txt(indexable: bool) -> str:
     if not indexable:
         return "User-agent: *\nDisallow: /\n"
-    bloqueos = "".join(f"User-agent: {bot}\nDisallow: /\n\n" for bot in BOTS_ENTRENAMIENTO)
-    return f"User-agent: *\nAllow: /\n\n{bloqueos}Sitemap: {BASE_PUBLICA}/sitemap.xml\n"
+    permitidos = "".join(f"User-agent: {bot}\nAllow: /\n\n" for bot in BOTS_PERMITIDOS)
+    bloqueados = "".join(f"User-agent: {bot}\nDisallow: /\n\n" for bot in BOTS_BLOQUEADOS)
+    return (
+        f"User-agent: *\nAllow: /\n\n{permitidos}{bloqueados}Sitemap: {BASE_PUBLICA}/sitemap.xml\n"
+    )
 
 
 def sitemap_xml() -> str:
