@@ -1,15 +1,16 @@
 """Generador de indexación. Corre en el despliegue, sobre la copia del frontend que se publica.
 
 Uso: python -m cotizaciones.infrastructure.indexacion <carpeta-del-frontend>
-Lee INDEXABLE del entorno (o de backend/.env). Default: false.
+Lee INDEXABLE del entorno: "true" o "false" (vacío = false). Cualquier otro valor es error.
+Solo usa la biblioteca estándar: el instalador lo corre antes de crear el venv.
 """
 
 from __future__ import annotations
 
+import os
 import sys
+from collections.abc import Mapping
 from pathlib import Path
-
-from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from cotizaciones.domain.indexacion import (
     HEADER_NOINDEX,
@@ -19,18 +20,17 @@ from cotizaciones.domain.indexacion import (
     robots_txt,
     sitemap_xml,
 )
-from cotizaciones.infrastructure.config import RUTA_BACKEND
 
 PAGINAS_HTML = ("index.html", "politica-de-privacidad.html")
 
 
-class _IndexacionEnv(BaseSettings):
-    model_config = SettingsConfigDict(extra="ignore", case_sensitive=False)
-    indexable: bool = False
-
-
-def leer_indexable() -> bool:
-    return _IndexacionEnv(_env_file=RUTA_BACKEND / ".env").indexable  # type: ignore[call-arg]
+def leer_indexable(entorno: Mapping[str, str] | None = None) -> bool:
+    valor = (os.environ if entorno is None else entorno).get("INDEXABLE", "false").strip().lower()
+    if valor in ("", "false"):
+        return False
+    if valor == "true":
+        return True
+    raise ValueError(f"INDEXABLE debe ser true o false, no {valor!r}")
 
 
 def _reemplazar_marca(ruta: Path, marca: str, reemplazo: str) -> None:
@@ -43,8 +43,8 @@ def _reemplazar_marca(ruta: Path, marca: str, reemplazo: str) -> None:
 
 def generar(destino: Path, indexable: bool) -> None:
     """Escribe en `destino` los archivos que dependen de INDEXABLE."""
-    meta = META_NOINDEX if not indexable else ""
-    header = HEADER_NOINDEX if not indexable else ""
+    meta = "" if indexable else META_NOINDEX
+    header = "" if indexable else HEADER_NOINDEX
     for pagina in PAGINAS_HTML:
         _reemplazar_marca(destino / pagina, MARCA_META_ROBOTS, meta)
     _reemplazar_marca(destino / ".htaccess", MARCA_X_ROBOTS, header)
@@ -59,8 +59,12 @@ def main(argv: list[str]) -> int:
             file=sys.stderr,
         )
         return 2
-    indexable = leer_indexable()
-    generar(Path(argv[0]), indexable)
+    try:
+        indexable = leer_indexable()
+        generar(Path(argv[0]), indexable)
+    except (ValueError, OSError) as error:
+        print(f"indexación: {error}", file=sys.stderr)
+        return 1
     print(f"indexación generada: INDEXABLE={'true' if indexable else 'false'} en {argv[0]}")
     return 0
 

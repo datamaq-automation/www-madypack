@@ -10,7 +10,7 @@ from pydantic import SecretStr
 from cotizaciones.domain.indexacion import RUTAS_PUBLICAS
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes
-from cotizaciones.infrastructure.indexacion import generar, main
+from cotizaciones.infrastructure.indexacion import generar, leer_indexable, main
 from tests.application.fakes import RelojFijo
 
 MARCAS = ("<!--INDEXABLE:meta-robots-->", "# INDEXABLE:x-robots-tag")
@@ -96,3 +96,18 @@ def test_cli_sin_variable_usa_false(frontend: Path, monkeypatch: pytest.MonkeyPa
 
 def test_cli_sin_argumento_devuelve_error() -> None:
     assert main([]) == 2
+
+
+def test_variable_invalida_falla(frontend: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INDEXABLE", "si")
+    assert main([str(frontend)]) == 1
+    assert "<!--INDEXABLE:meta-robots-->" in _leer(frontend / "index.html")
+
+
+def test_leer_indexable_acepta_solo_true_false_o_vacio() -> None:
+    assert leer_indexable({"INDEXABLE": "TRUE"}) is True
+    assert leer_indexable({"INDEXABLE": " false "}) is False
+    assert leer_indexable({"INDEXABLE": ""}) is False
+    assert leer_indexable({}) is False
+    with pytest.raises(ValueError):
+        leer_indexable({"INDEXABLE": "1"})
