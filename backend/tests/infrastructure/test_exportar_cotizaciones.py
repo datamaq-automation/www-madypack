@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import grp
 import json
+import os
 import re
 import sqlite3
 from datetime import UTC, date, datetime
@@ -132,9 +134,71 @@ def test_no_modifica_la_base(base: Path, tmp_path: Path) -> None:
     assert base.read_bytes() == antes
 
 
-def test_archivo_con_permisos_privados(base: Path, tmp_path: Path) -> None:
+def test_archivo_con_modo_0640(base: Path, tmp_path: Path) -> None:
     ruta, _ = exportar(base, tmp_path / "salida", DIA)
-    assert ruta.stat().st_mode & 0o777 == 0o600
+    assert ruta.stat().st_mode & 0o777 == 0o640
+
+
+def _grupo_propio() -> str:
+    try:
+        return grp.getgrgid(os.getgid()).gr_name
+    except KeyError:
+        pytest.skip("el grupo primario del proceso no tiene nombre en el sistema")
+
+
+def test_sin_variable_de_grupo_queda_el_del_proceso(base: Path, tmp_path: Path) -> None:
+    ruta, _ = exportar(base, tmp_path / "salida", DIA)
+    assert ruta.stat().st_gid == os.getgid()
+
+
+def test_con_grupo_definido_el_archivo_lo_lleva(base: Path, tmp_path: Path) -> None:
+    ruta, _ = exportar(base, tmp_path / "salida", DIA, grupo=_grupo_propio())
+    assert ruta.stat().st_gid == os.getgid()
+    assert ruta.stat().st_mode & 0o777 == 0o640
+
+
+def test_grupo_inexistente_falla_sin_escribir(base: Path, tmp_path: Path) -> None:
+    salida = tmp_path / "salida"
+    with pytest.raises(ValueError, match="no existe en el sistema"):
+        exportar(base, salida, DIA, grupo="grupo-que-no-existe-xyz")
+    assert not salida.exists()
+
+
+def test_fallo_al_cambiar_el_grupo_no_deja_temporal(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if os.geteuid() == 0:
+        pytest.skip("como root el cambio de grupo no falla")
+    salida = tmp_path / "salida"
+    # root existe siempre; un usuario sin permiso no puede asignarlo.
+    with pytest.raises(OSError):
+        exportar(base, salida, DIA, grupo="root")
+    assert not (salida / "2026-10-22.json").exists()
+    assert not (salida / "2026-10-22.json.tmp").exists()
+
+
+def test_cli_con_grupo_inexistente_sale_con_1(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    carpeta = tmp_path / "cli"
+    monkeypatch.setenv("ENTORNO", "dev")
+    monkeypatch.setenv("RUTA_BASE_DATOS", str(base))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_GRUPO", "grupo-que-no-existe-xyz")
+    assert main(["--fecha", "2026-10-22"]) == 1
+    assert not carpeta.exists()
+
+
+def test_cli_con_grupo_vacio_no_cambia_nada(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    carpeta = tmp_path / "cli"
+    monkeypatch.setenv("ENTORNO", "dev")
+    monkeypatch.setenv("RUTA_BASE_DATOS", str(base))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_GRUPO", "")
+    assert main(["--fecha", "2026-10-22"]) == 0
+    assert (carpeta / "2026-10-22.json").stat().st_gid == os.getgid()
 
 
 def test_resolver_directorio_acepta_carpeta_o_archivo(tmp_path: Path) -> None:
@@ -142,6 +206,7 @@ def test_resolver_directorio_acepta_carpeta_o_archivo(tmp_path: Path) -> None:
     carpeta.mkdir()
     assert resolver_directorio(str(carpeta)) == carpeta
     assert resolver_directorio(str(carpeta / "algo.json")) == carpeta
+    assert resolver_directorio(str(tmp_path / "nueva")) == tmp_path / "nueva"
     assert resolver_directorio(None) == DIRECTORIO_SALIDA_POR_DEFECTO
 
 

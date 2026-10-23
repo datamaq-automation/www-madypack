@@ -42,10 +42,18 @@ Cada día escribe su propio archivo: `<directorio>/AAAA-MM-DD.json`, con la fech
 
 - Sin `--fecha`, usa el día de hoy en Argentina.
 - Lee la base en solo lectura: nunca la crea ni la modifica. Si el archivo de la base no existe, falla.
-- Escribe el archivo del día de forma atómica, con permisos `0600`. Repetir la misma fecha deja el mismo archivo, byte a byte.
+- Escribe el archivo del día de forma atómica, con modo `0640` (dueño lee y escribe, grupo lee). Repetir la misma fecha deja el mismo archivo, byte a byte.
+- Antes del reemplazo final, al temporal se le pone el grupo (si hay `EXPORT_COTIZACIONES_GRUPO`) y el modo. Si algo falla, el temporal se borra.
 - Variables:
   - `RUTA_BASE_DATOS`: la base SQLite. Default: `datos/madypack.db`.
   - `EXPORT_COTIZACIONES_RUTA`: directorio de salida, o un archivo cuya carpeta se usa. Default: `datos/exportes/`. Está fuera de `frontend/`, así que no se publica.
+  - `EXPORT_COTIZACIONES_GRUPO`: grupo del sistema que lee los archivos (mady-hub lee por permisos de grupo). Vacía o ausente: el archivo queda con el grupo del proceso. Si está definida y el grupo no existe, el comando falla sin escribir nada.
+
+## Permisos
+
+- Archivo: `0640`. El dueño (la cuenta que corre el comando) lee y escribe; el grupo, solo lee; los demás no leen nada.
+- Carpeta: la crea el comando si no existe, con los permisos por defecto del proceso. Si DevOps necesita otro modo para la carpeta, lo define DevOps.
+- Para que mady-hub lea, el proceso tiene que pertenecer al grupo de `EXPORT_COTIZACIONES_GRUPO` (o ser root). Si no pertenece, el cambio de grupo falla y no se escribe nada.
 
 ## Programación
 
