@@ -92,8 +92,6 @@ Tiene un texto fijo de MadyPack y el resumen del pedido (medidas, cantidad, pape
 
 ## 5. Widget de reseñas de Google
 
-El espacio está en `index.html`, dentro de `<div class="mp-reviews">`. Hay que borrar el `<div class="mp-reviews__placeholder">` y pegar en su lugar el código del widget.
-
 **No hace falta ningún permiso ni validación sobre la cuenta de Google de MadyPack**: las reseñas de una ficha pública de Google Maps se pueden mostrar sin acceso a la cuenta. Hay dos caminos:
 
 ### Opción A · Servicio de widgets (recomendada)
