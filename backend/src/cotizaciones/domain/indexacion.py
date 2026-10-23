@@ -8,7 +8,13 @@ from typing import Final
 BASE_PUBLICA: Final = "https://madypack.com.ar"
 
 # Rutas públicas que existen hoy en el frontend. Cada página nueva se agrega acá.
-RUTAS_PUBLICAS: Final[tuple[str, ...]] = ("/", "/politica-de-privacidad.html")
+RUTAS_PUBLICAS: Final[tuple[str, ...]] = (
+    "/",
+    "/politica-de-privacidad.html",
+    "/terminos-y-condiciones/",
+    "/contacto/",
+    "/quienes-somos/",
+)
 
 # Bots que se permiten explícitamente con INDEXABLE=true. Confirmados en documentación oficial:
 # búsqueda, respuesta de IA y entrenamiento. Google y Bing también entran por "User-agent: *".
