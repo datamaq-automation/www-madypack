@@ -23,6 +23,7 @@ import json
 import os
 import sqlite3
 import sys
+import tempfile
 from datetime import date, datetime
 from pathlib import Path
 from typing import Final
@@ -79,12 +80,13 @@ def resolver_grupo(nombre: str | None) -> int | None:
 
 
 def escribir_atomico(ruta: Path, texto: str, gid: int | None = None) -> None:
-    """Escribe en un temporal, le pone grupo y modo, y recién después lo reemplaza sobre `ruta`.
-    Si algo falla, el temporal se borra: no quedan archivos a medias."""
+    """Escribe en un temporal propio de esta corrida, le pone grupo y modo, y recién después lo
+    reemplaza sobre `ruta`. El temporal tiene nombre único (mkstemp): dos escrituras del mismo día
+    no comparten archivo. Si algo falla, el temporal se borra: no quedan archivos a medias."""
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    temporal = ruta.with_name(ruta.name + ".tmp")
+    descriptor, nombre = tempfile.mkstemp(dir=ruta.parent, prefix=f".{ruta.name}.", suffix=".tmp")
+    temporal = Path(nombre)
     try:
-        descriptor = os.open(temporal, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(descriptor, "w", encoding="utf-8") as archivo:
             archivo.write(texto)
         if gid is not None:
