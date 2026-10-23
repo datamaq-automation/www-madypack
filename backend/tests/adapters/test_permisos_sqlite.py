@@ -32,13 +32,20 @@ def test_base_preexistente_con_0644_pasa_a_0600_y_conserva_los_datos(tmp_path: P
 
 def test_wal_y_shm_preexistentes_tambien_se_corrigen(tmp_path: Path) -> None:
     ruta = tmp_path / "madypack.db"
-    RepositorioSQLite(ruta)
-    for extra in (ruta.with_name(ruta.name + "-wal"), ruta.with_name(ruta.name + "-shm")):
-        extra.write_bytes(b"")
-        os.chmod(extra, 0o644)
-    RepositorioSQLite(ruta)
-    assert _modo(ruta.with_name(ruta.name + "-wal")) == 0o600
-    assert _modo(ruta.with_name(ruta.name + "-shm")) == 0o600
+    repo = RepositorioSQLite(ruta)
+    # Una conexión abierta con escrituras mantiene vivos -wal y -shm, como en una base en uso.
+    abierta = repo._conectar()
+    try:
+        repo.registrar_intento_y_contar("h", _ahora(), _ahora())
+        extras = (ruta.with_name(ruta.name + "-wal"), ruta.with_name(ruta.name + "-shm"))
+        for extra in extras:
+            assert extra.exists(), extra
+            os.chmod(extra, 0o644)
+        RepositorioSQLite(ruta)
+        for extra in extras:
+            assert _modo(extra) == 0o600, extra
+    finally:
+        abierta.close()
 
 
 def test_carpeta_nueva_se_crea_privada(tmp_path: Path) -> None:
