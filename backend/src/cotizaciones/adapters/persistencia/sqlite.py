@@ -262,6 +262,8 @@ class RepositorioSQLite:
         with closing(self._conectar(aislado=True)) as con:
             con.execute("BEGIN IMMEDIATE")
             try:
+                # Purga: las marcas fuera de la ventana ya no cuentan para ninguna IP.
+                con.execute("DELETE FROM intentos WHERE marca < ?", (int(desde.timestamp()),))
                 con.execute(
                     "INSERT INTO intentos (ip_hash, marca) VALUES (?, ?)",
                     (ip_hash, int(momento.timestamp())),
