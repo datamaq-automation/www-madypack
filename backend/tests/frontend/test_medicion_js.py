@@ -70,3 +70,10 @@ def test_eventos_de_clic_y_conversion() -> None:
     assert "medir('clic_email'" in JS
     assert "gtag('event', 'generate_lead')" in JS
     assert "send_to: CFG.googleAds + '/' + CFG.googleAdsConversion" in JS
+
+
+def test_clarity_recibe_consent_al_cargar_su_script() -> None:
+    carga = JS.index("cargarScript('https://www.clarity.ms/tag/'")
+    consentimiento = JS.index("window.clarity('consent');")
+    assert carga < consentimiento
+    assert "if (alCargar) s.onload = alCargar;" in JS
