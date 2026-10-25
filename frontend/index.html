@@ -86,6 +86,7 @@
 
 <!-- Estilos: assets/css/estilos.css (cambiar ?v= cada vez que se edite el CSS, para que los navegadores tomen la versión nueva) -->
 <link rel="stylesheet" href="assets/css/estilos.css?v=20261019">
+<link rel="stylesheet" href="assets/css/consentimiento.css?v=20261024">
 </head>
 
 <body>
@@ -534,6 +535,18 @@
   <p>© 2026 MADYPACK · Cooperativa de trabajo · Garín, Buenos Aires</p>
   <p class="mp-footer__links"><a href="politica-de-privacidad.html">Política de privacidad</a></p>
 </footer>
+
+<!-- ============================== CONSENTIMIENTO ============================== -->
+<!-- Aceptar y Rechazar tienen la misma clase y el mismo peso visual. Oculto hasta que medicion.js decide mostrarlo. -->
+<div class="mp-consent" id="mp-consent" role="region" aria-label="Cookies" hidden>
+  <p class="mp-consent__text">Usamos cookies y tecnologías similares para medir el uso del sitio y evaluar nuestras campañas. Podés aceptarlas o rechazarlas. Más información en la <a href="politica-de-privacidad.html">Política de privacidad</a>.</p>
+  <div class="mp-consent__actions">
+    <button class="mp-btn mp-btn--primary" type="button" data-consentimiento="aceptado">Aceptar</button>
+    <button class="mp-btn mp-btn--primary" type="button" data-consentimiento="rechazado">Rechazar</button>
+  </div>
+</div>
+<script src="assets/js/medicion-config.js" defer></script>
+<script src="assets/js/medicion.js" defer></script>
 
 <script>
 (function () {

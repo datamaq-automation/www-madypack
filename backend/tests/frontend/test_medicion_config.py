@@ -31,3 +31,8 @@ def test_cada_id_vacio_o_con_el_formato_esperado() -> None:
     for clave, valor in _valores().items():
         if valor:
             assert re.fullmatch(FORMATOS[clave], valor), f"formato inesperado en {clave}"
+
+
+def test_el_codigo_no_lleva_ids_de_medicion() -> None:
+    codigo = RAIZ_REPO / "frontend" / "assets" / "js" / "medicion.js"
+    assert not re.search(r"G-[A-Z0-9]{6,}|AW-[0-9]{6,}", codigo.read_text(encoding="utf-8"))

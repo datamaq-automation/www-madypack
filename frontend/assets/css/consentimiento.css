@@ -1,0 +1,21 @@
+/* Banner de consentimiento de cookies. Usa los tokens de estilos.css, así que sigue el modo claro/oscuro. */
+.mp-consent {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px 20px;
+  background: var(--color-surface-elevated);
+  color: var(--color-text-primary);
+  border-top: 1px solid var(--color-border-default);
+  box-shadow: var(--shadow-madypack);
+  font-size: 14px; line-height: 20px;
+}
+.mp-consent[hidden] { display: none; }
+.mp-consent__text { margin: 0; max-width: 760px; color: var(--color-text-secondary); }
+.mp-consent__text a { color: var(--color-text-brand); }
+.mp-consent__actions { display: flex; gap: 12px; flex: none; }
+.mp-consent__actions .mp-btn { min-width: 128px; }
+@media (max-width: 639px) {
+  .mp-consent { padding: 16px; }
+  .mp-consent__actions { width: 100%; }
+  .mp-consent__actions .mp-btn { flex: 1; min-width: 0; }
+}
