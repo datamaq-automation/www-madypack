@@ -50,3 +50,23 @@ def test_la_carga_solo_ocurre_al_aceptar() -> None:
     assert JS.count("activarMedicion();") == 2  # una al aceptar y otra si ya estaba aceptado
     assert "if (valor === 'aceptado') activarMedicion();" in JS
     assert "cargarGoogle();\n    if (CFG.clarity)" in JS
+
+
+def test_los_tres_botones_de_whatsapp_tienen_la_clase_que_mide() -> None:
+    html = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert len(re.findall(r'class="[^"]*\bjs-whatsapp\b', html)) == 3
+
+
+def test_el_envio_exitoso_lo_anuncia_el_formulario_y_lo_escucha_medicion() -> None:
+    html = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "document.dispatchEvent(new CustomEvent('madypack:cotizacion-enviada'))" in html
+    assert "document.addEventListener('madypack:cotizacion-enviada', registrarCotizacion)" in JS
+    assert "¡Gracias por contactarte!" in html
+
+
+def test_eventos_de_clic_y_conversion() -> None:
+    assert "medir('clic_whatsapp'" in JS
+    assert 'a[href^="mailto:atencionalcliente@"]' in JS
+    assert "medir('clic_email'" in JS
+    assert "gtag('event', 'generate_lead')" in JS
+    assert "send_to: CFG.googleAds + '/' + CFG.googleAdsConversion" in JS

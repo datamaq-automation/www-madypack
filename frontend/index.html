@@ -639,6 +639,7 @@
     success.hidden = false;
     document.getElementById('cotizar').scrollIntoView({ block: 'start' });
     document.getElementById('mp-success-title').focus({ preventScroll: true });
+    document.dispatchEvent(new CustomEvent('madypack:cotizacion-enviada'));
   }
   function showFailure() {
     status.className = 'mp-form__status mp-form__status--error';

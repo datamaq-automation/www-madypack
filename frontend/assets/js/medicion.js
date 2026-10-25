@@ -102,6 +102,43 @@
     if (boton) decidir(boton.getAttribute('data-consentimiento'));
   });
 
+  /* --- Eventos. Cada uno llega solo a las etiquetas que están instaladas ---- */
+  // Sin consentimiento no hay etiquetas, así que las banderas siguen en false y nada se envía.
+  function medir(nombre, parametros) {
+    if (googleActivo) gtag('event', nombre, parametros);
+    if (metaActivo) window.fbq('trackCustom', nombre, parametros);
+    if (clarityActivo) window.clarity('event', nombre);
+  }
+
+  var cotizacionRegistrada = false; // un envío exitoso cuenta una sola vez por página
+  function registrarCotizacion() {
+    if (cotizacionRegistrada) return;
+    cotizacionRegistrada = true;
+    if (googleActivo) {
+      gtag('event', 'generate_lead');
+      if (CFG.googleAds && CFG.googleAdsConversion) {
+        gtag('event', 'conversion', { send_to: CFG.googleAds + '/' + CFG.googleAdsConversion });
+      }
+    }
+    if (metaActivo) window.fbq('track', 'Lead');
+    if (clarityActivo) window.clarity('event', 'cotizacion_enviada');
+  }
+
+  // Sección donde ocurrió el clic (header, cotizar, contacto…), para distinguir los tres botones de WhatsApp.
+  function ubicacionDe(el) {
+    var lugar = el.closest('section, header, footer');
+    return lugar ? (lugar.id || lugar.tagName.toLowerCase()) : 'desconocida';
+  }
+
+  document.addEventListener('click', function (e) {
+    var whatsapp = e.target.closest('.js-whatsapp');
+    if (whatsapp) { medir('clic_whatsapp', { ubicacion: ubicacionDe(whatsapp) }); return; }
+    var correo = e.target.closest('a[href^="mailto:atencionalcliente@"]');
+    if (correo) medir('clic_email', { ubicacion: ubicacionDe(correo) });
+  });
+  document.addEventListener('madypack:cotizacion-enviada', registrarCotizacion);
+
+  /* --- Arranque ------------------------------------------------------------ */
   var guardada = leerEleccion();
   if (guardada === 'aceptado' || guardada === 'rechazado') {
     eleccion = guardada;
@@ -109,4 +146,8 @@
     banner.hidden = false;
   }
   if (eleccion === 'aceptado') activarMedicion();
+
+  // Si el envío llegó por la vía sin JavaScript (enviar.php con ?enviado=1), el mensaje ya está visible al cargar.
+  var exito = document.getElementById('mp-success');
+  if (exito && !exito.hidden) registrarCotizacion();
 })();
