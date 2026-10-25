@@ -1,0 +1,33 @@
+"""La configuración de medición vive fuera del código y no lleva IDs inventados."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+RAIZ_REPO = Path(__file__).resolve().parents[3]
+CONFIG = RAIZ_REPO / "frontend" / "assets" / "js" / "medicion-config.js"
+
+# Formato esperado de cada ID. Vacío = la etiqueta no se carga.
+FORMATOS = {
+    "ga4": r"G-[A-Z0-9]+",
+    "googleAds": r"AW-[0-9]+",
+    "googleAdsConversion": r"[A-Za-z0-9_-]+",
+    "clarity": r"[a-z0-9]+",
+    "metaPixel": r"[0-9]+",
+}
+
+
+def _valores() -> dict[str, str]:
+    texto = CONFIG.read_text(encoding="utf-8")
+    return dict(re.findall(r"^\s*(\w+):\s*'([^']*)'", texto, flags=re.MULTILINE))
+
+
+def test_config_define_todas_las_claves() -> None:
+    assert set(_valores()) == set(FORMATOS)
+
+
+def test_cada_id_vacio_o_con_el_formato_esperado() -> None:
+    for clave, valor in _valores().items():
+        if valor:
+            assert re.fullmatch(FORMATOS[clave], valor), f"formato inesperado en {clave}"
