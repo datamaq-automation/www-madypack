@@ -43,3 +43,7 @@ def test_css_y_js_de_consentimiento_enlazados() -> None:
 def test_ninguna_etiqueta_de_medicion_esta_incrustada_en_el_html() -> None:
     for marca in ("googletagmanager", "gtag(", "clarity.ms", "connect.facebook.net", "fbq("):
         assert marca not in HTML, f"etiqueta incrustada en el HTML: {marca}"
+
+
+def test_formulario_enmascarado_para_clarity() -> None:
+    assert re.search(r'<form[^>]*id="mp-form"[^>]*data-clarity-mask="true"', HTML)
