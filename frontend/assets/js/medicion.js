@@ -33,10 +33,11 @@
   }
 
   /* --- Carga de scripts de terceros (solo después de Aceptar) --------------- */
-  function cargarScript(src) {
+  function cargarScript(src, alCargar) {
     var s = document.createElement('script');
     s.async = true;
     s.src = src;
+    if (alCargar) s.onload = alCargar;
     document.head.appendChild(s);
   }
 
@@ -53,7 +54,10 @@
     window.clarity = window.clarity || function () {
       (window.clarity.q = window.clarity.q || []).push(arguments);
     };
-    cargarScript('https://www.clarity.ms/tag/' + CFG.clarity);
+    // El visitante aceptó: se le avisa a Clarity para que pueda poner sus cookies (documentación de consentimiento de Clarity).
+    cargarScript('https://www.clarity.ms/tag/' + CFG.clarity, function () {
+      window.clarity('consent');
+    });
     clarityActivo = true;
   }
 
