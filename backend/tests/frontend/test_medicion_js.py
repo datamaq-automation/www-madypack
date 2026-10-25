@@ -1,0 +1,52 @@
+"""Contrato estático de medicion.js: Consent Mode v2 en denied y cada etiqueta detrás de su ID."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+RAIZ_REPO = Path(__file__).resolve().parents[3]
+JS = (RAIZ_REPO / "frontend" / "assets" / "js" / "medicion.js").read_text(encoding="utf-8")
+
+CLAVES_CONSENT = [
+    "ad_storage",
+    "ad_user_data",
+    "ad_personalization",
+    "analytics_storage",
+    "functionality_storage",
+    "personalization_storage",
+    "security_storage",
+]
+
+
+def test_consent_mode_por_defecto_tiene_todo_denegado() -> None:
+    bloque = re.search(r"gtag\('consent', 'default', \{(.*?)\}\);", JS, flags=re.DOTALL)
+    assert bloque, "falta el consent default"
+    valores = dict(re.findall(r"(\w+): '(\w+)'", bloque.group(1)))
+    assert valores == {clave: "denied" for clave in CLAVES_CONSENT}
+
+
+def test_consent_default_va_antes_de_cualquier_carga() -> None:
+    assert JS.index("gtag('consent', 'default'") < JS.index("function cargarScript")
+
+
+def test_cada_etiqueta_tiene_su_guarda_por_id() -> None:
+    assert "if (!CFG.ga4 && !CFG.googleAds) return;" in JS
+    assert "if (CFG.clarity) cargarClarity();" in JS
+    assert "if (CFG.metaPixel) cargarMetaPixel();" in JS
+
+
+def test_las_etiquetas_se_cargan_desde_sus_dominios_oficiales() -> None:
+    for dominio in (
+        "https://www.googletagmanager.com/gtag/js",
+        "https://www.clarity.ms/tag/",
+        "https://connect.facebook.net/en_US/fbevents.js",
+    ):
+        assert dominio in JS
+
+
+def test_la_carga_solo_ocurre_al_aceptar() -> None:
+    # cargarScript solo se invoca desde las funciones de carga, y estas solo desde activarMedicion.
+    assert JS.count("activarMedicion();") == 2  # una al aceptar y otra si ya estaba aceptado
+    assert "if (valor === 'aceptado') activarMedicion();" in JS
+    assert "cargarGoogle();\n    if (CFG.clarity)" in JS
