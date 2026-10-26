@@ -84,6 +84,7 @@ fi
 [ -x "$MADY_SYSTEMCTL" ] || die "no existe MADY_SYSTEMCTL ($MADY_SYSTEMCTL)"
 command -v curl >/dev/null 2>&1 || die "hace falta curl"
 command -v flock >/dev/null 2>&1 || die "hace falta flock"
+command -v sed >/dev/null 2>&1 || die "hace falta sed"
 
 MADY_INCOMING="${MADY_INCOMING:-$MADY_RAIZ/incoming}"
 [[ "$MADY_INCOMING" =~ ^/[A-Za-z0-9/._-]+$ ]] || die "MADY_INCOMING debe ser una ruta absoluta simple"
@@ -233,6 +234,14 @@ trap 'rm -rf "$tmp"' EXIT
 tar -xzf "$paquete" -C "$tmp" --no-same-owner
 [ "$(cat "$tmp/VERSION" 2>/dev/null || true)" = "$commit" ] \
   || die "el VERSION del paquete no coincide con el commit pedido"
+
+# --- Versión de estáticos en HTML (cache-busting) ------------------------------------------------
+# Reemplaza __VERSION__ por los 12 primeros caracteres del commit (con fallback "dev" si falta).
+version_estaticos="${commit:0:12}"
+version_estaticos="${version_estaticos:-dev}"
+while IFS= read -r -d '' archivo_html; do
+  sed -i "s/__VERSION__/${version_estaticos}/g" "$archivo_html"
+done < <(find "$tmp" -type f -name "*.html" -print0)
 
 # --- Indexación: robots.txt, sitemap.xml y noindex según INDEXABLE (de instalar.env; sin valor, false)
 # Corre sobre la copia nueva, antes de promover el release: si falla, no se activa nada.

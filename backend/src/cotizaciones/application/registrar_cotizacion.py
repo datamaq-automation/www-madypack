@@ -124,9 +124,15 @@ class RegistrarCotizacion:
             return "en_curso"
         try:
             self._correo.enviar(mensaje_madypack(registro, self._politica.destino))
-        except ErrorDeEnvio:
+        except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "mail", exito=False)
-            log.error("falló el envío del mail a MadyPack id=%s", registro.id)
+            log.error(
+                "falló el envío del mail a MadyPack id=%s tipo=%s codigo=%s detalle=%s",
+                registro.id,
+                exc.tipo,
+                exc.codigo,
+                exc.detalle or "-",
+            )
             return "fallo"
         self._repo.terminar(registro.id, "mail", exito=True)
         return "enviado"
@@ -142,9 +148,15 @@ class RegistrarCotizacion:
             return
         try:
             self._correo.enviar(mensaje_confirmacion(registro, self._politica.respuestas))
-        except ErrorDeEnvio:
+        except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "confirmacion", exito=False)
-            log.error("falló la confirmación al cliente id=%s", registro.id)
+            log.error(
+                "falló la confirmación al cliente id=%s tipo=%s codigo=%s detalle=%s",
+                registro.id,
+                exc.tipo,
+                exc.codigo,
+                exc.detalle or "-",
+            )
             return
         self._repo.terminar(registro.id, "confirmacion", exito=True)
 
