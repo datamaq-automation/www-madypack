@@ -90,3 +90,17 @@ def test_archivo_de_entorno_inexistente_usa_solo_las_variables(
     ajustes = cargar_ajustes(tmp_path / "no-existe.env")
     assert ajustes.entorno == "dev"
     assert ajustes.limite_envios_hora == 5
+
+
+def test_origen_cotizaciones_por_defecto_es_sin_marcar(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ajustes = _ajustes(monkeypatch, ENTORNO="dev")
+    assert ajustes.origen_cotizaciones == "sin-marcar"
+
+
+def test_origen_cotizaciones_desde_variable_de_entorno(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ajustes = _ajustes(monkeypatch, ENTORNO="dev", ORIGEN_COTIZACIONES="prueba")
+    assert ajustes.origen_cotizaciones == "prueba"

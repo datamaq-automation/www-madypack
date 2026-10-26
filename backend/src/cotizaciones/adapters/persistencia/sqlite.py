@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS cotizaciones (
     reclamo_mail_hasta     TEXT,
     reclamo_confirmacion_hasta TEXT,
     intentos_mail          INTEGER NOT NULL DEFAULT 0,
-    intentos_confirmacion  INTEGER NOT NULL DEFAULT 0
+    intentos_confirmacion  INTEGER NOT NULL DEFAULT 0,
+    origen                 TEXT    NOT NULL DEFAULT 'sin-marcar'
 );
 CREATE TABLE IF NOT EXISTS intentos (
     ip_hash TEXT    NOT NULL,
@@ -54,7 +55,7 @@ CREATE INDEX IF NOT EXISTS intentos_ip_marca ON intentos (ip_hash, marca);
 _COLUMNAS: Final = (
     "id, clave, creada_en, nombre, empresa, email, celular, cantidad, tamano, manija, papel, "
     "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
-    "estado_mail, estado_confirmacion, ip_hash"
+    "estado_mail, estado_confirmacion, ip_hash, origen"
 )
 
 
@@ -120,6 +121,7 @@ class RepositorioSQLite:
             "reclamo_confirmacion_hasta": "TEXT",
             "intentos_mail": "INTEGER NOT NULL DEFAULT 0",
             "intentos_confirmacion": "INTEGER NOT NULL DEFAULT 0",
+            "origen": "TEXT NOT NULL DEFAULT 'sin-marcar'",
         }
         for columna, tipo in nuevas.items():
             if columna not in existentes:
@@ -143,7 +145,7 @@ class RepositorioSQLite:
                 "INSERT INTO cotizaciones (clave, creada_en, nombre, empresa, email, celular, "
                 "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
                 "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
-                "ip_hash) VALUES (" + ", ".join(["?"] * 18) + ") "
+                "ip_hash, origen) VALUES (" + ", ".join(["?"] * 19) + ") "
                 "ON CONFLICT (clave) DO NOTHING",
                 (
                     registro.clave,
@@ -164,6 +166,7 @@ class RepositorioSQLite:
                     registro.estado_mail,
                     registro.estado_confirmacion,
                     registro.ip_hash,
+                    registro.origen,
                 ),
             )
             insertada = cursor.rowcount == 1
@@ -320,4 +323,5 @@ def _a_registro(fila: sqlite3.Row) -> Registro:
         ip_hash=fila["ip_hash"],
         estado_mail=cast(EstadoMail, fila["estado_mail"]),
         estado_confirmacion=cast(EstadoConfirmacion, fila["estado_confirmacion"]),
+        origen=fila["origen"],
     )

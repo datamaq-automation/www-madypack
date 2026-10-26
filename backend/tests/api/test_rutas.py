@@ -257,3 +257,24 @@ def test_repositorio_inyectable(tmp_path: Path) -> None:
     repo = RepositorioSQLite(tmp_path / "otro.db")
     app = crear_app(_ajustes(tmp_path), repositorio=repo, reloj=RelojFijo())
     assert TestClient(app).get("/api/salud").status_code == 200
+
+
+def test_cotizacion_guarda_origen_por_defecto(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, headers=JSON)
+    assert respuesta.status_code == 200
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        con.row_factory = sqlite3.Row
+        fila = con.execute("SELECT origen FROM cotizaciones").fetchone()
+        assert fila["origen"] == "sin-marcar"
+
+
+def test_cotizacion_guarda_origen_desde_configuracion(tmp_path: Path) -> None:
+    ajustes = _ajustes(tmp_path, origen_cotizaciones="prueba")
+    cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
+    respuesta = _envio(cliente, headers=JSON)
+    assert respuesta.status_code == 200
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        con.row_factory = sqlite3.Row
+        fila = con.execute("SELECT origen FROM cotizaciones").fetchone()
+        assert fila["origen"] == "prueba"

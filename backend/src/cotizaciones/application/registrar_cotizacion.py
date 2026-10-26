@@ -43,6 +43,7 @@ class Politica:
     destino: str
     respuestas: str
     consentimiento_version: str
+    origen: str = "sin-marcar"
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +96,7 @@ class RegistrarCotizacion:
             consentimiento_version=p.consentimiento_version,
             ip_hash=ip_hash,
             estado_confirmacion="pendiente" if p.mail_confirmacion else "no_aplica",
+            origen=p.origen,
         )
         registro, creada = self._repo.guardar_si_nueva(nuevo)
         if not creada:

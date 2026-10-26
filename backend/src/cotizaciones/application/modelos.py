@@ -25,6 +25,7 @@ class Registro:
     ip_hash: str
     estado_mail: EstadoMail = "pendiente"
     estado_confirmacion: EstadoConfirmacion = "pendiente"
+    origen: str = "sin-marcar"
     id: int | None = None
 
 

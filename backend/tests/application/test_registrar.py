@@ -281,3 +281,19 @@ def test_reclamo_vencido_se_retoma_y_envia_una_vez() -> None:
     caso_nuevo = RegistrarCotizacion(repo, correo_nuevo, reloj, hash_ip_de_prueba, _politica())
     assert caso_nuevo.ejecutar(_entrada()).codigo == 200
     assert len(correo_nuevo.enviados) == 2  # MadyPack y confirmación, una sola vez
+
+
+def test_origen_por_defecto_es_sin_marcar() -> None:
+    caso, repo, _, _ = _caso()
+    resultado = caso.ejecutar(_entrada())
+    assert resultado.ok
+    registro = next(iter(repo.registros.values()))
+    assert registro.origen == "sin-marcar"
+
+
+def test_origen_se_propaga_desde_politica() -> None:
+    caso, repo, _, _ = _caso(politica=_politica(origen="prueba"))
+    resultado = caso.ejecutar(_entrada())
+    assert resultado.ok
+    registro = next(iter(repo.registros.values()))
+    assert registro.origen == "prueba"
