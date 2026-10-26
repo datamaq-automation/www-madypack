@@ -138,6 +138,10 @@ def _paquete(
             b"<h1>ficticio</h1>\n"
             b'<link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">\n'
             b"<!--INDEXABLE:meta-robots-->\n"
+            b"<!-- CONSOLA_DESPLIEGUE -->\n"
+            b"<script>console.info({commit: '__COMMIT__', rama: '__RAMA__', "
+            b"desplegado: '__DESPLIEGUE__'});</script>\n"
+            b"<!-- /CONSOLA_DESPLIEGUE -->\n"
         ),
         "frontend/politica-de-privacidad.html": (
             b"<p>ficticio</p>\n"
@@ -663,3 +667,68 @@ def test_version_estaticos_fallback_dev_si_falta_commit() -> None:
     )
     resultado = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True)
     assert resultado.stdout == "dev"
+
+
+def test_consola_despliegue_activa_reemplaza_marcadores(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(
+        entorno,
+        A,
+        systemctl,
+        MADY_CONSOLA="1",
+        MADY_RAMA="develop",
+        MADY_DESPLIEGUE="2026-10-26T16:00:00-03:00",
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    html = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
+    assert f"commit: '{A}'" in html
+    assert "rama: 'develop'" in html
+    assert "desplegado: '2026-10-26T16:00:00-03:00'" in html
+    assert "__COMMIT__" not in html
+    assert "__RAMA__" not in html
+    assert "__DESPLIEGUE__" not in html
+
+
+def test_consola_despliegue_inactiva_remueve_bloque(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, MADY_CONSOLA="0")
+    assert resultado.returncode == 0, resultado.stderr
+    html = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
+    assert "console.info" not in html
+    assert "CONSOLA_DESPLIEGUE" not in html
+    assert "__COMMIT__" not in html
+
+
+def test_consola_despliegue_fallback_dev_si_falta_commit() -> None:
+    script = 'commit=""\ncommit_consola="${commit:-dev}"\nprintf "%s" "$commit_consola"\n'
+    resultado = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True)
+    assert resultado.stdout == "dev"
+
+
+def test_repo_index_conserva_marcadores_consola() -> None:
+    html = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "commit: '__COMMIT__'" in html
+    assert "rama: '__RAMA__'" in html
+    assert "desplegado: '__DESPLIEGUE__'" in html
+
+
+@pytest.mark.parametrize(
+    ("variable", "valor_invalido", "mensaje_esperado"),
+    [
+        ("MADY_RAMA", "rama con espacios", "MADY_RAMA debe tener formato"),
+        ("MADY_CONSOLA", "2", "MADY_CONSOLA debe ser 0 o 1"),
+        ("MADY_DESPLIEGUE", "2026/10/26 10:00", "fecha de despliegue debe tener formato ISO"),
+    ],
+)
+def test_consola_despliegue_validacion_falla_antes_de_activar(
+    entorno: Entorno,
+    systemctl: Path,
+    variable: str,
+    valor_invalido: str,
+    mensaje_esperado: str,
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, **{variable: valor_invalido})
+    assert resultado.returncode == 1
+    assert mensaje_esperado in resultado.stderr
+    assert _activo(entorno) is None
