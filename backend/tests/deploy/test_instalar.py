@@ -136,6 +136,9 @@ def _paquete(
         "frontend/terminos-y-condiciones/index.html": PAGINA_FICTICIA,
         "frontend/contacto/index.html": PAGINA_FICTICIA,
         "frontend/quienes-somos/index.html": PAGINA_FICTICIA,
+        "frontend/assets/js/medicion-config.js": (
+            RAIZ_REPO / "frontend" / "assets" / "js" / "medicion-config.js"
+        ).read_bytes(),
     }
     # El generador de indexación viaja en el paquete, como en el commit real.
     for ruta in _CODIGO_GENERADOR:
@@ -605,3 +608,82 @@ def test_cambiar_indexable_reemplaza_el_release_del_mismo_commit(
     robots = (_frontend_del_release(entorno, A) / "robots.txt").read_text(encoding="utf-8")
     assert robots.startswith("User-agent: *\nAllow: /\n")
     assert not (entorno.raiz / "releases" / f"{A}.reemplazado").exists()
+
+
+def test_sin_variables_medicion_config_queda_con_valores_vacios(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    cfg = (_frontend_del_release(entorno, A) / "assets" / "js" / "medicion-config.js").read_text(
+        encoding="utf-8"
+    )
+    assert "ga4: ''," in cfg
+    assert "googleAds: ''," in cfg
+    assert "googleAdsConversion: ''," in cfg
+    assert "clarity: ''," in cfg
+    assert "metaPixel: ''" in cfg
+    assert "__GA4__" not in cfg
+    assert "__GOOGLE_ADS__" not in cfg
+    assert "__ADS_CONVERSION__" not in cfg
+    assert "__CLARITY__" not in cfg
+    assert "__META_PIXEL__" not in cfg
+
+
+def test_con_variables_validas_quedan_los_valores_en_medicion_config(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(
+        entorno,
+        A,
+        systemctl,
+        MADY_GA4="G-12345ABCDE",
+        MADY_GOOGLE_ADS="AW-987654321",
+        MADY_ADS_CONVERSION="Conv_Etiqueta-1",
+        MADY_CLARITY="testclarity99",
+        MADY_META_PIXEL="1122334455",
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    cfg = (_frontend_del_release(entorno, A) / "assets" / "js" / "medicion-config.js").read_text(
+        encoding="utf-8"
+    )
+    assert "ga4: 'G-12345ABCDE'," in cfg
+    assert "googleAds: 'AW-987654321'," in cfg
+    assert "googleAdsConversion: 'Conv_Etiqueta-1'," in cfg
+    assert "clarity: 'testclarity99'," in cfg
+    assert "metaPixel: '1122334455'" in cfg
+
+
+@pytest.mark.parametrize(
+    ("variable", "valor_invalido"),
+    [
+        ("MADY_GA4", "UA-123456"),
+        ("MADY_GA4", "G-invalido_minusculas"),
+        ("MADY_GOOGLE_ADS", "AW-ABCDEF"),
+        ("MADY_GOOGLE_ADS", "123456789"),
+        ("MADY_ADS_CONVERSION", "conv etiqueta espaciada"),
+        ("MADY_CLARITY", "CLARITYMAYUS"),
+        ("MADY_META_PIXEL", "pixel_no_numerico"),
+    ],
+)
+def test_con_variable_medicion_invalida_instalador_falla(
+    entorno: Entorno, systemctl: Path, variable: str, valor_invalido: str
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, **{variable: valor_invalido})
+    assert resultado.returncode == 1
+    assert f"{variable} debe tener formato" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_el_repo_conserva_los_marcadores_de_medicion() -> None:
+    cfg = (RAIZ_REPO / "frontend" / "assets" / "js" / "medicion-config.js").read_text(
+        encoding="utf-8"
+    )
+    assert "ga4: '__GA4__'" in cfg
+    assert "googleAds: '__GOOGLE_ADS__'" in cfg
+    assert "googleAdsConversion: '__ADS_CONVERSION__'" in cfg
+    assert "clarity: '__CLARITY__'" in cfg
+    assert "metaPixel: '__META_PIXEL__'" in cfg

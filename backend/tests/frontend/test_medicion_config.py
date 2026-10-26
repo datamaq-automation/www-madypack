@@ -17,6 +17,14 @@ FORMATOS = {
     "metaPixel": r"[0-9]+",
 }
 
+MARCADORES = {
+    "ga4": "__GA4__",
+    "googleAds": "__GOOGLE_ADS__",
+    "googleAdsConversion": "__ADS_CONVERSION__",
+    "clarity": "__CLARITY__",
+    "metaPixel": "__META_PIXEL__",
+}
+
 
 def _valores() -> dict[str, str]:
     texto = CONFIG.read_text(encoding="utf-8")
@@ -27,10 +35,14 @@ def test_config_define_todas_las_claves() -> None:
     assert set(_valores()) == set(FORMATOS)
 
 
-def test_cada_id_vacio_o_con_el_formato_esperado() -> None:
+def test_cada_id_es_marcador_o_vacio_o_con_el_formato_esperado() -> None:
     for clave, valor in _valores().items():
-        if valor:
+        if valor and valor != MARCADORES.get(clave):
             assert re.fullmatch(FORMATOS[clave], valor), f"formato inesperado en {clave}"
+
+
+def test_el_repo_conserva_los_marcadores() -> None:
+    assert _valores() == MARCADORES
 
 
 def test_el_codigo_no_lleva_ids_de_medicion() -> None:

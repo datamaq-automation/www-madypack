@@ -93,6 +93,23 @@ fi
 [[ "$MADY_SALUD_URL" =~ ^http://127\.0\.0\.1:[0-9]+/api/salud$ ]] \
   || die "MADY_SALUD_URL debe apuntar a 127.0.0.1 y a /api/salud"
 
+# Validación de IDs de medición (opcionales; si están presentes deben cumplir su formato)
+if [ -n "${MADY_GA4:-}" ] && ! [[ "$MADY_GA4" =~ ^G-[A-Z0-9]+$ ]]; then
+  die "MADY_GA4 debe tener formato G-[A-Z0-9]+"
+fi
+if [ -n "${MADY_GOOGLE_ADS:-}" ] && ! [[ "$MADY_GOOGLE_ADS" =~ ^AW-[0-9]+$ ]]; then
+  die "MADY_GOOGLE_ADS debe tener formato AW-[0-9]+"
+fi
+if [ -n "${MADY_ADS_CONVERSION:-}" ] && ! [[ "$MADY_ADS_CONVERSION" =~ ^[A-Za-z0-9_-]+$ ]]; then
+  die "MADY_ADS_CONVERSION debe tener formato [A-Za-z0-9_-]+"
+fi
+if [ -n "${MADY_CLARITY:-}" ] && ! [[ "$MADY_CLARITY" =~ ^[a-z0-9]+$ ]]; then
+  die "MADY_CLARITY debe tener formato [a-z0-9]+"
+fi
+if [ -n "${MADY_META_PIXEL:-}" ] && ! [[ "$MADY_META_PIXEL" =~ ^[0-9]+$ ]]; then
+  die "MADY_META_PIXEL debe tener formato [0-9]+"
+fi
+
 # --- Funciones de activación, reinicio, chequeo y poda (las usan instalar y --revertir) ----------
 activar() {
   # mv -T sobre el mismo sistema de archivos: el cambio de enlace es atómico.
@@ -216,6 +233,18 @@ tar -xzf "$paquete" -C "$tmp" --no-same-owner
 export INDEXABLE="${INDEXABLE:-false}"
 PYTHONPATH="$tmp/backend/src" "$MADY_PYTHON" -m cotizaciones.infrastructure.indexacion "$tmp/frontend" \
   || die "no se pudo generar la indexación (robots.txt, sitemap.xml y noindex)"
+
+# --- Medición: reemplazo de marcadores por variables de entorno (vacías si no están definidas) ---
+cfg_medicion="$tmp/frontend/assets/js/medicion-config.js"
+if [ -f "$cfg_medicion" ]; then
+  sed -i \
+    -e "s/__GA4__/${MADY_GA4:-}/g" \
+    -e "s/__GOOGLE_ADS__/${MADY_GOOGLE_ADS:-}/g" \
+    -e "s/__ADS_CONVERSION__/${MADY_ADS_CONVERSION:-}/g" \
+    -e "s/__CLARITY__/${MADY_CLARITY:-}/g" \
+    -e "s/__META_PIXEL__/${MADY_META_PIXEL:-}/g" \
+    "$cfg_medicion" || die "no se pudo configurar la medición en $cfg_medicion"
+fi
 destino="$RELEASES/$commit"
 if [ -d "$destino" ] && diff -rq "$tmp" "$destino" >/dev/null 2>&1; then
   echo "== release $commit ya presente, con la misma indexación: se reutiliza"
