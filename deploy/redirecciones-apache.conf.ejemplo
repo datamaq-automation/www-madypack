@@ -1,0 +1,44 @@
+# EJEMPLO NO APLICADO. No activar en ningún servidor sin aprobación explícita.
+# Reglas de redirección de WordPress legacy a la web nueva para VirtualHost de Apache.
+#
+# Fuente de verdad: docs/redirecciones.md y backend/src/cotizaciones/domain/redirecciones.py
+#
+# Requiere: mod_rewrite (RewriteEngine On)
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # --- 1. Reglas 410 (Gone / Eliminadas definitivamente) ---
+    # Feeds, API REST y directorios internos de WordPress
+    RewriteRule ^feed/?$ - [G,L]
+    RewriteRule ^comments/feed/?$ - [G,L]
+    RewriteRule ^wp-json(/.*)?$ - [G,L]
+    RewriteRule ^wp-content(/.*)?$ - [G,L]
+
+    # Checkout, cuentas y agradecimientos de WooCommerce legacy
+    RewriteRule ^checkout(/.*)?$ - [G,L]
+    RewriteRule ^mi-cuenta(/.*)?$ - [G,L]
+    RewriteRule ^agradecimiento(/.*)?$ - [G,L]
+    RewriteRule ^gracias(/.*)?$ - [G,L]
+
+    # Spam conocido
+    RewriteRule ^prize.*$ - [G,L]
+
+    # --- 2. Redirecciones 301 (Permanentes a la web nueva) ---
+    # Rutas institucionales legacy
+    RewriteRule ^site/quienes-somos/?$ /quienes-somos/ [R=301,L]
+    RewriteRule ^politica-de-privacidad/?$ /politica-de-privacidad.html [R=301,L]
+    RewriteRule ^cotizacion/?$ /#cotizar [R=301,NE,L]
+
+    # Productos específicos con destino personalizado
+    RewriteRule ^productos/servicio-de-confeccion-de-bolsas-de-papel/?$ /#cotizar [R=301,NE,L]
+
+    # Categorías y páginas de productos a catálogo general
+    RewriteRule ^product-category(/.*)?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^productos(/.*)?$ /#catalogo [R=301,NE,L]
+
+    # NOTA:
+    # /quienes-somos/, /contacto/ y /terminos-y-condiciones/ se sirven de forma nativa
+    # (código 200) desde DocumentRoot (frontend/). No deben incluir RewriteRule hacia
+    # sí mismas para evitar bucles de redirección (ERR_TOO_MANY_REDIRECTS).
+</IfModule>
