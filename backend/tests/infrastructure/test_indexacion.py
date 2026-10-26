@@ -29,7 +29,10 @@ def _leer(ruta: Path) -> str:
 
 def test_con_false_queda_noindex_como_hoy(frontend: Path) -> None:
     generar(frontend, indexable=False)
-    assert _leer(frontend / "robots.txt") == "User-agent: *\nDisallow: /\n"
+    robots = _leer(frontend / "robots.txt")
+    assert robots == "User-agent: *\nDisallow: /\n"
+    assert "Sitemap:" not in robots
+    assert not (frontend / "sitemap.xml").exists()
     assert 'name="robots" content="noindex, nofollow"' in _leer(frontend / "index.html")
     assert 'name="robots" content="noindex, nofollow"' in _leer(
         frontend / "politica-de-privacidad.html"
@@ -42,6 +45,7 @@ def test_con_true_queda_indexable(frontend: Path) -> None:
     robots = _leer(frontend / "robots.txt")
     assert robots.startswith("User-agent: *\nAllow: /\n")
     assert "Sitemap: https://madypack.com.ar/sitemap.xml" in robots
+    assert (frontend / "sitemap.xml").is_file()
     assert "User-agent: GPTBot\nAllow: /" in robots
     assert "User-agent: CCBot\nDisallow: /" in robots
     assert "noindex" not in _leer(frontend / "index.html")
@@ -50,15 +54,25 @@ def test_con_true_queda_indexable(frontend: Path) -> None:
 
 
 @pytest.mark.parametrize("indexable", [False, True])
-def test_no_quedan_marcas_y_el_sitemap_lista_las_rutas(frontend: Path, indexable: bool) -> None:
+def test_no_quedan_marcas(frontend: Path, indexable: bool) -> None:
     generar(frontend, indexable=indexable)
     for archivo in ("index.html", "politica-de-privacidad.html", ".htaccess"):
         for marca in MARCAS:
             assert marca not in _leer(frontend / archivo), (archivo, marca)
+
+
+def test_con_true_sitemap_lista_las_rutas_con_base_publica(frontend: Path) -> None:
+    generar(frontend, indexable=True)
     sitemap = _leer(frontend / "sitemap.xml")
     assert sitemap.count("<loc>") == len(RUTAS_PUBLICAS) == 5
     for ruta in RUTAS_PUBLICAS:
         assert f"<loc>https://madypack.com.ar{ruta}</loc>" in sitemap
+
+
+def test_con_false_no_hay_sitemap_en_la_salida(frontend: Path) -> None:
+    generar(frontend, indexable=False)
+    assert not (frontend / "sitemap.xml").exists()
+    assert "Sitemap:" not in _leer(frontend / "robots.txt")
 
 
 def test_generar_dos_veces_falla_en_vez_de_adivinar(frontend: Path) -> None:

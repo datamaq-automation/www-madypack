@@ -55,7 +55,11 @@ def generar(destino: Path, indexable: bool) -> None:
         _reemplazar_marca(destino / pagina, MARCA_META_ROBOTS, meta)
     _reemplazar_marca(destino / ".htaccess", MARCA_X_ROBOTS, header)
     (destino / "robots.txt").write_text(robots_txt(indexable), encoding="utf-8")
-    (destino / "sitemap.xml").write_text(sitemap_xml(), encoding="utf-8")
+    sitemap = destino / "sitemap.xml"
+    if indexable:
+        sitemap.write_text(sitemap_xml(), encoding="utf-8")
+    else:
+        sitemap.unlink(missing_ok=True)
 
 
 def main(argv: list[str]) -> int:
