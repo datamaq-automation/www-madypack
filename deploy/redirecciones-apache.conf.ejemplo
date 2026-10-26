@@ -1,0 +1,53 @@
+# EJEMPLO NO APLICADO. No activar en ningún servidor sin aprobación explícita.
+# Reglas de redirección de WordPress legacy a la web nueva para VirtualHost de Apache.
+#
+# Fuente de verdad: docs/redirecciones.md y backend/src/cotizaciones/domain/redirecciones.py
+#
+# Requiere: mod_rewrite (RewriteEngine On)
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # --- 1. Reglas 410 (Gone / Eliminadas definitivamente) ---
+    # Feeds, API REST y directorios/archivos internos de WordPress
+    RewriteRule ^feed/?$ - [G,L]
+    RewriteRule ^comments/feed/?$ - [G,L]
+    RewriteRule ^wp-json(/.*)?$ - [G,L]
+    RewriteRule ^wp-content(/.*)?$ - [G,L]
+    RewriteRule ^wp-cron\.php$ - [G,L]
+    RewriteRule ^wp-admin/admin-ajax\.php$ - [G,L]
+
+    # Checkout y cuentas de WooCommerce legacy
+    RewriteRule ^checkout(/.*)?$ - [G,L]
+    RewriteRule ^mi-cuenta(/.*)?$ - [G,L]
+
+    # Spam conocido
+    RewriteRule ^prize.*$ - [G,L]
+
+    # --- 2. Redirecciones 301 (Permanentes a la web nueva) ---
+    # Rutas institucionales legacy
+    RewriteRule ^site/quienes-somos/?$ /quienes-somos/ [R=301,L]
+    RewriteRule ^nosotros/?$ /quienes-somos/ [R=301,L]
+    RewriteRule ^gracias/?$ /contacto/ [R=301,L]
+    RewriteRule ^agradecimiento/?$ /contacto/ [R=301,L]
+    RewriteRule ^politica-de-privacidad/?$ /politica-de-privacidad.html [R=301,L]
+    RewriteRule ^cotizacion/?$ /#cotizar [R=301,NE,L]
+
+    # Resto de rutas /site/... que no sean quienes-somos van a 410
+    RewriteRule ^site(/.*)?$ - [G,L]
+
+    # Productos y servicios específicos a catálogo
+    RewriteRule ^productos/servicio-de-confeccion-de-bolsas-de-papel/?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^productos/servicio-de-impresion-personalizadas-para-cajas-de-carton/?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^tienda/?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^bolsas-sustentables/?$ /#catalogo [R=301,NE,L]
+
+    # Categorías y páginas generales de productos a catálogo general
+    RewriteRule ^product-category(/.*)?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^productos(/.*)?$ /#catalogo [R=301,NE,L]
+
+    # NOTA:
+    # /quienes-somos/, /contacto/ y /terminos-y-condiciones/ se sirven de forma nativa
+    # (código 200) desde DocumentRoot (frontend/). No deben incluir RewriteRule hacia
+    # sí mismas para evitar bucles de redirección (ERR_TOO_MANY_REDIRECTS).
+</IfModule>

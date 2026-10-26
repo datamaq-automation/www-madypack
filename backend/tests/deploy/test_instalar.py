@@ -522,7 +522,10 @@ def test_indexacion_false_deja_staging_noindex(entorno: Entorno, systemctl: Path
     resultado = _instalar(entorno, A, systemctl, INDEXABLE="false")
     assert resultado.returncode == 0, resultado.stderr
     frontend = _frontend_del_release(entorno, A)
-    assert (frontend / "robots.txt").read_text(encoding="utf-8") == "User-agent: *\nDisallow: /\n"
+    robots = (frontend / "robots.txt").read_text(encoding="utf-8")
+    assert robots == "User-agent: *\nDisallow: /\n"
+    assert "Sitemap:" not in robots
+    assert not (frontend / "sitemap.xml").exists()
     assert 'name="robots" content="noindex, nofollow"' in (frontend / "index.html").read_text(
         encoding="utf-8"
     )
