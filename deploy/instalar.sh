@@ -117,6 +117,17 @@ if [ -n "${MADY_GTM:-}" ] && ! [[ "$MADY_GTM" =~ ^GTM-[A-Z0-9]+$ ]]; then
   die "MADY_GTM debe tener formato GTM-[A-Z0-9]+"
 fi
 
+# Validación de parámetros de consola de despliegue
+MADY_RAMA="${MADY_RAMA:-develop}"
+[[ "$MADY_RAMA" =~ ^[A-Za-z0-9/._-]+$ ]] || die "MADY_RAMA debe tener formato [A-Za-z0-9/._-]+"
+
+MADY_CONSOLA="${MADY_CONSOLA:-1}"
+[[ "$MADY_CONSOLA" =~ ^[01]$ ]] || die "MADY_CONSOLA debe ser 0 o 1"
+
+fecha_despliegue="${MADY_DESPLIEGUE:-$(TZ="America/Argentina/Buenos_Aires" date +'%Y-%m-%dT%H:%M:%S-03:00')}"
+[[ "$fecha_despliegue" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(-03:00|[+-][0-9]{2}:[0-9]{2})$ ]] \
+  || die "fecha de despliegue debe tener formato ISO"
+
 # --- Funciones de activación, reinicio, chequeo y poda (las usan instalar y --revertir) ----------
 activar() {
   # mv -T sobre el mismo sistema de archivos: el cambio de enlace es atómico.
@@ -235,12 +246,26 @@ tar -xzf "$paquete" -C "$tmp" --no-same-owner
 [ "$(cat "$tmp/VERSION" 2>/dev/null || true)" = "$commit" ] \
   || die "el VERSION del paquete no coincide con el commit pedido"
 
-# --- Versión de estáticos en HTML (cache-busting) ------------------------------------------------
+# --- Versión de estáticos en HTML (cache-busting) y consola de despliegue -------------------------
 # Reemplaza __VERSION__ por los 12 primeros caracteres del commit (con fallback "dev" si falta).
 version_estaticos="${commit:0:12}"
 version_estaticos="${version_estaticos:-dev}"
+commit_consola="${commit:-dev}"
+[[ "$commit_consola" =~ ^[0-9a-f]{40}$ || "$commit_consola" == "dev" ]] \
+  || die "commit debe ser de 40 caracteres hexadecimales o 'dev'"
+
 while IFS= read -r -d '' archivo_html; do
   sed -i "s/__VERSION__/${version_estaticos}/g" "$archivo_html"
+  if [ "$MADY_CONSOLA" = "0" ]; then
+    sed -i '/<!-- CONSOLA_DESPLIEGUE -->/,/<!-- \/CONSOLA_DESPLIEGUE -->/d' "$archivo_html"
+    sed -i "s|<script>console\.info({commit: '__COMMIT__', rama: '__RAMA__', desplegado: '__DESPLIEGUE__'});</script>||g" "$archivo_html"
+  else
+    sed -i \
+      -e "s|__COMMIT__|${commit_consola}|g" \
+      -e "s|__RAMA__|${MADY_RAMA}|g" \
+      -e "s|__DESPLIEGUE__|${fecha_despliegue}|g" \
+      "$archivo_html"
+  fi
 done < <(find "$tmp" -type f -name "*.html" -print0)
 
 # --- Indexación: robots.txt, sitemap.xml y noindex según INDEXABLE (de instalar.env; sin valor, false)

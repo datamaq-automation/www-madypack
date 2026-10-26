@@ -689,5 +689,8 @@
   if (params.has('enviado') || params.has('error')) history.replaceState(null, '', location.pathname + '#cotizar');
 })();
 </script>
+<!-- CONSOLA_DESPLIEGUE -->
+<script>console.info({commit: '__COMMIT__', rama: '__RAMA__', desplegado: '__DESPLIEGUE__'});</script>
+<!-- /CONSOLA_DESPLIEGUE -->
 </body>
 </html>
