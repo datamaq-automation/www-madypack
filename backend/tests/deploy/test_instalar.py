@@ -103,7 +103,11 @@ def _env(e: Entorno, systemctl: Path, **extra: str) -> dict[str, str]:
     return {**base, **extra}
 
 
-PAGINA_FICTICIA = b"<main>ficticio</main>\n<!--INDEXABLE:meta-robots-->\n"
+PAGINA_FICTICIA = (
+    b"<main>ficticio</main>\n"
+    b'<link rel="stylesheet" href="/assets/css/legales.css?v=__VERSION__">\n'
+    b"<!--INDEXABLE:meta-robots-->\n"
+)
 
 _CODIGO_GENERADOR = (
     "backend/src/cotizaciones/__init__.py",
@@ -130,8 +134,16 @@ def _paquete(
         "VERSION": (version if version is not None else commit).encode() + b"\n",
         "backend/requirements.txt": b"",
         "backend/requirements-pip.txt": b"",  # vacío: el instalador no necesita red en pruebas
-        "frontend/index.html": b"<h1>ficticio</h1>\n<!--INDEXABLE:meta-robots-->\n",
-        "frontend/politica-de-privacidad.html": b"<p>ficticio</p>\n<!--INDEXABLE:meta-robots-->\n",
+        "frontend/index.html": (
+            b"<h1>ficticio</h1>\n"
+            b'<link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">\n'
+            b"<!--INDEXABLE:meta-robots-->\n"
+        ),
+        "frontend/politica-de-privacidad.html": (
+            b"<p>ficticio</p>\n"
+            b'<link rel="stylesheet" href="assets/css/legales.css?v=__VERSION__">\n'
+            b"<!--INDEXABLE:meta-robots-->\n"
+        ),
         "frontend/.htaccess": b"# INDEXABLE:x-robots-tag\n",
         "frontend/terminos-y-condiciones/index.html": PAGINA_FICTICIA,
         "frontend/contacto/index.html": PAGINA_FICTICIA,
@@ -605,3 +617,46 @@ def test_cambiar_indexable_reemplaza_el_release_del_mismo_commit(
     robots = (_frontend_del_release(entorno, A) / "robots.txt").read_text(encoding="utf-8")
     assert robots.startswith("User-agent: *\nAllow: /\n")
     assert not (entorno.raiz / "releases" / f"{A}.reemplazado").exists()
+
+
+def test_version_estaticos_reemplaza_marca_por_primeros_12_caracteres_del_commit(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+
+    frontend = _frontend_del_release(entorno, A)
+    version_esperada = A[:12]
+    assert f"?v={version_esperada}" in (frontend / "index.html").read_text(encoding="utf-8")
+    assert f"?v={version_esperada}" in (
+        frontend / "terminos-y-condiciones" / "index.html"
+    ).read_text(encoding="utf-8")
+    assert f"?v={version_esperada}" in (frontend / "politica-de-privacidad.html").read_text(
+        encoding="utf-8"
+    )
+
+    # Ningún HTML del release instalado debe conservar la marca __VERSION__
+    for html in frontend.rglob("*.html"):
+        assert "__VERSION__" not in html.read_text(encoding="utf-8")
+
+
+def test_repo_html_conservan_marca_version() -> None:
+    archivos = list((RAIZ_REPO / "frontend").rglob("*.html"))
+    assert len(archivos) >= 5
+    for html in archivos:
+        assert "__VERSION__" in html.read_text(encoding="utf-8"), (
+            f"{html} debe contener __VERSION__"
+        )
+
+
+def test_version_estaticos_fallback_dev_si_falta_commit() -> None:
+    # Simula la lógica de fallback de instalar.sh cuando commit está vacío
+    script = (
+        'commit=""\n'
+        'version_estaticos="${commit:0:12}"\n'
+        'version_estaticos="${version_estaticos:-dev}"\n'
+        'printf "%s" "$version_estaticos"\n'
+    )
+    resultado = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True)
+    assert resultado.stdout == "dev"
