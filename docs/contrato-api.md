@@ -355,7 +355,7 @@ Lo que el frontend asume y no está en el repo. No se inventan respuestas.
 | Reseñas de Google | No están. `LEEME.md` describe una opción con Google Places. | **P4.** ¿Se quieren? Requiere cuenta de Google Cloud con facturación y una clave de API. |
 | Mapa de Google (iframe) | Embebido en `index.html`. Google recibe datos del visitante. | **P4b.** ¿Se mantiene? Queda reflejado en la política de privacidad. |
 | WhatsApp, dirección, teléfono, mail | Hardcodeados en varios lugares del HTML y del PHP. | **P13.** ¿Se centralizan en configuración? |
-| URL canónica y `og:url` | Apuntan a `testing.madypack.com.ar` (`index.html` l. 10; `politica-de-privacidad.html` l. 8). | **P14.** ¿Cuál es la URL de producción? Hay que cambiarla antes de publicar. |
+| URL canónica y `og:url` | Apuntan a `https://madypack.com.ar/` (`index.html` l. 10 y 20; `politica-de-privacidad.html` l. 8). | **P14 resuelta** (decisión del dueño, 22/10/2026): la URL de producción es `https://madypack.com.ar/`. |
 | Razón social y CUIT | Placeholders en la política de privacidad. | **P15.** ¿Cuáles son los datos legales de la cooperativa? |
 | Casilla de mail | `web@madypack.com.ar` y `contacto@madypack.com.ar`. | **P5.** ¿Hay SMTP o API de correo disponible en el VPS? ¿Se usa `mail()` o SMTP? |
 
@@ -374,7 +374,7 @@ Lo que el frontend asume y no está en el repo. No se inventan respuestas.
 - **P11.** Consentimiento: ¿casilla premarcada o desmarcada por defecto? ¿Revisión legal antes de publicar?
 - **P12.** Arquitectura de serving: ¿Apache con proxy (A) o FastAPI sirve todo (B)? ¿Qué tiene el VPS?
 - **P13.** ¿Datos de contacto en un archivo de configuración?
-- **P14.** URL de producción (hoy apunta a `testing.madypack.com.ar`).
+- **P14. Resuelta** (decisión del dueño, 22/10/2026): la URL de producción es `https://madypack.com.ar/` (ver `docs/decisiones-pendientes.md` del repo padre).
 - **P15.** Datos legales de la cooperativa para la política de privacidad.
 
 ## 12. Pendientes que no bloquean el backend

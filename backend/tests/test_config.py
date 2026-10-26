@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
 
@@ -16,6 +17,7 @@ def _ajustes(monkeypatch: pytest.MonkeyPatch, **entorno: str) -> Ajustes:
         "SMTP_HOST",
         "MAIL_REMITENTE",
         "MAIL_DESTINO",
+        "RETENCION_COTIZACIONES_MESES",
     ):
         monkeypatch.delenv(var, raising=False)
     for clave, valor in entorno.items():
@@ -81,6 +83,21 @@ def test_servir_frontend_vacio_usa_el_default(monkeypatch: pytest.MonkeyPatch) -
     ajustes = _ajustes(monkeypatch, ENTORNO="dev", SERVIR_FRONTEND="")
     assert ajustes.servir_frontend is None
     assert ajustes.sirve_frontend is True
+
+
+def test_retencion_por_defecto_es_12_meses(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _ajustes(monkeypatch, ENTORNO="dev").retencion_cotizaciones_meses == 12
+
+
+@pytest.mark.parametrize("valor", ["0", "-3", "abc", "1.5"])
+def test_retencion_debe_ser_entero_positivo(monkeypatch: pytest.MonkeyPatch, valor: str) -> None:
+    with pytest.raises(ValidationError):
+        _ajustes(monkeypatch, ENTORNO="dev", RETENCION_COTIZACIONES_MESES=valor)
+
+
+def test_retencion_se_lee_del_entorno(monkeypatch: pytest.MonkeyPatch) -> None:
+    ajustes = _ajustes(monkeypatch, ENTORNO="dev", RETENCION_COTIZACIONES_MESES="24")
+    assert ajustes.retencion_cotizaciones_meses == 24
 
 
 def test_archivo_de_entorno_inexistente_usa_solo_las_variables(

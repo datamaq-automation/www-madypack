@@ -86,6 +86,7 @@
 
 <!-- Estilos: assets/css/estilos.css (cambiar ?v= cada vez que se edite el CSS, para que los navegadores tomen la versión nueva) -->
 <link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">
+<link rel="stylesheet" href="assets/css/consentimiento.css?v=__VERSION__">
 </head>
 
 <body>
@@ -292,17 +293,6 @@
       <h2 class="mp-h2" id="mp-testimonios-title">Lo que dicen nuestros clientes</h2>
     </header>
 
-    <!-- =====================================================================
-         WIDGET DE RESEÑAS DE GOOGLE
-         Pegar acá el código que da el servicio de widgets (ver LEEME.md).
-         Borrar el <div class="mp-reviews__placeholder"> al pegarlo.
-         ===================================================================== -->
-    <div class="mp-reviews">
-      <div class="mp-reviews__placeholder">
-        <strong>Reseñas de Google</strong>
-        <span>Este espacio se completa con el widget de reseñas de la ficha de MadyPack.</span>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -361,7 +351,7 @@
 
       <!-- Se envía a enviar.php (en el mismo hosting), que manda el mail a MadyPack.
            Con JavaScript activo, el envío se hace sin recargar y aparece el mensaje de confirmación. -->
-      <form class="mp-form" id="mp-form" action="enviar.php" method="post" novalidate>
+      <form class="mp-form" id="mp-form" action="enviar.php" method="post" novalidate data-clarity-mask="true">
         <p class="mp-form__required">*Campos obligatorios</p>
         <div class="mp-form__grid">
           <div class="mp-field">
@@ -450,7 +440,7 @@
         <!-- Consentimiento para comunicaciones comerciales (Ley 25.326, art. 27): opcional, premarcado a pedido de MadyPack; se puede desmarcar -->
         <div class="mp-consent">
           <label class="mp-check">
-            <input type="checkbox" name="novedades" value="Sí" checked>
+            <input type="checkbox" name="novedades" value="Sí">
             <span>Quiero recibir novedades y promociones de MadyPack por e-mail. Puedo desmarcar la casilla o darme de baja cuando quiera.</span>
           </label>
           <p class="mp-privacy">Usamos tus datos para responder tu pedido de cotización y, si dejás la casilla marcada, para enviarte novedades. Podés pedir acceso, corrección o eliminación de tus datos escribiendo a <a href="mailto:atencionalcliente@madypack.com.ar">atencionalcliente@madypack.com.ar</a>. Más información en la <a href="politica-de-privacidad.html">política de privacidad</a>.</p>
@@ -546,6 +536,18 @@
   <p class="mp-footer__links"><a href="politica-de-privacidad.html">Política de privacidad</a></p>
 </footer>
 
+<!-- ============================== CONSENTIMIENTO ============================== -->
+<!-- Aceptar y Rechazar tienen la misma clase y el mismo peso visual. Oculto hasta que medicion.js decide mostrarlo. -->
+<div class="mp-consent" id="mp-consent" role="region" aria-label="Cookies" hidden>
+  <p class="mp-consent__text">Usamos cookies y tecnologías similares para medir el uso del sitio y evaluar nuestras campañas. Podés aceptarlas o rechazarlas. Más información en la <a href="politica-de-privacidad.html">Política de privacidad</a>.</p>
+  <div class="mp-consent__actions">
+    <button class="mp-btn mp-btn--primary" type="button" data-consentimiento="aceptado">Aceptar</button>
+    <button class="mp-btn mp-btn--primary" type="button" data-consentimiento="rechazado">Rechazar</button>
+  </div>
+</div>
+<script src="assets/js/medicion-config.js" defer></script>
+<script src="assets/js/medicion.js" defer></script>
+
 <script>
 (function () {
   var root = document.documentElement;
@@ -637,6 +639,7 @@
     success.hidden = false;
     document.getElementById('cotizar').scrollIntoView({ block: 'start' });
     document.getElementById('mp-success-title').focus({ preventScroll: true });
+    document.dispatchEvent(new CustomEvent('madypack:cotizacion-enviada'));
   }
   function showFailure() {
     status.className = 'mp-form__status mp-form__status--error';

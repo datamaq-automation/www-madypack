@@ -101,6 +101,7 @@ def entorno(tmp_path: Path) -> Iterator[dict[str, object]]:
         url = f"http://127.0.0.1:{puerto}"
         try:
             _esperar(url)
+            _esperar_workers(registro, cantidad=2)
             yield {"url": url, "smtp": smtp, "base": base, "log": registro}
         finally:
             proceso.terminate()
@@ -118,6 +119,18 @@ def _esperar(url: str) -> None:
         except httpx.HTTPError:
             time.sleep(0.2)
     raise AssertionError("uvicorn no respondió en 30 s")
+
+
+def _esperar_workers(log: Path, cantidad: int) -> None:
+    """/api/salud responde en cuanto arranca el primer worker: el resto puede escribir su
+    'Started server process' un instante después. Se espera a que estén todos en el log."""
+    limite = time.monotonic() + 30
+    while time.monotonic() < limite:
+        texto = log.read_text(encoding="utf-8", errors="replace")
+        if texto.count("Started server process") >= cantidad:
+            return
+        time.sleep(0.2)
+    raise AssertionError(f"no arrancaron los {cantidad} workers en 30 s")
 
 
 def _enviar(url: str, ruta: str, datos: dict[str, str]) -> int:

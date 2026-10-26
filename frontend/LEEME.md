@@ -84,8 +84,6 @@ La ley permite usar para publicidad los datos que la propia persona entregó, si
 4. **No compartir ni vender la base** a nadie.
 5. **No borrar las fechas** de la planilla y descargarla de vez en cuando como respaldo.
 
-**Antes de publicar:** completar en `politica-de-privacidad.html` la razón social de la cooperativa y el CUIT (están entre corchetes).
-
 **Registro en la AAIP (opcional):** la inscripción obligatoria en el Registro Nacional de Bases de Datos alcanza a las bases privadas "destinadas a dar informes", y esta base es de uso interno. Igual, si quieren quedar más cubiertos, el trámite es gratuito y online: se hace por Trámites a Distancia (TAD) con Clave Fiscal nivel 2 y una copia del estatuto de la cooperativa.
 
 ### Mail de confirmación al cliente
@@ -93,8 +91,6 @@ La ley permite usar para publicidad los datos que la propia persona entregó, si
 Tiene un texto fijo de MadyPack y el resumen del pedido (medidas, cantidad, papel, datos de contacto), más un botón a WhatsApp. **No incluye el campo "Comentarios"**: como es texto libre, alguien podría usarlo para mandarle mensajes a terceros desde la casilla de MadyPack. Los comentarios solo llegan a MadyPack.
 
 ## 5. Widget de reseñas de Google
-
-El espacio está en `index.html`, dentro de `<div class="mp-reviews">`. Hay que borrar el `<div class="mp-reviews__placeholder">` y pegar en su lugar el código del widget.
 
 **No hace falta ningún permiso ni validación sobre la cuenta de Google de MadyPack**: las reseñas de una ficha pública de Google Maps se pueden mostrar sin acceso a la cuenta. Hay dos caminos:
 

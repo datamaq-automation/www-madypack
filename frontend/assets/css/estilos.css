@@ -343,18 +343,6 @@ button, input, select, textarea { font: inherit; }
    ========================================================================= */
 .mp-testimonials .mp-container { display: flex; flex-direction: column; gap: 40px; padding: 64px 24px; }
 .mp-testimonials__head .mp-h2 { padding-top: 12px; }
-/* Contenedor del widget. min-height reserva el lugar mientras carga, para que la página no salte. */
-.mp-reviews { min-height: 223px; }
-.mp-reviews__placeholder {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  min-height: 223px; padding: 24px; text-align: center;
-  background: var(--color-surface-card);
-  border: 1.5px dashed var(--color-border-default);
-  border-radius: var(--radius-12);
-  font-size: 14px; line-height: 20px; color: var(--color-text-secondary);
-}
-.mp-reviews__placeholder strong { font-weight: 500; color: var(--color-text-primary); }
-
 /* =========================================================================
    9. CLIENTES
    ========================================================================= */
