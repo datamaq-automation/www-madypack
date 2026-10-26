@@ -88,6 +88,7 @@ def crear_app(
             destino=ajustes.mail_destino,
             respuestas=ajustes.mail_respuestas,
             consentimiento_version=ajustes.consentimiento_version,
+            origen=ajustes.origen_cotizaciones,
         ),
     )
     app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)

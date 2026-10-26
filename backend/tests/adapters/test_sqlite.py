@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 import threading
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -133,3 +134,87 @@ def test_conteo_es_atomico_entre_conexiones_concurrentes(tmp_path: Path) -> None
     for h in hilos:
         h.join()
     assert sorted(resultados) == list(range(1, 13))
+
+
+def test_guardar_y_recuperar_origen(tmp_path: Path) -> None:
+    repo = RepositorioSQLite(tmp_path / "db.sqlite")
+    reg_defecto, _ = repo.guardar_si_nueva(_registro("clave:defecto"))
+    reg_prueba, _ = repo.guardar_si_nueva(replace(_registro("clave:prueba"), origen="prueba"))
+
+    assert reg_defecto.id is not None
+    assert reg_prueba.id is not None
+
+    leido_defecto = repo.obtener(reg_defecto.id)
+    leido_prueba = repo.obtener(reg_prueba.id)
+
+    assert leido_defecto is not None and leido_defecto.origen == "sin-marcar"
+    assert leido_prueba is not None and leido_prueba.origen == "prueba"
+
+
+def test_migracion_agrega_origen_sin_alterar_filas_existentes(tmp_path: Path) -> None:
+    ruta = tmp_path / "db.sqlite"
+    # Crear base previa con esquema sin la columna 'origen'
+    with sqlite3.connect(ruta) as con:
+        con.execute(
+            """
+            CREATE TABLE cotizaciones (
+                id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+                clave                  TEXT    NOT NULL UNIQUE,
+                creada_en              TEXT    NOT NULL,
+                nombre                 TEXT    NOT NULL,
+                empresa                TEXT    NOT NULL,
+                email                  TEXT    NOT NULL,
+                celular                TEXT    NOT NULL,
+                cantidad               INTEGER NOT NULL,
+                tamano                 TEXT    NOT NULL,
+                manija                 TEXT    NOT NULL,
+                papel                  TEXT    NOT NULL,
+                logo                   TEXT    NOT NULL,
+                comentarios            TEXT    NOT NULL,
+                acepta_promociones     INTEGER NOT NULL,
+                consentimiento_at      TEXT    NOT NULL,
+                consentimiento_version TEXT    NOT NULL,
+                estado_mail            TEXT    NOT NULL,
+                estado_confirmacion    TEXT    NOT NULL,
+                ip_hash                TEXT    NOT NULL
+            );
+            """
+        )
+        con.execute(
+            """
+            INSERT INTO cotizaciones (
+                id, clave, creada_en, nombre, empresa, email, celular, cantidad, tamano,
+                manija, papel, logo, comentarios, acepta_promociones, consentimiento_at,
+                consentimiento_version, estado_mail, estado_confirmacion, ip_hash
+            ) VALUES (
+                1, 'vieja:1', '2026-10-22T12:00:00+00:00', 'Ana Existente', 'Empresa SA',
+                'existente@ejemplo.test', '11223344', 1000, 'Medida', 'Manija', 'Papel',
+                'Logo', 'Sin comentarios', 0, '2026-10-22T12:00:00+00:00', 'v1',
+                'pendiente', 'pendiente', 'iphashviejo'
+            )
+            """
+        )
+
+    # Al inicializar RepositorioSQLite se ejecuta _migrar
+    repo = RepositorioSQLite(ruta)
+
+    # Verificar que la columna origen existe
+    with sqlite3.connect(ruta) as con:
+        columnas = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
+        assert "origen" in columnas
+
+    # La fila preexistente debe tener origen='sin-marcar' y sus datos intactos
+    fila_vieja = repo.obtener(1)
+    assert fila_vieja is not None
+    assert fila_vieja.origen == "sin-marcar"
+    assert fila_vieja.clave == "vieja:1"
+    assert fila_vieja.cotizacion.nombre == "Ana Existente"
+    assert fila_vieja.cotizacion.email == "existente@ejemplo.test"
+
+    # Se pueden guardar nuevas filas marcadas con 'prueba'
+    nueva, insertada = repo.guardar_si_nueva(replace(_registro("nueva:1"), origen="prueba"))
+    assert insertada
+    assert nueva.id is not None
+    fila_nueva = repo.obtener(nueva.id)
+    assert fila_nueva is not None
+    assert fila_nueva.origen == "prueba"

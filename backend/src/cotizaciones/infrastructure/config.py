@@ -42,6 +42,7 @@ class Ajustes(BaseSettings):
     smtp_starttls: bool = True
 
     consentimiento_version: str = "sin-definir"
+    origen_cotizaciones: str = "sin-marcar"
     # Commit desplegado. Lo fija run/deploy; si falta se lee el archivo VERSION de la raíz.
     commit: str = ""
     nivel_log: str = "INFO"
