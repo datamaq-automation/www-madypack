@@ -103,6 +103,8 @@ def _env(e: Entorno, systemctl: Path, **extra: str) -> dict[str, str]:
     return {**base, **extra}
 
 
+PAGINA_FICTICIA = b"<main>ficticio</main>\n<!--INDEXABLE:meta-robots-->\n"
+
 _CODIGO_GENERADOR = (
     "backend/src/cotizaciones/__init__.py",
     "backend/src/cotizaciones/domain/__init__.py",
@@ -131,6 +133,9 @@ def _paquete(
         "frontend/index.html": b"<h1>ficticio</h1>\n<!--INDEXABLE:meta-robots-->\n",
         "frontend/politica-de-privacidad.html": b"<p>ficticio</p>\n<!--INDEXABLE:meta-robots-->\n",
         "frontend/.htaccess": b"# INDEXABLE:x-robots-tag\n",
+        "frontend/terminos-y-condiciones/index.html": PAGINA_FICTICIA,
+        "frontend/contacto/index.html": PAGINA_FICTICIA,
+        "frontend/quienes-somos/index.html": PAGINA_FICTICIA,
     }
     # El generador de indexación viaja en el paquete, como en el commit real.
     for ruta in _CODIGO_GENERADOR:

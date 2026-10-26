@@ -56,7 +56,7 @@ def test_no_quedan_marcas_y_el_sitemap_lista_las_rutas(frontend: Path, indexable
         for marca in MARCAS:
             assert marca not in _leer(frontend / archivo), (archivo, marca)
     sitemap = _leer(frontend / "sitemap.xml")
-    assert sitemap.count("<loc>") == len(RUTAS_PUBLICAS) == 2
+    assert sitemap.count("<loc>") == len(RUTAS_PUBLICAS) == 5
     for ruta in RUTAS_PUBLICAS:
         assert f"<loc>https://madypack.com.ar{ruta}</loc>" in sitemap
 

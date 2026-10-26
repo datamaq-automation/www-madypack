@@ -21,7 +21,13 @@ from cotizaciones.domain.indexacion import (
     sitemap_xml,
 )
 
-PAGINAS_HTML = ("index.html", "politica-de-privacidad.html")
+PAGINAS_HTML = (
+    "index.html",
+    "politica-de-privacidad.html",
+    "terminos-y-condiciones/index.html",
+    "contacto/index.html",
+    "quienes-somos/index.html",
+)
 
 
 def leer_indexable(entorno: Mapping[str, str] | None = None) -> bool:
