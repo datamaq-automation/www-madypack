@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import smtplib
 import ssl
 from collections.abc import Callable
@@ -50,6 +51,22 @@ class CorreoSMTP:
                 if self._usuario:
                     conexion.login(self._usuario, self._contrasena)
                 conexion.send_message(cabecera)
+        except smtplib.SMTPResponseException as exc:
+            # Código y texto de la respuesta del servidor. El texto puede repetir una dirección:
+            # se quitan antes de salir de este adaptador.
+            raise ErrorDeEnvio(
+                type(exc).__name__, exc.smtp_code, _sin_direcciones(exc.smtp_error)
+            ) from None
         except (smtplib.SMTPException, OSError) as exc:
-            # Sin el detalle: puede contener la dirección del destinatario.
+            # Solo el tipo: el mensaje original puede contener la dirección del destinatario.
             raise ErrorDeEnvio(type(exc).__name__) from None
+
+
+_DIRECCION = re.compile(r"[^\s<>\"',;:()]+@[^\s<>\"',;:()]+")
+_LARGO_MAXIMO_DETALLE = 200
+
+
+def _sin_direcciones(texto: bytes | str) -> str:
+    """Texto de una respuesta SMTP sin direcciones de correo y acotado en largo."""
+    bruto = texto.decode("utf-8", errors="replace") if isinstance(texto, bytes) else texto
+    return _DIRECCION.sub("dirección", bruto)[:_LARGO_MAXIMO_DETALLE]

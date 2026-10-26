@@ -106,9 +106,16 @@ class ReenviarPendientes:
         try:
             assert self._correo is not None
             self._correo.enviar(mensaje)
-        except ErrorDeEnvio:
+        except ErrorDeEnvio as exc:
             self._repo.terminar(id_, tipo, exito=False)
-            log.error("falló el reenvío tipo=%s id=%s", tipo, id_)
+            log.error(
+                "falló el reenvío tipo=%s id=%s tipo_error=%s codigo=%s detalle=%s",
+                tipo,
+                id_,
+                exc.tipo,
+                exc.codigo,
+                exc.detalle or "-",
+            )
             return "fallido"
         self._repo.terminar(id_, tipo, exito=True)
         log.info("reenviado tipo=%s id=%s", tipo, id_)
