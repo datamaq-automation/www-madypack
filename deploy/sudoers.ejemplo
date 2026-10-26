@@ -3,6 +3,8 @@
 #
 # La cuenta de despliegue solo puede ejecutar el instalador como root, sin contraseña.
 # env_reset (por defecto) impide que variables heredadas (MADY_CONFIG, PATH...) lleguen al instalador.
-# El instalador valida su único argumento (el commit) y todo lo demás; el comodín es el argumento.
+# El único argumento permitido es el commit: exactamente 40 caracteres hexadecimales minúsculos
+# (mismo patrón que valida el wrapper y el instalador). sudo compara con fnmatch(3): cada
+# [0-9a-f] es un carácter; sin comodín *, así que no pasan argumentos extra ni de otra forma.
 Defaults:deploy-madypack-staging env_reset
-deploy-madypack-staging ALL=(root) NOPASSWD: /usr/local/sbin/madypack-staging-install *
+deploy-madypack-staging ALL=(root) NOPASSWD: /usr/local/sbin/madypack-staging-install [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]
