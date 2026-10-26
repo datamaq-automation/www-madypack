@@ -24,12 +24,14 @@ def test_con_true_cada_bot_permitido_tiene_allow_y_cada_bloqueado_disallow() -> 
         assert f"User-agent: {bot}\nAllow: /\n" in robots, bot
     for bot in BOTS_BLOQUEADOS:
         assert f"User-agent: {bot}\nDisallow: /\n" in robots, bot
+    assert "Sitemap: https://madypack.com.ar/sitemap.xml\n" in robots
 
 
 def test_con_false_no_hay_allow_de_bots() -> None:
     robots = robots_txt(indexable=False)
     assert robots == "User-agent: *\nDisallow: /\n"
     assert "Allow" not in robots
+    assert "Sitemap:" not in robots
 
 
 def test_nombres_no_confirmados_no_estan_en_las_listas() -> None:
