@@ -93,6 +93,36 @@ def test_error_de_red_es_error_de_envio() -> None:
         _correo(conexion).enviar(_mensaje())
 
 
+def test_error_de_autenticacion_lleva_tipo_y_codigo_smtp() -> None:
+    falla = smtplib.SMTPAuthenticationError(535, b"5.7.8 Error: authentication failed")
+    conexion = ConexionFalsa([], falla=falla)
+    with pytest.raises(ErrorDeEnvio) as info:
+        _correo(conexion).enviar(_mensaje())
+    assert info.value.tipo == "SMTPAuthenticationError"
+    assert info.value.codigo == 535
+    assert info.value.detalle == "5.7.8 Error: authentication failed"
+
+
+def test_error_de_red_lleva_tipo_sin_codigo() -> None:
+    conexion = ConexionFalsa([], falla=OSError("sin red"))
+    with pytest.raises(ErrorDeEnvio) as info:
+        _correo(conexion).enviar(_mensaje())
+    assert info.value.tipo == "OSError"
+    assert info.value.codigo is None
+    assert info.value.detalle == ""
+
+
+def test_detalle_del_servidor_quita_las_direcciones() -> None:
+    falla = smtplib.SMTPDataError(550, b"5.1.1 <destino@ejemplo.test> rejected")
+    conexion = ConexionFalsa([], falla=falla)
+    with pytest.raises(ErrorDeEnvio) as info:
+        _correo(conexion).enviar(_mensaje())
+    assert info.value.codigo == 550
+    assert "@" not in info.value.detalle
+    assert "destino@ejemplo.test" not in info.value.detalle
+    assert "dirección" in info.value.detalle
+
+
 def test_asunto_con_acentos_se_codifica() -> None:
     conexion = ConexionFalsa([])
     _correo(conexion).enviar(_mensaje())

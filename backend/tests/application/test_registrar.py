@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from datetime import timedelta
 
-from cotizaciones.application.puertos import Correo
+import pytest
+
+from cotizaciones.application.modelos import Mensaje
+from cotizaciones.application.puertos import Correo, ErrorDeEnvio
 from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
 from cotizaciones.domain.catalogo import MEDIDAS
 from tests.application.fakes import (
@@ -149,6 +153,42 @@ def test_fallo_del_mail_responde_500_y_queda_pendiente() -> None:
     registro = next(iter(repo.registros.values()))
     assert registro.estado_mail == "pendiente"
     assert correo is not None and correo.enviados == []
+
+
+class CorreoQueFalla:
+    """Doble que lanza un ErrorDeEnvio ya traducido por el adaptador."""
+
+    def __init__(self, error: ErrorDeEnvio) -> None:
+        self._error = error
+
+    def enviar(self, mensaje: Mensaje) -> None:
+        raise self._error
+
+
+def test_log_de_fallo_incluye_tipo_y_codigo_sin_direcciones(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    error = ErrorDeEnvio("SMTPAuthenticationError", 535, "5.7.8 Error: authentication failed")
+    caso, _, _, _ = _caso(correo=CorreoQueFalla(error))
+    caplog.set_level(logging.ERROR)
+    caso.ejecutar(_entrada())
+    texto = "\n".join(r.getMessage() for r in caplog.records if r.levelno == logging.ERROR)
+    assert "falló el envío del mail a MadyPack" in texto
+    assert "tipo=SMTPAuthenticationError" in texto
+    assert "codigo=535" in texto
+    assert "destino@ejemplo.test" not in texto
+    assert "ana@ejemplo.test" not in texto
+
+
+def test_log_de_error_de_red_muestra_tipo_y_codigo_vacio(caplog: pytest.LogCaptureFixture) -> None:
+    caso, _, _, _ = _caso(correo=CorreoQueFalla(ErrorDeEnvio("OSError")))
+    caplog.set_level(logging.ERROR)
+    caso.ejecutar(_entrada())
+    texto = "\n".join(r.getMessage() for r in caplog.records if r.levelno == logging.ERROR)
+    assert "tipo=OSError" in texto
+    assert "codigo=None" in texto
+    assert "detalle=-" in texto
+    assert "destino@ejemplo.test" not in texto
 
 
 def test_reintento_tras_fallo_reenvia_sin_duplicar_fila() -> None:
