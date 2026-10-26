@@ -622,13 +622,17 @@ def test_sin_variables_medicion_config_queda_con_valores_vacios(
     assert "ga4: ''," in cfg
     assert "googleAds: ''," in cfg
     assert "googleAdsConversion: ''," in cfg
+    assert "googleAdsConversionFormulario: ''," in cfg
     assert "clarity: ''," in cfg
-    assert "metaPixel: ''" in cfg
+    assert "metaPixel: ''," in cfg
+    assert "gtm: ''" in cfg
     assert "__GA4__" not in cfg
     assert "__GOOGLE_ADS__" not in cfg
     assert "__ADS_CONVERSION__" not in cfg
+    assert "__ADS_CONVERSION_FORMULARIO__" not in cfg
     assert "__CLARITY__" not in cfg
     assert "__META_PIXEL__" not in cfg
+    assert "__GTM__" not in cfg
 
 
 def test_con_variables_validas_quedan_los_valores_en_medicion_config(
@@ -642,8 +646,10 @@ def test_con_variables_validas_quedan_los_valores_en_medicion_config(
         MADY_GA4="G-12345ABCDE",
         MADY_GOOGLE_ADS="AW-987654321",
         MADY_ADS_CONVERSION="Conv_Etiqueta-1",
+        MADY_ADS_CONVERSION_FORMULARIO="Conv_Form_9",
         MADY_CLARITY="testclarity99",
         MADY_META_PIXEL="1122334455",
+        MADY_GTM="GTM-WGDHKRW8",
     )
     assert resultado.returncode == 0, resultado.stderr
     cfg = (_frontend_del_release(entorno, A) / "assets" / "js" / "medicion-config.js").read_text(
@@ -652,8 +658,10 @@ def test_con_variables_validas_quedan_los_valores_en_medicion_config(
     assert "ga4: 'G-12345ABCDE'," in cfg
     assert "googleAds: 'AW-987654321'," in cfg
     assert "googleAdsConversion: 'Conv_Etiqueta-1'," in cfg
+    assert "googleAdsConversionFormulario: 'Conv_Form_9'," in cfg
     assert "clarity: 'testclarity99'," in cfg
-    assert "metaPixel: '1122334455'" in cfg
+    assert "metaPixel: '1122334455'," in cfg
+    assert "gtm: 'GTM-WGDHKRW8'" in cfg
 
 
 @pytest.mark.parametrize(
@@ -664,8 +672,11 @@ def test_con_variables_validas_quedan_los_valores_en_medicion_config(
         ("MADY_GOOGLE_ADS", "AW-ABCDEF"),
         ("MADY_GOOGLE_ADS", "123456789"),
         ("MADY_ADS_CONVERSION", "conv etiqueta espaciada"),
+        ("MADY_ADS_CONVERSION_FORMULARIO", "form invalido space"),
         ("MADY_CLARITY", "CLARITYMAYUS"),
         ("MADY_META_PIXEL", "pixel_no_numerico"),
+        ("MADY_GTM", "gtm-minusculas"),
+        ("MADY_GTM", "GTM_con_guion_bajo"),
     ],
 )
 def test_con_variable_medicion_invalida_instalador_falla(
@@ -685,5 +696,7 @@ def test_el_repo_conserva_los_marcadores_de_medicion() -> None:
     assert "ga4: '__GA4__'" in cfg
     assert "googleAds: '__GOOGLE_ADS__'" in cfg
     assert "googleAdsConversion: '__ADS_CONVERSION__'" in cfg
+    assert "googleAdsConversionFormulario: '__ADS_CONVERSION_FORMULARIO__'" in cfg
     assert "clarity: '__CLARITY__'" in cfg
     assert "metaPixel: '__META_PIXEL__'" in cfg
+    assert "gtm: '__GTM__'" in cfg

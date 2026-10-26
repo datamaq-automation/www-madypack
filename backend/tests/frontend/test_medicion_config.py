@@ -13,16 +13,20 @@ FORMATOS = {
     "ga4": r"G-[A-Z0-9]+",
     "googleAds": r"AW-[0-9]+",
     "googleAdsConversion": r"[A-Za-z0-9_-]+",
+    "googleAdsConversionFormulario": r"[A-Za-z0-9_-]+",
     "clarity": r"[a-z0-9]+",
     "metaPixel": r"[0-9]+",
+    "gtm": r"GTM-[A-Z0-9]+",
 }
 
 MARCADORES = {
     "ga4": "__GA4__",
     "googleAds": "__GOOGLE_ADS__",
     "googleAdsConversion": "__ADS_CONVERSION__",
+    "googleAdsConversionFormulario": "__ADS_CONVERSION_FORMULARIO__",
     "clarity": "__CLARITY__",
     "metaPixel": "__META_PIXEL__",
+    "gtm": "__GTM__",
 }
 
 

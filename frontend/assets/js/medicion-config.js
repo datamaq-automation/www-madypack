@@ -5,7 +5,8 @@ window.MADYPACK_MEDICION = {
   ga4: '__GA4__',
   googleAds: '__GOOGLE_ADS__',
   googleAdsConversion: '__ADS_CONVERSION__',
+  googleAdsConversionFormulario: '__ADS_CONVERSION_FORMULARIO__',
   clarity: '__CLARITY__',
-  metaPixel: '__META_PIXEL__'
+  metaPixel: '__META_PIXEL__',
+  gtm: '__GTM__'
 };
-

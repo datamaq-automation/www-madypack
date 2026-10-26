@@ -120,8 +120,8 @@
     cotizacionRegistrada = true;
     if (googleActivo) {
       gtag('event', 'generate_lead');
-      if (CFG.googleAds && CFG.googleAdsConversion) {
-        gtag('event', 'conversion', { send_to: CFG.googleAds + '/' + CFG.googleAdsConversion });
+      if (CFG.googleAds && CFG.googleAdsConversionFormulario) {
+        gtag('event', 'conversion', { send_to: CFG.googleAds + '/' + CFG.googleAdsConversionFormulario });
       }
     }
     if (metaActivo) window.fbq('track', 'Lead');
@@ -136,7 +136,13 @@
 
   document.addEventListener('click', function (e) {
     var whatsapp = e.target.closest('.js-whatsapp');
-    if (whatsapp) { medir('clic_whatsapp', { ubicacion: ubicacionDe(whatsapp) }); return; }
+    if (whatsapp) {
+      medir('clic_whatsapp', { ubicacion: ubicacionDe(whatsapp) });
+      if (googleActivo && CFG.googleAds && CFG.googleAdsConversion) {
+        gtag('event', 'conversion', { send_to: CFG.googleAds + '/' + CFG.googleAdsConversion });
+      }
+      return;
+    }
     var correo = e.target.closest('a[href^="mailto:atencionalcliente@"]');
     if (correo) medir('clic_email', { ubicacion: ubicacionDe(correo) });
   });

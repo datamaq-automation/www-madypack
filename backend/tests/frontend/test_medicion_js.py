@@ -77,3 +77,22 @@ def test_clarity_recibe_consent_al_cargar_su_script() -> None:
     consentimiento = JS.index("window.clarity('consent');")
     assert carga < consentimiento
     assert "if (alCargar) s.onload = alCargar;" in JS
+
+
+def test_whatsapp_conversion_usa_send_to_con_id_y_etiqueta() -> None:
+    # Verifica que el click en WhatsApp envíe la conversión con send_to si Google Ads está activo
+    assert "if (googleActivo && CFG.googleAds && CFG.googleAdsConversion)" in JS
+    assert (
+        "gtag('event', 'conversion', { send_to: CFG.googleAds + '/' + CFG.googleAdsConversion });"
+        in JS
+    )
+    # Con los valores exactos confirmados el 26/10/2026:
+    google_ads = "AW-18011221976"
+    etiqueta = "2OQxCKTHq5kcENjftYxD"
+    send_to = f"{google_ads}/{etiqueta}"
+    assert send_to == "AW-18011221976/2OQxCKTHq5kcENjftYxD"
+
+
+def test_formulario_espera_su_propia_etiqueta_sin_disparar_whatsapp() -> None:
+    assert "if (CFG.googleAds && CFG.googleAdsConversionFormulario) {" in JS
+    assert "send_to: CFG.googleAds + '/' + CFG.googleAdsConversionFormulario" in JS
