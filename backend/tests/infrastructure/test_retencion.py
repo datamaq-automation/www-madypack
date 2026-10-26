@@ -123,8 +123,10 @@ def test_respaldos_vencidos_se_borran_y_los_vigentes_no(tmp_path: Path) -> None:
 
 
 def test_main_simular_no_toca_la_base_real_de_prueba(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setenv("ENTORNO", "dev")
+    monkeypatch.setenv("RUTA_BASE_DATOS", str(tmp_path / "madypack.db"))
     ruta = tmp_path / "madypack.db"
     _base_con_filas(ruta, ["2024-01-01T00:00:00+00:00"])
 
