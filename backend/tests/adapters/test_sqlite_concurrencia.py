@@ -129,3 +129,22 @@ def test_otro_error_no_se_reintenta() -> None:
     with pytest.raises(sqlite3.OperationalError):
         cliente.operar()
     assert cliente.llamadas == 1
+
+
+def test_inicializacion_concurrente_tolera_carrera(tmp_path: Path) -> None:
+    ruta = tmp_path / "concurrente.db"
+    errores: list[BaseException] = []
+
+    def instanciar() -> None:
+        try:
+            repo = RepositorioSQLite(ruta)
+            assert repo._ruta == ruta
+        except BaseException as exc:
+            errores.append(exc)
+
+    hilos = [threading.Thread(target=instanciar) for _ in range(8)]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+    assert errores == []

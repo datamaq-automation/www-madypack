@@ -83,6 +83,10 @@ def _modo_privado(ruta: Path) -> None:
 _INTENTOS_BLOQUEO: Final = 3
 _ESPERAS_BLOQUEO: Final = (0.05, 0.1)
 
+# Reintentos de inicialización si dos procesos crean/migran la base simultáneamente.
+_INTENTOS_INICIALIZACION: Final = 15
+_ESPERA_INICIALIZACION: Final = 0.05
+
 
 def _es_bloqueo(error: sqlite3.OperationalError) -> bool:
     texto = str(error).lower()
@@ -113,11 +117,21 @@ class RepositorioSQLite:
         self._espera_ms = espera_ms
         ruta.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         _modo_privado(ruta)
-        with self._conectar() as con:
-            # WAL persiste en el archivo: lectores y escritor no se bloquean entre sí.
-            con.execute("PRAGMA journal_mode=WAL")
-            con.executescript(_ESQUEMA)
-            self._migrar(con)
+        self._inicializar()
+
+    def _inicializar(self) -> None:
+        for intento in range(_INTENTOS_INICIALIZACION):
+            try:
+                with self._conectar() as con:
+                    # WAL persiste en el archivo: lectores y escritor no se bloquean entre sí.
+                    con.execute("PRAGMA journal_mode=WAL")
+                    con.executescript(_ESQUEMA)
+                    self._migrar(con)
+                return
+            except sqlite3.OperationalError as error:
+                if not _es_bloqueo(error) or intento == _INTENTOS_INICIALIZACION - 1:
+                    raise
+                time.sleep(_ESPERA_INICIALIZACION * (intento + 1))
 
     @staticmethod
     def _migrar(con: sqlite3.Connection) -> None:
