@@ -85,42 +85,64 @@ function texto_largo(string $k, int $max = 1000): string {
     $v = preg_replace("/\n{3,}/", "\n\n", trim($v));    // respeta los saltos de línea, sin excesos
     return mb_substr($v, 0, $max, 'UTF-8');
 }
+// Opciones válidas (si se agregan en index.html, sumarlas también acá)
+const OPCIONES = [
+    'papel'  => ['Kraft marrón', 'Kraft blanco'],
+    'manija' => ['Con manija', 'Sin manija'],
+    'medida' => ['12 x 8 x 19 cm', '12 x 8 x 26 cm', '12 x 8 x 41 cm', '16 x 10 x 24 cm', '22 x 10 x 30 cm',
+                 '22 x 10 x 41 cm', '26 x 12 x 36 cm', '28 x 16 x 38 cm', '30 x 12 x 32 cm', '30 x 12 x 41 cm'],
+    'logo'   => ['Sin logo', 'Con logo'],
+];
+const MAX_BOLSAS = 10;
+
 $datos = [
     'Nombre y apellido'  => campo('nombre', 120),
     'Empresa'            => campo('empresa', 120),
     'Email'              => campo('email', 160),
     'Celular'            => campo('celular', 40),
-    'Cantidad'           => campo('cantidad', 12),
-    'Tamaño'             => campo('tamano', 60),
-    'Manija'             => campo('manija', 20),
-    'Tipo de papel'      => campo('papel', 20),
-    'Logo personalizado' => campo('logo', 20),
     'Comentarios'        => texto_largo('mensaje', 1000),
     'Acepta promociones' => (($_POST['novedades'] ?? '') === 'Sí') ? 'Sí' : 'No',
 ];
-
-$opciones = [
-    'Manija'             => ['Con manija', 'Sin manija', 'Mixto'],
-    'Tipo de papel'      => ['Kraft', 'Blanco', 'Mixto'],
-    'Logo personalizado' => ['Con logo', 'Sin logo', 'Mixto'],
-    // Medidas del desplegable "Tamaño" (si se agregan en index.html, sumarlas también acá)
-    'Tamaño'             => ['12 x 8 x 19 cm', '12 x 8 x 26 cm', '12 x 8 x 41 cm', '16 x 10 x 24 cm', '22 x 10 x 30 cm',
-                             '22 x 10 x 41 cm', '26 x 12 x 36 cm', '28 x 16 x 38 cm', '30 x 12 x 32 cm', '30 x 12 x 41 cm'],
-];
-foreach ($opciones as $k => $validas) {
-    if ($datos[$k] !== '' && !in_array($datos[$k], $validas, true)) $datos[$k] = '';
-}
 
 $errores = [];
 if ($datos['Nombre y apellido'] === '') $errores[] = 'nombre';
 if (!filter_var($datos['Email'], FILTER_VALIDATE_EMAIL)) $errores[] = 'email';
 if ($datos['Celular'] !== '' && strlen(preg_replace('/\D/', '', $datos['Celular'])) < 8) $errores[] = 'celular';   // opcional; si lo completan, que sea válido
-if ($datos['Cantidad'] !== '') {
-    $n = (int)preg_replace('/\D/', '', $datos['Cantidad']);
-    if ($n < 1000) $errores[] = 'cantidad';
-    $datos['Cantidad'] = number_format($n, 0, ',', '.') . ' unidades';
+
+// ---------- Líneas del pedido: una por cada tipo de bolsa ----------
+$bolsas = [];
+$entrada = is_array($_POST['bolsas'] ?? null) ? array_slice(array_values($_POST['bolsas']), 0, MAX_BOLSAS) : [];
+foreach ($entrada as $l) {
+    if (!is_array($l)) continue;
+    $b = [];
+    foreach (OPCIONES as $k => $validas) {
+        $v = trim((string)($l[$k] ?? ''));
+        $b[$k] = in_array($v, $validas, true) ? $v : '';
+    }
+    $cant = (int)preg_replace('/\D/', '', (string)($l['cantidad'] ?? ''));
+    $b['cantidad'] = $cant;
+    if ($cant === 0 && implode('', array_intersect_key($b, OPCIONES)) === '') continue;   // línea vacía: se ignora
+    if ($cant < 1 || $cant > 10000000) { $errores[] = 'cantidad'; continue; }
+    $bolsas[] = $b;
 }
+if (!$bolsas) $errores[] = 'pedido';
 if ($errores) responder(false, $quiereJson, 422);
+
+$total = array_sum(array_column($bolsas, 'cantidad'));
+$num = fn(int $n) => number_format($n, 0, ',', '.');
+
+/** "Kraft marrón · Sin manija · 12 x 8 x 19 cm · Sin logo · 50 u." (lo que no se eligió figura como "sin especificar") */
+function linea_texto(array $b, callable $num): string {
+    $partes = [];
+    foreach (['papel' => 'papel', 'manija' => 'manija', 'medida' => 'medida', 'logo' => 'logo'] as $k => $nombre)
+        $partes[] = $b[$k] !== '' ? $b[$k] : "$nombre sin especificar";
+    return implode(' · ', $partes) . ' · ' . $num($b['cantidad']) . ' u.';
+}
+$pedidoTexto = '';
+foreach ($bolsas as $i => $b) $pedidoTexto .= ($i ? "\n" : '') . ($i + 1) . ') ' . linea_texto($b, $num);
+$datos = array_slice($datos, 0, 4, true)
+       + ['Pedido' => $pedidoTexto, 'Total' => $num($total) . ' unidades']
+       + array_slice($datos, 4, null, true);
 
 $fecha = date('d/m/Y H:i');
 
@@ -144,9 +166,28 @@ function tabla(array $datos, array $secciones): string {
     return '<table cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;font-size:14px;line-height:20px;">' . $filas . '</table>';
 }
 
+/** Tabla del pedido: una fila por tipo de bolsa y el total al pie. */
+function tabla_pedido(array $bolsas, int $total, callable $num, string $titulo): string {
+    $th = 'text-align:left;padding:8px 10px;background:#eef1f6;border:1px solid #d6dde8;font-size:13px;';
+    $td = 'padding:8px 10px;border:1px solid #d6dde8;';
+    $vacio = '<span style="color:#94a3b8;">—</span>';
+    $h = '<tr><th colspan="6" style="text-align:left;padding:10px;background:#1e3a7b;color:#ffffff;">' . e($titulo) . '</th></tr>'
+       . '<tr><th style="' . $th . '">#</th><th style="' . $th . '">Papel</th><th style="' . $th . '">Manija</th><th style="' . $th . '">Medida</th><th style="' . $th . '">Logo</th><th style="' . $th . 'text-align:right;">Cantidad</th></tr>';
+    foreach ($bolsas as $i => $b) {
+        $h .= '<tr><td style="' . $td . '">' . ($i + 1) . '</td>';
+        foreach (['papel', 'manija', 'medida', 'logo'] as $k) $h .= '<td style="' . $td . '">' . ($b[$k] !== '' ? e($b[$k]) : $vacio) . '</td>';
+        $h .= '<td style="' . $td . 'text-align:right;white-space:nowrap;">' . $num($b['cantidad']) . '</td></tr>';
+    }
+    $h .= '<tr><td colspan="5" style="' . $td . 'text-align:right;font-weight:bold;">Total</td><td style="' . $td . 'text-align:right;font-weight:bold;white-space:nowrap;">' . $num($total) . ' u.</td></tr>';
+    return '<table cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;font-size:14px;line-height:20px;margin:0 0 16px;">' . $h . '</table>';
+}
+
 function texto_plano(array $datos, array $claves): string {
     $t = '';
-    foreach ($claves as $k) $t .= str_pad($k . ':', 22) . ($datos[$k] !== '' ? $datos[$k] : '—') . "\n";
+    foreach ($claves as $k) {
+        $v = $datos[$k] !== '' ? $datos[$k] : '—';
+        $t .= str_pad($k . ':', 22) . str_replace("\n", "\n" . str_repeat(' ', 22), $v) . "\n";
+    }
     return $t;
 }
 
@@ -167,22 +208,22 @@ function enviar_mail(string $para, string $asunto, string $texto, string $html, 
     return @mail($para, '=?UTF-8?B?' . base64_encode($asunto) . '?=', $cuerpo, implode("\r\n", $cabeceras), '-f' . MAIL_REMITENTE);
 }
 
-$secciones = [
-    'Datos de contacto'  => ['Nombre y apellido', 'Empresa', 'Email', 'Celular'],
-    'Detalle del pedido' => ['Cantidad', 'Tamaño', 'Manija', 'Tipo de papel', 'Logo personalizado', 'Comentarios'],
-    'Comunicaciones'     => ['Acepta promociones'],
-];
+$tiposTxt = count($bolsas) === 1 ? '1 tipo de bolsa' : count($bolsas) . ' tipos de bolsa';
 
 // ---------- 1. Mail para MadyPack ----------
 $html = '<!DOCTYPE html><html lang="es"><body style="margin:0;padding:24px;background:#ffffff;">'
       . '<div style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;max-width:640px;">'
       . '<h2 style="margin:0 0 4px;font-size:20px;color:#1e3a7b;">Nueva solicitud de cotización</h2>'
-      . '<p style="margin:0 0 16px;font-size:13px;color:#4b5563;">Enviada desde la web el ' . $fecha . ' h</p>'
-      . tabla($datos, $secciones)
+      . '<p style="margin:0 0 16px;font-size:13px;color:#4b5563;">Enviada desde la web el ' . $fecha . ' h · ' . $tiposTxt . ' · ' . $num($total) . ' unidades en total</p>'
+      . tabla_pedido($bolsas, $total, $num, 'Pedido')
+      . tabla($datos, [
+            'Datos de contacto' => ['Nombre y apellido', 'Empresa', 'Email', 'Celular'],
+            'Otros datos'       => ['Comentarios', 'Acepta promociones'],
+        ])
       . '<p style="margin:16px 0 0;font-size:13px;color:#4b5563;">Respondé este mail para contestarle directo al cliente.</p>'
       . '</div></body></html>';
 $texto = "Nueva solicitud de cotización ($fecha)\n\n" . texto_plano($datos, array_keys($datos));
-$asunto = 'Cotización web · ' . $datos['Nombre y apellido'] . ($datos['Cantidad'] !== '' ? ' · ' . $datos['Cantidad'] : '');
+$asunto = 'Cotización web · ' . $datos['Nombre y apellido'] . ' · ' . $num($total) . ' u. · ' . $tiposTxt;
 
 $enviado = enviar_mail(MAIL_DESTINO, $asunto, $texto, $html, $datos['Email']);
 
@@ -192,17 +233,15 @@ $enviado = enviar_mail(MAIL_DESTINO, $asunto, $texto, $html, $datos['Email']);
 $confirmado = false;
 if ($enviado && MAIL_CONFIRMACION) {
     $nombre = mb_substr(preg_split('/\s+/', $datos['Nombre y apellido'])[0], 0, 40, 'UTF-8');
-    $resumen = [
-        'Tu pedido'          => ['Cantidad', 'Tamaño', 'Manija', 'Tipo de papel', 'Logo personalizado'],
-        'Tus datos de contacto' => ['Nombre y apellido', 'Empresa', 'Email', 'Celular', 'Acepta promociones'],
-    ];
+    $contacto = ['Tus datos de contacto' => ['Nombre y apellido', 'Empresa', 'Email', 'Celular', 'Acepta promociones']];
     $c_html = '<!DOCTYPE html><html lang="es"><body style="margin:0;padding:24px;background:#eef1f6;">'
         . '<div style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px;">'
         . '<p style="margin:0 0 24px;font-size:22px;font-weight:bold;color:#1e3a7b;letter-spacing:.5px;">MADYPACK</p>'
         . '<h1 style="margin:0 0 12px;font-size:22px;line-height:30px;color:#1e3a7b;">¡Gracias por contactarte, ' . e($nombre) . '!</h1>'
         . '<p style="margin:0 0 12px;font-size:15px;line-height:24px;color:#4b5563;">Recibimos tu solicitud de cotización. Un asesor de MadyPack va a analizar tu pedido y se va a poner en contacto con vos por e-mail muy pronto.</p>'
         . '<p style="margin:0 0 24px;font-size:15px;line-height:24px;color:#4b5563;">Te dejamos el resumen de lo que nos enviaste. Si querés corregir o sumar algo, respondé este mail.</p>'
-        . tabla($datos, $resumen)
+        . tabla_pedido($bolsas, $total, $num, 'Tu pedido')
+        . tabla($datos, $contacto)
         . '<p style="margin:24px 0 16px;font-size:15px;line-height:24px;color:#4b5563;">¿Es urgente? Escribinos por WhatsApp:</p>'
         . '<p style="margin:0 0 32px;"><a href="' . e(WHATSAPP_URL) . '" style="display:inline-block;padding:12px 24px;background:#0b6bcb;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;border-radius:8px;">Consultar por WhatsApp</a></p>'
         . '<p style="margin:0;padding-top:16px;border-top:1px solid #d6dde8;font-size:12px;line-height:18px;color:#4b5563;">'
@@ -214,8 +253,8 @@ if ($enviado && MAIL_CONFIRMACION) {
     $c_texto = "¡Gracias por contactarte, $nombre!\n\n"
         . "Recibimos tu solicitud de cotización. Un asesor de MadyPack va a analizar tu pedido y se va a poner en contacto con vos por e-mail muy pronto.\n"
         . "Si querés corregir o sumar algo, respondé este mail.\n\n"
-        . "TU PEDIDO\n" . texto_plano($datos, $resumen['Tu pedido'])
-        . "\nTUS DATOS DE CONTACTO\n" . texto_plano($datos, $resumen['Tus datos de contacto'])
+        . "TU PEDIDO\n" . $pedidoTexto . "\nTotal: " . $num($total) . " unidades\n"
+        . "\nTUS DATOS DE CONTACTO\n" . texto_plano($datos, $contacto['Tus datos de contacto'])
         . "\n¿Es urgente? Escribinos por WhatsApp: " . WHATSAPP_URL . "\n\n"
         . "MadyPack · Cooperativa de trabajo\nRuta Panamericana km 36.7, Garín, Buenos Aires\n"
         . "atencionalcliente@madypack.com.ar · WhatsApp +54 9 11 2579-4649\n\n"
@@ -225,15 +264,23 @@ if ($enviado && MAIL_CONFIRMACION) {
 }
 
 // ---------- 3. Base de datos de clientes (CSV) ----------
+// Una fila por pedido. La columna "Pedido" lista cada tipo de bolsa en una línea.
 if (GUARDAR_CSV) {
     if (!is_dir($dirDatos)) @mkdir($dirDatos, 0750, true);
     $archivo = $dirDatos . '/cotizaciones.csv';
+    $cabecera = array_merge(['Fecha'], array_keys($datos), ['Mail a MadyPack', 'Confirmación al cliente']);
+    // Si la planilla existe con columnas de una versión anterior del formulario, se guarda aparte y se empieza una nueva
+    if (file_exists($archivo) && ($fpv = @fopen($archivo, 'r'))) {
+        $primera = fgetcsv($fpv, 0, ';'); fclose($fpv);
+        if ($primera) $primera[0] = preg_replace('/^\xEF\xBB\xBF/', '', $primera[0]);
+        if ($primera !== $cabecera) @rename($archivo, $dirDatos . '/cotizaciones-anterior-' . date('Ymd-His') . '.csv');
+    }
     $nuevo = !file_exists($archivo);
     if ($fp = @fopen($archivo, 'a')) {
         if (flock($fp, LOCK_EX)) {
             if ($nuevo) {
                 fwrite($fp, "\xEF\xBB\xBF");   // para que Excel lea bien los acentos
-                fputcsv($fp, array_merge(['Fecha'], array_keys($datos), ['Mail a MadyPack', 'Confirmación al cliente']), ';');
+                fputcsv($fp, $cabecera, ';');
             }
             // Evita que una celda que empieza con = + - @ se ejecute como fórmula en Excel
             $seguro = array_map(fn($v) => preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v, array_values($datos));
