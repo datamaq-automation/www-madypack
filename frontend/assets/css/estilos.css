@@ -182,7 +182,10 @@ button, input, select, textarea { font: inherit; }
 }
 .mp-header__logo { display: block; width: 128px; height: 32px; }
 .mp-header__logo img { width: 128px; height: 32px; }
-.mp-nav { display: flex; align-items: center; gap: 32px; }
+/* En desktop el orden visual es: logo · links · switch. En el HTML el switch y la hamburguesa
+   van antes del nav para que, en mobile, al abrir el menú el foco pase directo a los links. */
+.mp-header__actions { order: 3; display: flex; align-items: center; gap: 12px; margin-left: 32px; }
+.mp-nav { order: 2; margin-left: auto; display: flex; align-items: center; gap: 32px; }
 .mp-nav__link { padding-block: 2px; font-size: 14px; line-height: 20px; color: var(--color-text-primary); }
 .mp-nav__link:hover { color: var(--color-brand-accent); }
 
@@ -200,6 +203,19 @@ button, input, select, textarea { font: inherit; }
 .mp-theme-toggle__sun, .mp-theme-toggle__knob { display: inline-flex; }
 /* En oscuro el knob pasa a la izquierda para que se lea el estado */
 .mp-theme-toggle[aria-pressed="true"] { flex-direction: row-reverse; }
+
+/* Botón flotante de WhatsApp */
+.mp-wa-float {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40;
+  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
+  background: #128c7e;                  /* verde WhatsApp oscuro: el ícono blanco cumple contraste */
+  box-shadow: 0 6px 20px rgba(15, 23, 42, .28);
+  transition: transform .15s, box-shadow .15s;
+}
+.mp-wa-float img { width: 28px; height: 28px; }
+.mp-wa-float:hover { transform: scale(1.06); box-shadow: 0 8px 24px rgba(15, 23, 42, .34); }
+.mp-wa-float:focus-visible { outline: 3px solid var(--color-brand-accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .mp-wa-float, .mp-wa-float:hover { transition: none; transform: none; } }
 
 /* Hamburguesa (mobile) */
 .mp-menu-btn {
@@ -270,6 +286,10 @@ button, input, select, textarea { font: inherit; }
 .mp-catalog__head { max-width: 576px; }
 .mp-catalog__head .mp-h2 { color: var(--color-text-brand); }
 .mp-catalog__head .mp-lead { padding-top: 12px; }
+.mp-catalog__more { display: flex; justify-content: flex-end; padding-top: 24px; }
+.mp-catalog__download { height: 41px; gap: 8px; }
+.mp-catalog__download[hidden] { display: none; }
+.mp-catalog__download-icon { flex: none; }
 .mp-catalog__grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
 .mp-catalog__grid > li { display: flex; }
 
@@ -343,17 +363,25 @@ button, input, select, textarea { font: inherit; }
    ========================================================================= */
 .mp-testimonials .mp-container { display: flex; flex-direction: column; gap: 40px; padding: 64px 24px; }
 .mp-testimonials__head .mp-h2 { padding-top: 12px; }
-/* Contenedor del widget. min-height reserva el lugar mientras carga, para que la página no salte. */
-.mp-reviews { min-height: 223px; }
-.mp-reviews__placeholder {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  min-height: 223px; padding: 24px; text-align: center;
-  background: var(--color-surface-card);
-  border: 1.5px dashed var(--color-border-default);
-  border-radius: var(--radius-12);
-  font-size: 14px; line-height: 20px; color: var(--color-text-secondary);
+.mp-reviews { display: flex; flex-direction: column; gap: 20px; }
+.mp-reviews__summary { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--color-text-secondary); }
+.mp-reviews__summary[hidden], .mp-reviews__list[hidden] { display: none; }
+.mp-reviews__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+.mp-review { display: flex; }
+.mp-review__card {
+  display: flex; flex-direction: column; gap: 16px; width: 100%; margin: 0; padding: 24px;
+  background: var(--color-bg-secondary);
 }
-.mp-reviews__placeholder strong { font-weight: 500; color: var(--color-text-primary); }
+.mp-review__stars { display: flex; gap: 2px; font-size: 14px; line-height: 20px; color: var(--color-text-secondary); }
+.mp-review__stars span:not(.is-on) { opacity: .35; }
+.mp-review__text { flex: 1; margin: 0; font-size: 14px; line-height: 20px; color: var(--color-text-primary); }
+.mp-review__author {
+  display: flex; flex-direction: column; padding-top: 16px;
+  border-top: 1px solid var(--color-border-default);
+}
+.mp-review__name { font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .25px; color: var(--color-text-primary); }
+.mp-review__meta { font-size: 12px; line-height: 16px; letter-spacing: .25px; text-transform: uppercase; color: var(--color-text-secondary); }
+.mp-reviews__more { display: flex; justify-content: center; }
 
 /* =========================================================================
    9. CLIENTES
@@ -391,7 +419,7 @@ button, input, select, textarea { font: inherit; }
 .mp-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; padding-bottom: 8px; }
 .mp-form__required { align-self: flex-start; padding-bottom: 12px; font-size: 10px; line-height: 14px; color: var(--color-brand-light); }
 .mp-field { display: flex; flex-direction: column; min-width: 0; }
-.mp-field__label, .mp-radio-group legend {
+.mp-field__label {
   padding-bottom: 8px;
   font-size: 12px; line-height: 16px; letter-spacing: .25px; text-transform: uppercase;
   color: var(--color-brand-light);
@@ -410,7 +438,7 @@ button, input, select, textarea { font: inherit; }
 .mp-input[aria-invalid="true"] { border-color: #f87171; }
 .mp-select {
   appearance: none; -webkit-appearance: none;
-  padding-right: 40px; letter-spacing: .16px;
+  padding-top: 0; padding-bottom: 0; padding-right: 40px; letter-spacing: .16px;
   background: var(--field-contextual) url("../icons/chevron.svg") no-repeat right 16px center / 16px 16px;
   cursor: pointer;
 }
@@ -431,24 +459,47 @@ button, input, select, textarea { font: inherit; }
   color: var(--color-error);
 }
 .mp-field__error:empty { display: none; }
-.mp-radio-group { margin: 0; padding: 0; border: 0; min-width: 0; }
-.mp-radio-group legend { padding-inline: 0; float: left; width: 100%; }
-.mp-radio-group__options { clear: both; display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.mp-radio {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 24px; cursor: pointer;
-  font-size: 14px; line-height: 20px; color: var(--neutral-white);
+/* Pedido: una línea (tarjeta) por cada tipo de bolsa */
+.mp-order { margin: 0; padding: 0; border: 0; min-width: 0; }
+.mp-order__legend {
+  float: left; width: 100%; padding: 0 0 4px;
+  font-size: 12px; line-height: 16px; letter-spacing: .25px; text-transform: uppercase;
+  color: var(--color-brand-light);
 }
-.mp-radio input {
-  appearance: none; -webkit-appearance: none; margin: 0;
-  width: 18px; height: 18px; flex: none;
-  border: 1.5px solid var(--neutral-white); border-radius: 50%;
-  display: grid; place-content: center; cursor: pointer;
+.mp-order > .mp-field__help { clear: both; padding: 0 0 12px; }
+.mp-order__list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.mp-line {
+  padding: 12px 16px 16px; border-radius: var(--radius-12, 12px);
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(147, 197, 253, .35);
 }
-.mp-radio input::before {
-  content: ""; width: 8px; height: 8px; border-radius: 50%;
-  background: var(--neutral-white); transform: scale(0); transition: transform .12s;
+.mp-line__set {
+  display: grid; grid-template-columns: 1fr 1fr 1.3fr 1fr 1fr auto; gap: 12px; align-items: start;
+  margin: 0; padding: 0; border: 0; min-width: 0;
 }
-.mp-radio input:checked::before { transform: scale(1); }
+.mp-line__title { padding: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--neutral-white); }
+.mp-line__field { display: flex; flex-direction: column; min-width: 0; }
+.mp-line .mp-select { padding-left: 12px; padding-right: 32px; background-position: right 10px center; }
+.mp-line .mp-input { padding-inline: 12px; }
+.mp-line__remove {
+  align-self: start; margin-top: 24px; height: 40px; padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, .5); border-radius: var(--radius-8); background: transparent;
+  font-size: 13px; line-height: 18px; color: var(--neutral-white); cursor: pointer;
+}
+.mp-line__remove:hover { background: rgba(255, 255, 255, .1); }
+.mp-line__remove[hidden] { display: none; }
+.mp-order__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 12px; }
+.mp-order__add {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px;
+  border: 1.5px dashed rgba(255, 255, 255, .7); border-radius: var(--radius-8); background: transparent;
+  font-size: 14px; line-height: 20px; font-weight: 600; color: var(--neutral-white); cursor: pointer;
+}
+.mp-order__add:hover { background: rgba(255, 255, 255, .1); border-style: solid; }
+.mp-order__add[hidden] { display: none; }
+.mp-order__add > span { font-size: 18px; line-height: 1; }
+.mp-order__total { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--neutral-white); }
+.mp-order__total:empty { display: none; }
+.mp-order__total.is-low { color: var(--color-error); font-weight: 500; }
+.mp-line__remove:focus-visible, .mp-order__add:focus-visible { outline: 2px solid var(--neutral-white); outline-offset: 2px; }
 
 /* Trampa para robots: oculto para personas y lectores de pantalla */
 .mp-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -569,8 +620,11 @@ a.mp-contact-row:hover span { text-decoration: underline; }
    14. TABLET (frame de Figma de 768px)
    ========================================================================= */
 @media (max-width: 1023px) {
+  .mp-line__set { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mp-line__remove { justify-self: start; }
   .mp-header { padding: 16px 32px; }
   .mp-nav { gap: 24px; }
+  .mp-header__actions { margin-left: 24px; }
   .mp-nav__link--why { display: none; }
 
   .mp-h2 { font-size: 24px; line-height: 32px; letter-spacing: -.25px; }   /* Heading/H2 */
@@ -595,6 +649,7 @@ a.mp-contact-row:hover span { text-decoration: underline; }
   .mp-catalog .mp-container { gap: 32px; }
   .mp-catalog__head { max-width: none; display: flex; flex-direction: column; gap: 8px; }
   .mp-catalog__head .mp-lead { padding-top: 0; }
+  .mp-catalog__download { height: 44px; }
   .mp-catalog__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   .mp-card { flex-wrap: nowrap; height: 162px; }
   .mp-catalog__grid > li:last-child { grid-column: 1 / -1; }
@@ -645,8 +700,8 @@ a.mp-contact-row:hover span { text-decoration: underline; }
   .mp-nav.is-open { display: flex; }
   .mp-nav__link { padding: 14px 0; font-size: 16px; border-bottom: 1px solid var(--color-bg-secondary); }
   .mp-nav__link--why { display: block; }
-  .mp-nav .mp-btn { margin-top: 16px; width: 100%; }
-  .mp-nav .mp-theme-toggle { align-self: flex-start; margin-top: 16px; }
+  .mp-header__actions { margin-left: auto; gap: 8px; }
+  .mp-nav { margin-left: 0; }
 
   .mp-hero__grid { grid-template-columns: 1fr; gap: 24px; padding: 32px 20px; }
   .mp-hero__copy { display: contents; }
@@ -655,6 +710,7 @@ a.mp-contact-row:hover span { text-decoration: underline; }
   .mp-hero__actions { order: 3; flex-direction: column; gap: 12px; padding-top: 0; }
   .mp-hero__actions .mp-btn { width: 100%; }
   .mp-hero__actions .mp-btn--primary { height: 41px; }
+  .mp-catalog__download { width: 100%; height: 41px; }
 
   .mp-benefits { padding-inline: 16px; }
   .mp-benefits__box { padding: 16px 24px; }
@@ -676,6 +732,8 @@ a.mp-contact-row:hover span { text-decoration: underline; }
   .mp-why__content .mp-lead { font-size: 14px; line-height: 20px; }
 
   .mp-testimonials .mp-container { gap: 20px; padding: 32px 20px; }
+  .mp-reviews__more .mp-btn { width: 100%; }
+  .mp-reviews__list { grid-template-columns: 1fr; gap: 16px; }
 
   .mp-clients { padding-bottom: 32px; }
   .mp-clients .mp-container { padding: 32px 20px; }
@@ -684,6 +742,11 @@ a.mp-contact-row:hover span { text-decoration: underline; }
 
   .mp-quote-form { padding: 48px 24px; }
   .mp-form__grid { grid-template-columns: 1fr; }
+  .mp-line { padding: 12px; }
+  .mp-line__set { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
+  .mp-line__field:nth-of-type(3) { grid-column: 1 / -1; }
+  .mp-order__add { width: 100%; justify-content: center; }
+  .mp-line__remove { margin-top: 0; justify-self: start; }
   .mp-form .mp-btn, .mp-success__actions .mp-btn { width: 100%; }
   .mp-success__actions { flex-direction: column; width: 100%; }
 
@@ -693,5 +756,6 @@ a.mp-contact-row:hover span { text-decoration: underline; }
   .mp-contact__map { min-height: 160px; border-radius: 12px; }
   .mp-contact-row { flex-wrap: wrap; word-break: break-word; }
 
-  .mp-footer { padding: 16px; }
+  .mp-footer { padding: 16px 16px 88px; }   /* lugar para que el botón de WhatsApp no tape el pie */
+  .mp-wa-float { right: 16px; bottom: 16px; width: 56px; height: 56px; }
 }
