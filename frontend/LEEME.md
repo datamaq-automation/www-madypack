@@ -4,7 +4,9 @@
 
 | Archivo / carpeta | Para qué sirve |
 |---|---|
-| `index.html` | La página completa, con el CSS y el JavaScript adentro. |
+| `index.html` | La estructura y el contenido de la página (y el JavaScript). |
+| `assets/css/estilos.css` | Todos los estilos de la página: colores, tipografía, tamaños y versión mobile/tablet. |
+| `assets/css/legales.css` | Estilos de la página de política de privacidad. |
 | `enviar.php` | Recibe el formulario, manda el mail a MadyPack y guarda cada pedido. |
 | `assets/` | Imágenes (WebP), íconos y logos (SVG optimizados), tipografía Inter. |
 | `datos/` | Acá se va armando `cotizaciones.csv`, la base de clientes. Está bloqueada al público. |
@@ -12,6 +14,12 @@
 | `robots.txt`, `sitemap.xml` | Para buscadores. |
 | `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` | Íconos de la pestaña, del celular y de los resultados de Google. |
 | `assets/img/og-madypack.jpg` | La imagen que aparece al compartir el link en WhatsApp, redes, etc. |
+
+## Cómo editar los estilos
+
+Los estilos están en `assets/css/estilos.css`, separados del HTML. Los colores están al principio, como variables con los mismos nombres que en Figma (por ejemplo `--color-brand-accent`): si se cambia un color ahí, cambia en toda la página.
+
+Cada vez que se edite un CSS, cambiar el número que va después de `?v=` en el `<link rel="stylesheet">` del HTML (por ejemplo `?v=20261028` → `?v=20261105`). Así los navegadores que ya visitaron el sitio descargan la versión nueva en lugar de usar la guardada.
 
 ## 1. Antes de subir
 
@@ -23,7 +31,11 @@
    - `MAIL_CONFIRMACION`: `true` para mandarle al cliente un mail de confirmación con el resumen de su pedido.
    - `GUARDAR_CSV`: `true` para armar la base de clientes.
    - `MAX_ENVIOS_HORA`: cuántos envíos por hora se aceptan desde una misma conexión (antispam).
-3. **Opciones de "Tamaño".** Ya están cargadas las 10 medidas (en cm, Ancho x Fuelle x Largo). Para sumar o quitar una, editar los `<option>` del campo "Tamaño" en `index.html`.
+3. **Opciones del pedido.** El formulario tiene una línea por cada tipo de bolsa (papel, manija, medida, logo y cantidad) y el botón "+ Agregar otro tipo de bolsa" (hasta 10 líneas). Las opciones están en la primera línea del bloque "Tu pedido" en `index.html`. **Si se agrega o cambia una opción (por ejemplo una medida nueva), hay que sumarla también en `enviar.php`, en la lista `OPCIONES`**; si no, esa opción llega como "sin especificar".
+4. **Catálogo descargable (Google Drive).** El botón "Descargar catálogo (PDF)" de la sección Catálogo abre el PDF guardado en Google Drive. Para activarlo:
+   - Subir el PDF a Drive → clic derecho → **Compartir** → en "Acceso general" elegir **"Cualquier persona con el enlace"** con permiso **Lector** → **Copiar vínculo**.
+   - En `index.html`, buscar `PEGAR-LINK-DE-DRIVE` y reemplazarlo por ese vínculo. Mientras no haya link, el botón se ve pero no hace nada al tocarlo.
+   - **Para actualizar el catálogo sin tocar la web:** en Drive, clic derecho sobre el PDF → **Administrar versiones** (o "Información del archivo → Administrar versiones") → **Subir nueva versión**. Así el link sigue siendo el mismo. Si en cambio se sube un archivo nuevo, el link cambia y habría que actualizarlo en `index.html`.
 
 ## 2. Subir al hosting
 
@@ -46,7 +58,9 @@ Si aparece el aviso rojo "No pudimos enviar tu solicitud", el hosting no está m
 
 ## 4. Base de datos de clientes
 
-Cada envío se suma como una fila en `datos/cotizaciones.csv` (fecha, nombre, empresa, email, celular, cantidad, tamaño, manija, papel, logo, comentarios, si acepta promociones, y si salieron bien el mail a MadyPack y la confirmación al cliente). Se descarga desde el administrador de archivos del hosting y se abre con Excel o Google Sheets.
+Cada envío se suma como una fila en `datos/cotizaciones.csv` (fecha, nombre, empresa, email, celular, pedido, total de unidades, comentarios, si acepta promociones, y si salieron bien el mail a MadyPack y la confirmación al cliente). En la columna "Pedido" cada tipo de bolsa va en un renglón, por ejemplo: `1) Kraft marrón · Sin manija · 12 x 8 x 19 cm · Sin logo · 50 u.`
+
+Si la planilla ya existía con las columnas del formulario anterior, `enviar.php` la guarda sola como `cotizaciones-anterior-FECHA.csv` y empieza una nueva con las columnas actuales. No se pierde nada. Se descarga desde el administrador de archivos del hosting y se abre con Excel o Google Sheets.
 
 La carpeta está bloqueada para que nadie pueda abrirla desde el navegador. Para verificarlo, entrar a `https://madypack.com.ar/datos/cotizaciones.csv`: tiene que dar error 403 (prohibido).
 
@@ -73,31 +87,13 @@ La ley permite usar para publicidad los datos que la propia persona entregó, si
 
 ### Mail de confirmación al cliente
 
-Tiene un texto fijo de MadyPack y el resumen del pedido (medidas, cantidad, papel, datos de contacto), más un botón a WhatsApp. **No incluye el campo "Comentarios"**: como es texto libre, alguien podría usarlo para mandarle mensajes a terceros desde la casilla de MadyPack. Los comentarios solo llegan a MadyPack.
+Tiene un texto fijo de MadyPack y el resumen del pedido (una fila por cada tipo de bolsa con el total, y los datos de contacto), más un botón a WhatsApp. **No incluye el campo "Comentarios"**: como es texto libre, alguien podría usarlo para mandarle mensajes a terceros desde la casilla de MadyPack. Los comentarios solo llegan a MadyPack.
 
-## 5. Widget de reseñas de Google
+## 5. Reseñas de Google
 
-El espacio está en `index.html`, dentro de `<div class="mp-reviews">`. Hay que borrar el `<div class="mp-reviews__placeholder">` y pegar en su lugar el código del widget.
+Las tarjetas de reseñas ya están maquetadas con el diseño de Figma. Los datos los entrega el backend en `/api/resenas` (ruta configurable en el atributo `data-endpoint` del `<div class="mp-reviews">`). El formato está en `PARA-EL-BACKEND.md`.
 
-**No hace falta ningún permiso ni validación sobre la cuenta de Google de MadyPack**: las reseñas de una ficha pública de Google Maps se pueden mostrar sin acceso a la cuenta. Hay dos caminos:
-
-### Opción A · Servicio de widgets (recomendada)
-Servicios como **Trustindex**, **Elfsight** o similares:
-1. Crear una cuenta en el servicio.
-2. Buscar la ficha del negocio por nombre o dirección y conectarla.
-3. Elegir el diseño (tarjetas, carrusel) y ajustar los colores a los del sitio: azul `#1e3a7b`, celeste `#0b6bcb`, fondo de tarjeta `#eef1f6`.
-4. Copiar el código que dan (suele ser un `<script>` y un `<div>`) y pegarlo en el lugar indicado.
-
-No requiere programar ni crear claves. Antes de elegir, revisar qué incluye el plan gratuito: suele limitar la cantidad de reseñas, cada cuánto se actualizan o mostrar la marca del servicio.
-
-### Opción B · API de Google Places (diseño 100 % propio)
-Permite mostrar las reseñas con el diseño de las tarjetas de Figma, pero:
-- Requiere una cuenta de **Google Cloud con facturación activa** (tarjeta cargada; hay un uso mensual gratuito).
-- Hay que crear una **clave de API** y restringirla al dominio del sitio.
-- Google devuelve **como máximo 5 reseñas** y elige cuáles.
-- Hay que mostrar la atribución de Google junto a las reseñas.
-
-Solo conviene si el diseño de los widgets no convence.
+Mientras el backend no las entregue, la sección muestra solo el botón **"Ver reseñas en Google"**, que lleva a la ficha de MadyPack. La página funciona igual.
 
 ## 6. Mapa
 
