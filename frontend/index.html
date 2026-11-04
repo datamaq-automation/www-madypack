@@ -101,7 +101,7 @@
       imagesizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 40vw, 532px">
 
 <!-- Estilos: assets/css/estilos.css (cambiar ?v= cada vez que se edite el CSS, para que los navegadores tomen la versión nueva) -->
-<link rel="stylesheet" href="assets/css/estilos.css?v=20261104">
+<link rel="stylesheet" href="assets/css/estilos.css?v=20261104b">
 </head>
 
 <body>
@@ -271,12 +271,10 @@
     </ul>
 
     <div class="mp-catalog__more">
-      <!-- Catálogo (PDF en Google Drive): reemplazar PEGAR-LINK-DE-DRIVE por el link para compartir del archivo.
-           Mientras no haya un link, el botón se ve pero no hace nada al tocarlo. -->
-      <a class="mp-btn mp-btn--primary mp-catalog__download js-catalog-pdf" href="PEGAR-LINK-DE-DRIVE" target="_blank" rel="noopener">
+      <!-- Catálogo: assets/catalogo-madypack.pdf. Para actualizarlo, reemplazar ese archivo por uno nuevo con el mismo nombre. -->
+      <a class="mp-btn mp-btn--primary mp-catalog__download js-catalog-pdf" href="assets/catalogo-madypack.pdf" download="Catalogo-MadyPack-2026.pdf" type="application/pdf">
         <svg class="mp-catalog__download-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-        Descargar catálogo (PDF)
-        <span class="mp-sr-only">(se abre en una pestaña nueva)</span>
+        <span>Descargar catálogo <span class="mp-catalog__size">(PDF, 1,4 MB)</span></span>
       </a>
     </div>
   </div>
@@ -650,12 +648,6 @@
     if (nav.classList.contains('is-open') && !nav.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
   });
 
-  /* --- Catálogo PDF: mientras no se pegue el link de Drive, el botón se ve pero no hace nada -- */
-  var pdfBtn = document.querySelector('.js-catalog-pdf');
-  if (pdfBtn && !/^https:\/\//.test(pdfBtn.getAttribute('href'))) {
-    pdfBtn.addEventListener('click', function (e) { e.preventDefault(); });
-  }
-
   /* --- Medición (GA4 + píxel de Meta) con consentimiento ---------------- */
   var mpTrack = (function () {
     var cfg = window.MP_MEDICION || {};
@@ -743,7 +735,7 @@
       mpTrack('whatsapp', { ubicacion: wa.classList.contains('mp-wa-float') ? 'flotante' : (sec && (sec.id || sec.tagName.toLowerCase())) || 'otro' });
     }
     var cat = e.target.closest('.js-catalog-pdf');
-    if (cat && /^https:\/\//.test(cat.getAttribute('href'))) mpTrack('catalogo', { file_name: 'catalogo-madypack.pdf', content_name: 'Catálogo PDF' });
+    if (cat) mpTrack('catalogo', { file_name: 'catalogo-madypack.pdf', content_name: 'Catálogo PDF' });
   });
 
   /* --- Reseñas de Google (las entrega el backend en JSON) ---------------- */

@@ -13,6 +13,7 @@
 | `.htaccess` | Compresión, caché, seguridad y bloqueo de `datos/` (hostings con Apache). |
 | `robots.txt`, `sitemap.xml` | Para buscadores. |
 | `favicon.ico`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` | Íconos de la pestaña, del celular y de los resultados de Google. |
+| `assets/catalogo-madypack.pdf` | El catálogo que se descarga desde el botón de la sección Catálogo. |
 | `assets/img/og-madypack.jpg` | La imagen que aparece al compartir el link en WhatsApp, redes, etc. |
 
 ## Cómo editar los estilos
@@ -32,10 +33,7 @@ Cada vez que se edite un CSS, cambiar el número que va después de `?v=` en el 
    - `GUARDAR_CSV`: `true` para armar la base de clientes.
    - `MAX_ENVIOS_HORA`: cuántos envíos por hora se aceptan desde una misma conexión (antispam).
 3. **Opciones del pedido.** El formulario tiene una línea por cada tipo de bolsa (papel, manija, medida, logo y cantidad) y el botón "+ Agregar otro tipo de bolsa" (hasta 10 líneas). Las opciones están en la primera línea del bloque "Tu pedido" en `index.html`. **Si se agrega o cambia una opción (por ejemplo una medida nueva), hay que sumarla también en `enviar.php`, en la lista `OPCIONES`**; si no, esa opción llega como "sin especificar".
-4. **Catálogo descargable (Google Drive).** El botón "Descargar catálogo (PDF)" de la sección Catálogo abre el PDF guardado en Google Drive. Para activarlo:
-   - Subir el PDF a Drive → clic derecho → **Compartir** → en "Acceso general" elegir **"Cualquier persona con el enlace"** con permiso **Lector** → **Copiar vínculo**.
-   - En `index.html`, buscar `PEGAR-LINK-DE-DRIVE` y reemplazarlo por ese vínculo. Mientras no haya link, el botón se ve pero no hace nada al tocarlo.
-   - **Para actualizar el catálogo sin tocar la web:** en Drive, clic derecho sobre el PDF → **Administrar versiones** (o "Información del archivo → Administrar versiones") → **Subir nueva versión**. Así el link sigue siendo el mismo. Si en cambio se sube un archivo nuevo, el link cambia y habría que actualizarlo en `index.html`.
+4. **Catálogo descargable.** El botón "Descargar catálogo" de la sección Catálogo descarga `assets/catalogo-madypack.pdf`. Para actualizar el catálogo, reemplazar ese archivo por el nuevo **con el mismo nombre exacto** (todo en minúsculas, sin tildes ni espacios). Conviene que pese menos de 3 MB: se puede comprimir en ilovepdf.com o desde Acrobat ("Reducir tamaño"). Si el peso cambia mucho, actualizar también el texto "(PDF, 1,4 MB)" del botón en `index.html`.
 
 ## 2. Subir al hosting
 

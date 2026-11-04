@@ -309,6 +309,7 @@ button, input, select, textarea { font: inherit; }
 .mp-catalog__download { height: 41px; gap: 8px; }
 .mp-catalog__download[hidden] { display: none; }
 .mp-catalog__download-icon { flex: none; }
+.mp-catalog__size { font-weight: 400; }
 .mp-catalog__grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
 .mp-catalog__grid > li { display: flex; }
 
