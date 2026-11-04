@@ -37,7 +37,7 @@ def _pendiente(ajustes: Ajustes) -> None:
     repo = RepositorioSQLite(ajustes.ruta_base_datos)
     politica = Politica(100, 0, 600, False, True, "d@ejemplo.test", "r@ejemplo.test", "v")
     caso = RegistrarCotizacion(repo, None, RelojFijo(), hash_ip_de_prueba, politica)
-    datos = {"nombre": "Ana Ficticia", "email": EMAIL, "cantidad": "2000", "t": "5000"}
+    datos = {"nombre": "Ana Ficticia", "email": EMAIL, "bolsas[0][cantidad]": "2000", "t": "5000"}
     caso.ejecutar(Entrada(datos, "203.0.113.1", 5000))
 
 

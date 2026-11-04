@@ -12,7 +12,7 @@ import pytest
 
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.application.modelos import Registro
-from cotizaciones.domain.cotizacion import Cotizacion
+from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 from cotizaciones.infrastructure.config import RAIZ_REPO
 from cotizaciones.infrastructure.exportar_cotizaciones import (
     DIRECTORIO_SALIDA_POR_DEFECTO,
@@ -33,11 +33,7 @@ def _cotizacion(clave: str, creada_en: datetime, estado: str) -> Registro:
         empresa="Empresa Ficticia SA",
         email="ana@ejemplo.test",
         celular="+54 11 5555-0000",
-        cantidad=2000,
-        tamano="22 x 10 x 30 cm",
-        manija="Con manija",
-        papel="Kraft",
-        logo="Sin logo",
+        bolsas=(LineaBolsa("Kraft marrón", "Con manija", "22 x 10 x 30 cm", "Sin logo", 2000),),
         comentarios="Entrega en Pilar, calle ficticia 123",
         acepta_promociones=True,
     )

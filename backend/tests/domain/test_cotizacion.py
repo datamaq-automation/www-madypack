@@ -3,16 +3,16 @@ from __future__ import annotations
 import pytest
 
 from cotizaciones.domain.catalogo import MEDIDAS
-from cotizaciones.domain.cotizacion import ErroresDeValidacion, validar_cotizacion
+from cotizaciones.domain.cotizacion import ErroresDeValidacion, LineaBolsa, validar_cotizacion
 
 BASE: dict[str, str] = {
     "nombre": "Ana Ficticia",
     "email": "ana@ejemplo.test",
-    "cantidad": "2.000",
-    "tamano": MEDIDAS[0],
-    "manija": "Con manija",
-    "papel": "Kraft",
-    "logo": "Sin logo",
+    "bolsas[0][cantidad]": "2.000",
+    "bolsas[0][medida]": MEDIDAS[0],
+    "bolsas[0][manija]": "Con manija",
+    "bolsas[0][papel]": "Kraft marrón",
+    "bolsas[0][logo]": "Sin logo",
     "mensaje": "Entrega en Pilar",
     "novedades": "Sí",
 }
@@ -22,27 +22,103 @@ def _con(**cambios: str) -> dict[str, str]:
     return {**BASE, **cambios}
 
 
+def _linea(i: int, **cambios: str) -> dict[str, str]:
+    return {f"bolsas[{i}][{campo}]": valor for campo, valor in cambios.items()}
+
+
 def test_datos_validos_se_normalizan() -> None:
     cot = validar_cotizacion(BASE)
-    assert cot.cantidad == 2000
+    assert cot.bolsas == (LineaBolsa("Kraft marrón", "Con manija", MEDIDAS[0], "Sin logo", 2000),)
+    assert cot.total == 2000
     assert cot.acepta_promociones is True
     assert cot.comentarios == "Entrega en Pilar"
 
 
-def test_cantidad_se_lee_con_separadores() -> None:
-    assert validar_cotizacion(_con(cantidad="10.500")).cantidad == 10500
+def test_varias_bolsas_suman_el_total() -> None:
+    cot = validar_cotizacion(
+        {
+            **BASE,
+            **_linea(1, papel="Kraft blanco", manija="Sin manija", cantidad="1.500"),
+            **_linea(9, medida=MEDIDAS[1], logo="Con logo", cantidad="50"),
+        }
+    )
+    assert [linea.cantidad for linea in cot.bolsas] == [2000, 1500, 50]
+    assert cot.bolsas[1].papel == "Kraft blanco"
+    assert cot.bolsas[2].medida == MEDIDAS[1]
+    assert cot.total == 3550
 
 
-@pytest.mark.parametrize("cantidad", ["", "999", "abc", "0"])
-def test_cantidad_obligatoria_y_minimo_mil(cantidad: str) -> None:
+def test_el_minimo_de_mil_no_bloquea_el_envio() -> None:
+    """El mínimo es sobre el total y solo informativo: el frontend avisa y deja enviar."""
+    assert validar_cotizacion(_con(**_linea(0, cantidad="50"))).total == 50
+
+
+def test_opciones_sin_elegir_son_validas() -> None:
+    datos = {"nombre": "Ana", "email": "ana@ejemplo.test", **_linea(0, cantidad="10")}
+    cot = validar_cotizacion(datos)
+    assert cot.bolsas == (LineaBolsa("", "", "", "", 10),)
+    assert cot.acepta_promociones is False
+
+
+@pytest.mark.parametrize("cantidad", ["", "abc", "0"])
+def test_cantidad_obligatoria_en_una_linea_con_opciones(cantidad: str) -> None:
     with pytest.raises(ErroresDeValidacion) as info:
-        validar_cotizacion(_con(cantidad=cantidad))
-    assert info.value.campos == ["cantidad"]
+        validar_cotizacion(_con(**_linea(0, cantidad=cantidad)))
+    assert info.value.campos == ["bolsas[0][cantidad]"]
 
 
-def test_cantidad_maxima_absurda_se_rechaza() -> None:
-    with pytest.raises(ErroresDeValidacion):
-        validar_cotizacion(_con(cantidad="99999999999"))
+def test_el_error_indica_la_linea() -> None:
+    datos = {**BASE, **_linea(1, papel="Kraft blanco")}
+    with pytest.raises(ErroresDeValidacion) as info:
+        validar_cotizacion(datos)
+    assert info.value.campos == ["bolsas[1][cantidad]"]
+
+
+def test_linea_totalmente_vacia_se_ignora() -> None:
+    datos = {**BASE, **_linea(1, papel="", manija="", medida="", logo="", cantidad="")}
+    assert len(validar_cotizacion(datos).bolsas) == 1
+
+
+def test_sin_ninguna_bolsa_falla_el_pedido() -> None:
+    with pytest.raises(ErroresDeValidacion) as info:
+        validar_cotizacion({"nombre": "Ana", "email": "ana@ejemplo.test"})
+    assert info.value.campos == ["pedido"]
+
+
+def test_linea_fuera_de_rango_no_cuenta() -> None:
+    datos = {"nombre": "Ana", "email": "ana@ejemplo.test", **_linea(10, cantidad="2000")}
+    with pytest.raises(ErroresDeValidacion) as info:
+        validar_cotizacion(datos)
+    assert info.value.campos == ["pedido"]
+
+
+@pytest.mark.parametrize(
+    "cantidad", ["10000001", "99999999999", "9" * 5000], ids=["tope", "enorme", "miles-de-digitos"]
+)
+def test_cantidad_maxima_absurda_se_rechaza(cantidad: str) -> None:
+    with pytest.raises(ErroresDeValidacion) as info:
+        validar_cotizacion(_con(**_linea(0, cantidad=cantidad)))
+    assert info.value.campos == ["bolsas[0][cantidad]"]
+
+
+def test_cantidad_con_caracteres_no_decimales_no_rompe() -> None:
+    assert validar_cotizacion(_con(**_linea(0, cantidad="2²"))).total == 2
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor"),
+    [
+        ("papel", "Kraft"),
+        ("papel", "Blanco"),
+        ("papel", "Mixto"),
+        ("manija", "Mixto"),
+        ("logo", "Mixto"),
+    ],
+)
+def test_valores_anteriores_ya_no_existen(campo: str, valor: str) -> None:
+    with pytest.raises(ErroresDeValidacion) as info:
+        validar_cotizacion(_con(**_linea(0, **{campo: valor})))
+    assert info.value.campos == [f"bolsas[0][{campo}]"]
 
 
 def test_nombre_obligatorio() -> None:
@@ -68,15 +144,8 @@ def test_celular_opcional_pero_si_viene_tiene_8_digitos() -> None:
 
 def test_valor_fuera_de_catalogo_responde_error_de_campo() -> None:
     with pytest.raises(ErroresDeValidacion) as info:
-        validar_cotizacion(_con(tamano="99 x 99 x 99 cm", manija="Dorada"))
-    assert info.value.campos == ["manija", "tamano"]
-
-
-def test_campos_opcionales_vacios_son_validos() -> None:
-    datos = {"nombre": "Ana", "email": "ana@ejemplo.test", "cantidad": "1000"}
-    cot = validar_cotizacion(datos)
-    assert cot.tamano == "" and cot.manija == "" and cot.papel == "" and cot.logo == ""
-    assert cot.acepta_promociones is False
+        validar_cotizacion(_con(**_linea(0, medida="99 x 99 x 99 cm", manija="Dorada")))
+    assert info.value.campos == ["bolsas[0][manija]", "bolsas[0][medida]"]
 
 
 def test_consentimiento_solo_si_viene_si() -> None:
@@ -97,5 +166,5 @@ def test_comentarios_se_recortan_y_respetan_saltos() -> None:
 
 def test_todos_los_errores_se_reportan_juntos() -> None:
     with pytest.raises(ErroresDeValidacion) as info:
-        validar_cotizacion({"cantidad": "5", "email": "mal"})
-    assert info.value.campos == ["cantidad", "email", "nombre"]
+        validar_cotizacion({"bolsas[0][cantidad]": "0", "email": "mal"})
+    assert info.value.campos == ["bolsas[0][cantidad]", "email", "nombre"]

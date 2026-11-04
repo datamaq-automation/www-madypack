@@ -21,11 +21,11 @@ BASE: dict[str, str] = {
     "empresa": "Empresa Ficticia SA",
     "email": "ana@ejemplo.test",
     "celular": "+54 11 5555-0000",
-    "cantidad": "2000",
-    "tamano": MEDIDAS[0],
-    "manija": "Con manija",
-    "papel": "Kraft",
-    "logo": "Sin logo",
+    "bolsas[0][cantidad]": "2000",
+    "bolsas[0][medida]": MEDIDAS[0],
+    "bolsas[0][manija]": "Con manija",
+    "bolsas[0][papel]": "Kraft marrón",
+    "bolsas[0][logo]": "Sin logo",
     "mensaje": "Entrega en Pilar",
     "novedades": "Sí",
     "web": "",
@@ -66,7 +66,7 @@ def test_get_enviar_php_redirige_como_api(tmp_path: Path) -> None:
 def test_post_enviar_php_responde_igual_que_api(tmp_path: Path) -> None:
     casos: list[dict[str, str]] = [
         {},  # válido
-        {"cantidad": "500"},  # 422
+        {"bolsas[0][cantidad]": "0"},  # 422
         {"web": "robot"},  # honeypot: 200 silencioso
         {"t": "400"},  # demasiado rápido: 200 silencioso
         {"email": "mal"},  # 422 por email
@@ -80,7 +80,7 @@ def test_post_enviar_php_responde_igual_que_api(tmp_path: Path) -> None:
 
 
 def test_sin_javascript_ambas_rutas_redirigen_igual(tmp_path: Path) -> None:
-    for campos in ({}, {"cantidad": "10"}):
+    for campos in ({}, {"bolsas[0][cantidad]": "0"}):
         app_compat, _ = _app(tmp_path, "c")
         app_api, _ = _app(tmp_path, "a")
         cabeceras = {"Accept": "text/html"}

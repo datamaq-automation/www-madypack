@@ -151,6 +151,5 @@ ni la base de datos real.
 ## Estado
 
 - Backend implementado y con tests. Ver `docs/contrato-api.md` para el contrato y los supuestos pendientes.
-- El frontend todavía envía a `enviar.php`. Cambiar el `action` a `/api/cotizaciones` es un cambio
-  aparte, pendiente de autorización.
+- El frontend envía a `/api/cotizaciones`. La ruta `/enviar.php` del backend queda solo como alias.
 - Sin remoto: el nombre del repo en GitHub lo decide el dueño.

@@ -15,7 +15,7 @@ from tests.application.fakes import (
 DATOS = {
     "nombre": "Ana Ficticia",
     "email": "ana@ejemplo.test",
-    "cantidad": "2000",
+    "bolsas[0][cantidad]": "2000",
     "novedades": "Sí",
     "t": "5000",
 }

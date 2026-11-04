@@ -22,11 +22,11 @@ DATOS: dict[str, str] = {
     "empresa": "Empresa Ficticia SA",
     "email": "ana@ejemplo.test",
     "celular": "+54 11 5555-0000",
-    "cantidad": "2000",
-    "tamano": MEDIDAS[1],
-    "manija": "Sin manija",
-    "papel": "Blanco",
-    "logo": "Con logo",
+    "bolsas[0][cantidad]": "2000",
+    "bolsas[0][medida]": MEDIDAS[1],
+    "bolsas[0][manija]": "Sin manija",
+    "bolsas[0][papel]": "Kraft blanco",
+    "bolsas[0][logo]": "Con logo",
     "mensaje": "Entrega en Pilar",
     "novedades": "Sí",
 }
@@ -123,15 +123,19 @@ def test_limite_se_libera_pasada_la_hora() -> None:
         caso.ejecutar(_entrada())
     assert caso.ejecutar(_entrada()).codigo == 429
     reloj.avanzar(int(timedelta(hours=1).total_seconds()) + 1)
-    resultado = caso.ejecutar(_entrada(cantidad="2500"))
+    resultado = caso.ejecutar(
+        Entrada({**DATOS, "bolsas[0][cantidad]": "2500"}, "203.0.113.7", 5000)
+    )
     assert resultado.codigo == 200  # la ventana de una hora se liberó
 
 
 def test_validacion_responde_422_con_campos() -> None:
     caso, repo, _, _ = _caso()
-    resultado = caso.ejecutar(_entrada(cantidad="500", email="mal"))
+    resultado = caso.ejecutar(
+        Entrada({**DATOS, "email": "mal", "bolsas[0][cantidad]": "0"}, "203.0.113.7", 5000)
+    )
     assert resultado.codigo == 422 and not resultado.ok
-    assert resultado.errores == ("cantidad", "email")
+    assert resultado.errores == ("bolsas[0][cantidad]", "email")
     assert repo.registros == {}
 
 
@@ -222,7 +226,9 @@ def test_clave_de_idempotencia_explicita_distingue_o_une_envios() -> None:
     caso, repo, _, _ = _caso()
     caso.ejecutar(Entrada(DATOS, "203.0.113.7", 5000, clave_idempotencia="abc"))
     caso.ejecutar(
-        Entrada({**DATOS, "cantidad": "3000"}, "203.0.113.7", 5000, clave_idempotencia="abc")
+        Entrada(
+            {**DATOS, "bolsas[0][cantidad]": "3000"}, "203.0.113.7", 5000, clave_idempotencia="abc"
+        )
     )
     assert len(repo.registros) == 1
 

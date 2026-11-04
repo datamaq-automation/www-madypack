@@ -27,7 +27,7 @@ def _base_con_cotizaciones(ruta: Path, n: int) -> None:
         datos = {
             "nombre": "Ana Ficticia",
             "email": f"p{i}@ejemplo.test",
-            "cantidad": "2000",
+            "bolsas[0][cantidad]": "2000",
             "t": "5000",
         }
         caso.ejecutar(Entrada(datos, "203.0.113.1", 5000))
@@ -81,7 +81,12 @@ def test_respaldo_mientras_se_escribe_es_consistente(tmp_path: Path) -> None:
         while not parar.is_set():
             caso.ejecutar(
                 Entrada(
-                    {"nombre": "X", "email": f"w{i}@ejemplo.test", "cantidad": "2000", "t": "5000"},
+                    {
+                        "nombre": "X",
+                        "email": f"w{i}@ejemplo.test",
+                        "bolsas[0][cantidad]": "2000",
+                        "t": "5000",
+                    },
                     "203.0.113.2",
                     5000,
                 )

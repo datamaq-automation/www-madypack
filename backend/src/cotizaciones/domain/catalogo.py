@@ -17,9 +17,13 @@ MEDIDAS: Final[tuple[str, ...]] = (
     "30 x 12 x 32 cm",
     "30 x 12 x 41 cm",
 )
-MANIJAS: Final[tuple[str, ...]] = ("Con manija", "Sin manija", "Mixto")
-PAPELES: Final[tuple[str, ...]] = ("Kraft", "Blanco", "Mixto")
-LOGOS: Final[tuple[str, ...]] = ("Con logo", "Sin logo", "Mixto")
+MANIJAS: Final[tuple[str, ...]] = ("Con manija", "Sin manija")
+PAPELES: Final[tuple[str, ...]] = ("Kraft marrón", "Kraft blanco")
+LOGOS: Final[tuple[str, ...]] = ("Sin logo", "Con logo")
 
+MAX_BOLSAS: Final[int] = 10
+# Mínimo de venta sobre el total del pedido. Es informativo: el frontend avisa y no bloquea el
+# envío, así que la validación no lo exige (docs/para-el-backend.md, sección 2).
 CANTIDAD_MINIMA: Final[int] = 1000
+# Tope por línea del pedido: descarta valores absurdos.
 CANTIDAD_MAXIMA: Final[int] = 10_000_000
