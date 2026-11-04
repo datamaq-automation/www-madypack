@@ -36,7 +36,12 @@ La carpeta `frontend/` del repo (rama `main`) es la **versión final y única de
 - **El mínimo de 1.000 unidades es sobre el total del pedido**, no por línea. El front muestra un aviso y no bloquea el envío.
 - Respuesta: con `Accept: application/json`, `{"ok": true}` o `{"ok": false}`. Sin JavaScript, redirect 303 a `/index.html?enviado=1#cotizar` o `?error=1#cotizar`, como ya está implementado.
 - Cuando esté la ruta, se cambia el `action` del `<form id="mp-form">` de `enviar.php` a `/api/cotizaciones`. Es una línea; la puede cambiar quien publique.
-- **Correo:** en producción, `MAIL_HABILITADO=true`. Destino: `contacto@madypack.com.ar`. Remitente: `cotizacion@madypack.com.ar`. Probar con `./run.sh probar-correo` antes de migrar.
+- **Correo (decisión del cliente: todo se maneja desde contacto@madypack.com.ar):**
+  - `MAIL_HABILITADO=true` en producción.
+  - `MAIL_DESTINO=contacto@madypack.com.ar`: ahí llegan las cotizaciones.
+  - `MAIL_RESPUESTAS=contacto@madypack.com.ar`: si un cliente responde la confirmación, la respuesta tiene que llegar a contacto@, no a cotizacion@.
+  - `MAIL_REMITENTE` y el usuario SMTP pueden seguir siendo `cotizacion@madypack.com.ar`, solo para enviar. Nadie revisa esa casilla, así que ninguna respuesta debe quedar ahí.
+  - Probar con `./run.sh probar-correo` antes de migrar, y responder la confirmación de prueba para verificar que la respuesta llegue a contacto@.
 - `frontend/enviar.php` ya procesa este formato y sirve de referencia para los mails. La confirmación al cliente **no incluye los comentarios**, a propósito, para que nadie use el form para mandar mensajes a terceros. Si el servidor de producción tiene PHP, también puede quedar como respaldo mientras tanto.
 
 ### 3. Indexación en producción
