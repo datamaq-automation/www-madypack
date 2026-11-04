@@ -81,7 +81,7 @@ La ley permite usar para publicidad los datos que la propia persona entregó, si
 4. **No compartir ni vender la base** a nadie.
 5. **No borrar las fechas** de la planilla y descargarla de vez en cuando como respaldo.
 
-**Antes de publicar:** completar en `politica-de-privacidad.html` la razón social de la cooperativa y el CUIT (están entre corchetes).
+La política de privacidad ya tiene la razón social (Cooperativa de Trabajo Madygraf Ltda.) y el CUIT (33-71465177-9).
 
 **Registro en la AAIP (opcional):** la inscripción obligatoria en el Registro Nacional de Bases de Datos alcanza a las bases privadas "destinadas a dar informes", y esta base es de uso interno. Igual, si quieren quedar más cubiertos, el trámite es gratuito y online: se hace por Trámites a Distancia (TAD) con Clave Fiscal nivel 2 y una copia del estatuto de la cooperativa.
 
