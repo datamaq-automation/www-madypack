@@ -95,11 +95,36 @@ Las tarjetas de reseñas ya están maquetadas con el diseño de Figma. Los datos
 
 Mientras el backend no las entregue, la sección muestra solo el botón **"Ver reseñas en Google"**, que lleva a la ficha de MadyPack. La página funciona igual.
 
-## 6. Mapa
+## 6. Medición para campañas (Google Analytics y píxel de Meta)
+
+Ya está instalada y apagada. Para activarla:
+
+1. En `index.html`, buscar `MP_MEDICION` (está al principio, en el `<head>`).
+2. Pegar el ID de Google Analytics 4 en `ga4` (empieza con `G-`) y el ID del píxel de Meta en `metaPixel` (solo números).
+3. Subir `index.html`.
+
+Cómo funciona:
+- **Mientras los IDs estén vacíos no se carga nada** y no aparece el aviso de cookies.
+- Con los IDs cargados, al entrar aparece el aviso de cookies. **Google y Meta solo se cargan si la persona toca "Aceptar"**. Si rechaza, el sitio funciona igual. Al pie hay un botón "Configurar cookies" para cambiar la decisión.
+- Solo mide en `madypack.com.ar` (lista `dominios`), para no mezclar las visitas de prueba. Para probar en testing, abrir la página con `?probar-medicion=1` al final de la dirección.
+
+Conversiones que se registran (sin nombre, e-mail ni teléfono):
+
+| Qué pasa | Google Analytics | Meta |
+|---|---|---|
+| Se envía el formulario con éxito | `generate_lead` (con cantidad de tipos de bolsa y unidades) | `Lead` |
+| Clic en cualquier botón de WhatsApp | `click_whatsapp` (con la ubicación del botón) | `Contact` |
+| Clic en "Descargar catálogo" | `file_download` | `ViewContent` |
+
+En Meta, la campaña de "clientes potenciales" se optimiza con `Lead`. En Google Analytics, marcar `generate_lead` y `click_whatsapp` como eventos clave (Administrar → Eventos clave).
+
+La política de privacidad ya explica estas cookies.
+
+## 7. Mapa
 
 Es la inserción estándar de Google Maps y no necesita clave. Para que muestre exactamente la ficha del negocio: Google Maps → abrir la ficha → **Compartir → Insertar un mapa** → copiar el `src` del `<iframe>` y reemplazarlo en `index.html` (sección Contacto).
 
-## 7. Después de publicar
+## 8. Después de publicar
 
 - Dar de alta el sitio en **Google Search Console** y enviar `https://madypack.com.ar/sitemap.xml`.
 - Probar cómo se ve el link al compartirlo: pegarlo en un chat de WhatsApp.

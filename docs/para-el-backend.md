@@ -1,23 +1,62 @@
-# MadyPack · Qué necesita el front del backend
+# MadyPack · Lo que necesita el front del backend
 
-Notas del front para quien hace el backend. Archivos de referencia: `index.html` (el JS está al final) y `assets/css/estilos.css`.
+La carpeta `frontend/` del repo (rama `main`) es la **versión final y única del front**. Ya incluye todo lo que pidió el cliente: formulario con varios tipos de bolsa, WhatsApp flotante, catálogo, tarjetas de reseñas, y medición de Meta y Google con aviso de cookies. Antes de publicar, no hay que tocar nada del front.
 
 ---
 
-## 1. Reseñas de Google
+## A. Imprescindible para migrar
 
-El front ya tiene armadas las tarjetas de reseñas con el diseño de Figma. Solo necesita que el backend entregue los datos.
+### 1. Publicar `frontend/`
 
-### Qué pide el front
+- Testing y staging tienen hoy versiones viejas. Hay que publicar `frontend/` tal cual está en el repo, primero en testing o staging (para revisarlo) y después en `madypack.com.ar`.
+- Si se tocó algo del front directo en staging, que pase primero por el repo, así no se pisa.
+
+### 2. Formulario de cotización
+
+**El cliente todavía tiene que elegir la versión del formulario:** la que está en el repo o una alternativa. Apenas decida, se confirma. Si queda la del repo, lo que cambió respecto de lo que hay implementado en el backend es esto:
+
+| Campo | Valores |
+|---|---|
+| `nombre` | obligatorio |
+| `empresa` | opcional |
+| `email` | obligatorio |
+| `celular` | opcional; si viene, al menos 8 dígitos |
+| `bolsas[i][papel]` | `Kraft marrón` · `Kraft blanco` |
+| `bolsas[i][manija]` | `Con manija` · `Sin manija` |
+| `bolsas[i][medida]` | `12 x 8 x 19 cm` · `12 x 8 x 26 cm` · `12 x 8 x 41 cm` · `16 x 10 x 24 cm` · `22 x 10 x 30 cm` · `22 x 10 x 41 cm` · `26 x 12 x 36 cm` · `28 x 16 x 38 cm` · `30 x 12 x 32 cm` · `30 x 12 x 41 cm` |
+| `bolsas[i][logo]` | `Sin logo` · `Con logo` |
+| `bolsas[i][cantidad]` | entero ≥ 1, obligatorio en cada línea |
+| `mensaje` | comentarios, hasta 1.000 caracteres |
+| `novedades` | `Sí` (solo llega si dejó marcada la casilla) |
+| `web` | honeypot |
+| `t` | ms que tardó en completar el form (< 3000 = robot) |
+
+- `i` va de 0 a 9, una por cada tipo de bolsa del pedido.
+- Ya no existen `Kraft`, `Blanco` ni `Mixto`. Esto afecta al dominio y a `/api/medidas`.
+- **El mínimo de 1.000 unidades es sobre el total del pedido**, no por línea. El front muestra un aviso y no bloquea el envío.
+- Respuesta: con `Accept: application/json`, `{"ok": true}` o `{"ok": false}`. Sin JavaScript, redirect 303 a `/index.html?enviado=1#cotizar` o `?error=1#cotizar`, como ya está implementado.
+- Cuando esté la ruta, se cambia el `action` del `<form id="mp-form">` de `enviar.php` a `/api/cotizaciones`. Es una línea; la puede cambiar quien publique.
+- `frontend/enviar.php` ya procesa este formato y sirve de referencia para los mails. La confirmación al cliente **no incluye los comentarios**, a propósito, para que nadie use el form para mandar mensajes a terceros. Si el servidor de producción tiene PHP, también puede quedar como respaldo mientras tanto.
+
+### 3. Indexación en producción
+
+- En `madypack.com.ar` hay que sacar el `X-Robots-Tag: noindex, nofollow` del `.htaccess` y el `Disallow: /` del `robots.txt`.
+- En `politica-de-privacidad.html` hay que cambiar `<meta name="robots" content="noindex, nofollow">` por `index, follow`.
+- `robots.txt` de producción:
 
 ```
-GET /api/resenas
-Accept: application/json
+User-agent: *
+Allow: /
+Sitemap: https://madypack.com.ar/sitemap.xml
 ```
 
-La ruta se configura en `index.html`, en el atributo `data-endpoint` del `<div class="mp-reviews">`. Si el backend la sirve en otra URL, se cambia ahí. Tiene que ser del mismo dominio o tener CORS habilitado.
+---
 
-### Qué tiene que responder
+## B. Opcional, después de migrar
+
+### 4. Reseñas de Google (`GET /api/resenas`)
+
+Las tarjetas ya están maquetadas. Mientras no exista la ruta, el front muestra un botón a la ficha de Google, así que **no bloquea la migración**. La ruta se configura en el atributo `data-endpoint` del `<div class="mp-reviews">`.
 
 ```json
 {
@@ -25,80 +64,32 @@ La ruta se configura en `index.html`, en el atributo `data-endpoint` del `<div c
   "total": 37,
   "url": "https://maps.google.com/?cid=...",
   "resenas": [
-    {
-      "autor": "María G.",
-      "estrellas": 5,
-      "texto": "Pedimos 2.000 bolsas con nuestro logo...",
-      "fecha": "hace 2 semanas"
-    }
+    { "autor": "María G.", "estrellas": 5, "texto": "…", "fecha": "hace 2 semanas" }
   ]
 }
 ```
 
-| Campo | Obligatorio | Qué hace el front |
-|---|---|---|
-| `resenas[].autor` | sí | Nombre debajo de la línea. |
-| `resenas[].texto` | sí | Texto de la reseña. Las reseñas sin `autor` o sin `texto` se descartan. |
-| `resenas[].estrellas` | no | De 0 a 5; se redondea. |
-| `resenas[].fecha` | no | Se muestra como "HACE 2 SEMANAS · GOOGLE". Va tal cual llega, así que conviene mandarla ya en texto legible. |
-| `promedio` + `total` | no | Si vienen los dos, arriba se muestra "4,8 de 5 estrellas · 37 reseñas en Google". |
-| `url` | no | Link del botón "Ver todas las reseñas en Google". Tiene que empezar con `https://`. Si no viene, se usa el link de la ficha que ya está en el HTML. |
-
-- El front muestra **como máximo 3 reseñas**, en el orden en que llegan. La elección y el orden de las reseñas los decide el backend.
-- Todo se muestra como **texto plano**: si llega HTML, se ve tal cual y no se interpreta.
-- Si la ruta falla, tarda, devuelve un error o no trae reseñas, la sección muestra solo el botón "Ver reseñas en Google". La página no se rompe.
-
-### Cómo obtenerlas de Google (sugerencia)
-
-Con la **API de Places (New)**, desde el servidor:
+- `autor` y `texto` son obligatorios.
+- El front muestra hasta 3 reseñas, en el orden en que llegan, y todo como texto plano.
+- Sugerencia: API de Places (New) desde el servidor, con la clave solo ahí.
 
 ```
 GET https://places.googleapis.com/v1/places/{PLACE_ID}?languageCode=es
-X-Goog-Api-Key: <clave>
 X-Goog-FieldMask: rating,userRatingCount,googleMapsUri,reviews
 ```
 
-Correspondencia con el JSON del front:
-
-| Places (New) | JSON del front |
+| Places (New) | JSON |
 |---|---|
 | `rating` | `promedio` |
 | `userRatingCount` | `total` |
 | `googleMapsUri` | `url` |
 | `reviews[].authorAttribution.displayName` | `autor` |
 | `reviews[].rating` | `estrellas` |
-| `reviews[].text.text` (o `originalText.text`) | `texto` |
+| `reviews[].text.text` | `texto` |
 | `reviews[].relativePublishTimeDescription` | `fecha` |
 
-- La clave queda **solo en el servidor**, restringida a la API de Places. Nunca va en el HTML.
-- Google devuelve como máximo 5 reseñas por ficha.
-- Conviene guardar la respuesta un tiempo y no llamar a Google en cada visita, por costo y velocidad. Antes de definir cuánto tiempo, revisar las condiciones de Google Maps Platform sobre almacenamiento de datos de Places.
-- Google pide mostrar la atribución. El front ya muestra "Google" en cada tarjeta, el resumen "reseñas en Google" y el link a la ficha. Si los términos vigentes piden algo más (por ejemplo, el logo), avisar y se suma.
+Conviene guardar la respuesta un tiempo y no consultar a Google en cada visita. Antes de definir cuánto, revisar las condiciones de Google Maps Platform.
 
----
+### 5. API de Conversiones de Meta (CAPI)
 
-## 2. Formulario de cotización: qué manda el front
-
-Ahora el pedido admite **varios tipos de bolsa**: una línea por tipo, hasta 10. El front hace un `POST` como `multipart/form-data` a la URL del atributo `action` del `<form id="mp-form">`, que hoy es `enviar.php` y se cambia por la ruta del backend.
-
-| Campo | Tipo | Notas |
-|---|---|---|
-| `nombre` | texto | Obligatorio |
-| `empresa` | texto | |
-| `email` | email | Obligatorio |
-| `celular` | texto | Opcional; si viene, al menos 8 dígitos |
-| `bolsas[0][papel]` | `Kraft marrón` / `Kraft blanco` | |
-| `bolsas[0][manija]` | `Con manija` / `Sin manija` | |
-| `bolsas[0][medida]` | `12 x 8 x 19 cm`, `12 x 8 x 26 cm`, `12 x 8 x 41 cm`, `16 x 10 x 24 cm`, `22 x 10 x 30 cm`, `22 x 10 x 41 cm`, `26 x 12 x 36 cm`, `28 x 16 x 38 cm`, `30 x 12 x 32 cm`, `30 x 12 x 41 cm` | |
-| `bolsas[0][logo]` | `Sin logo` / `Con logo` | |
-| `bolsas[0][cantidad]` | número entero ≥ 1 | Obligatorio en cada línea |
-| `bolsas[1][...]` … `bolsas[9][...]` | | Una por cada línea extra |
-| `mensaje` | texto | Comentarios, hasta 1.000 caracteres |
-| `novedades` | `Sí` | Solo llega si dejó marcada la casilla de promociones |
-| `web` | texto | Trampa antispam (honeypot): si viene con algo, es un robot |
-| `t` | número | Milisegundos que tardó en completar el form; si es menor a 3000, es un robot |
-
-- El pedido mínimo es de 1.000 unidades **en total**. El front solo muestra un aviso y no bloquea el envío.
-- Respuesta que espera el front: si pide `Accept: application/json`, un JSON `{"ok": true}` o `{"ok": false}`. Con `ok: true` muestra el mensaje de "¡Gracias por contactarte!"; si no, el aviso de error.
-- Sin JavaScript, el form se envía normal. En ese caso el front espera una redirección a `index.html?enviado=1#cotizar` si salió bien, o a `?error=1` si falló.
-- En `enviar.php` está la implementación actual de referencia: validaciones, armado de los dos mails, CSV. La confirmación al cliente **no incluye los comentarios** a propósito, para que nadie pueda usar el formulario para mandarle mensajes a terceros desde la casilla de MadyPack.
+El píxel y GA4 ya están en el front y se cargan solo con consentimiento. Los eventos son `Lead` (form enviado), `Contact` (clic a WhatsApp) y `ViewContent` (catálogo). Si se suma CAPI desde el servidor para el `Lead`, coordinar un `event_id` con el front para que Meta no lo cuente dos veces, y mandarlo solo si la persona aceptó las cookies.
