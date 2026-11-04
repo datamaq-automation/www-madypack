@@ -11,9 +11,6 @@ BASE_PUBLICA: Final = "https://madypack.com.ar"
 RUTAS_PUBLICAS: Final[tuple[str, ...]] = (
     "/",
     "/politica-de-privacidad.html",
-    "/terminos-y-condiciones/",
-    "/contacto/",
-    "/quienes-somos/",
 )
 
 # Bots que se permiten explícitamente con INDEXABLE=true. Confirmados en documentación oficial:
@@ -47,10 +44,9 @@ BOTS_BLOQUEADOS: Final[tuple[str, ...]] = (
     "ICC-Crawler",
 )
 
-# Marcas que el HTML y el .htaccess llevan en el repo. El generador las reemplaza.
-MARCA_META_ROBOTS: Final = "<!--INDEXABLE:meta-robots-->"
-MARCA_X_ROBOTS: Final = "# INDEXABLE:x-robots-tag"
+# El frontend se publica como lo entrega El Maizal, sin marcas: el generador ajusta estas líneas.
 META_NOINDEX: Final = '<meta name="robots" content="noindex, nofollow">'
+META_INDEX: Final = '<meta name="robots" content="index, follow">'
 HEADER_NOINDEX: Final = 'Header always set X-Robots-Tag "noindex, nofollow"'
 
 

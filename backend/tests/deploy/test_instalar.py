@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -106,7 +107,7 @@ def _env(e: Entorno, systemctl: Path, **extra: str) -> dict[str, str]:
 PAGINA_FICTICIA = (
     b"<main>ficticio</main>\n"
     b'<link rel="stylesheet" href="/assets/css/legales.css?v=__VERSION__">\n'
-    b"<!--INDEXABLE:meta-robots-->\n"
+    b'<meta name="robots" content="index, follow">\n'
 )
 
 _CODIGO_GENERADOR = (
@@ -115,6 +116,21 @@ _CODIGO_GENERADOR = (
     "backend/src/cotizaciones/domain/indexacion.py",
     "backend/src/cotizaciones/infrastructure/__init__.py",
     "backend/src/cotizaciones/infrastructure/indexacion.py",
+)
+
+
+# El frontend final ya no trae este archivo, pero el instalador sigue reemplazando sus marcadores
+# si un paquete lo incluye: esa rama se prueba con una copia ficticia.
+CONFIG_MEDICION_FICTICIA = (
+    b"window.MEDICION = {\n"
+    b"  ga4: '__GA4__',\n"
+    b"  googleAds: '__GOOGLE_ADS__',\n"
+    b"  googleAdsConversion: '__ADS_CONVERSION__',\n"
+    b"  googleAdsConversionFormulario: '__ADS_CONVERSION_FORMULARIO__',\n"
+    b"  clarity: '__CLARITY__',\n"
+    b"  metaPixel: '__META_PIXEL__',\n"
+    b"  gtm: '__GTM__',\n"
+    b"};\n"
 )
 
 
@@ -137,7 +153,7 @@ def _paquete(
         "frontend/index.html": (
             b"<h1>ficticio</h1>\n"
             b'<link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">\n'
-            b"<!--INDEXABLE:meta-robots-->\n"
+            b'<meta name="robots" content="index, follow">\n'
             b"<!-- CONSOLA_DESPLIEGUE -->\n"
             b"<script>console.info({commit: '__COMMIT__', rama: '__RAMA__', "
             b"desplegado: '__DESPLIEGUE__'});</script>\n"
@@ -146,15 +162,13 @@ def _paquete(
         "frontend/politica-de-privacidad.html": (
             b"<p>ficticio</p>\n"
             b'<link rel="stylesheet" href="assets/css/legales.css?v=__VERSION__">\n'
-            b"<!--INDEXABLE:meta-robots-->\n"
+            b'<meta name="robots" content="index, follow">\n'
         ),
-        "frontend/.htaccess": b"# INDEXABLE:x-robots-tag\n",
+        "frontend/.htaccess": b'Header always set X-Robots-Tag "noindex, nofollow"\n',
         "frontend/terminos-y-condiciones/index.html": PAGINA_FICTICIA,
         "frontend/contacto/index.html": PAGINA_FICTICIA,
         "frontend/quienes-somos/index.html": PAGINA_FICTICIA,
-        "frontend/assets/js/medicion-config.js": (
-            RAIZ_REPO / "frontend" / "assets" / "js" / "medicion-config.js"
-        ).read_bytes(),
+        "frontend/assets/js/medicion-config.js": CONFIG_MEDICION_FICTICIA,
     }
     # El generador de indexación viaja en el paquete, como en el commit real.
     for ruta in _CODIGO_GENERADOR:
@@ -651,13 +665,11 @@ def test_version_estaticos_reemplaza_marca_por_primeros_12_caracteres_del_commit
         assert "__VERSION__" not in html.read_text(encoding="utf-8")
 
 
-def test_repo_html_conservan_marca_version() -> None:
-    archivos = list((RAIZ_REPO / "frontend").rglob("*.html"))
-    assert len(archivos) >= 5
-    for html in archivos:
-        assert "__VERSION__" in html.read_text(encoding="utf-8"), (
-            f"{html} debe contener __VERSION__"
-        )
+def test_repo_html_versiona_los_estilos() -> None:
+    """Cada hoja de estilos propia lleva versión: la marca del instalador o una fija."""
+    for html in (RAIZ_REPO / "frontend").rglob("*.html"):
+        for hoja in re.findall(r'href="([^"]*assets/css/[^"]+)"', html.read_text(encoding="utf-8")):
+            assert re.search(r"\?v=\w+$", hoja), f"{html}: {hoja} sin versión"
 
 
 def test_version_estaticos_fallback_dev_si_falta_commit() -> None:
@@ -751,19 +763,6 @@ def test_con_variable_medicion_invalida_instalador_falla(
     assert _activo(entorno) is None
 
 
-def test_el_repo_conserva_los_marcadores_de_medicion() -> None:
-    cfg = (RAIZ_REPO / "frontend" / "assets" / "js" / "medicion-config.js").read_text(
-        encoding="utf-8"
-    )
-    assert "ga4: '__GA4__'" in cfg
-    assert "googleAds: '__GOOGLE_ADS__'" in cfg
-    assert "googleAdsConversion: '__ADS_CONVERSION__'" in cfg
-    assert "googleAdsConversionFormulario: '__ADS_CONVERSION_FORMULARIO__'" in cfg
-    assert "clarity: '__CLARITY__'" in cfg
-    assert "metaPixel: '__META_PIXEL__'" in cfg
-    assert "gtm: '__GTM__'" in cfg
-
-
 def test_consola_despliegue_activa_reemplaza_marcadores(entorno: Entorno, systemctl: Path) -> None:
     _paquete(entorno, A)
     resultado = _instalar(
@@ -798,13 +797,6 @@ def test_consola_despliegue_fallback_dev_si_falta_commit() -> None:
     script = 'commit=""\ncommit_consola="${commit:-dev}"\nprintf "%s" "$commit_consola"\n'
     resultado = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True)
     assert resultado.stdout == "dev"
-
-
-def test_repo_index_conserva_marcadores_consola() -> None:
-    html = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
-    assert "commit: '__COMMIT__'" in html
-    assert "rama: '__RAMA__'" in html
-    assert "desplegado: '__DESPLIEGUE__'" in html
 
 
 @pytest.mark.parametrize(

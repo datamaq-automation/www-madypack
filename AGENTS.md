@@ -4,7 +4,7 @@ Guía para agentes que trabajan en este repo.
 
 ## Arquitectura
 
-- `frontend/`: onepage estática. HTML y CSS en `index.html` y `assets/css/`; JS en `assets/js/`. Sin build. La medición (consentimiento, GA4, Google Ads, Clarity, Meta) vive en `assets/js/medicion.js` y `assets/js/medicion-config.js`; los IDs van en `assets/js/medicion-config.js`, vacíos en el repo; dónde se guardan los valores reales está pendiente de decisión del dueño. Los tests de contrato del frontend están en `backend/tests/frontend/`.
+- `frontend/`: onepage estática de El Maizal. HTML en `index.html`, CSS en `assets/css/`. Sin build. La medición (GA4 y Meta, con aviso de cookies) vive en `index.html`, bloque `MP_MEDICION`.
   **No tocar** sin autorización explícita del dueño.
 - `backend/`: FastAPI con capas `domain/` (reglas puras), `application/` (casos de uso y puertos),
   `adapters/` (API HTTP, SQLite, SMTP) e `infrastructure/` (configuración, composición, reloj).

@@ -5,7 +5,8 @@ hasta que se publiquen, estas rutas no redirigen.
 
 - REDIRECCIONES_301: la URL tiene equivalente en el sitio nuevo.
 - RUTAS_410: no existen ni existirán en el sitio nuevo.
-- PAGINAS_PROPIAS: existen en el sitio nuevo con el mismo texto y la misma URL.
+- PAGINAS_PROPIAS: existen en el sitio nuevo con la misma URL. Hoy no queda ninguna: el front
+  aprobado no tiene contacto, quiénes somos ni términos (decisión del dueño, 04/11/2026).
 - PENDIENTES: el destino depende de contenido que falta; no se inventa el texto.
 """
 
@@ -36,7 +37,9 @@ _PRODUCTOS_CATALOGO: Final[tuple[str, ...]] = (
 )
 
 REDIRECCIONES_301: Final[tuple[Redireccion, ...]] = (
-    Redireccion("/site/quienes-somos/", "/quienes-somos/"),
+    Redireccion("/site/quienes-somos/", "/"),
+    Redireccion("/quienes-somos/", "/"),
+    Redireccion("/contacto/", "/#contacto"),
     Redireccion("/cotizacion/", "/#cotizar"),
     Redireccion("/politica-de-privacidad/", "/politica-de-privacidad.html"),
     Redireccion("/productos/", "/#catalogo"),
@@ -49,14 +52,12 @@ RUTAS_410: Final[tuple[str, ...]] = (
     "/mi-cuenta/",
     "/agradecimiento/",
     "/gracias/",
+    # El sitio ya no vende en línea: estos términos no aplican.
+    "/terminos-y-condiciones/",
 )
 
 # Páginas propias del sitio nuevo, en las mismas URL que WordPress (no se redirigen).
-PAGINAS_PROPIAS: Final[tuple[str, ...]] = (
-    "/terminos-y-condiciones/",
-    "/contacto/",
-    "/quienes-somos/",
-)
+PAGINAS_PROPIAS: Final[tuple[str, ...]] = ()
 
 # Sin destino todavía: falta contenido. Hoy no queda ninguna.
 PENDIENTES: Final[tuple[str, ...]] = ()

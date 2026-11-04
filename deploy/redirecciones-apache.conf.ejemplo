@@ -20,16 +20,19 @@
     # Checkout y cuentas de WooCommerce legacy
     RewriteRule ^checkout(/.*)?$ - [G,L]
     RewriteRule ^mi-cuenta(/.*)?$ - [G,L]
+    RewriteRule ^gracias/?$ - [G,L]
+    RewriteRule ^agradecimiento/?$ - [G,L]
+    RewriteRule ^terminos-y-condiciones/?$ - [G,L]
 
     # Spam conocido
     RewriteRule ^prize.*$ - [G,L]
 
     # --- 2. Redirecciones 301 (Permanentes a la web nueva) ---
     # Rutas institucionales legacy
-    RewriteRule ^site/quienes-somos/?$ /quienes-somos/ [R=301,L]
-    RewriteRule ^nosotros/?$ /quienes-somos/ [R=301,L]
-    RewriteRule ^gracias/?$ /contacto/ [R=301,L]
-    RewriteRule ^agradecimiento/?$ /contacto/ [R=301,L]
+    RewriteRule ^site/quienes-somos/?$ / [R=301,L]
+    RewriteRule ^quienes-somos/?$ / [R=301,L]
+    RewriteRule ^nosotros/?$ / [R=301,L]
+    RewriteRule ^contacto/?$ /#contacto [R=301,NE,L]
     RewriteRule ^politica-de-privacidad/?$ /politica-de-privacidad.html [R=301,L]
     RewriteRule ^cotizacion/?$ /#cotizar [R=301,NE,L]
 
@@ -45,9 +48,4 @@
     # Categorías y páginas generales de productos a catálogo general
     RewriteRule ^product-category(/.*)?$ /#catalogo [R=301,NE,L]
     RewriteRule ^productos(/.*)?$ /#catalogo [R=301,NE,L]
-
-    # NOTA:
-    # /quienes-somos/, /contacto/ y /terminos-y-condiciones/ se sirven de forma nativa
-    # (código 200) desde DocumentRoot (frontend/). No deben incluir RewriteRule hacia
-    # sí mismas para evitar bucles de redirección (ERR_TOO_MANY_REDIRECTS).
 </IfModule>
