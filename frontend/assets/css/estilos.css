@@ -217,6 +217,25 @@ button, input, select, textarea { font: inherit; }
 .mp-wa-float:focus-visible { outline: 3px solid var(--color-brand-accent); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .mp-wa-float, .mp-wa-float:hover { transition: none; transform: none; } }
 
+/* Aviso de cookies (solo si hay medición configurada) */
+.mp-consent-banner {
+  position: fixed; left: 24px; bottom: 24px; z-index: 60;
+  width: min(420px, calc(100vw - 48px)); padding: 20px;
+  background: var(--color-surface-elevated); color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-12);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, .25);
+}
+.mp-consent-banner[hidden] { display: none; }
+.mp-consent-banner__title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--color-text-brand); }
+.mp-consent-banner__text { padding-top: 4px; font-size: 14px; line-height: 20px; color: var(--color-text-secondary); }
+.mp-consent-banner__text a { color: var(--color-brand-accent); text-decoration: underline; }
+.mp-consent-banner__actions { display: flex; justify-content: flex-end; gap: 12px; padding-top: 16px; }
+.mp-consent-banner__actions .mp-btn { min-width: 110px; justify-content: center; }
+.mp-footer__btn {
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: inherit; text-decoration: underline; text-transform: inherit; letter-spacing: inherit;
+}
+
 /* Hamburguesa (mobile) */
 .mp-menu-btn {
   display: none; width: 40px; height: 40px; margin-right: -8px; padding: 0;
@@ -758,4 +777,7 @@ a.mp-contact-row:hover span { text-decoration: underline; }
 
   .mp-footer { padding: 16px 16px 88px; }   /* lugar para que el botón de WhatsApp no tape el pie */
   .mp-wa-float { right: 16px; bottom: 16px; width: 56px; height: 56px; }
+  .mp-consent-banner { left: 0; right: 0; bottom: 0; width: auto; border-radius: var(--radius-12) var(--radius-12) 0 0; border-width: 1px 0 0; padding: 16px 20px 20px; }
+  .mp-consent-banner__actions .mp-btn { flex: 1; }
+  .has-consent-banner .mp-wa-float { bottom: calc(var(--consent-h, 0px) + 16px); }
 }

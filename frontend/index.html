@@ -78,6 +78,20 @@
   })();
 </script>
 
+<!-- =====================================================================
+     MEDICIÓN (Google Analytics 4 y píxel de Meta)
+     Pegar los IDs entre las comillas. Mientras estén vacíos no se carga nada
+     y no aparece el aviso de cookies. Solo mide en los dominios de "dominios";
+     para probar en testing, abrir la página con ?probar-medicion=1
+     ===================================================================== -->
+<script>
+  window.MP_MEDICION = {
+    ga4: '',          /* ID de Google Analytics 4, empieza con G- (ej: G-ABC123XYZ) */
+    metaPixel: '',    /* ID del píxel de Meta, solo números (ej: 123456789012345) */
+    dominios: ['madypack.com.ar', 'www.madypack.com.ar']
+  };
+</script>
+
 <!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
 <link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/hero-bolsas-1024.webp" as="image" type="image/webp"
@@ -85,7 +99,7 @@
       imagesizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 40vw, 532px">
 
 <!-- Estilos: assets/css/estilos.css (cambiar ?v= cada vez que se edite el CSS, para que los navegadores tomen la versión nueva) -->
-<link rel="stylesheet" href="assets/css/estilos.css?v=20261028e">
+<link rel="stylesheet" href="assets/css/estilos.css?v=20261104">
 </head>
 
 <body>
@@ -570,7 +584,7 @@
 <!-- ============================== FOOTER ============================== -->
 <footer class="mp-footer">
   <p>© 2026 MADYPACK · Cooperativa de trabajo · Garín, Buenos Aires</p>
-  <p class="mp-footer__links"><a href="politica-de-privacidad.html">Política de privacidad</a></p>
+  <p class="mp-footer__links"><a href="politica-de-privacidad.html">Política de privacidad</a><span class="js-consent-open-wrap" hidden> · <button class="mp-footer__btn js-consent-open" type="button">Configurar cookies</button></span></p>
 </footer>
 
 <!-- Botón flotante de WhatsApp (visible en toda la página) -->
@@ -580,6 +594,16 @@
     <span class="mp-sr-only">Consultar por WhatsApp (se abre en una pestaña nueva)</span>
   </a>
 </aside>
+
+<!-- Aviso de cookies: solo aparece si hay IDs de medición cargados arriba -->
+<section class="mp-consent-banner" id="mp-consent" aria-labelledby="mp-consent-title" hidden>
+  <h2 class="mp-consent-banner__title" id="mp-consent-title">Cookies</h2>
+  <p class="mp-consent-banner__text">Usamos cookies de Google y Meta para medir las visitas y mejorar nuestros anuncios. Podés aceptarlas o rechazarlas: el sitio funciona igual. <a href="politica-de-privacidad.html#cookies">Más información</a>.</p>
+  <div class="mp-consent-banner__actions">
+    <button class="mp-btn mp-btn--secondary js-consent" type="button" data-consent="no">Rechazar</button>
+    <button class="mp-btn mp-btn--primary js-consent" type="button" data-consent="si">Aceptar</button>
+  </div>
+</section>
 
 
 <script>
@@ -629,6 +653,96 @@
   if (pdfBtn && !/^https:\/\//.test(pdfBtn.getAttribute('href'))) {
     pdfBtn.addEventListener('click', function (e) { e.preventDefault(); });
   }
+
+  /* --- Medición (GA4 + píxel de Meta) con consentimiento ---------------- */
+  var mpTrack = (function () {
+    var cfg = window.MP_MEDICION || {};
+    var ga4 = /^G-[A-Z0-9]+$/i.test(cfg.ga4 || '') ? cfg.ga4 : '';
+    var pixel = /^\d{6,20}$/.test(cfg.metaPixel || '') ? cfg.metaPixel : '';
+    var host = location.hostname.replace(/^www\./, '');
+    var enDominio = (cfg.dominios || []).some(function (d) { return d.replace(/^www\./, '') === host; });
+    var forzado = /[?&]probar-medicion=1\b/.test(location.search);
+    var KEY = 'madypack-cookies';
+    var banner = document.getElementById('mp-consent');
+    var openWrap = document.querySelector('.js-consent-open-wrap');
+    var cargado = false;
+
+    if (!(ga4 || pixel) || !(enDominio || forzado)) return function () {};   /* sin medición configurada: no hace nada */
+
+    function leer() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+    function guardar(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+
+    function cargar() {
+      if (cargado) return;
+      cargado = true;
+      if (ga4) {
+        var g = document.createElement('script');
+        g.async = true;
+        g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ga4);
+        document.head.appendChild(g);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', ga4);
+      }
+      if (pixel) {
+        /* Código estándar del píxel de Meta */
+        !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+        window.fbq('init', pixel);
+        window.fbq('track', 'PageView');
+      }
+    }
+
+    function mostrarBanner(si) {
+      banner.hidden = !si;
+      document.body.classList.toggle('has-consent-banner', si);
+      if (si) document.documentElement.style.setProperty('--consent-h', banner.offsetHeight + 'px');
+    }
+
+    banner.addEventListener('click', function (e) {
+      var b = e.target.closest('.js-consent');
+      if (!b) return;
+      var v = b.dataset.consent === 'si' ? 'si' : 'no';
+      guardar(v);
+      mostrarBanner(false);
+      if (v === 'si') cargar();
+      else if (cargado) location.reload();   /* si retira el consentimiento, se recarga sin medición */
+    });
+    openWrap.hidden = false;
+    document.querySelector('.js-consent-open').addEventListener('click', function () {
+      mostrarBanner(true);
+      banner.querySelector('.js-consent').focus();
+    });
+    window.addEventListener('resize', function () { if (!banner.hidden) mostrarBanner(true); });
+
+    var elegido = leer();
+    if (elegido === 'si') cargar();
+    else if (elegido !== 'no') mostrarBanner(true);
+
+    /* Eventos: nombre interno → evento de GA4 y de Meta. Nunca se mandan datos personales. */
+    var EVENTOS = {
+      pedido:   { ga: 'generate_lead',  meta: 'Lead' },
+      whatsapp: { ga: 'click_whatsapp', meta: 'Contact' },
+      catalogo: { ga: 'file_download',  meta: 'ViewContent' }
+    };
+    return function (nombre, datos) {
+      if (!cargado || !EVENTOS[nombre]) return;
+      datos = datos || {};
+      if (window.gtag && ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
+      if (window.fbq && pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
+    };
+  })();
+
+  /* Clics a WhatsApp (todos los botones) y al catálogo */
+  document.addEventListener('click', function (e) {
+    var wa = e.target.closest('.js-whatsapp');
+    if (wa) {
+      var sec = wa.closest('section[id], header, aside, footer');
+      mpTrack('whatsapp', { ubicacion: wa.classList.contains('mp-wa-float') ? 'flotante' : (sec && (sec.id || sec.tagName.toLowerCase())) || 'otro' });
+    }
+    var cat = e.target.closest('.js-catalog-pdf');
+    if (cat && /^https:\/\//.test(cat.getAttribute('href'))) mpTrack('catalogo', { file_name: 'catalogo-madypack.pdf', content_name: 'Catálogo PDF' });
+  });
 
   /* --- Reseñas de Google (las entrega el backend en JSON) ---------------- */
   (function () {
@@ -855,7 +969,13 @@
 
     fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-      .then(function (data) { data && data.ok ? showSuccess() : showFailure(); })
+      .then(function (data) {
+        if (!(data && data.ok)) return showFailure();
+        var unidades = 0, tipos = lines().length;
+        lines().forEach(function (l) { unidades += parseInt(qty(l).value, 10) || 0; });
+        showSuccess();
+        mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web' });
+      })
       .catch(showFailure)
       .then(function () {
         submitBtn.removeAttribute('aria-busy'); submitBtn.disabled = false;
