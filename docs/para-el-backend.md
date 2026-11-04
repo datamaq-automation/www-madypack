@@ -13,7 +13,7 @@ La carpeta `frontend/` del repo (rama `main`) es la **versión final y única de
 
 ### 2. Formulario de cotización
 
-**El cliente todavía tiene que elegir la versión del formulario:** la que está en el repo o una alternativa. Apenas decida, se confirma. Si queda la del repo, lo que cambió respecto de lo que hay implementado en el backend es esto:
+**Confirmado por el cliente: queda el formulario que está en el repo.** Lo que cambió respecto de lo que hay implementado en el backend es esto:
 
 | Campo | Valores |
 |---|---|
@@ -36,6 +36,7 @@ La carpeta `frontend/` del repo (rama `main`) es la **versión final y única de
 - **El mínimo de 1.000 unidades es sobre el total del pedido**, no por línea. El front muestra un aviso y no bloquea el envío.
 - Respuesta: con `Accept: application/json`, `{"ok": true}` o `{"ok": false}`. Sin JavaScript, redirect 303 a `/index.html?enviado=1#cotizar` o `?error=1#cotizar`, como ya está implementado.
 - Cuando esté la ruta, se cambia el `action` del `<form id="mp-form">` de `enviar.php` a `/api/cotizaciones`. Es una línea; la puede cambiar quien publique.
+- **Correo:** en producción, `MAIL_HABILITADO=true`. Destino: `contacto@madypack.com.ar`. Remitente: `cotizacion@madypack.com.ar`. Probar con `./run.sh probar-correo` antes de migrar.
 - `frontend/enviar.php` ya procesa este formato y sirve de referencia para los mails. La confirmación al cliente **no incluye los comentarios**, a propósito, para que nadie use el form para mandar mensajes a terceros. Si el servidor de producción tiene PHP, también puede quedar como respaldo mientras tanto.
 
 ### 3. Indexación en producción
@@ -50,11 +51,19 @@ Allow: /
 Sitemap: https://madypack.com.ar/sitemap.xml
 ```
 
+### 4. Pasos de la migración
+
+1. Hacer un **respaldo completo del WordPress actual** (archivos y base de datos) antes de tocar nada.
+2. Publicar `frontend/` y el backend en producción. Hacer un envío de prueba del formulario y revisar que lleguen los dos mails: a MadyPack y la confirmación al cliente.
+3. Apuntar `madypack.com.ar` y `www.madypack.com.ar` al servidor nuevo, con HTTPS activo (en el `.htaccess` está la redirección a https).
+4. Aplicar el punto 3 (indexación) y avisar a El Maizal para revisar el sitio publicado.
+5. Dar de baja el WordPress, o al menos dejarlo fuera de línea. Sigue siendo un riesgo de seguridad si queda accesible.
+
 ---
 
 ## B. Opcional, después de migrar
 
-### 4. Reseñas de Google (`GET /api/resenas`)
+### 5. Reseñas de Google (`GET /api/resenas`)
 
 Las tarjetas ya están maquetadas. Mientras no exista la ruta, el front muestra un botón a la ficha de Google, así que **no bloquea la migración**. La ruta se configura en el atributo `data-endpoint` del `<div class="mp-reviews">`.
 
@@ -90,6 +99,6 @@ X-Goog-FieldMask: rating,userRatingCount,googleMapsUri,reviews
 
 Conviene guardar la respuesta un tiempo y no consultar a Google en cada visita. Antes de definir cuánto, revisar las condiciones de Google Maps Platform.
 
-### 5. API de Conversiones de Meta (CAPI)
+### 6. API de Conversiones de Meta (CAPI)
 
 El píxel y GA4 ya están en el front y se cargan solo con consentimiento. Los eventos son `Lead` (form enviado), `Contact` (clic a WhatsApp) y `ViewContent` (catálogo). Si se suma CAPI desde el servidor para el `Lead`, coordinar un `event_id` con el front para que Meta no lo cuente dos veces, y mandarlo solo si la persona aceptó las cookies.
