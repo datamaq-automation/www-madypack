@@ -62,6 +62,22 @@ Todos son configurables por variable de entorno. Cambiarlos requiere confirmaci�
 Estado del frontend: `frontend/index.html` todavía envía a `enviar.php`. Cambiar el `action` a
 `/api/cotizaciones` es un cambio aparte, pendiente de autorización.
 
+### 0.4 Flujo de ramas y despliegue
+
+- `develop` → staging (futuro). `main` → producción (futuro, sin diseño todavía).
+- `GET /api/salud` responde `{"estado": "ok", "commit": "<hash>"}`. El hash sale de la variable `COMMIT`
+  o del archivo `VERSION` del paquete; si falta, `desconocida`. No expone rutas ni versiones de librerías.
+- El despliegue está en `deploy/` como borrador para DevOps (ver `deploy/LEEME.md`). Nada se aplica en ningún servidor.
+
+### 0.5 Segunda tanda: staging real y dos workers
+
+- Staging: puerto 8002, dos workers (`--workers 2`), SQLite en `/var/lib/madypack-staging/`.
+- El límite de 5 envíos por hora y la idempotencia viven en SQLite, no en memoria. El conteo es atómico
+  (`BEGIN IMMEDIATE`), así que varios workers no lo rompen.
+- `CONFIAR_PROXY=true`: Apache detrás de Cloudflare con remoteip. Se lee la IP real de `X-Forwarded-For`.
+- Los archivos de ejemplo del servidor (`deploy/staging.env.ejemplo`, `deploy/instalar.env.ejemplo`)
+  están sincronizados con la configuración por una prueba (`backend/tests/deploy/test_config_staging.py`).
+
 ## 1. Resumen
 
 - El formulario hace `POST` a `enviar.php` con `fetch` y `FormData` (`multipart/form-data`), con
@@ -76,10 +92,22 @@ Estado del frontend: `frontend/index.html` todavía envía a `enviar.php`. Cambi
 | Método | Ruta | Entrada | Salida |
 |---|---|---|---|
 | `POST` | `/api/cotizaciones` | `multipart/form-data` (campos de §3) | JSON `{"ok": bool}` (§4) |
+| `POST` | `/enviar.php` | igual que arriba | igual que arriba |
+| `GET` | `/api/cotizaciones` | — | `303` a `/index.html#cotizar` |
+| `GET` | `/enviar.php` | — | `303` a `/index.html#cotizar` |
 
-Compatibilidad: hoy el `action` del HTML es `enviar.php`. Hay que cambiarlo a `/api/cotizaciones`
-(o dejar un `enviar.php` que haga proxy, si se quiere mantener la URL vieja unas semanas).
-El PHP también tiene un camino sin JavaScript (ver §4.3); decidir si se mantiene (pregunta P7).
+Rutas canónicas y de compatibilidad (decisión del Issue #2):
+
+- `/api/cotizaciones` es la ruta nueva y canónica.
+- `/enviar.php` es **solo compatibilidad**: es el `action` del formulario de la página, que no cambió.
+  Es un alias del mismo handler, no una redirección (una redirección perdería el cuerpo del POST).
+  Mismo caso de uso, mismas validaciones, antispam, idempotencia, respuestas 200/422/429/500 y el 303
+  del camino sin JavaScript. Ambas rutas comparten el contador por hora y la idempotencia.
+- `frontend/enviar.php` (el PHP viejo) se quitó del repo. Su copia de referencia está en
+  `docs/referencia/enviar.php`. Apache hace ProxyPass de `/enviar.php` hacia el backend
+  (ver `deploy/vhost-staging.conf.ejemplo`).
+
+El PHP también tenía un camino sin JavaScript (ver §4.3), que se mantiene (P7).
 
 ## 3. Campos del formulario
 
@@ -327,7 +355,7 @@ Lo que el frontend asume y no está en el repo. No se inventan respuestas.
 | Reseñas de Google | No están. `LEEME.md` describe una opción con Google Places. | **P4.** ¿Se quieren? Requiere cuenta de Google Cloud con facturación y una clave de API. |
 | Mapa de Google (iframe) | Embebido en `index.html`. Google recibe datos del visitante. | **P4b.** ¿Se mantiene? Queda reflejado en la política de privacidad. |
 | WhatsApp, dirección, teléfono, mail | Hardcodeados en varios lugares del HTML y del PHP. | **P13.** ¿Se centralizan en configuración? |
-| URL canónica y `og:url` | Apuntan a `testing.madypack.com.ar` (`index.html` l. 10; `politica-de-privacidad.html` l. 8). | **P14.** ¿Cuál es la URL de producción? Hay que cambiarla antes de publicar. |
+| URL canónica y `og:url` | Apuntan a `https://madypack.com.ar/` (`index.html` l. 10 y 20; `politica-de-privacidad.html` l. 8). | **P14 resuelta** (decisión del dueño, 22/10/2026): la URL de producción es `https://madypack.com.ar/`. |
 | Razón social y CUIT | Placeholders en la política de privacidad. | **P15.** ¿Cuáles son los datos legales de la cooperativa? |
 | Casilla de mail | `web@madypack.com.ar` y `contacto@madypack.com.ar`. | **P5.** ¿Hay SMTP o API de correo disponible en el VPS? ¿Se usa `mail()` o SMTP? |
 
@@ -346,7 +374,7 @@ Lo que el frontend asume y no está en el repo. No se inventan respuestas.
 - **P11.** Consentimiento: ¿casilla premarcada o desmarcada por defecto? ¿Revisión legal antes de publicar?
 - **P12.** Arquitectura de serving: ¿Apache con proxy (A) o FastAPI sirve todo (B)? ¿Qué tiene el VPS?
 - **P13.** ¿Datos de contacto en un archivo de configuración?
-- **P14.** URL de producción (hoy apunta a `testing.madypack.com.ar`).
+- **P14. Resuelta** (decisión del dueño, 22/10/2026): la URL de producción es `https://madypack.com.ar/` (ver `docs/decisiones-pendientes.md` del repo padre).
 - **P15.** Datos legales de la cooperativa para la política de privacidad.
 
 ## 12. Pendientes que no bloquean el backend

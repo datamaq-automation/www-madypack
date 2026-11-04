@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+from cotizaciones.domain.indexacion import (
+    BOTS_BLOQUEADOS,
+    BOTS_PERMITIDOS,
+    robots_txt,
+)
+
+
+def test_listas_de_bots_no_se_repiten_ni_se_cruzan() -> None:
+    assert len(set(BOTS_PERMITIDOS)) == len(BOTS_PERMITIDOS)
+    assert len(set(BOTS_BLOQUEADOS)) == len(BOTS_BLOQUEADOS)
+    assert not set(BOTS_PERMITIDOS) & set(BOTS_BLOQUEADOS)
+
+
+def test_buscadores_comerciales_no_se_bloquean() -> None:
+    comerciales = {"Baiduspider", "SemrushBot-SWA", "AwarioSmartBot", "AwarioRssBot", "GoogleOther"}
+    assert not comerciales & set(BOTS_BLOQUEADOS)
+
+
+def test_con_true_cada_bot_permitido_tiene_allow_y_cada_bloqueado_disallow() -> None:
+    robots = robots_txt(indexable=True)
+    for bot in BOTS_PERMITIDOS:
+        assert f"User-agent: {bot}\nAllow: /\n" in robots, bot
+    for bot in BOTS_BLOQUEADOS:
+        assert f"User-agent: {bot}\nDisallow: /\n" in robots, bot
+    assert "Sitemap: https://madypack.com.ar/sitemap.xml\n" in robots
+
+
+def test_con_false_no_hay_allow_de_bots() -> None:
+    robots = robots_txt(indexable=False)
+    assert robots == "User-agent: *\nDisallow: /\n"
+    assert "Allow" not in robots
+    assert "Sitemap:" not in robots
+
+
+def test_nombres_no_confirmados_no_estan_en_las_listas() -> None:
+    # No confirmados en documentación oficial, o deprecados: fuera de la lista hasta confirmarlos.
+    no_confirmados = {
+        "CitibotSiteCrawler",
+        "QualifiedBot",
+        "Cotoyogi",
+        "FishBot",
+        "BorderxBot",
+        "NavuBot",
+        "WARDBot",
+        "cohere-ai",
+        "atlassian-bot",
+        "PetalBot",
+        "Claude-Web",
+        "anthropic-ai",
+        "omgili",
+    }
+    assert not no_confirmados & set(BOTS_PERMITIDOS)
+    assert not no_confirmados & set(BOTS_BLOQUEADOS)

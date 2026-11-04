@@ -1,0 +1,10 @@
+# EJEMPLO para DevOps. No aplicado. Archivo /etc/sudoers.d/deploy-madypack-staging (modo 0440, root:root).
+# Validar ANTES de instalar:   visudo -cf /etc/sudoers.d/deploy-madypack-staging
+#
+# La cuenta de despliegue solo puede ejecutar el instalador como root, sin contraseña.
+# env_reset (por defecto) impide que variables heredadas (MADY_CONFIG, PATH...) lleguen al instalador.
+# El único argumento permitido es el commit: exactamente 40 caracteres hexadecimales minúsculos
+# (mismo patrón que valida el wrapper y el instalador). sudo compara con fnmatch(3): cada
+# [0-9a-f] es un carácter; sin comodín *, así que no pasan argumentos extra ni de otra forma.
+Defaults:deploy-madypack-staging env_reset
+deploy-madypack-staging ALL=(root) NOPASSWD: /usr/local/sbin/madypack-staging-install [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]

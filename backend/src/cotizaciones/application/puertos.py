@@ -5,11 +5,22 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Protocol
 
-from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Mensaje, Registro
+from cotizaciones.application.modelos import Mensaje, Registro, TipoEnvio
 
 
 class ErrorDeEnvio(Exception):
-    """El correo no salió. No incluye datos personales."""
+    """El correo no salió. No incluye datos personales.
+
+    `tipo` es el nombre de la excepción original (p. ej. "SMTPAuthenticationError").
+    `codigo` es el código de respuesta SMTP, si el servidor respondió con uno.
+    `detalle` es el texto de la respuesta SMTP, sin direcciones de correo (lo limpia el adaptador).
+    """
+
+    def __init__(self, tipo: str, codigo: int | None = None, detalle: str = "") -> None:
+        super().__init__(tipo)
+        self.tipo = tipo
+        self.codigo = codigo
+        self.detalle = detalle
 
 
 class RepositorioCotizaciones(Protocol):
@@ -17,13 +28,22 @@ class RepositorioCotizaciones(Protocol):
         """Inserta si la clave no existe. Devuelve (registro guardado, True si se insertó)."""
         ...
 
-    def actualizar_estado_mail(self, id: int, estado: EstadoMail) -> None: ...
+    def reclamar(self, id: int, tipo: TipoEnvio, hasta: datetime, ahora: datetime) -> bool:
+        """Toma el derecho a enviar. Atómico: solo un proceso lo obtiene a la vez."""
+        ...
 
-    def actualizar_estado_confirmacion(self, id: int, estado: EstadoConfirmacion) -> None: ...
+    def terminar(self, id: int, tipo: TipoEnvio, exito: bool) -> None:
+        """Cierra el reclamo: enviado, o pendiente/fallida con un intento más."""
+        ...
 
-    def registrar_intento(self, ip_hash: str, momento: datetime) -> None: ...
+    def listar_reenviables(self, tipo: TipoEnvio, limite: int) -> list[int]: ...
 
-    def contar_intentos(self, ip_hash: str, desde: datetime) -> int: ...
+    def obtener(self, id: int) -> Registro | None: ...
+
+    def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
+        """Registra el intento y cuenta los de esa IP desde `desde`, en una sola operación
+        atómica. Así varios procesos (workers) no pueden colarse por encima del límite."""
+        ...
 
 
 class Correo(Protocol):

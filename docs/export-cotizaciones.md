@@ -1,0 +1,60 @@
+# Export diario agregado de cotizaciones
+
+Archivo JSON con el conteo diario de cotizaciones, para que mady-hub lo lea. No contiene datos personales:
+ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
+
+## Esquema (versión 1)
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `version` | entero | Versión del esquema. Hoy `1`. Si cambia, cambia este número. |
+| `fecha` | texto `AAAA-MM-DD` | Día de negocio (Argentina, UTC-3) al que corresponde el conteo. |
+| `total` | entero | Cantidad de cotizaciones de ese día. Es la suma de `por_estado`. |
+| `por_estado` | objeto | Cantidad por estado del mail (`estado_mail`). Siempre trae `pendiente` y `enviado`, aunque valgan 0. Si aparece otro estado, se suma con su nombre. |
+
+Ejemplo:
+
+```json
+{
+  "fecha": "2026-10-22",
+  "por_estado": {
+    "enviado": 2,
+    "pendiente": 1
+  },
+  "total": 3,
+  "version": 1
+}
+```
+
+Las claves se escriben ordenadas. Con los mismos datos, el archivo es idéntico byte a byte.
+
+## Archivo por fecha
+
+Cada día escribe su propio archivo: `<directorio>/AAAA-MM-DD.json`, con la fecha de negocio. Así queda historial y mady-hub lee un archivo por día, o un rango de archivos.
+
+- Sin `EXPORT_COTIZACIONES_RUTA`, el directorio es `datos/exportes/`.
+- Si la variable apunta a una carpeta existente, se usa esa carpeta.
+- Si apunta a un archivo, se usa su carpeta; el nombre del archivo que se da se ignora y el nombre sale de la fecha.
+
+## Comando
+
+    python -m cotizaciones.infrastructure.exportar_cotizaciones [--fecha AAAA-MM-DD]
+
+- Sin `--fecha`, usa el día de hoy en Argentina.
+- Lee la base en solo lectura: nunca la crea ni la modifica. Si el archivo de la base no existe, falla.
+- Escribe el archivo del día de forma atómica, con modo `0640` (dueño lee y escribe, grupo lee). Repetir la misma fecha deja el mismo archivo, byte a byte.
+- Antes del reemplazo final, al temporal se le pone el grupo (si hay `EXPORT_COTIZACIONES_GRUPO`) y el modo. Si algo falla, el temporal se borra.
+- Variables:
+  - `RUTA_BASE_DATOS`: la base SQLite. Default: `datos/madypack.db`.
+  - `EXPORT_COTIZACIONES_RUTA`: directorio de salida, o un archivo cuya carpeta se usa. Default: `datos/exportes/`. Está fuera de `frontend/`, así que no se publica.
+  - `EXPORT_COTIZACIONES_GRUPO`: grupo del sistema que lee los archivos (mady-hub lee por permisos de grupo). Vacía o ausente: el archivo queda con el grupo del proceso. Si está definida y el grupo no existe, el comando falla sin escribir nada.
+
+## Permisos
+
+- Archivo: `0640`. El dueño (la cuenta que corre el comando) lee y escribe; el grupo, solo lee; los demás no leen nada.
+- Carpeta: la crea el comando si no existe, con los permisos por defecto del proceso. Si DevOps necesita otro modo para la carpeta, lo define DevOps.
+- Para que mady-hub lea, el proceso tiene que pertenecer al grupo de `EXPORT_COTIZACIONES_GRUPO` (o ser root). Si no pertenece, el cambio de grupo falla y no se escribe nada.
+
+## Programación
+
+El comando no se programa en este repo. La ejecución diaria la define DevOps, y es un paso aparte del despliegue.

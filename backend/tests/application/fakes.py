@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Mensaje, Registro
+from cotizaciones.application.modelos import Mensaje, Registro
 from cotizaciones.application.puertos import ErrorDeEnvio
 
 
@@ -14,6 +14,8 @@ class RepositorioEnMemoria:
         self.registros: dict[str, Registro] = {}
         self.intentos: list[tuple[str, datetime]] = []
         self._siguiente = 1
+        self._reclamos: dict[tuple[int, str], datetime] = {}
+        self.intentos_envio: dict[tuple[int, str], int] = {}
 
     def guardar_si_nueva(self, registro: Registro) -> tuple[Registro, bool]:
         if registro.clave in self.registros:
@@ -26,18 +28,54 @@ class RepositorioEnMemoria:
     def _por_id(self, id: int) -> str:
         return next(k for k, r in self.registros.items() if r.id == id)
 
-    def actualizar_estado_mail(self, id: int, estado: EstadoMail) -> None:
+    def reclamar(self, id: int, tipo: str, hasta: datetime, ahora: datetime) -> bool:
         clave = self._por_id(id)
-        self.registros[clave] = replace(self.registros[clave], estado_mail=estado)
+        r = self.registros[clave]
+        if tipo == "mail":
+            elegible = r.estado_mail == "pendiente"
+        else:
+            elegible = r.estado_mail == "enviado" and r.estado_confirmacion in (
+                "pendiente",
+                "fallida",
+            )
+        previo = self._reclamos.get((id, tipo))
+        libre = previo is None or previo < ahora
+        if not elegible or not libre:
+            return False
+        self._reclamos[(id, tipo)] = hasta
+        return True
 
-    def actualizar_estado_confirmacion(self, id: int, estado: EstadoConfirmacion) -> None:
+    def terminar(self, id: int, tipo: str, exito: bool) -> None:
         clave = self._por_id(id)
-        self.registros[clave] = replace(self.registros[clave], estado_confirmacion=estado)
+        r = self.registros[clave]
+        self._reclamos.pop((id, tipo), None)
+        if tipo == "mail":
+            if exito:
+                self.registros[clave] = replace(r, estado_mail="enviado")
+            else:
+                self.intentos_envio[(id, tipo)] = self.intentos_envio.get((id, tipo), 0) + 1
+        elif exito:
+            self.registros[clave] = replace(r, estado_confirmacion="enviada")
+        else:
+            self.registros[clave] = replace(r, estado_confirmacion="fallida")
+            self.intentos_envio[(id, tipo)] = self.intentos_envio.get((id, tipo), 0) + 1
 
-    def registrar_intento(self, ip_hash: str, momento: datetime) -> None:
+    def listar_reenviables(self, tipo: str, limite: int) -> list[int]:
+        ids = []
+        for r in sorted(self.registros.values(), key=lambda x: x.id or 0):
+            if (tipo == "mail" and r.estado_mail == "pendiente") or (
+                tipo != "mail"
+                and r.estado_mail == "enviado"
+                and r.estado_confirmacion in ("pendiente", "fallida")
+            ):
+                ids.append(r.id or 0)
+        return ids[:limite]
+
+    def obtener(self, id: int) -> Registro | None:
+        return next((r for r in self.registros.values() if r.id == id), None)
+
+    def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
         self.intentos.append((ip_hash, momento))
-
-    def contar_intentos(self, ip_hash: str, desde: datetime) -> int:
         return sum(1 for h, m in self.intentos if h == ip_hash and m >= desde)
 
 

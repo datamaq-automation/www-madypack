@@ -1,0 +1,7 @@
+# Dependencias de desarrollo y pruebas. Incluye requirements.in.
+-r requirements.in
+httpx==0.28.1
+pytest==9.1.1
+ruff==0.17.1
+mypy==2.4.0
+coverage==7.16.2

@@ -65,7 +65,14 @@ def test_salud(tmp_path: Path) -> None:
     cliente, _, _ = _cliente(tmp_path)
     respuesta = cliente.get("/api/salud")
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"estado": "ok"}
+    assert respuesta.json()["estado"] == "ok"
+
+
+def test_salud_informa_el_commit_y_nada_mas(tmp_path: Path) -> None:
+    ajustes = _ajustes(tmp_path, commit="abcdef1234567890abcdef1234567890abcdef12")
+    cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
+    datos = cliente.get("/api/salud").json()
+    assert datos == {"estado": "ok", "commit": "abcdef1234567890abcdef1234567890abcdef12"}
 
 
 def test_medidas_son_la_fuente_de_verdad(tmp_path: Path) -> None:
@@ -140,7 +147,8 @@ def test_limite_por_hora_responde_429(tmp_path: Path) -> None:
 
 def test_proxy_de_confianza_separa_clientes_por_x_forwarded_for(tmp_path: Path) -> None:
     ajustes = _ajustes(tmp_path, confiar_proxy=True)
-    cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
+    # La conexión directa viene de 127.0.0.1 (proxy de confianza por defecto).
+    cliente = TestClient(crear_app(ajustes, reloj=RelojFijo()), client=("127.0.0.1", 50000))
     codigos = []
     for i in range(6):
         cabeceras = {**JSON, "X-Forwarded-For": f"203.0.113.{i}"}
@@ -242,10 +250,31 @@ def test_frontend_se_sirve_con_el_flag_en_dev(tmp_path: Path) -> None:
     cliente, _, _ = _cliente(tmp_path)
     respuesta = cliente.get("/")
     assert respuesta.status_code == 200 and "web" in respuesta.text
-    assert cliente.get("/api/salud").json() == {"estado": "ok"}
+    assert cliente.get("/api/salud").json()["estado"] == "ok"
 
 
 def test_repositorio_inyectable(tmp_path: Path) -> None:
     repo = RepositorioSQLite(tmp_path / "otro.db")
     app = crear_app(_ajustes(tmp_path), repositorio=repo, reloj=RelojFijo())
     assert TestClient(app).get("/api/salud").status_code == 200
+
+
+def test_cotizacion_guarda_origen_por_defecto(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, headers=JSON)
+    assert respuesta.status_code == 200
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        con.row_factory = sqlite3.Row
+        fila = con.execute("SELECT origen FROM cotizaciones").fetchone()
+        assert fila["origen"] == "sin-marcar"
+
+
+def test_cotizacion_guarda_origen_desde_configuracion(tmp_path: Path) -> None:
+    ajustes = _ajustes(tmp_path, origen_cotizaciones="prueba")
+    cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
+    respuesta = _envio(cliente, headers=JSON)
+    assert respuesta.status_code == 200
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        con.row_factory = sqlite3.Row
+        fila = con.execute("SELECT origen FROM cotizaciones").fetchone()
+        assert fila["origen"] == "prueba"

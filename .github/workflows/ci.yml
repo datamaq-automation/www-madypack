@@ -1,0 +1,117 @@
+# CI de www-madypack. Corre en push y pull_request a main y develop.
+# Permisos mínimos y acciones fijadas a un commit (el tag vigente va en el comentario).
+# No usa secretos. El despliegue a staging está comentado más abajo y no se activa.
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  # formulario-backend: base de PRs apilados (el PR de backend-staging apunta ahí).
+  pull_request:
+    branches: [main, develop, formulario-backend]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ruff, mypy y pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      # actions/setup-python v5.6.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: CI local (ruff, mypy, pytest)
+        run: ./scripts/ci.sh
+
+  paquete:
+    name: paquete del commit exacto
+    # Solo en push: el paquete es de los commits que llegan a develop o main.
+    if: github.event_name == 'push'
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Armar tar.gz con git archive y SHA256
+        run: |
+          set -euo pipefail
+          commit="$(git rev-parse HEAD)"
+          tmp="$(mktemp -d)"
+          git archive --format=tar HEAD | tar -xf - -C "$tmp"
+          printf '%s\n' "$commit" > "$tmp/VERSION"
+          nombre="madypack-backend-${commit}.tar.gz"
+          tar -czf "$nombre" -C "$tmp" .
+          sha256sum "$nombre" > "$nombre.sha256"
+          cat "$nombre.sha256"
+      # actions/upload-artifact v4.6.2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: madypack-paquete-${{ github.sha }}
+          path: |
+            madypack-backend-*.tar.gz
+            madypack-backend-*.tar.gz.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+  # Despliegue a staging. APAGADO por defecto: solo corre en push a develop y si la variable del repo
+  # STAGING_DEPLOY_HABILITADO vale 'true'. Sin environment (GitHub Free no lo soporta en repos
+  # privados). Secretos del repo: STAGING_SSH_KEY, STAGING_HOST, STAGING_PORT, STAGING_HOST_KEY.
+  # Transporte: un stream por stdin al wrapper forzado (deploy/wrapper-ssh.sh). Ver deploy/LEEME.md.
+  desplegar-staging:
+    name: desplegar a staging (apagado por defecto)
+    needs: paquete
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/develop' &&
+      vars.STAGING_DEPLOY_HABILITADO == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # actions/download-artifact v4.3.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: madypack-paquete-${{ github.sha }}
+      - name: Preparar clave y known_hosts (archivos 600, se borran al final)
+        env:
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          STAGING_HOST_KEY: ${{ secrets.STAGING_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$STAGING_SSH_KEY" > "$RUNNER_TEMP/ssh/id_deploy"
+          chmod 600 "$RUNNER_TEMP/ssh/id_deploy"
+          printf '%s\n' "$STAGING_HOST_KEY" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/known_hosts"
+      - name: Enviar el paquete por stdin al wrapper y desplegar
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_PORT: ${{ secrets.STAGING_PORT }}
+        run: |
+          set -euo pipefail
+          tar -cf - "madypack-backend-${GITHUB_SHA}.tar.gz" \
+              "madypack-backend-${GITHUB_SHA}.tar.gz.sha256" \
+            | ssh -p "$STAGING_PORT" -i "$RUNNER_TEMP/ssh/id_deploy" \
+                -o IdentitiesOnly=yes \
+                -o BatchMode=yes \
+                -o StrictHostKeyChecking=yes \
+                -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+                "deploy-madypack-staging@$STAGING_HOST" "$GITHUB_SHA"
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"

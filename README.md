@@ -71,6 +71,39 @@ Manda **un** mail de prueba con datos ficticios a la casilla que indiques. Solo 
 Sin `MAIL_HABILITADO=true` sale con código 2 y no envía nada. Si el SMTP falla, sale con código 1 y
 el mensaje indica qué revisar.
 
+## Reenviar mails pendientes
+
+Si el correo estuvo apagado o falló, la cotización queda guardada con el mail "pendiente". Este comando
+los reenvía:
+
+```bash
+./run.sh reenviar-pendientes                 # simulación: cuenta, no envía
+./run.sh reenviar-pendientes --confirmar     # envía de verdad (requiere MAIL_HABILITADO=true)
+./run.sh reenviar-pendientes --confirmar --lote 20 --pausa 2
+```
+
+- Sin `--confirmar` no envía nada. Con `MAIL_HABILITADO=false` tampoco, y lo dice.
+- `--lote` limita cuántos se procesan por tipo de mail. `--pausa` espera entre envíos.
+- Es seguro ejecutarlo dos veces o en paralelo: cada envío se reclama antes de salir, así que no se manda dos veces.
+- La salida muestra solo conteos. Los logs solo tienen ids, nunca datos personales.
+- Código de salida: 0 ok, 1 hubo fallos (quedan pendientes para la próxima corrida), 2 uso incorrecto.
+- En Windows: `backend\.venv\Scripts\python -m cotizaciones.infrastructure.reenviar_pendientes --confirmar`
+  (desde `backend/`, con `PYTHONPATH=src`). `run.ps1` todavía no tiene el subcomando.
+
+## Respaldar la base
+
+Copia consistente de la base SQLite, aunque la app esté escribiendo. DevOps lo corre antes de cada despliegue:
+
+```bash
+./run.sh respaldar-base                       # guarda en backend/datos/respaldos/
+./run.sh respaldar-base --destino /ruta/carpeta
+```
+
+- Usa la API de backup de SQLite (no copia el archivo en caliente). Verifica `integrity_check` antes de publicar.
+- El archivo sale con permisos 600 y nombre con fecha (`madypack-AAAAMMDD-HHMMSS.db`). No pisa respaldos existentes.
+- La salida muestra solo la ruta y el conteo de cotizaciones. Nunca datos personales.
+- Código de salida: 0 ok, 1 no se pudo respaldar (base inexistente, integridad fallida, sin permisos).
+
 ## Producción (decidido por el dueño: Apache sirve el frontend y hace proxy de la API)
 
 ```apache
@@ -81,7 +114,32 @@ ProxyPassReverse /api/ http://127.0.0.1:8000/api/
 
 Con `ENTORNO=prod`, `SERVIR_FRONTEND` queda en false. El backend escucha solo en `127.0.0.1`.
 
+## Ramas y despliegue
+
+- `develop`: rama de trabajo. Cada push corre el CI (`.github/workflows/ci.yml`) y arma el paquete del
+  commit exacto. Su despliegue a **staging** (staging.madypack.com.ar) está diseñado, pero **no activo**.
+- `main`: producción futura (madypack.com.ar). **No hay despliegue a producción diseñado todavía**;
+  producción sigue siendo WordPress.
+- El borrador de despliegue (instalador, unidad systemd, vhost de ejemplo, clave restringida) está en
+  `deploy/`. Ver `deploy/LEEME.md`: qué prepara DevOps, qué se probó y qué no está verificado.
+- `/api/salud` devuelve el commit desplegado (`COMMIT` o el archivo `VERSION` del paquete).
+
+## Despliegue (staging, borrador)
+
+- Transporte: un stream por stdin al wrapper forzado (`deploy/wrapper-ssh.sh`) y el instalador
+  `deploy/instalar.sh` como root. Detalle y requisitos del servidor en `deploy/LEEME.md`.
+- Dependencias de Python con hashes: `backend/requirements*.txt`. Regenerar con
+  `./scripts/regenerar-requisitos.sh`. Se instalan con `--only-binary=:all: --require-hashes`.
+- Staging corre con dos workers. El límite por hora y la idempotencia son atómicos en SQLite.
+
 ## Pruebas
+
+Prueba de punta a punta con dos procesos reales (`backend/tests/e2e/`): uvicorn con 2 workers, una base
+SQLite temporal y un SMTP de prueba. Verifica el límite de 6 por hora entre procesos, la idempotencia
+(duplicados sin filas ni mails extra), que no hay "database is locked" y que los mails salen. Dura unos
+2 segundos y corre dentro de `./scripts/ci.sh`. Para correrla sola, desde `backend/`:
+`.venv/bin/python -m pytest tests/e2e -q`.
+
 
 ```bash
 ./scripts/ci.sh

@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from datetime import timedelta
 
-from cotizaciones.application.puertos import Correo
+import pytest
+
+from cotizaciones.application.modelos import Mensaje
+from cotizaciones.application.puertos import Correo, ErrorDeEnvio
 from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
 from cotizaciones.domain.catalogo import MEDIDAS
 from tests.application.fakes import (
@@ -151,6 +155,42 @@ def test_fallo_del_mail_responde_500_y_queda_pendiente() -> None:
     assert correo is not None and correo.enviados == []
 
 
+class CorreoQueFalla:
+    """Doble que lanza un ErrorDeEnvio ya traducido por el adaptador."""
+
+    def __init__(self, error: ErrorDeEnvio) -> None:
+        self._error = error
+
+    def enviar(self, mensaje: Mensaje) -> None:
+        raise self._error
+
+
+def test_log_de_fallo_incluye_tipo_y_codigo_sin_direcciones(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    error = ErrorDeEnvio("SMTPAuthenticationError", 535, "5.7.8 Error: authentication failed")
+    caso, _, _, _ = _caso(correo=CorreoQueFalla(error))
+    caplog.set_level(logging.ERROR)
+    caso.ejecutar(_entrada())
+    texto = "\n".join(r.getMessage() for r in caplog.records if r.levelno == logging.ERROR)
+    assert "falló el envío del mail a MadyPack" in texto
+    assert "tipo=SMTPAuthenticationError" in texto
+    assert "codigo=535" in texto
+    assert "destino@ejemplo.test" not in texto
+    assert "ana@ejemplo.test" not in texto
+
+
+def test_log_de_error_de_red_muestra_tipo_y_codigo_vacio(caplog: pytest.LogCaptureFixture) -> None:
+    caso, _, _, _ = _caso(correo=CorreoQueFalla(ErrorDeEnvio("OSError")))
+    caplog.set_level(logging.ERROR)
+    caso.ejecutar(_entrada())
+    texto = "\n".join(r.getMessage() for r in caplog.records if r.levelno == logging.ERROR)
+    assert "tipo=OSError" in texto
+    assert "codigo=None" in texto
+    assert "detalle=-" in texto
+    assert "destino@ejemplo.test" not in texto
+
+
 def test_reintento_tras_fallo_reenvia_sin_duplicar_fila() -> None:
     repo = RepositorioEnMemoria()
     reloj = RelojFijo()
@@ -210,3 +250,50 @@ def test_sin_confirmacion_configurada_queda_no_aplica() -> None:
     registro = next(iter(repo.registros.values()))
     assert registro.estado_confirmacion == "no_aplica"
     assert correo is not None and len(correo.enviados) == 1
+
+
+def test_otro_proceso_con_el_reclamo_no_manda_el_mail_otra_vez() -> None:
+    """Carrera: un duplicado llega mientras otro proceso envía el mismo mail."""
+    caso, repo, _, reloj = _caso(correo=CorreoEnMemoria({"madypack"}))
+    primero = caso.ejecutar(_entrada())  # falla el mail: queda pendiente
+    assert primero.codigo == 500
+    registro = next(iter(repo.registros.values()))
+    assert registro.id is not None
+    # Otro proceso toma el reclamo del envío pendiente.
+    ahora = reloj.ahora()
+    assert repo.reclamar(registro.id, "mail", ahora + timedelta(minutes=5), ahora)
+    correo_nuevo = CorreoEnMemoria()
+    caso_otro = RegistrarCotizacion(repo, correo_nuevo, reloj, hash_ip_de_prueba, _politica())
+    resultado = caso_otro.ejecutar(_entrada())
+    assert resultado.codigo == 200 and resultado.ok
+    assert correo_nuevo.enviados == []
+
+
+def test_reclamo_vencido_se_retoma_y_envia_una_vez() -> None:
+    caso, repo, _, reloj = _caso(correo=CorreoEnMemoria({"madypack"}))
+    assert caso.ejecutar(_entrada()).codigo == 500
+    registro = next(iter(repo.registros.values()))
+    assert registro.id is not None
+    ahora = reloj.ahora()
+    repo.reclamar(registro.id, "mail", ahora + timedelta(minutes=5), ahora)  # proceso caído
+    reloj.avanzar(600)  # el reclamo venció
+    correo_nuevo = CorreoEnMemoria()
+    caso_nuevo = RegistrarCotizacion(repo, correo_nuevo, reloj, hash_ip_de_prueba, _politica())
+    assert caso_nuevo.ejecutar(_entrada()).codigo == 200
+    assert len(correo_nuevo.enviados) == 2  # MadyPack y confirmación, una sola vez
+
+
+def test_origen_por_defecto_es_sin_marcar() -> None:
+    caso, repo, _, _ = _caso()
+    resultado = caso.ejecutar(_entrada())
+    assert resultado.ok
+    registro = next(iter(repo.registros.values()))
+    assert registro.origen == "sin-marcar"
+
+
+def test_origen_se_propaga_desde_politica() -> None:
+    caso, repo, _, _ = _caso(politica=_politica(origen="prueba"))
+    resultado = caso.ejecutar(_entrada())
+    assert resultado.ok
+    registro = next(iter(repo.registros.values()))
+    assert registro.origen == "prueba"

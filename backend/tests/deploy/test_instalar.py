@@ -1,0 +1,829 @@
+"""Pruebas de deploy/instalar.sh en una carpeta temporal. No toca servicios ni servidores reales:
+systemctl y /api/salud son dobles locales."""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tarfile
+import threading
+from collections.abc import Iterator
+from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+import pytest
+
+RAIZ_REPO = Path(__file__).resolve().parents[3]
+INSTALAR = RAIZ_REPO / "deploy" / "instalar.sh"
+A = "a" * 40
+B = "b" * 40
+C = "c" * 40
+
+
+@dataclass
+class Entorno:
+    raiz: Path
+    incoming: Path
+    log: Path
+    servido: Path
+    puerto: int
+
+
+FAKE_SYSTEMCTL = """#!/bin/sh
+# Doble de systemctl: anota la llamada y "sirve" el commit del release activo.
+echo "$*" >> "$FAKE_LOG"
+activo=$(basename "$(readlink "$MADY_RAIZ/current")")
+if [ "$activo" = "$FAKE_FALLA" ]; then
+  printf '%s' "0000000000000000000000000000000000000000" > "$FAKE_SERVIDO"
+else
+  printf '%s' "$activo" > "$FAKE_SERVIDO"
+fi
+"""
+
+
+@pytest.fixture
+def entorno(tmp_path: Path) -> Iterator[Entorno]:
+    raiz = tmp_path / "staging"
+    incoming = raiz / "incoming"
+    incoming.mkdir(parents=True)
+    servido = tmp_path / "servido.txt"
+    servido.write_text("", encoding="utf-8")
+    systemctl = tmp_path / "systemctl"
+    systemctl.write_text(FAKE_SYSTEMCTL, encoding="utf-8")
+    systemctl.chmod(0o755)
+
+    class Salud(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path != "/api/salud":
+                self.send_response(404)
+                self.end_headers()
+                return
+            # Con espacios a propósito: el chequeo del instalador no depende del formato exacto.
+            cuerpo = json.dumps({"estado": "ok", "commit": servido.read_text()}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(cuerpo)
+
+        def log_message(self, *args: object) -> None:
+            return
+
+    servidor = HTTPServer(("127.0.0.1", 0), Salud)
+    hilo = threading.Thread(target=servidor.serve_forever, daemon=True)
+    hilo.start()
+    try:
+        yield Entorno(
+            raiz, incoming, tmp_path / "systemctl.log", servido, servidor.server_address[1]
+        )
+    finally:
+        servidor.shutdown()
+        servidor.server_close()
+
+
+def _env(e: Entorno, systemctl: Path, **extra: str) -> dict[str, str]:
+    base = {
+        "PATH": os.environ["PATH"],
+        "MADY_RAIZ": str(e.raiz),
+        "MADY_SERVICIO": "madypack-staging.service",
+        "MADY_PUERTO": str(e.puerto),
+        "MADY_PYTHON": sys.executable,
+        "MADY_SYSTEMCTL": str(systemctl),
+        "MADY_USAR_SUDO": "0",
+        "MADY_ESPERA": "0",
+        "MADY_REINTENTOS": "2",
+        "FAKE_LOG": str(e.log),
+        "FAKE_SERVIDO": str(e.servido),
+        "FAKE_FALLA": "ninguno",
+    }
+    return {**base, **extra}
+
+
+PAGINA_FICTICIA = (
+    b"<main>ficticio</main>\n"
+    b'<link rel="stylesheet" href="/assets/css/legales.css?v=__VERSION__">\n'
+    b"<!--INDEXABLE:meta-robots-->\n"
+)
+
+_CODIGO_GENERADOR = (
+    "backend/src/cotizaciones/__init__.py",
+    "backend/src/cotizaciones/domain/__init__.py",
+    "backend/src/cotizaciones/domain/indexacion.py",
+    "backend/src/cotizaciones/infrastructure/__init__.py",
+    "backend/src/cotizaciones/infrastructure/indexacion.py",
+)
+
+
+def _paquete(
+    e: Entorno,
+    commit: str,
+    *,
+    extra: dict[str, bytes] | None = None,
+    enlace: bool = False,
+    sha: str | None = None,
+    nombre_sha: str | None = None,
+    version: str | None = None,
+) -> None:
+    """Escribe madypack-backend-<commit>.tar.gz y su .sha256 en incoming, con datos ficticios."""
+    nombre = f"madypack-backend-{commit}.tar.gz"
+    archivos: dict[str, bytes] = {
+        "VERSION": (version if version is not None else commit).encode() + b"\n",
+        "backend/requirements.txt": b"",
+        "backend/requirements-pip.txt": b"",  # vacío: el instalador no necesita red en pruebas
+        "frontend/index.html": (
+            b"<h1>ficticio</h1>\n"
+            b'<link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">\n'
+            b"<!--INDEXABLE:meta-robots-->\n"
+            b"<!-- CONSOLA_DESPLIEGUE -->\n"
+            b"<script>console.info({commit: '__COMMIT__', rama: '__RAMA__', "
+            b"desplegado: '__DESPLIEGUE__'});</script>\n"
+            b"<!-- /CONSOLA_DESPLIEGUE -->\n"
+        ),
+        "frontend/politica-de-privacidad.html": (
+            b"<p>ficticio</p>\n"
+            b'<link rel="stylesheet" href="assets/css/legales.css?v=__VERSION__">\n'
+            b"<!--INDEXABLE:meta-robots-->\n"
+        ),
+        "frontend/.htaccess": b"# INDEXABLE:x-robots-tag\n",
+        "frontend/terminos-y-condiciones/index.html": PAGINA_FICTICIA,
+        "frontend/contacto/index.html": PAGINA_FICTICIA,
+        "frontend/quienes-somos/index.html": PAGINA_FICTICIA,
+        "frontend/assets/js/medicion-config.js": (
+            RAIZ_REPO / "frontend" / "assets" / "js" / "medicion-config.js"
+        ).read_bytes(),
+    }
+    # El generador de indexación viaja en el paquete, como en el commit real.
+    for ruta in _CODIGO_GENERADOR:
+        archivos[ruta] = (RAIZ_REPO / ruta).read_bytes()
+    archivos.update(extra or {})
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+        for ruta, contenido in archivos.items():
+            info = tarfile.TarInfo(ruta)
+            info.size = len(contenido)
+            tar.addfile(info, io.BytesIO(contenido))
+        if enlace:
+            info = tarfile.TarInfo("frontend/enlace")
+            info.type = tarfile.SYMTYPE
+            info.linkname = "/etc/passwd"
+            tar.addfile(info)
+    datos = buffer.getvalue()
+    (e.incoming / nombre).write_bytes(datos)
+    hash_real = sha or hashlib.sha256(datos).hexdigest()
+    (e.incoming / f"{nombre}.sha256").write_text(
+        f"{hash_real}  {nombre_sha or nombre}\n", encoding="utf-8"
+    )
+
+
+def _instalar(
+    e: Entorno, commit: str, systemctl: Path, **env: str
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", str(INSTALAR), commit],
+        env=_env(e, systemctl, **env),
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+
+
+@pytest.fixture
+def systemctl(entorno: Entorno) -> Path:
+    return entorno.raiz.parent / "systemctl"
+
+
+def _activo(e: Entorno) -> str | None:
+    enlace = e.raiz / "current"
+    return os.path.basename(os.readlink(enlace)) if enlace.is_symlink() else None
+
+
+def test_release_nuevo_se_activa_y_se_verifica(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    assert _activo(entorno) == A
+    assert entorno.servido.read_text() == A
+    assert entorno.log.read_text().splitlines() == ["restart madypack-staging.service"]
+    assert not (entorno.incoming / f"madypack-backend-{A}.tar.gz").exists()
+
+
+def test_poda_conserva_solo_los_releases_pedidos(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl, MADY_CONSERVAR="1").returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl, MADY_CONSERVAR="1").returncode == 0
+    releases = sorted(p.name for p in (entorno.raiz / "releases").iterdir())
+    assert releases == [B]
+    assert _activo(entorno) == B
+
+
+def test_fallo_del_chequeo_revierte_al_release_anterior(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    _paquete(entorno, B)
+    resultado = _instalar(entorno, B, systemctl, FAKE_FALLA=B)
+    assert resultado.returncode == 1
+    assert "revirtió a" in resultado.stderr
+    assert _activo(entorno) == A
+    assert entorno.servido.read_text() == A
+
+
+def test_fallo_sin_release_anterior_falla_con_mensaje(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, B)
+    resultado = _instalar(entorno, B, systemctl, FAKE_FALLA=B)
+    assert resultado.returncode == 1
+    assert "no hay release anterior" in resultado.stderr
+
+
+def test_sha256_invalido_no_activa_nada(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, sha="0" * 64)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "no coincide" in resultado.stderr
+    assert _activo(entorno) is None
+    assert not (entorno.raiz / "releases" / A).exists()
+
+
+def test_sha256_de_otro_archivo_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, nombre_sha="madypack-backend-otro.tar.gz")
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "no corresponde" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_version_que_no_coincide_con_el_commit(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, version=B)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "VERSION" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_ruta_insegura_en_el_paquete_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, extra={"../escape.txt": b"x"})
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "ruta insegura" in resultado.stderr
+    assert not (entorno.raiz / "escape.txt").exists()
+    assert not (entorno.raiz.parent / "escape.txt").exists()
+
+
+def test_enlace_en_el_paquete_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, enlace=True)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "no permitida" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+@pytest.mark.parametrize(
+    "argumentos",
+    [
+        ["../../etc"],
+        [A + ";rm -rf /"],
+        [A.upper()],
+        [A[:39]],
+        [],
+        [A, B],
+        ["$(id)"],
+    ],
+)
+def test_argumentos_maliciosos_salen_con_uso(
+    entorno: Entorno, systemctl: Path, argumentos: list[str]
+) -> None:
+    resultado = subprocess.run(
+        ["bash", str(INSTALAR), *argumentos],
+        env=_env(entorno, systemctl),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert resultado.returncode == 2
+    assert "uso:" in resultado.stderr
+    assert not (entorno.raiz / "current").exists()
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"MADY_RAIZ": "relativa/ruta"},
+        {"MADY_RAIZ": "/opt/x/../y"},
+        {"MADY_SERVICIO": "../otro"},
+        {"MADY_SERVICIO": "madypack-staging"},
+        {"MADY_PUERTO": "abc"},
+        {"MADY_SALUD_URL": "http://ejemplo.test/api/salud"},
+        {"MADY_CONSERVAR": "0"},
+        {"MADY_USAR_SUDO": "si"},
+    ],
+)
+def test_configuracion_invalida_falla_antes_de_tocar_nada(
+    entorno: Entorno, systemctl: Path, cambio: dict[str, str]
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, **cambio)
+    assert resultado.returncode == 1
+    assert _activo(entorno) is None
+
+
+def test_configuracion_desde_archivo_de_root(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    config = entorno.raiz.parent / "despliegue.env"
+    config.write_text(
+        f'MADY_RAIZ="{entorno.raiz}"\n'
+        'MADY_SERVICIO="madypack-staging.service"\n'
+        f'MADY_PUERTO="{entorno.puerto}"\n'
+        f'MADY_PYTHON="{sys.executable}"\n'
+        f'MADY_SYSTEMCTL="{systemctl}"\n'
+        'MADY_USAR_SUDO="0"\n'
+        'MADY_ESPERA="0"\n'
+        'MADY_REINTENTOS="2"\n',
+        encoding="utf-8",
+    )
+    config.chmod(0o644)  # sin escritura para grupo ni otros, como en el servidor
+    # Sin MADY_* salvo MADY_RAIZ, que necesita el doble de systemctl para saber el release activo.
+    entorno_sin_config = {
+        k: v
+        for k, v in _env(entorno, systemctl).items()
+        if not k.startswith("MADY_") or k == "MADY_RAIZ"
+    }
+    resultado = subprocess.run(
+        ["bash", str(INSTALAR), A],
+        env={
+            **entorno_sin_config,
+            "MADY_CONFIG": str(config),
+            "MADY_UID_CONFIG": str(os.getuid()),
+            "MADY_GID_CONFIG": str(os.getgid()),
+        },
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    assert _activo(entorno) == A
+
+
+def _config(e: Entorno, modo: int) -> Path:
+    config = e.raiz.parent / "instalar.env"
+    config.write_text(f'MADY_RAIZ="{e.raiz}"\n', encoding="utf-8")
+    config.chmod(modo)
+    return config
+
+
+def test_config_de_otro_dueno_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    # Sin MADY_UID_CONFIG el dueño esperado es root: un archivo de otra cuenta se rechaza.
+    _paquete(entorno, A)
+    config = _config(entorno, 0o644)
+    resultado = _instalar(entorno, A, systemctl, MADY_CONFIG=str(config))
+    assert resultado.returncode == 1
+    assert "dueño esperado" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+@pytest.mark.parametrize("modo", [0o666, 0o664, 0o646])
+def test_config_escribible_por_grupo_u_otros_se_rechaza(
+    entorno: Entorno, systemctl: Path, modo: int
+) -> None:
+    _paquete(entorno, A)
+    config = _config(entorno, modo)
+    resultado = _instalar(
+        entorno,
+        A,
+        systemctl,
+        MADY_CONFIG=str(config),
+        MADY_UID_CONFIG=str(os.getuid()),
+        MADY_GID_CONFIG=str(os.getgid()),
+    )
+    assert resultado.returncode == 1
+    assert "escribible por grupo u otros" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_config_que_es_un_enlace_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    real = _config(entorno, 0o644)
+    enlace = entorno.raiz.parent / "enlace.env"
+    enlace.symlink_to(real)
+    resultado = _instalar(
+        entorno,
+        A,
+        systemctl,
+        MADY_CONFIG=str(enlace),
+        MADY_UID_CONFIG=str(os.getuid()),
+        MADY_GID_CONFIG=str(os.getgid()),
+    )
+    assert resultado.returncode == 1
+    assert "no es un archivo regular" in resultado.stderr
+
+
+def test_release_no_es_escribible_por_grupo_ni_otros(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    release = entorno.raiz / "releases" / A
+    escribibles = [p for p in release.rglob("*") if p.stat().st_mode & 0o022]
+    assert escribibles == []
+
+
+def test_path_hostil_no_cambia_las_herramientas(entorno: Entorno, systemctl: Path) -> None:
+    # Un sha256sum falso al frente del PATH no debe usarse: el instalador fija su PATH.
+    _paquete(entorno, A)
+    trampa = entorno.raiz.parent / "trampa"
+    trampa.mkdir()
+    marca = entorno.raiz.parent / "marca-trampa"
+    for herramienta in ("sha256sum", "tar", "curl"):
+        falsa = trampa / herramienta
+        falsa.write_text(
+            f'#!/bin/sh\necho "{herramienta}" >> "{marca}"\nexit 1\n', encoding="utf-8"
+        )
+        falsa.chmod(0o755)
+    hostil = f"{trampa}:{os.environ['PATH']}"
+    resultado = _instalar(entorno, A, systemctl, PATH=hostil)
+    assert resultado.returncode == 0, resultado.stderr
+    assert not marca.exists()
+    assert _activo(entorno) == A
+
+
+def _revertir(
+    e: Entorno, commit: str, systemctl: Path, **env: str
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", str(INSTALAR), "--revertir", commit],
+        env=_env(e, systemctl, **env),
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+
+
+def test_revertir_activa_un_release_presente(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl).returncode == 0
+    assert _activo(entorno) == B
+    resultado = _revertir(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    assert "reversión a" in resultado.stdout
+    assert _activo(entorno) == A
+    assert entorno.servido.read_text() == A
+    # No toca el paquete ni descarga nada: solo cambia el enlace y reinicia.
+    assert (entorno.raiz / "releases" / B).is_dir()
+
+
+def test_revertir_sin_release_presente_falla_sin_tocar_current(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    resultado = _revertir(entorno, C, systemctl)
+    assert resultado.returncode == 1
+    assert "no hay release" in resultado.stderr
+    assert _activo(entorno) == A
+
+
+def test_revertir_con_chequeo_fallido_sale_con_1(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl).returncode == 0
+    resultado = _revertir(entorno, A, systemctl, FAKE_FALLA=A)
+    assert resultado.returncode == 1
+    assert "la reversión a" in resultado.stderr
+
+
+@pytest.mark.parametrize(
+    "argumentos", [["--revertir"], ["--revertir", "x y"], ["--revertir", "a" * 39]]
+)
+def test_revertir_con_argumentos_invalidos_sale_con_uso(
+    entorno: Entorno, systemctl: Path, argumentos: list[str]
+) -> None:
+    resultado = subprocess.run(
+        ["bash", str(INSTALAR), *argumentos],
+        env=_env(entorno, systemctl),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert resultado.returncode == 2
+    assert "uso:" in resultado.stderr
+
+
+def _frontend_del_release(e: Entorno, commit: str) -> Path:
+    return e.raiz / "releases" / commit / "frontend"
+
+
+def test_indexacion_false_deja_staging_noindex(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="false")
+    assert resultado.returncode == 0, resultado.stderr
+    frontend = _frontend_del_release(entorno, A)
+    robots = (frontend / "robots.txt").read_text(encoding="utf-8")
+    assert robots == "User-agent: *\nDisallow: /\n"
+    assert "Sitemap:" not in robots
+    assert not (frontend / "sitemap.xml").exists()
+    assert 'name="robots" content="noindex, nofollow"' in (frontend / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'Header always set X-Robots-Tag "noindex, nofollow"' in (
+        frontend / ".htaccess"
+    ).read_text(encoding="utf-8")
+
+
+def test_indexacion_true_publica_robots_y_sitemap(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="true")
+    assert resultado.returncode == 0, resultado.stderr
+    frontend = _frontend_del_release(entorno, A)
+    robots = (frontend / "robots.txt").read_text(encoding="utf-8")
+    assert robots.startswith("User-agent: *\nAllow: /\n")
+    assert "Sitemap: https://madypack.com.ar/sitemap.xml" in robots
+    assert "noindex" not in (frontend / "index.html").read_text(encoding="utf-8")
+    assert "X-Robots-Tag" not in (frontend / ".htaccess").read_text(encoding="utf-8")
+    assert "<loc>https://madypack.com.ar/politica-de-privacidad.html</loc>" in (
+        frontend / "sitemap.xml"
+    ).read_text(encoding="utf-8")
+
+
+def test_sin_variable_indexable_queda_en_false(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    robots = (_frontend_del_release(entorno, A) / "robots.txt").read_text(encoding="utf-8")
+    assert robots == "User-agent: *\nDisallow: /\n"
+
+
+def test_indexable_desde_archivo_de_root(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    config = entorno.raiz.parent / "despliegue-indexable.env"
+    config.write_text(
+        f'MADY_RAIZ="{entorno.raiz}"\n'
+        'MADY_SERVICIO="madypack-staging.service"\n'
+        f'MADY_PUERTO="{entorno.puerto}"\n'
+        f'MADY_PYTHON="{sys.executable}"\n'
+        f'MADY_SYSTEMCTL="{systemctl}"\n'
+        'MADY_USAR_SUDO="0"\n'
+        'MADY_ESPERA="0"\n'
+        'MADY_REINTENTOS="2"\n'
+        'INDEXABLE="true"\n',
+        encoding="utf-8",
+    )
+    config.chmod(0o644)
+    entorno_sin_config = {
+        k: v
+        for k, v in _env(entorno, systemctl).items()
+        if not k.startswith("MADY_") or k == "MADY_RAIZ"
+    }
+    resultado = subprocess.run(
+        ["bash", str(INSTALAR), A],
+        env={
+            **entorno_sin_config,
+            "MADY_CONFIG": str(config),
+            "MADY_UID_CONFIG": str(os.getuid()),
+            "MADY_GID_CONFIG": str(os.getgid()),
+        },
+        capture_output=True,
+        text=True,
+        timeout=180,
+        check=False,
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    robots = (_frontend_del_release(entorno, A) / "robots.txt").read_text(encoding="utf-8")
+    assert robots.startswith("User-agent: *\nAllow: /\n")
+
+
+def test_marca_faltante_aborta_sin_activar_nada(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, extra={"frontend/index.html": b"<h1>sin marca</h1>"})
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="false")
+    assert resultado.returncode == 1
+    assert "no se pudo generar la indexación" in resultado.stderr
+    assert _activo(entorno) is None
+    assert not (entorno.raiz / "releases" / A).exists()
+
+
+def test_indexable_invalido_aborta_sin_activar_nada(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="si")
+    assert resultado.returncode == 1
+    assert "no se pudo generar la indexación" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_cambiar_indexable_reemplaza_el_release_del_mismo_commit(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl, INDEXABLE="false").returncode == 0
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="true")
+    assert resultado.returncode == 0, resultado.stderr
+    robots = (_frontend_del_release(entorno, A) / "robots.txt").read_text(encoding="utf-8")
+    assert robots.startswith("User-agent: *\nAllow: /\n")
+    assert not (entorno.raiz / "releases" / f"{A}.reemplazado").exists()
+
+
+def test_version_estaticos_reemplaza_marca_por_primeros_12_caracteres_del_commit(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+
+    frontend = _frontend_del_release(entorno, A)
+    version_esperada = A[:12]
+    assert f"?v={version_esperada}" in (frontend / "index.html").read_text(encoding="utf-8")
+    assert f"?v={version_esperada}" in (
+        frontend / "terminos-y-condiciones" / "index.html"
+    ).read_text(encoding="utf-8")
+    assert f"?v={version_esperada}" in (frontend / "politica-de-privacidad.html").read_text(
+        encoding="utf-8"
+    )
+
+    # Ningún HTML del release instalado debe conservar la marca __VERSION__
+    for html in frontend.rglob("*.html"):
+        assert "__VERSION__" not in html.read_text(encoding="utf-8")
+
+
+def test_repo_html_conservan_marca_version() -> None:
+    archivos = list((RAIZ_REPO / "frontend").rglob("*.html"))
+    assert len(archivos) >= 5
+    for html in archivos:
+        assert "__VERSION__" in html.read_text(encoding="utf-8"), (
+            f"{html} debe contener __VERSION__"
+        )
+
+
+def test_version_estaticos_fallback_dev_si_falta_commit() -> None:
+    # Simula la lógica de fallback de instalar.sh cuando commit está vacío
+    script = (
+        'commit=""\n'
+        'version_estaticos="${commit:0:12}"\n'
+        'version_estaticos="${version_estaticos:-dev}"\n'
+        'printf "%s" "$version_estaticos"\n'
+    )
+    resultado = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True)
+    assert resultado.stdout == "dev"
+
+
+def test_sin_variables_medicion_config_queda_con_valores_vacios(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    cfg = (_frontend_del_release(entorno, A) / "assets" / "js" / "medicion-config.js").read_text(
+        encoding="utf-8"
+    )
+    assert "ga4: ''," in cfg
+    assert "googleAds: ''," in cfg
+    assert "googleAdsConversion: ''," in cfg
+    assert "googleAdsConversionFormulario: ''," in cfg
+    assert "clarity: ''," in cfg
+    assert "metaPixel: ''," in cfg
+    assert "gtm: ''" in cfg
+    assert "__GA4__" not in cfg
+    assert "__GOOGLE_ADS__" not in cfg
+    assert "__ADS_CONVERSION__" not in cfg
+    assert "__ADS_CONVERSION_FORMULARIO__" not in cfg
+    assert "__CLARITY__" not in cfg
+    assert "__META_PIXEL__" not in cfg
+    assert "__GTM__" not in cfg
+
+
+def test_con_variables_validas_quedan_los_valores_en_medicion_config(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(
+        entorno,
+        A,
+        systemctl,
+        MADY_GA4="G-12345ABCDE",
+        MADY_GOOGLE_ADS="AW-987654321",
+        MADY_ADS_CONVERSION="Conv_Etiqueta-1",
+        MADY_ADS_CONVERSION_FORMULARIO="Conv_Form_9",
+        MADY_CLARITY="testclarity99",
+        MADY_META_PIXEL="1122334455",
+        MADY_GTM="GTM-WGDHKRW8",
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    cfg = (_frontend_del_release(entorno, A) / "assets" / "js" / "medicion-config.js").read_text(
+        encoding="utf-8"
+    )
+    assert "ga4: 'G-12345ABCDE'," in cfg
+    assert "googleAds: 'AW-987654321'," in cfg
+    assert "googleAdsConversion: 'Conv_Etiqueta-1'," in cfg
+    assert "googleAdsConversionFormulario: 'Conv_Form_9'," in cfg
+    assert "clarity: 'testclarity99'," in cfg
+    assert "metaPixel: '1122334455'," in cfg
+    assert "gtm: 'GTM-WGDHKRW8'" in cfg
+
+
+@pytest.mark.parametrize(
+    ("variable", "valor_invalido"),
+    [
+        ("MADY_GA4", "UA-123456"),
+        ("MADY_GA4", "G-invalido_minusculas"),
+        ("MADY_GOOGLE_ADS", "AW-ABCDEF"),
+        ("MADY_GOOGLE_ADS", "123456789"),
+        ("MADY_ADS_CONVERSION", "conv etiqueta espaciada"),
+        ("MADY_ADS_CONVERSION_FORMULARIO", "form invalido space"),
+        ("MADY_CLARITY", "CLARITYMAYUS"),
+        ("MADY_META_PIXEL", "pixel_no_numerico"),
+        ("MADY_GTM", "gtm-minusculas"),
+        ("MADY_GTM", "GTM_con_guion_bajo"),
+    ],
+)
+def test_con_variable_medicion_invalida_instalador_falla(
+    entorno: Entorno, systemctl: Path, variable: str, valor_invalido: str
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, **{variable: valor_invalido})
+    assert resultado.returncode == 1
+    assert f"{variable} debe tener formato" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_el_repo_conserva_los_marcadores_de_medicion() -> None:
+    cfg = (RAIZ_REPO / "frontend" / "assets" / "js" / "medicion-config.js").read_text(
+        encoding="utf-8"
+    )
+    assert "ga4: '__GA4__'" in cfg
+    assert "googleAds: '__GOOGLE_ADS__'" in cfg
+    assert "googleAdsConversion: '__ADS_CONVERSION__'" in cfg
+    assert "googleAdsConversionFormulario: '__ADS_CONVERSION_FORMULARIO__'" in cfg
+    assert "clarity: '__CLARITY__'" in cfg
+    assert "metaPixel: '__META_PIXEL__'" in cfg
+    assert "gtm: '__GTM__'" in cfg
+
+
+def test_consola_despliegue_activa_reemplaza_marcadores(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(
+        entorno,
+        A,
+        systemctl,
+        MADY_CONSOLA="1",
+        MADY_RAMA="develop",
+        MADY_DESPLIEGUE="2026-10-26T16:00:00-03:00",
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    html = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
+    assert f"commit: '{A}'" in html
+    assert "rama: 'develop'" in html
+    assert "desplegado: '2026-10-26T16:00:00-03:00'" in html
+    assert "__COMMIT__" not in html
+    assert "__RAMA__" not in html
+    assert "__DESPLIEGUE__" not in html
+
+
+def test_consola_despliegue_inactiva_remueve_bloque(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, MADY_CONSOLA="0")
+    assert resultado.returncode == 0, resultado.stderr
+    html = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
+    assert "console.info" not in html
+    assert "CONSOLA_DESPLIEGUE" not in html
+    assert "__COMMIT__" not in html
+
+
+def test_consola_despliegue_fallback_dev_si_falta_commit() -> None:
+    script = 'commit=""\ncommit_consola="${commit:-dev}"\nprintf "%s" "$commit_consola"\n'
+    resultado = subprocess.run(["bash", "-c", script], capture_output=True, text=True, check=True)
+    assert resultado.stdout == "dev"
+
+
+def test_repo_index_conserva_marcadores_consola() -> None:
+    html = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "commit: '__COMMIT__'" in html
+    assert "rama: '__RAMA__'" in html
+    assert "desplegado: '__DESPLIEGUE__'" in html
+
+
+@pytest.mark.parametrize(
+    ("variable", "valor_invalido", "mensaje_esperado"),
+    [
+        ("MADY_RAMA", "rama con espacios", "MADY_RAMA debe tener formato"),
+        ("MADY_CONSOLA", "2", "MADY_CONSOLA debe ser 0 o 1"),
+        ("MADY_DESPLIEGUE", "2026/10/26 10:00", "fecha de despliegue debe tener formato ISO"),
+    ],
+)
+def test_consola_despliegue_validacion_falla_antes_de_activar(
+    entorno: Entorno,
+    systemctl: Path,
+    variable: str,
+    valor_invalido: str,
+    mensaje_esperado: str,
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, **{variable: valor_invalido})
+    assert resultado.returncode == 1
+    assert mensaje_esperado in resultado.stderr
+    assert _activo(entorno) is None

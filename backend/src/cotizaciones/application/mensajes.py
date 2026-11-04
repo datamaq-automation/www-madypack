@@ -11,6 +11,11 @@ from cotizaciones.domain.cotizacion import Cotizacion
 ZONA_LOCAL = ZoneInfo("America/Argentina/Buenos_Aires")
 DIRECCION = "Ruta Panamericana km 36.7, Garín, Buenos Aires"
 CONTACTO = "atencionalcliente@madypack.com.ar · WhatsApp +54 9 11 2579-4649"
+WHATSAPP_URL = (
+    "https://api.whatsapp.com/send/?phone=541125794649&text=%C2%A1Hola%21%20Estoy%20en%20su%20web"
+    "%20y%20quiero%20hacerles%20una%20consulta%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las"
+    "%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F&type=phone_number&app_absent=0&utm_source=web"
+)
 
 
 def _cantidad(valor: int) -> str:
@@ -99,6 +104,7 @@ def mensaje_confirmacion(registro: Registro, respuestas: str) -> Mensaje:
     pie = (
         f"MadyPack · Cooperativa de trabajo<br>{DIRECCION}<br>{CONTACTO}<br><br>"
         "Recibiste este mail porque completaste el formulario de cotización en nuestra web. "
+        "Si no fuiste vos, podés ignorarlo. "
         "Para pedir acceso, corrección o eliminación de tus datos, o darte de baja de las "
         "novedades, respondé este mail."
     )
@@ -116,6 +122,10 @@ def mensaje_confirmacion(registro: Registro, respuestas: str) -> Mensaje:
         f"{_tabla(filas_pedido)}"
         "<h3>Tus datos de contacto</h3>"
         f"{_tabla(filas_contacto)}"
+        '<p style="font-size:15px;color:#4b5563;">¿Es urgente? Escribinos por WhatsApp:</p>'
+        f'<p style="margin:0 0 24px;"><a href="{escape(WHATSAPP_URL)}" style="display:inline-block;'
+        "padding:12px 24px;background:#0b6bcb;color:#ffffff;text-decoration:none;font-weight:bold;"
+        'font-size:14px;border-radius:8px;">Consultar por WhatsApp</a></p>'
         f'<p style="font-size:12px;color:#4b5563;">{pie}</p>'
         "</body></html>"
     )
@@ -128,6 +138,7 @@ def mensaje_confirmacion(registro: Registro, respuestas: str) -> Mensaje:
         + "".join(f"{e}: {v}\n" for e, v in filas_pedido)
         + "\nTUS DATOS DE CONTACTO\n"
         + "".join(f"{e}: {v}\n" for e, v in filas_contacto)
+        + f"\n¿Es urgente? Escribinos por WhatsApp: {WHATSAPP_URL}\n"
         + f"\nMadyPack · Cooperativa de trabajo\n{DIRECCION}\n{CONTACTO}\n"
     )
     return Mensaje(

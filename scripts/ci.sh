@@ -5,10 +5,20 @@ set -euo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RAIZ"
-# shellcheck source=lib/venv.sh
+# shellcheck source=scripts/lib/venv.sh
 source "$RAIZ/scripts/lib/venv.sh"
 exigir_python
 preparar_venv "$RAIZ/backend/requirements-dev.txt"
+
+if command -v shellcheck >/dev/null 2>&1; then
+  echo "== shellcheck"
+  # Solo fallan los avisos de severidad warning o error. Los de nivel info y style cambian entre
+  # versiones de shellcheck (GitHub trae una más nueva que la local): un aviso nuevo no debe romper
+  # el CI sin motivo de seguridad. Los avisos reales siguen rompiendo el CI.
+  shellcheck -x -S warning run.sh scripts/ci.sh scripts/lib/venv.sh scripts/regenerar-requisitos.sh deploy/instalar.sh deploy/wrapper-ssh.sh
+else
+  echo "== shellcheck: no instalado, se omite (en GitHub Actions sí está)"
+fi
 
 PY="$RAIZ/backend/.venv/bin/python"
 export PYTHONDONTWRITEBYTECODE=1
@@ -20,6 +30,10 @@ echo "== ruff format --check"
 "$PY" -m ruff format --check --no-cache .
 echo "== mypy"
 "$PY" -m mypy --cache-dir=/dev/null
-echo "== pytest"
-"$PY" -m pytest -q
+echo "== pytest (con cobertura: solo se informa, sin umbral)"
+# El archivo de datos de cobertura va a un directorio temporal: el CI no deja nada en el repo.
+COV_DIR="$(mktemp -d)"
+trap 'rm -rf "$COV_DIR"' EXIT
+COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage run -m pytest -q
+COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
 echo "== CI local OK"

@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from cotizaciones.domain.indexacion import RUTAS_PUBLICAS
+from cotizaciones.infrastructure.app import crear_app
+from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes
+from cotizaciones.infrastructure.indexacion import generar, leer_indexable, main
+from tests.application.fakes import RelojFijo
+
+MARCAS = ("<!--INDEXABLE:meta-robots-->", "# INDEXABLE:x-robots-tag")
+
+
+@pytest.fixture
+def frontend(tmp_path: Path) -> Path:
+    copia = tmp_path / "frontend"
+    shutil.copytree(RAIZ_REPO / "frontend", copia)
+    return copia
+
+
+def _leer(ruta: Path) -> str:
+    return ruta.read_text(encoding="utf-8")
+
+
+def test_con_false_queda_noindex_como_hoy(frontend: Path) -> None:
+    generar(frontend, indexable=False)
+    robots = _leer(frontend / "robots.txt")
+    assert robots == "User-agent: *\nDisallow: /\n"
+    assert "Sitemap:" not in robots
+    assert not (frontend / "sitemap.xml").exists()
+    assert 'name="robots" content="noindex, nofollow"' in _leer(frontend / "index.html")
+    assert 'name="robots" content="noindex, nofollow"' in _leer(
+        frontend / "politica-de-privacidad.html"
+    )
+    assert 'Header always set X-Robots-Tag "noindex, nofollow"' in _leer(frontend / ".htaccess")
+
+
+def test_con_true_queda_indexable(frontend: Path) -> None:
+    generar(frontend, indexable=True)
+    robots = _leer(frontend / "robots.txt")
+    assert robots.startswith("User-agent: *\nAllow: /\n")
+    assert "Sitemap: https://madypack.com.ar/sitemap.xml" in robots
+    assert (frontend / "sitemap.xml").is_file()
+    assert "User-agent: GPTBot\nAllow: /" in robots
+    assert "User-agent: CCBot\nDisallow: /" in robots
+    assert "noindex" not in _leer(frontend / "index.html")
+    assert "noindex" not in _leer(frontend / "politica-de-privacidad.html")
+    assert "X-Robots-Tag" not in _leer(frontend / ".htaccess")
+
+
+@pytest.mark.parametrize("indexable", [False, True])
+def test_no_quedan_marcas(frontend: Path, indexable: bool) -> None:
+    generar(frontend, indexable=indexable)
+    for archivo in ("index.html", "politica-de-privacidad.html", ".htaccess"):
+        for marca in MARCAS:
+            assert marca not in _leer(frontend / archivo), (archivo, marca)
+
+
+def test_con_true_sitemap_lista_las_rutas_con_base_publica(frontend: Path) -> None:
+    generar(frontend, indexable=True)
+    sitemap = _leer(frontend / "sitemap.xml")
+    assert sitemap.count("<loc>") == len(RUTAS_PUBLICAS) == 5
+    for ruta in RUTAS_PUBLICAS:
+        assert f"<loc>https://madypack.com.ar{ruta}</loc>" in sitemap
+
+
+def test_con_false_no_hay_sitemap_en_la_salida(frontend: Path) -> None:
+    generar(frontend, indexable=False)
+    assert not (frontend / "sitemap.xml").exists()
+    assert "Sitemap:" not in _leer(frontend / "robots.txt")
+
+
+def test_generar_dos_veces_falla_en_vez_de_adivinar(frontend: Path) -> None:
+    generar(frontend, indexable=False)
+    with pytest.raises(ValueError, match="falta la marca"):
+        generar(frontend, indexable=True)
+
+
+def test_cada_ruta_del_sitemap_responde_200_en_el_frontend_generado(frontend: Path) -> None:
+    generar(frontend, indexable=True)
+    ajustes = Ajustes(  # type: ignore[call-arg]
+        _env_file=None,
+        entorno="dev",
+        ruta_base_datos=frontend.parent / "datos" / "test.db",
+        ruta_frontend=frontend,
+        secreto_ip=SecretStr("secreto-de-prueba-de-sesenta-caracteres-aaaaaaaaaaaaaaaaaaaaaa"),
+        servir_frontend=True,
+    )
+    cliente = TestClient(crear_app(ajustes, reloj=RelojFijo()))
+    for ruta in RUTAS_PUBLICAS:
+        assert cliente.get(ruta).status_code == 200, ruta
+
+
+def test_cli_lee_indexable_del_entorno(frontend: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INDEXABLE", "true")
+    assert main([str(frontend)]) == 0
+    assert "Allow: /" in _leer(frontend / "robots.txt")
+
+
+def test_cli_sin_variable_usa_false(frontend: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("INDEXABLE", raising=False)
+    assert main([str(frontend)]) == 0
+    assert _leer(frontend / "robots.txt") == "User-agent: *\nDisallow: /\n"
+
+
+def test_cli_sin_argumento_devuelve_error() -> None:
+    assert main([]) == 2
+
+
+def test_variable_invalida_falla(frontend: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INDEXABLE", "si")
+    assert main([str(frontend)]) == 1
+    assert "<!--INDEXABLE:meta-robots-->" in _leer(frontend / "index.html")
+
+
+def test_leer_indexable_acepta_solo_true_false_o_vacio() -> None:
+    assert leer_indexable({"INDEXABLE": "TRUE"}) is True
+    assert leer_indexable({"INDEXABLE": " false "}) is False
+    assert leer_indexable({"INDEXABLE": ""}) is False
+    assert leer_indexable({}) is False
+    with pytest.raises(ValueError):
+        leer_indexable({"INDEXABLE": "1"})

@@ -1,0 +1,37 @@
+# BORRADOR para DevOps (no instalado todavía). Datos reales confirmados por DevOps: servicio
+# staging-madypack.service, usuario madypack-staging, puerto 8002, 2 workers.
+[Unit]
+Description=MadyPack backend (staging)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=madypack-staging
+Group=madypack-staging
+WorkingDirectory=/opt/apache/staging-madypack/current/backend
+Environment=PYTHONPATH=/opt/apache/staging-madypack/current/backend/src
+# Configuración y secretos: fuera del release y del repo (root:madypack-staging 0640).
+EnvironmentFile=/etc/madypack-staging/staging.env
+# Solo loopback: Apache reenvía /api/ (Cloudflare + remoteip + X-Forwarded-For, ver el vhost).
+# Dos workers: el límite por hora y la idempotencia viven en SQLite (atómicos entre procesos).
+ExecStart=/opt/apache/staging-madypack/venv/bin/python -m uvicorn cotizaciones.infrastructure.app:crear_app_desde_entorno --factory --host 127.0.0.1 --port 8002 --workers 2
+Restart=on-failure
+RestartSec=3
+# /var/lib/madypack-staging: la base SQLite. Es la única ruta escribible del servicio.
+StateDirectory=madypack-staging
+
+# Endurecimiento. ProtectSystem=full como en la unidad real de DevOps (strict queda sin probar).
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=full
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictNamespaces=true
+
+[Install]
+WantedBy=multi-user.target

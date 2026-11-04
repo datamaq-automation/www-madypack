@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import functools
+import os
 import sqlite3
+import stat
+import time
+from collections.abc import Callable
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Final, cast
+from typing import Final, Literal, cast
 
 from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Registro
 from cotizaciones.domain.cotizacion import Cotizacion
@@ -33,7 +38,12 @@ CREATE TABLE IF NOT EXISTS cotizaciones (
     estado_confirmacion    TEXT    NOT NULL CHECK (
         estado_confirmacion IN ('pendiente', 'enviada', 'fallida', 'no_aplica')),
     ip_hash                TEXT    NOT NULL,
-    retencion_hasta        TEXT
+    retencion_hasta        TEXT,
+    reclamo_mail_hasta     TEXT,
+    reclamo_confirmacion_hasta TEXT,
+    intentos_mail          INTEGER NOT NULL DEFAULT 0,
+    intentos_confirmacion  INTEGER NOT NULL DEFAULT 0,
+    origen                 TEXT    NOT NULL DEFAULT 'sin-marcar'
 );
 CREATE TABLE IF NOT EXISTS intentos (
     ip_hash TEXT    NOT NULL,
@@ -45,22 +55,109 @@ CREATE INDEX IF NOT EXISTS intentos_ip_marca ON intentos (ip_hash, marca);
 _COLUMNAS: Final = (
     "id, clave, creada_en, nombre, empresa, email, celular, cantidad, tamano, manija, papel, "
     "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
-    "estado_mail, estado_confirmacion, ip_hash"
+    "estado_mail, estado_confirmacion, ip_hash, origen"
 )
 
 
-class RepositorioSQLite:
-    def __init__(self, ruta: Path) -> None:
-        self._ruta = ruta
-        ruta.parent.mkdir(parents=True, exist_ok=True)
-        with self._conectar() as con:
-            con.executescript(_ESQUEMA)
+def _modo_privado(ruta: Path) -> None:
+    """La base tiene datos personales: 0600 al crearla y al abrirla. Si ya existe con permisos
+    abiertos (p. ej. 0644 de una instalación anterior), se corrige. El -wal y el -shm también, si
+    existen. El -journal de SQLite toma los permisos de la base, así que sale 0600 solo.
+    Decisión técnica: se corrige al abrir y no con un proceso aparte, porque cada arranque de la
+    app pasa por aquí y no hace falta un paso manual de DevOps."""
+    if not ruta.exists():
+        os.close(os.open(ruta, os.O_WRONLY | os.O_CREAT, 0o600))
+    for archivo in (ruta, ruta.with_name(ruta.name + "-wal"), ruta.with_name(ruta.name + "-shm")):
+        # SQLite borra el -wal y el -shm al cerrar la última conexión. Otro proceso puede hacerlo
+        # entre la comprobación y el stat: si el archivo ya no está, no hay nada que corregir.
+        try:
+            modo = archivo.stat().st_mode
+            if stat.S_IMODE(modo) & 0o077:
+                archivo.chmod(0o600)
+        except FileNotFoundError:
+            continue
 
-    def _conectar(self) -> sqlite3.Connection:
-        con = sqlite3.connect(self._ruta, timeout=10)
+
+# Escrituras que chocan con otra conexión: 3 intentos en total, con una espera corta entre ellos.
+# Si se agotan, el error sube y la API responde 500 (el cliente puede reintentar).
+_INTENTOS_BLOQUEO: Final = 3
+_ESPERAS_BLOQUEO: Final = (0.05, 0.1)
+
+# Reintentos de inicialización si dos procesos crean/migran la base simultáneamente.
+_INTENTOS_INICIALIZACION: Final = 15
+_ESPERA_INICIALIZACION: Final = 0.05
+
+
+def _es_bloqueo(error: sqlite3.OperationalError) -> bool:
+    texto = str(error).lower()
+    return "locked" in texto or "busy" in texto
+
+
+def _con_reintento_si_bloqueada[**P, R](metodo: Callable[P, R]) -> Callable[P, R]:
+    """Repite la operación solo si SQLite reportó la base bloqueada. Cualquier otro error sube.
+    Válido porque cada escritura es una sola transacción: si falla, no quedó nada a medias."""
+
+    @functools.wraps(metodo)
+    def envoltorio(*args: P.args, **kwargs: P.kwargs) -> R:
+        for intento in range(_INTENTOS_BLOQUEO):
+            try:
+                return metodo(*args, **kwargs)
+            except sqlite3.OperationalError as error:
+                if not _es_bloqueo(error) or intento == _INTENTOS_BLOQUEO - 1:
+                    raise
+                time.sleep(_ESPERAS_BLOQUEO[intento])
+        raise AssertionError("inalcanzable")
+
+    return envoltorio
+
+
+class RepositorioSQLite:
+    def __init__(self, ruta: Path, espera_ms: int = 10_000) -> None:
+        self._ruta = ruta
+        self._espera_ms = espera_ms
+        ruta.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        _modo_privado(ruta)
+        self._inicializar()
+
+    def _inicializar(self) -> None:
+        for intento in range(_INTENTOS_INICIALIZACION):
+            try:
+                with self._conectar() as con:
+                    # WAL persiste en el archivo: lectores y escritor no se bloquean entre sí.
+                    con.execute("PRAGMA journal_mode=WAL")
+                    con.executescript(_ESQUEMA)
+                    self._migrar(con)
+                return
+            except sqlite3.OperationalError as error:
+                if not _es_bloqueo(error) or intento == _INTENTOS_INICIALIZACION - 1:
+                    raise
+                time.sleep(_ESPERA_INICIALIZACION * (intento + 1))
+
+    @staticmethod
+    def _migrar(con: sqlite3.Connection) -> None:
+        existentes = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
+        nuevas = {
+            "reclamo_mail_hasta": "TEXT",
+            "reclamo_confirmacion_hasta": "TEXT",
+            "intentos_mail": "INTEGER NOT NULL DEFAULT 0",
+            "intentos_confirmacion": "INTEGER NOT NULL DEFAULT 0",
+            "origen": "TEXT NOT NULL DEFAULT 'sin-marcar'",
+        }
+        for columna, tipo in nuevas.items():
+            if columna not in existentes:
+                con.execute(f"ALTER TABLE cotizaciones ADD COLUMN {columna} {tipo}")
+
+    def _conectar(self, aislado: bool = False) -> sqlite3.Connection:
+        con = sqlite3.connect(
+            self._ruta,
+            timeout=self._espera_ms / 1000,
+            isolation_level=None if aislado else "DEFERRED",
+        )
+        con.execute(f"PRAGMA busy_timeout={int(self._espera_ms)}")
         con.row_factory = sqlite3.Row
         return con
 
+    @_con_reintento_si_bloqueada
     def guardar_si_nueva(self, registro: Registro) -> tuple[Registro, bool]:
         c = registro.cotizacion
         with closing(self._conectar()) as con, con:
@@ -68,7 +165,7 @@ class RepositorioSQLite:
                 "INSERT INTO cotizaciones (clave, creada_en, nombre, empresa, email, celular, "
                 "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
                 "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
-                "ip_hash) VALUES (" + ", ".join(["?"] * 18) + ") "
+                "ip_hash, origen) VALUES (" + ", ".join(["?"] * 19) + ") "
                 "ON CONFLICT (clave) DO NOTHING",
                 (
                     registro.clave,
@@ -89,6 +186,7 @@ class RepositorioSQLite:
                     registro.estado_mail,
                     registro.estado_confirmacion,
                     registro.ip_hash,
+                    registro.origen,
                 ),
             )
             insertada = cursor.rowcount == 1
@@ -104,30 +202,117 @@ class RepositorioSQLite:
             ).fetchone()
         return None if fila is None else _a_registro(fila)
 
-    def actualizar_estado_mail(self, id: int, estado: EstadoMail) -> None:
-        with closing(self._conectar()) as con, con:
-            con.execute("UPDATE cotizaciones SET estado_mail = ? WHERE id = ?", (estado, id))
-
-    def actualizar_estado_confirmacion(self, id: int, estado: EstadoConfirmacion) -> None:
-        with closing(self._conectar()) as con, con:
-            con.execute(
-                "UPDATE cotizaciones SET estado_confirmacion = ? WHERE id = ?", (estado, id)
+    @_con_reintento_si_bloqueada
+    def reclamar(self, id: int, tipo: TipoEnvio, hasta: datetime, ahora: datetime) -> bool:
+        """Toma el derecho a enviar ese mail. Atómico: solo un proceso gana el reclamo. Un reclamo
+        vencido (proceso caído) se puede volver a tomar. Solo aplica si el envío está pendiente y,
+        para la confirmación, si el mail a MadyPack ya salió."""
+        columna = _COLUMNA_RECLAMO[tipo]
+        if tipo == "mail":
+            condicion = "estado_mail = 'pendiente'"
+        else:
+            condicion = (
+                "estado_mail = 'enviado' AND estado_confirmacion IN ('pendiente', 'fallida')"
             )
-
-    def registrar_intento(self, ip_hash: str, momento: datetime) -> None:
-        with closing(self._conectar()) as con, con:
-            con.execute(
-                "INSERT INTO intentos (ip_hash, marca) VALUES (?, ?)",
-                (ip_hash, int(momento.timestamp())),
+        con = sqlite3.connect(self._ruta, timeout=10, isolation_level=None)
+        with closing(con):
+            cursor = con.execute(
+                f"UPDATE cotizaciones SET {columna} = ? "
+                f"WHERE id = ? AND {condicion} "
+                f"AND ({columna} IS NULL OR {columna} < ?)",
+                (_iso_fijo(hasta), id, _iso_fijo(ahora)),
             )
+            return cursor.rowcount == 1
 
-    def contar_intentos(self, ip_hash: str, desde: datetime) -> int:
+    @_con_reintento_si_bloqueada
+    def terminar(self, id: int, tipo: TipoEnvio, exito: bool) -> None:
+        """Cierra el reclamo. Éxito: estado enviado. Fallo: el envío sigue pendiente (mail) o
+        fallida (confirmación) y suma un intento."""
+        columna = _COLUMNA_RECLAMO[tipo]
+        intentos = _COLUMNA_INTENTOS[tipo]
+        with closing(self._conectar()) as con, con:
+            if tipo == "mail":
+                if exito:
+                    con.execute(
+                        f"UPDATE cotizaciones SET estado_mail = 'enviado', {columna} = NULL "
+                        "WHERE id = ?",
+                        (id,),
+                    )
+                else:
+                    con.execute(
+                        f"UPDATE cotizaciones SET {columna} = NULL, {intentos} = {intentos} + 1 "
+                        "WHERE id = ?",
+                        (id,),
+                    )
+            elif exito:
+                con.execute(
+                    f"UPDATE cotizaciones SET estado_confirmacion = 'enviada', {columna} = NULL "
+                    "WHERE id = ?",
+                    (id,),
+                )
+            else:
+                con.execute(
+                    f"UPDATE cotizaciones SET estado_confirmacion = 'fallida', {columna} = NULL, "
+                    f"{intentos} = {intentos} + 1 WHERE id = ?",
+                    (id,),
+                )
+
+    def listar_reenviables(self, tipo: TipoEnvio, limite: int) -> list[int]:
+        """Ids de cotizaciones con ese envío pendiente o fallido, los más viejos primero."""
+        if tipo == "mail":
+            condicion = "estado_mail = 'pendiente'"
+        else:
+            condicion = (
+                "estado_mail = 'enviado' AND estado_confirmacion IN ('pendiente', 'fallida')"
+            )
+        with closing(self._conectar()) as con:
+            filas = con.execute(
+                f"SELECT id FROM cotizaciones WHERE {condicion} ORDER BY id LIMIT ?", (limite,)
+            ).fetchall()
+        return [int(fila["id"]) for fila in filas]
+
+    def obtener(self, id: int) -> Registro | None:
         with closing(self._conectar()) as con:
             fila = con.execute(
-                "SELECT COUNT(*) AS n FROM intentos WHERE ip_hash = ? AND marca >= ?",
-                (ip_hash, int(desde.timestamp())),
+                f"SELECT {_COLUMNAS} FROM cotizaciones WHERE id = ?", (id,)
             ).fetchone()
+        return None if fila is None else _a_registro(fila)
+
+    @_con_reintento_si_bloqueada
+    def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
+        """BEGIN IMMEDIATE toma el bloqueo de escritura antes de insertar y contar: dos procesos
+        no pueden leer el mismo conteo y pasar los dos por encima del límite."""
+        with closing(self._conectar(aislado=True)) as con:
+            con.execute("BEGIN IMMEDIATE")
+            try:
+                # Purga: las marcas fuera de la ventana ya no cuentan para ninguna IP.
+                con.execute("DELETE FROM intentos WHERE marca < ?", (int(desde.timestamp()),))
+                con.execute(
+                    "INSERT INTO intentos (ip_hash, marca) VALUES (?, ?)",
+                    (ip_hash, int(momento.timestamp())),
+                )
+                fila = con.execute(
+                    "SELECT COUNT(*) AS n FROM intentos WHERE ip_hash = ? AND marca >= ?",
+                    (ip_hash, int(desde.timestamp())),
+                ).fetchone()
+                con.execute("COMMIT")
+            except BaseException:
+                con.execute("ROLLBACK")
+                raise
         return int(fila["n"])
+
+
+TipoEnvio = Literal["mail", "confirmacion"]
+_COLUMNA_RECLAMO: Final = {
+    "mail": "reclamo_mail_hasta",
+    "confirmacion": "reclamo_confirmacion_hasta",
+}
+_COLUMNA_INTENTOS: Final = {"mail": "intentos_mail", "confirmacion": "intentos_confirmacion"}
+
+
+def _iso_fijo(momento: datetime) -> str:
+    """ISO con microsegundos siempre: el orden de texto coincide con el orden temporal."""
+    return momento.astimezone(UTC).isoformat(timespec="microseconds")
 
 
 def _iso(momento: datetime) -> str:
@@ -158,4 +343,5 @@ def _a_registro(fila: sqlite3.Row) -> Registro:
         ip_hash=fila["ip_hash"],
         estado_mail=cast(EstadoMail, fila["estado_mail"]),
         estado_confirmacion=cast(EstadoConfirmacion, fila["estado_confirmacion"]),
+        origen=fila["origen"],
     )

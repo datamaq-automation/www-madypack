@@ -2,6 +2,8 @@
 # Arranca el backend de www-madypack en 127.0.0.1.
 # Uso: ./run.sh [dev|prod] [--puerto N]
 #      ./run.sh probar-correo --destino <casilla>   (manda UN mail de prueba, ver README)
+#      ./run.sh reenviar-pendientes [--confirmar] [--lote N] [--pausa S]   (ver README)
+#      ./run.sh respaldar-base [--destino CARPETA]   (copia consistente de la base, ver README)
 #   dev   recarga automática al cambiar código y sirve frontend/ (por defecto)
 #   prod  sin recarga; el frontend lo sirve Apache (ver README)
 # Funciona desde cualquier directorio. No pisa backend/.env si ya existe.
@@ -18,6 +20,26 @@ preparar_env() {
     echo "== creado backend/.env a partir de .env.example (revisar los valores)"
   fi
 }
+
+if [ "${1:-}" = "respaldar-base" ]; then
+  shift
+  exigir_python
+  preparar_venv "$RAIZ/backend/requirements.txt"
+  preparar_env
+  cd "$RAIZ/backend"
+  export PYTHONPATH="$RAIZ/backend/src"
+  exec "$RAIZ/backend/.venv/bin/python" -m cotizaciones.infrastructure.respaldar_base "$@"
+fi
+
+if [ "${1:-}" = "reenviar-pendientes" ]; then
+  shift
+  exigir_python
+  preparar_venv "$RAIZ/backend/requirements.txt"
+  preparar_env
+  cd "$RAIZ/backend"
+  export PYTHONPATH="$RAIZ/backend/src"
+  exec "$RAIZ/backend/.venv/bin/python" -m cotizaciones.infrastructure.reenviar_pendientes "$@"
+fi
 
 if [ "${1:-}" = "probar-correo" ]; then
   shift
