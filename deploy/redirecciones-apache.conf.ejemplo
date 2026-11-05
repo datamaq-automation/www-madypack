@@ -4,48 +4,53 @@
 # Fuente de verdad: docs/redirecciones.md y backend/src/cotizaciones/domain/redirecciones.py
 #
 # Requiere: mod_rewrite (RewriteEngine On)
+#
+# Los patrones llevan la barra inicial (^/gracias/?$) porque en un VirtualHost Apache compara contra la
+# ruta completa. En un .htaccess o un <Directory> la barra se quita y irían como ^gracias/?$: pegadas
+# allá, estas reglas no coinciden con nada y todo responde 404 sin avisar.
+# backend/tests/deploy/test_redirecciones_apache.py verifica estas reglas contra el mapa del dominio.
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
     # --- 1. Reglas 410 (Gone / Eliminadas definitivamente) ---
     # Feeds, API REST y directorios/archivos internos de WordPress
-    RewriteRule ^feed/?$ - [G,L]
-    RewriteRule ^comments/feed/?$ - [G,L]
-    RewriteRule ^wp-json(/.*)?$ - [G,L]
-    RewriteRule ^wp-content(/.*)?$ - [G,L]
-    RewriteRule ^wp-cron\.php$ - [G,L]
-    RewriteRule ^wp-admin/admin-ajax\.php$ - [G,L]
+    RewriteRule ^/feed/?$ - [G,L]
+    RewriteRule ^/comments/feed/?$ - [G,L]
+    RewriteRule ^/wp-json(/.*)?$ - [G,L]
+    RewriteRule ^/wp-content(/.*)?$ - [G,L]
+    RewriteRule ^/wp-cron\.php$ - [G,L]
+    RewriteRule ^/wp-admin/admin-ajax\.php$ - [G,L]
 
     # Checkout y cuentas de WooCommerce legacy
-    RewriteRule ^checkout(/.*)?$ - [G,L]
-    RewriteRule ^mi-cuenta(/.*)?$ - [G,L]
-    RewriteRule ^gracias/?$ - [G,L]
-    RewriteRule ^agradecimiento/?$ - [G,L]
-    RewriteRule ^terminos-y-condiciones/?$ - [G,L]
+    RewriteRule ^/checkout(/.*)?$ - [G,L]
+    RewriteRule ^/mi-cuenta(/.*)?$ - [G,L]
+    RewriteRule ^/gracias/?$ - [G,L]
+    RewriteRule ^/agradecimiento/?$ - [G,L]
+    RewriteRule ^/terminos-y-condiciones/?$ - [G,L]
 
     # Spam conocido
-    RewriteRule ^prize.*$ - [G,L]
+    RewriteRule ^/prize.*$ - [G,L]
 
     # --- 2. Redirecciones 301 (Permanentes a la web nueva) ---
     # Rutas institucionales legacy
-    RewriteRule ^site/quienes-somos/?$ / [R=301,L]
-    RewriteRule ^quienes-somos/?$ / [R=301,L]
-    RewriteRule ^nosotros/?$ / [R=301,L]
-    RewriteRule ^contacto/?$ /#contacto [R=301,NE,L]
-    RewriteRule ^politica-de-privacidad/?$ /politica-de-privacidad.html [R=301,L]
-    RewriteRule ^cotizacion/?$ /#cotizar [R=301,NE,L]
+    RewriteRule ^/site/quienes-somos/?$ / [R=301,L]
+    RewriteRule ^/quienes-somos/?$ / [R=301,L]
+    RewriteRule ^/nosotros/?$ / [R=301,L]
+    RewriteRule ^/contacto/?$ /#contacto [R=301,NE,L]
+    RewriteRule ^/politica-de-privacidad/?$ /politica-de-privacidad.html [R=301,L]
+    RewriteRule ^/cotizacion/?$ /#cotizar [R=301,NE,L]
 
     # Resto de rutas /site/... que no sean quienes-somos van a 410
-    RewriteRule ^site(/.*)?$ - [G,L]
+    RewriteRule ^/site(/.*)?$ - [G,L]
 
     # Productos y servicios específicos a catálogo
-    RewriteRule ^productos/servicio-de-confeccion-de-bolsas-de-papel/?$ /#catalogo [R=301,NE,L]
-    RewriteRule ^productos/servicio-de-impresion-personalizadas-para-cajas-de-carton/?$ /#catalogo [R=301,NE,L]
-    RewriteRule ^tienda/?$ /#catalogo [R=301,NE,L]
-    RewriteRule ^bolsas-sustentables/?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^/productos/servicio-de-confeccion-de-bolsas-de-papel/?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^/productos/servicio-de-impresion-personalizadas-para-cajas-de-carton/?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^/tienda/?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^/bolsas-sustentables/?$ /#catalogo [R=301,NE,L]
 
     # Categorías y páginas generales de productos a catálogo general
-    RewriteRule ^product-category(/.*)?$ /#catalogo [R=301,NE,L]
-    RewriteRule ^productos(/.*)?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^/product-category(/.*)?$ /#catalogo [R=301,NE,L]
+    RewriteRule ^/productos(/.*)?$ /#catalogo [R=301,NE,L]
 </IfModule>
