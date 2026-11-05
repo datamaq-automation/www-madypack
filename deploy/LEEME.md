@@ -319,6 +319,62 @@ probaron además con un Apache 2.4 real antes de aplicarlas. El 05/11/2026 DevOp
 con falla, tanto desde el servidor como desde afuera. Las líneas SSL, los alias y los atajos del panel del vhost real no se
 copian de la plantilla: se conservan del vhost de DonWeb.
 
+## Respaldo y restauración de la base (producción)
+**Estado: PROPUESTA, sin aplicar en el servidor.** El 05/11/2026 DevOps confirmó que no hay ningún respaldo programado de
+`/var/lib/madypack/madypack.db` (24 KB; disco al 81 %, 7,5 GB libres). Esta sección es lo que hay que instalar, con el OK del
+dueño, y el procedimiento para volver atrás si la base se daña. No hay copia fuera del servidor: eso lo decide el dueño (Issue #12).
+
+**Qué hace.** Una vez por día, a las 03:30 (hora del servidor), `madypack-respaldo.service` corre
+`cotizaciones.infrastructure.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14`: copia consistente de la base
+(API de backup de SQLite, con `integrity_check`), permisos 600, y deja los **14 más recientes**. Decisiones:
+- **Carpeta fuera de los releases.** La carpeta por defecto del programa queda dentro del release y el instalador la borra al
+  podar releases viejos.
+- **Se poda por cantidad, no por antigüedad.** Si el respaldo falla varios días, los viejos no se borran solos; y no se poda
+  nunca si el respaldo nuevo falló.
+- **Solo toca archivos `madypack-AAAAMMDD-HHMMSS[-n].db`.** El resto de la carpeta no se toca. Los nombres llevan la hora UTC.
+- **Cuánto se pierde.** Hasta 24 horas de cotizaciones. El correo interno de cada cotización (asunto "Cotización web · …")
+  queda además en la casilla de destino, si el envío funcionó.
+- **Los respaldos tienen datos personales.** Quedan 600, en una carpeta 700 del usuario `madypack`; 14 días es más corto que
+  cualquier plazo de retención que se elija en el Issue #11. Si cambia ese plazo, el de los respaldos nunca debe superarlo.
+  Si alguien pide la baja de sus datos, desaparecen de los respaldos a más tardar a los 14 días.
+
+**Instalar (DevOps, con OK del dueño).** Las unidades salen del release actual, que ya trae `deploy/`:
+```bash
+install -m 644 /opt/apache/madypack/current/deploy/madypack-respaldo.service /etc/systemd/system/
+install -m 644 /opt/apache/madypack/current/deploy/madypack-respaldo.timer   /etc/systemd/system/
+systemctl daemon-reload
+systemctl start madypack-respaldo.service            # corrida de prueba: tiene que terminar bien
+systemctl status madypack-respaldo.service --no-pager
+ls -l /var/lib/madypack/respaldos                    # un archivo madypack-*.db, permisos -rw-------, dueño madypack
+systemctl enable --now madypack-respaldo.timer
+systemctl list-timers madypack-respaldo.timer        # muestra la próxima corrida
+```
+Si la corrida de prueba falla, no se activa el timer. Para sacarlo: `systemctl disable --now madypack-respaldo.timer` (los
+respaldos ya hechos quedan). Un respaldo que falla no avisa a nadie todavía: se ve con
+`systemctl status madypack-respaldo.service` o `journalctl -u madypack-respaldo.service`. El aviso depende de la casilla
+que elija el dueño para las alertas (Issue #12).
+
+**Restaurar (DevOps, con OK del dueño; mientras el servicio está parado el sitio no puede guardar cotizaciones).** Probado el 05/11/2026 con una
+base de prueba (5 cotizaciones, base dañada a propósito): quedó `ok 5` después de restaurar. No se probó todavía en el servidor.
+Sin el cliente `sqlite3`: se usa el Python del venv, que siempre está.
+```bash
+# 1. Elegir el respaldo (el nombre más alto es el más reciente) y verificarlo: debe imprimir "ok" y la cantidad de cotizaciones.
+ls -l /var/lib/madypack/respaldos
+R=/var/lib/madypack/respaldos/madypack-AAAAMMDD-HHMMSS.db
+/opt/apache/madypack/venv/bin/python -c "import sqlite3,sys; c=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); print(c.execute('PRAGMA integrity_check').fetchone()[0], c.execute('SELECT COUNT(*) FROM cotizaciones').fetchone()[0])" "$R"
+# 2. Parar el servicio y apartar la base actual (no se borra) con sus archivos -wal y -shm.
+systemctl stop madypack.service
+B=/var/lib/madypack/madypack.db; T=$(date +%Y%m%d-%H%M%S)
+for s in "" -wal -shm; do [ -e "$B$s" ] && mv "$B$s" "$B.roto-$T$s"; done
+# 3. Poner el respaldo como base, del usuario madypack y 600.
+install -o madypack -g madypack -m 600 "$R" "$B"
+# 4. Arrancar y comprobar: /api/salud 200, y la misma cantidad de cotizaciones que en el paso 1.
+systemctl start madypack.service
+curl -s http://127.0.0.1:8001/api/salud
+```
+Después hay que revisar si quedaron mails pendientes: el comando `cotizaciones.infrastructure.reenviar_pendientes` sin `--confirmar`
+solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`). La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
+
 ## Datos reales del servidor (confirmados por DevOps, solo lectura)
 
 ### Staging

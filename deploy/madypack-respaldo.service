@@ -1,0 +1,29 @@
+# BORRADOR para DevOps (no instalado todavía). Respaldo diario de la base de cotizaciones de PRODUCCIÓN.
+# Datos reales confirmados por DevOps el 05/11/2026: usuario madypack, base /var/lib/madypack/madypack.db,
+# entorno /etc/madypack/produccion.env, venv /opt/apache/madypack/venv. Se instala junto con
+# madypack-respaldo.timer (ver "Respaldo y restauración de la base" en deploy/LEEME.md).
+#
+# Los respaldos van a /var/lib/madypack/respaldos, FUERA de los releases: la carpeta por defecto del programa
+# queda dentro del release y el instalador la borraría al podar releases viejos. Se conservan los últimos 14.
+[Unit]
+Description=MadyPack: respaldo diario de la base de cotizaciones (produccion)
+
+[Service]
+Type=oneshot
+User=madypack
+Group=madypack
+WorkingDirectory=/opt/apache/madypack/current/backend
+Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src
+# Solo para que el programa sepa dónde está la base (RUTA_BASE_DATOS). Mismo archivo que madypack.service.
+EnvironmentFile=/etc/madypack/produccion.env
+ExecStart=/opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14
+# Endurecimiento, igual que el servicio de staging (ProtectSystem=full; strict quedó sin probar).
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=full
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+# Los respaldos tienen datos personales: nadie más que el usuario madypack los lee.
+UMask=0077
