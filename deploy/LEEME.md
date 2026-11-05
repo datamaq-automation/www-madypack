@@ -243,8 +243,11 @@ previo y explícito del dueño, usando `deploy/vhost-produccion.conf.ejemplo`. D
    `curl --resolve prueba-corte.madypack.com.ar:443:127.0.0.1`: portada, `/contacto/` -> 301 a `/#contacto`,
    `/quienes-somos/` -> 301 a `/`, `/prize` y `/wp-json/` -> 410, `/robots.txt` y `/sitemap.xml`, y el formulario
    (`POST /enviar.php` con `Accept: application/json`).
-6. DevOps confirma si el panel de hosting regenera el archivo del vhost de `madypack.com.ar`: si lo hace, hay que saber
-   dónde van las directivas propias para que el cambio no se pierda.
+6. Regla operativa del panel (confirmada por DevOps): Ferozo administra los vhosts de `/opt/apache/conf/vhosts/` y **puede
+   sobrescribir `madypack.com.ar.conf`** si alguien cambia ese dominio desde su interfaz web (versión de PHP, certificados
+   SSL, opciones de redirección). Después del corte **no se toca ese dominio desde el panel**: si pasara, el sitio volvería a
+   mostrar el WordPress, que sigue en disco. El staging se mantiene igual, editado a mano. La plantilla de este repo y el
+   respaldo del vhost viejo permiten reponerlo.
 7. Decisiones del dueño resueltas: si `/api/salud` queda público (bloque comentado en la plantilla), campañas de Google
    Ads pausadas el día del corte e IDs de medición cargados (#51).
 
