@@ -19,7 +19,6 @@ scripts/
 run.sh / run.ps1 Arranque del backend (Linux/macOS y Windows)
 docs/
   contrato-api.md        contrato del formulario, decisiones del dueño y supuestos
-  referencia/enviar.php  formulario PHP anterior, solo como referencia
 datos/           base SQLite local (ignorada por git, fuera de frontend/)
 ```
 
@@ -151,5 +150,5 @@ ni la base de datos real.
 ## Estado
 
 - Backend implementado y con tests. Ver `docs/contrato-api.md` para el contrato y los supuestos pendientes.
-- El frontend envía a `/api/cotizaciones`. La ruta `/enviar.php` del backend queda solo como alias.
+- El frontend envía a `/api/cotizaciones`, el único endpoint del formulario. No hay PHP en el repo.
 - Sin remoto: el nombre del repo en GitHub lo decide el dueño.

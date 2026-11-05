@@ -10,7 +10,7 @@ Guía para agentes que trabajan en este repo.
   `adapters/` (API HTTP, SQLite, SMTP) e `infrastructure/` (configuración, composición, reloj).
   Sin Jinja2. Python 3.12 o superior.
 - `docs/contrato-api.md`: contrato del formulario, decisiones del dueño y supuestos pendientes.
-- `docs/referencia/enviar.php`: formulario PHP anterior. Solo lectura.
+- No hay PHP en el repo: el formulario es `POST /api/cotizaciones` (FastAPI). El PHP anterior quedó en el historial de git.
 
 Reglas de la arquitectura:
 
