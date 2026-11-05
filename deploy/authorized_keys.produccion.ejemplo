@@ -1,0 +1,10 @@
+# EJEMPLO para DevOps. No hay llaves reales en el repo. Una línea por clave, en
+# /var/lib/deploy-madypack/.ssh/authorized_keys (propiedad de root, no escribible por la cuenta).
+#
+# Es la misma línea que authorized_keys.ejemplo (staging) con los nombres de producción: cuenta
+# deploy-madypack, wrapper deploy-madypack-ssh-wrapper, instalador madypack-install. Una prueba
+# (test_produccion_ejemplos.py) exige que sigan siendo equivalentes. Todas las explicaciones de
+# command=, SSH_ORIGINAL_COMMAND y los escapes valen igual: ver authorized_keys.ejemplo y LEEME.md.
+# La llave pública es la de un par NUEVO y exclusivo de producción; nunca la de staging.
+#
+command="/usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin SSH_ORIGINAL_COMMAND=\"$SSH_ORIGINAL_COMMAND\" MADY_INCOMING=/var/lib/deploy-madypack/incoming MADY_INSTALADOR=/usr/local/sbin/madypack-install /usr/local/sbin/deploy-madypack-ssh-wrapper",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA...REEMPLAZAR-POR-LA-CLAVE-PUBLICA... github-actions-main-produccion
