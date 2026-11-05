@@ -62,10 +62,10 @@ curl -fsS -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/api/salud | g
 unset STAGING_BASIC_AUTH
 ```
 
-El `commit` que devuelve debe ser el del paquete enviado. Además, con el mismo Basic Auth, un GET a `/enviar.php` debe responder desde el backend con `303`:
+El `commit` que devuelve debe ser el del paquete enviado. Además, con el mismo Basic Auth, un GET a `/api/cotizaciones` debe responder desde el backend con `303`:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/enviar.php
+curl -s -o /dev/null -w '%{http_code}\n' -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/api/cotizaciones
 ```
 
 **Rollback (si algo sale mal).** Activa un release que ya está en `releases/` (el instalador conserva los últimos
@@ -89,9 +89,9 @@ La plantilla `deploy/vhost-staging.conf.ejemplo` es la que se entrega a DevOps. 
   sí hacen falta están en el vhost: tipos MIME, compresión, caché y cabeceras. El forzado de HTTPS lo hace el puerto 80,
   y `datos/` no está bajo DocumentRoot.
 - **Basic Auth** (`AuthName "Staging Madypack"`, `AuthUserFile /opt/apache/conf/auth/staging-madypack.htpasswd`) en
-  el `Directory` (estáticos) y en un `LocationMatch "^/(api/|enviar\.php$)"` (URL que van al backend: un `Directory` no
+  el `Directory` (estáticos) y en un `LocationMatch "^/api/"` (URL que van al backend: un `Directory` no
   rige para ProxyPass).
-- **Proxy**: `ProxyRequests Off`, `ProxyPreserveHost On`, `ProxyPass`/`ProxyPassReverse` de `/api/` y `/enviar.php`
+- **Proxy**: `ProxyRequests Off`, `ProxyPreserveHost On`, `ProxyPass`/`ProxyPassReverse` de `/api/`
   hacia `http://127.0.0.1:8002` (misma ruta), y `RequestHeader set X-Forwarded-Proto "https"`.
 - **SSL**: `SSLEngine on` y los certificados de Cloudflare **se conservan del vhost real**; la plantilla no los copia.
 - **Cabeceras** con `Header always set`: `X-Robots-Tag noindex,nofollow`, `X-Content-Type-Options nosniff`,
@@ -116,10 +116,10 @@ Sin Apache en esta PC no se corrió `httpd -t` sobre la plantilla. La sintaxis e
 el servidor antes de recargar (`/opt/apache/bin/httpd -t`).
 
 **Qué NO está verificado con este procedimiento:** el sudoers real (`visudo -cf`), la `authorized_keys` real
-con el `command=`, el `sshd` con la configuración final, Apache con `remoteip` y el ProxyPass de `/enviar.php`,
+con el `command=`, el `sshd` con la configuración final, Apache con `remoteip` y el ProxyPass de `/api/`,
 y el arranque de systemd con `ProtectSystem=full`. Son los puntos que este primer despliegue tiene que validar.
 Del vhost: que `httpd -t` acepte la plantilla con los módulos reales del servidor; que el `LocationMatch` pida el
-Basic Auth también para `/api/` y `/enviar.php`; que los MIME, la compresión y la caché se vean en las respuestas
+Basic Auth también para `/api/`; que los MIME, la compresión y la caché se vean en las respuestas
 reales (cabeceras `Content-Type`, `Content-Encoding` y `Cache-Control` de un GET a un `.webp` y a `/`); que la
 redirección del puerto 80 lleve a HTTPS; y que las cabeceras de seguridad aparezcan en las respuestas del backend.
 
@@ -242,7 +242,7 @@ previo y explícito del dueño, usando `deploy/vhost-produccion.conf.ejemplo`. D
 5. Ensayo en el vhost `prueba-corte.madypack.com.ar` (solo localhost, hacia el puerto 8001), con
    `curl --resolve prueba-corte.madypack.com.ar:443:127.0.0.1`: portada, `/contacto/` -> 301 a `/#contacto`,
    `/quienes-somos/` -> 301 a `/`, `/prize` y `/wp-json/` -> 410, `/robots.txt` y `/sitemap.xml`, y el formulario
-   (`POST /enviar.php` con `Accept: application/json`).
+   (`POST /api/cotizaciones` con `Accept: application/json`).
 6. Regla operativa del panel (confirmada por DevOps): Ferozo administra los vhosts de `/opt/apache/conf/vhosts/` y **puede
    sobrescribir `madypack.com.ar.conf`** si alguien cambia ese dominio desde su interfaz web (versión de PHP, certificados
    SSL, opciones de redirección). Después del corte **no se toca ese dominio desde el panel**: si pasara, el sitio volvería a
@@ -409,11 +409,10 @@ cambia nada: el valor de la izquierda lo escribe el cliente. Solo se lee la cade
 viene de `PROXIES_CONFIABLES`. Si el encabezado tiene algo que no es una IP, se ignora entero.
 Si Apache estuviera en otra máquina, poner su IP en `PROXIES_CONFIABLES`.
 
-**Ruta `/enviar.php` (Issue #2):** el formulario de la página sigue con `action="enviar.php"`. El vhost hace
-ProxyPass de `/enviar.php` hacia el backend (`http://127.0.0.1:8002/enviar.php`), con el mismo Basic Auth que `/api/`.
-Ya no existe `frontend/enviar.php`: si Apache lo sirviera como archivo estático, el formulario seguiría con el PHP
-viejo. Verificar que `/enviar.php` responde desde el backend (`303` por GET, y el JSON por POST con
-`Accept: application/json`).
+**Ruta `/enviar.php` (Issue #2): retirada.** El formulario de la página envía a `/api/cotizaciones`, y el alias
+`/enviar.php` se quitó del backend y de las plantillas de vhost (el PHP es legado y no vive en `main` ni en `develop`).
+Los vhosts ya instalados en el servidor pueden conservar el `ProxyPass` y el `LocationMatch` de `/enviar.php`: son
+inocuos (el backend responde 404) y se quitan la próxima vez que DevOps toque el vhost.
 
 **Copia de los scripts:** `instalar.sh` y `wrapper-ssh.sh` se copian a `/usr/local/sbin/` (root:root 0755).
 Si cambian en el repo hay que volver a copiarlos. DevOps puede verificar el SHA256 contra el commit.
@@ -476,8 +475,9 @@ commit, servicio con 2 workers en 127.0.0.1:8002. Eso prueba en un servidor real
 El Basic Auth del vhost está **retirado temporalmente** a pedido del dueño. Por eso estas pruebas salen sin
 credencial. Resultados:
 
-- `POST /enviar.php` y `POST /api/cotizaciones` responden `{"ok":true}` y guardan la cotización.
-- `GET /enviar.php` responde `303` a `/index.html#cotizar`.
+- `POST /enviar.php` y `POST /api/cotizaciones` responden `{"ok":true}` y guardan la cotización (el alias
+  `/enviar.php` existía entonces y se retiró después).
+- `GET /api/cotizaciones` responde `303` a `/index.html#cotizar`.
 - Cantidad menor a 1000: `422`, y no se guarda nada.
 - Honeypot (campo `web` completo): `200` silencioso, y no se guarda nada.
 - La IP queda guardada como hash de 64 caracteres, no en claro.
@@ -486,13 +486,13 @@ credencial. Resultados:
 
 **Cómo se restaura el Basic Auth:** DevOps tiene un respaldo del vhost en el servidor. Restaurarlo y recargar Apache
 (`/opt/apache/bin/httpd -t` y después `systemctl reload httpd`). La ruta exacta del respaldo la confirma DevOps; no
-está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/` y a `/enviar.php`.
+está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/`.
 
 ## Qué NO está verificado
 
 - **Correo SMTP real.** El envío de cotizaciones y del mail de prueba (`probar-correo`) no se probó con la casilla
   real. Con `MAIL_HABILITADO=false` las cotizaciones quedan pendientes.
-- **Basic Auth con credencial** en `/api/` y en `/enviar.php`: retirado hoy (ver arriba). Hay que probarlo con
+- **Basic Auth con credencial** en `/api/`: retirado hoy (ver arriba). Hay que probarlo con
   credencial válida y con una inválida antes de dar el sitio por terminado.
 - **Rollback en el servidor real** (`instalar.sh --revertir`). Está probado con dobles de `systemctl` y `/api/salud`,
   no en el servidor.
