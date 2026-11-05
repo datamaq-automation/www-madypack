@@ -59,6 +59,15 @@
         </IfModule>
     </Directory>
 
+    # www -> apex. La URL canónica es https://madypack.com.ar/: www redirige (301) para que buscadores y
+    # enlaces no tengan dos sitios idénticos. Va ANTES de las redirecciones de WordPress, así cualquier URL de
+    # www llega al apex en un solo salto y allí se resuelve (301, 410 o contenido). Conserva ruta y consulta.
+    <IfModule mod_rewrite.c>
+        RewriteEngine On
+        RewriteCond %{HTTP_HOST} ^www\.madypack\.com\.ar(:[0-9]+)?$ [NC]
+        RewriteRule ^/(.*)$ https://madypack.com.ar/$1 [R=301,L]
+    </IfModule>
+
     # Redirecciones de WordPress (301 y 410). A CONFIRMAR POR DEVOPS: la ruta del archivo. Se usa Include y
     # no IncludeOptional a propósito: si el archivo falta, httpd -t falla en voz alta en vez de quedar sin
     # redirecciones en silencio. Va antes del proxy.

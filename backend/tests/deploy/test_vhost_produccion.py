@@ -69,6 +69,19 @@ def test_el_443_sirve_el_release_activo_de_produccion() -> None:
     assert "SSLEngine on" in cuerpo
 
 
+def test_www_redirige_al_apex_antes_de_las_redirecciones_de_wordpress() -> None:
+    """La URL canónica es el apex: www da 301 y lo hace primero, para llegar en un solo salto."""
+    cuerpo = _virtualhost(VHOST, "443")
+    condicion = r"RewriteCond %{HTTP_HOST} ^www\.madypack\.com\.ar(:[0-9]+)?$ [NC]"
+    regla = "RewriteRule ^/(.*)$ https://madypack.com.ar/$1 [R=301,L]"
+    assert "ServerAlias www.madypack.com.ar" in cuerpo, "www tiene que llegar a este vhost"
+    assert condicion in cuerpo
+    assert cuerpo.index(regla) == cuerpo.index(condicion) + 1
+    assert cuerpo.index(regla) < cuerpo.index(
+        "Include /opt/apache/conf/redirecciones-madypack.conf"
+    ), "la regla de www tiene que ir antes de las redirecciones de WordPress"
+
+
 def test_el_proxy_va_al_puerto_de_madypack_service_y_nada_a_staging() -> None:
     cuerpo = _virtualhost(VHOST, "443")
     puerto = _variable_de_entorno("MADY_PUERTO")
