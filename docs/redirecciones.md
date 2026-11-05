@@ -32,13 +32,16 @@ Tabla de correspondencias entre las rutas del sitio anterior sobre WordPress y l
 | `/productos/servicio-de-impresion-personalizadas-para-cajas-de-carton/` | 301 | `/#catalogo` | Logs Apache |
 | `/productos/servicio-de-confeccion-de-bolsas-de-papel/` | 301 | `/#catalogo` | Logs Apache, Mapa existente |
 | `/cotizacion/` | 301 | `/#cotizar` | Rendimiento, Mapa existente |
-| `/site/quienes-somos/` | 301 | `/quienes-somos/` | Mapa existente |
-| `/nosotros/` | 301 | `/quienes-somos/` | Logs Apache |
-| `/gracias/` | 301 | `/contacto/` | Logs Apache, Mapa existente |
-| `/agradecimiento/` | 301 | `/contacto/` | Logs Apache, Rendimiento, Mapa existente |
+| `/site/quienes-somos/` | 301 | `/` | Decisión del dueño, 04/11/2026 |
+| `/quienes-somos/` | 301 | `/` | Decisión del dueño, 04/11/2026 |
+| `/contacto/` | 301 | `/#contacto` | Decisión del dueño, 04/11/2026 |
+| `/terminos-y-condiciones/` | 410 | *(sin destino)* | Decisión del dueño, 04/11/2026 |
+| `/nosotros/` | 301 | `/` | Logs Apache |
+| `/gracias/` | 410 | *(sin destino)* | Logs Apache, Mapa existente |
+| `/agradecimiento/` | 410 | *(sin destino)* | Logs Apache, Rendimiento, Mapa existente |
 | `/politica-de-privacidad/` | 301 | `/politica-de-privacidad.html` | Rendimiento, Mapa existente |
 
-*(Nota: Las páginas institucionales `/quienes-somos/`, `/contacto/` y `/terminos-y-condiciones/` existen tal cual en la web nueva bajo la misma ruta pública; se sirven directamente con HTTP 200 y no requieren redirección externa. Asimismo, la URL canónica de política de privacidad que responde 200 en el sitio actual es `/politica-de-privacidad.html`, por lo que la ruta legacy con barra final `/politica-de-privacidad/` redirige hacia ella).*
+*(Nota: el front aprobado no tiene páginas institucionales propias; esas URL redirigen o responden 410.)*
 
 ---
 

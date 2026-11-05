@@ -51,25 +51,25 @@ def test_cada_ruta_de_wordpress_queda_clasificada_una_sola_vez() -> None:
 
 
 def test_410_son_exactamente_las_pedidas() -> None:
-    assert set(RUTAS_410) == {"/checkout/", "/mi-cuenta/", "/agradecimiento/", "/gracias/"}
+    assert set(RUTAS_410) == {
+        "/checkout/",
+        "/mi-cuenta/",
+        "/agradecimiento/",
+        "/gracias/",
+        "/terminos-y-condiciones/",
+    }
 
 
-def test_paginas_propias_no_estan_pendientes_ni_redirigen() -> None:
-    assert set(PAGINAS_PROPIAS) == {"/terminos-y-condiciones/", "/contacto/", "/quienes-somos/"}
+def test_no_quedan_paginas_propias_ni_pendientes() -> None:
+    assert PAGINAS_PROPIAS == ()
     assert PENDIENTES == ()
-    assert not any(r.origen in PAGINAS_PROPIAS for r in REDIRECCIONES_301)
-    assert not any(ruta in PAGINAS_PROPIAS for ruta in RUTAS_410)
 
 
-def test_las_paginas_propias_existen_en_el_frontend() -> None:
-    for ruta in PAGINAS_PROPIAS:
-        assert (FRONTEND / ruta.strip("/") / "index.html").is_file(), ruta
-
-
-def test_site_quienes_somos_redirige_a_la_pagina_propia() -> None:
+def test_paginas_que_el_front_ya_no_tiene_redirigen_a_la_portada() -> None:
     destinos = {r.origen: r.destino for r in REDIRECCIONES_301}
-    assert destinos["/site/quienes-somos/"] == "/quienes-somos/"
-    assert "/quienes-somos/" not in destinos
+    assert destinos["/contacto/"] == "/#contacto"
+    assert destinos["/quienes-somos/"] == "/"
+    assert destinos["/site/quienes-somos/"] == "/"
 
 
 @pytest.mark.parametrize("redireccion", REDIRECCIONES_301, ids=lambda r: r.origen)
@@ -89,7 +89,7 @@ def test_301_apunta_a_un_destino_que_existe(redireccion: Redireccion) -> None:
 
 def test_los_destinos_con_ancla_son_secciones_reales() -> None:
     anclas = {r.destino.partition("#")[2] for r in REDIRECCIONES_301 if "#" in r.destino}
-    assert anclas == {"cotizar", "catalogo"}
+    assert anclas == {"cotizar", "catalogo", "contacto"}
 
 
 def test_las_rutas_410_no_tienen_destino_ni_pagina_en_el_frontend() -> None:

@@ -20,11 +20,11 @@ FORMULARIO: dict[str, str] = {
     "empresa": "Empresa Ficticia SA",
     "email": "ana@ejemplo.test",
     "celular": "+54 11 5555-0000",
-    "cantidad": "2000",
-    "tamano": MEDIDAS[0],
-    "manija": "Con manija",
-    "papel": "Kraft",
-    "logo": "Sin logo",
+    "bolsas[0][cantidad]": "2000",
+    "bolsas[0][medida]": MEDIDAS[0],
+    "bolsas[0][manija]": "Con manija",
+    "bolsas[0][papel]": "Kraft marrón",
+    "bolsas[0][logo]": "Sin logo",
     "mensaje": "Entrega en Pilar",
     "novedades": "Sí",
     "web": "",
@@ -101,7 +101,10 @@ def test_camino_sin_javascript_redirige_303(tmp_path: Path) -> None:
 def test_camino_sin_javascript_con_error_redirige_con_marca_de_error(tmp_path: Path) -> None:
     cliente, _, _ = _cliente(tmp_path)
     respuesta = _envio(
-        cliente, {"cantidad": "10"}, headers={"Accept": "text/html"}, follow_redirects=False
+        cliente,
+        {"bolsas[0][cantidad]": "0"},
+        headers={"Accept": "text/html"},
+        follow_redirects=False,
     )
     assert respuesta.status_code == 303
     assert respuesta.headers["location"] == "/index.html?error=1#cotizar"
@@ -116,9 +119,14 @@ def test_get_al_endpoint_redirige_a_la_pagina(tmp_path: Path) -> None:
 
 def test_validacion_responde_422_con_campos(tmp_path: Path) -> None:
     cliente, _, ajustes = _cliente(tmp_path)
-    respuesta = _envio(cliente, {"cantidad": "500", "tamano": "99 x 1 x 1 cm"}, headers=JSON)
+    respuesta = _envio(
+        cliente, {"bolsas[0][cantidad]": "0", "bolsas[0][medida]": "99 x 1 x 1 cm"}, headers=JSON
+    )
     assert respuesta.status_code == 422
-    assert respuesta.json() == {"ok": False, "errores": ["cantidad", "tamano"]}
+    assert respuesta.json() == {
+        "ok": False,
+        "errores": ["bolsas[0][cantidad]", "bolsas[0][medida]"],
+    }
     assert _filas(ajustes) == []
 
 
@@ -172,16 +180,16 @@ def test_sin_proxy_de_confianza_ignora_x_forwarded_for(tmp_path: Path) -> None:
 def test_idempotency_key_no_duplica_la_fila(tmp_path: Path) -> None:
     cliente, _, ajustes = _cliente(tmp_path)
     cabeceras = {**JSON, "Idempotency-Key": "reintento-0001"}
-    _envio(cliente, {"cantidad": "2000"}, headers=cabeceras)
-    _envio(cliente, {"cantidad": "3000"}, headers=cabeceras)
+    _envio(cliente, {"bolsas[0][cantidad]": "2000"}, headers=cabeceras)
+    _envio(cliente, {"bolsas[0][cantidad]": "3000"}, headers=cabeceras)
     assert len(_filas(ajustes)) == 1
 
 
 def test_idempotency_key_invalida_se_ignora(tmp_path: Path) -> None:
     cliente, _, ajustes = _cliente(tmp_path)
     cabeceras = {**JSON, "Idempotency-Key": "corta"}
-    _envio(cliente, {"cantidad": "2000"}, headers=cabeceras)
-    _envio(cliente, {"cantidad": "3000"}, headers=cabeceras)
+    _envio(cliente, {"bolsas[0][cantidad]": "2000"}, headers=cabeceras)
+    _envio(cliente, {"bolsas[0][cantidad]": "3000"}, headers=cabeceras)
     assert len(_filas(ajustes)) == 2
 
 
@@ -229,7 +237,9 @@ def test_logs_no_contienen_datos_personales(
     cliente, _, _ = _cliente(tmp_path)
     caplog.set_level(logging.DEBUG)
     _envio(cliente, {"email": "persona-real-de-prueba@ejemplo.test"}, headers=JSON)
-    _envio(cliente, {"email": "otra-de-prueba@ejemplo.test", "cantidad": "1"}, headers=JSON)
+    _envio(
+        cliente, {"email": "otra-de-prueba@ejemplo.test", "bolsas[0][cantidad]": "1"}, headers=JSON
+    )
     texto = "\n".join(r.getMessage() for r in caplog.records)
     assert "persona-real-de-prueba" not in texto
     assert "Ana Ficticia" not in texto
@@ -278,3 +288,37 @@ def test_cotizacion_guarda_origen_desde_configuracion(tmp_path: Path) -> None:
         con.row_factory = sqlite3.Row
         fila = con.execute("SELECT origen FROM cotizaciones").fetchone()
         assert fila["origen"] == "prueba"
+
+
+def test_medidas_expone_el_catalogo_sin_mixto(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    datos = cliente.get("/api/medidas").json()
+    assert datos["papeles"] == ["Kraft marrón", "Kraft blanco"]
+    assert datos["manijas"] == ["Con manija", "Sin manija"]
+    assert datos["logos"] == ["Sin logo", "Con logo"]
+
+
+def test_formulario_con_las_diez_bolsas_entra_en_el_limite_de_campos(tmp_path: Path) -> None:
+    """Es el formulario más largo que manda la página, con todos sus campos completos."""
+    cliente, _, ajustes = _cliente(tmp_path)
+    lineas: dict[str, str] = {}
+    for i in range(10):
+        lineas |= {
+            f"bolsas[{i}][papel]": "Kraft blanco",
+            f"bolsas[{i}][manija]": "Sin manija",
+            f"bolsas[{i}][medida]": MEDIDAS[i],
+            f"bolsas[{i}][logo]": "Con logo",
+            f"bolsas[{i}][cantidad]": "100",
+        }
+    campos = {"empresa": "Empresa Ficticia", "celular": "1155550000", "mensaje": "x", **lineas}
+    respuesta = _envio(cliente, campos, headers=JSON)
+    assert respuesta.status_code == 200, respuesta.text
+    assert len(_filas(ajustes)) == 1
+
+
+def test_total_menor_al_minimo_se_acepta(tmp_path: Path) -> None:
+    """El frontend solo avisa: rechazarlo mostraría un error de envío al cliente."""
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, {"bolsas[0][cantidad]": "50"}, headers=JSON)
+    assert respuesta.status_code == 200
+    assert len(_filas(ajustes)) == 1

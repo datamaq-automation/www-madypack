@@ -18,8 +18,17 @@ WHATSAPP_URL = (
 )
 
 
+def _numero(valor: int) -> str:
+    return f"{valor:,}".replace(",", ".")
+
+
 def _cantidad(valor: int) -> str:
-    return f"{valor:,}".replace(",", ".") + " unidades"
+    return _numero(valor) + " unidades"
+
+
+def _tipos(cot: Cotizacion) -> str:
+    cuantos = len(cot.bolsas)
+    return "1 tipo de bolsa" if cuantos == 1 else f"{cuantos} tipos de bolsa"
 
 
 def _fila(etiqueta: str, valor: str | int | bool) -> tuple[str, str]:
@@ -49,14 +58,50 @@ def _datos_contacto(cot: Cotizacion) -> list[tuple[str, str]]:
     ]
 
 
-def _detalle_pedido(cot: Cotizacion) -> list[tuple[str, str]]:
-    return [
-        _fila("Cantidad", cot.cantidad),
-        _fila("Tamaño", cot.tamano),
-        _fila("Manija", cot.manija),
-        _fila("Tipo de papel", cot.papel),
-        _fila("Logo personalizado", cot.logo),
-    ]
+def _pedido_texto(cot: Cotizacion) -> str:
+    """Una línea por tipo de bolsa y el total. Lo que no se eligió figura como "sin especificar"."""
+    lineas = []
+    for i, linea in enumerate(cot.bolsas, start=1):
+        partes = [
+            valor or f"{nombre} sin especificar"
+            for nombre, valor in (
+                ("papel", linea.papel),
+                ("manija", linea.manija),
+                ("medida", linea.medida),
+                ("logo", linea.logo),
+            )
+        ]
+        lineas.append(f"{i}) " + " · ".join(partes) + f" · {_numero(linea.cantidad)} u.\n")
+    return "".join(lineas) + f"Total: {_cantidad(cot.total)}\n"
+
+
+def _pedido_html(cot: Cotizacion) -> str:
+    """Tabla del pedido: una fila por tipo de bolsa y el total al pie."""
+    borde = "padding:8px;border:1px solid #d6dde8;"
+    encabezado = "".join(
+        f'<th style="text-align:left;background:#eef1f6;{borde}">{titulo}</th>'
+        for titulo in ("#", "Papel", "Manija", "Medida", "Logo", "Cantidad")
+    )
+    filas = ""
+    for i, linea in enumerate(cot.bolsas, start=1):
+        celdas = "".join(
+            f'<td style="{borde}">{escape(valor) if valor else "—"}</td>'
+            for valor in (linea.papel, linea.manija, linea.medida, linea.logo)
+        )
+        filas += (
+            f'<tr><td style="{borde}">{i}</td>{celdas}'
+            f'<td style="text-align:right;white-space:nowrap;{borde}">'
+            f"{_numero(linea.cantidad)}</td></tr>"
+        )
+    pie = (
+        f'<tr><td colspan="5" style="text-align:right;font-weight:bold;{borde}">Total</td>'
+        f'<td style="text-align:right;font-weight:bold;white-space:nowrap;{borde}">'
+        f"{_numero(cot.total)}</td></tr>"
+    )
+    return (
+        '<table style="width:100%;border-collapse:collapse;font-size:14px;margin:0 0 16px;">'
+        f"<tr>{encabezado}</tr>{filas}{pie}</table>"
+    )
 
 
 def mensaje_madypack(registro: Registro, destino: str) -> Mensaje:
@@ -65,23 +110,24 @@ def mensaje_madypack(registro: Registro, destino: str) -> Mensaje:
     fecha = registro.creada_en.astimezone(ZONA_LOCAL).strftime("%d/%m/%Y %H:%M")
     filas = [
         *_datos_contacto(cot),
-        *_detalle_pedido(cot),
         _fila("Comentarios", cot.comentarios),
         _fila("Acepta promociones", cot.acepta_promociones),
     ]
     html = (
         '<!DOCTYPE html><html lang="es"><body style="font-family:Arial,sans-serif;color:#0f172a;">'
         '<h2 style="color:#1e3a7b;font-size:20px;">Nueva solicitud de cotización</h2>'
-        f'<p style="font-size:13px;color:#4b5563;">Enviada desde la web el {fecha} h</p>'
+        f'<p style="font-size:13px;color:#4b5563;">Enviada desde la web el {fecha} h · '
+        f"{_tipos(cot)} · {_cantidad(cot.total)} en total</p>"
+        f"{_pedido_html(cot)}"
         f"{_tabla(filas)}"
         '<p style="font-size:13px;color:#4b5563;">'
         "Respondé este mail para contestarle al cliente.</p>"
         "</body></html>"
     )
-    texto = f"Nueva solicitud de cotización ({fecha})\n\n" + "".join(
+    texto = f"Nueva solicitud de cotización ({fecha})\n\nPEDIDO\n{_pedido_texto(cot)}\n" + "".join(
         f"{etiqueta}: {valor}\n" for etiqueta, valor in filas
     )
-    asunto = f"Cotización web · {cot.nombre} · {_cantidad(cot.cantidad)}"
+    asunto = f"Cotización web · {cot.nombre} · {_numero(cot.total)} u. · {_tipos(cot)}"
     return Mensaje(
         destinatario=destino,
         asunto=asunto,
@@ -96,7 +142,6 @@ def mensaje_confirmacion(registro: Registro, respuestas: str) -> Mensaje:
     mandar texto libre a terceros."""
     cot = registro.cotizacion
     nombre = cot.nombre.split(" ")[0][:40]
-    filas_pedido = _detalle_pedido(cot)
     filas_contacto = [
         *_datos_contacto(cot),
         _fila("Acepta promociones", cot.acepta_promociones),
@@ -119,7 +164,7 @@ def mensaje_confirmacion(registro: Registro, respuestas: str) -> Mensaje:
         '<p style="font-size:15px;color:#4b5563;">'
         "Si querés corregir o sumar algo, respondé este mail.</p>"
         "<h3>Tu pedido</h3>"
-        f"{_tabla(filas_pedido)}"
+        f"{_pedido_html(cot)}"
         "<h3>Tus datos de contacto</h3>"
         f"{_tabla(filas_contacto)}"
         '<p style="font-size:15px;color:#4b5563;">¿Es urgente? Escribinos por WhatsApp:</p>'
@@ -134,8 +179,7 @@ def mensaje_confirmacion(registro: Registro, respuestas: str) -> Mensaje:
         "Recibimos tu solicitud de cotización. Un asesor de MadyPack va a analizar tu pedido y "
         "se va a poner en contacto con vos por e-mail muy pronto.\n"
         "Si querés corregir o sumar algo, respondé este mail.\n\n"
-        "TU PEDIDO\n"
-        + "".join(f"{e}: {v}\n" for e, v in filas_pedido)
+        f"TU PEDIDO\n{_pedido_texto(cot)}"
         + "\nTUS DATOS DE CONTACTO\n"
         + "".join(f"{e}: {v}\n" for e, v in filas_contacto)
         + f"\n¿Es urgente? Escribinos por WhatsApp: {WHATSAPP_URL}\n"

@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import functools
+import json
 import os
 import sqlite3
 import stat
 import time
 from collections.abc import Callable
 from contextlib import closing
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final, Literal, cast
 
 from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Registro
-from cotizaciones.domain.cotizacion import Cotizacion
+from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS cotizaciones (
@@ -43,7 +45,8 @@ CREATE TABLE IF NOT EXISTS cotizaciones (
     reclamo_confirmacion_hasta TEXT,
     intentos_mail          INTEGER NOT NULL DEFAULT 0,
     intentos_confirmacion  INTEGER NOT NULL DEFAULT 0,
-    origen                 TEXT    NOT NULL DEFAULT 'sin-marcar'
+    origen                 TEXT    NOT NULL DEFAULT 'sin-marcar',
+    bolsas                 TEXT    NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS intentos (
     ip_hash TEXT    NOT NULL,
@@ -55,7 +58,7 @@ CREATE INDEX IF NOT EXISTS intentos_ip_marca ON intentos (ip_hash, marca);
 _COLUMNAS: Final = (
     "id, clave, creada_en, nombre, empresa, email, celular, cantidad, tamano, manija, papel, "
     "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
-    "estado_mail, estado_confirmacion, ip_hash, origen"
+    "estado_mail, estado_confirmacion, ip_hash, origen, bolsas"
 )
 
 
@@ -142,6 +145,7 @@ class RepositorioSQLite:
             "intentos_mail": "INTEGER NOT NULL DEFAULT 0",
             "intentos_confirmacion": "INTEGER NOT NULL DEFAULT 0",
             "origen": "TEXT NOT NULL DEFAULT 'sin-marcar'",
+            "bolsas": "TEXT NOT NULL DEFAULT ''",
         }
         for columna, tipo in nuevas.items():
             if columna not in existentes:
@@ -165,7 +169,7 @@ class RepositorioSQLite:
                 "INSERT INTO cotizaciones (clave, creada_en, nombre, empresa, email, celular, "
                 "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
                 "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
-                "ip_hash, origen) VALUES (" + ", ".join(["?"] * 19) + ") "
+                "ip_hash, origen, bolsas) VALUES (" + ", ".join(["?"] * 20) + ") "
                 "ON CONFLICT (clave) DO NOTHING",
                 (
                     registro.clave,
@@ -174,11 +178,13 @@ class RepositorioSQLite:
                     c.empresa,
                     c.email,
                     c.celular,
-                    c.cantidad,
-                    c.tamano,
-                    c.manija,
-                    c.papel,
-                    c.logo,
+                    # Las columnas de una sola bolsa quedan por las filas anteriores al pedido
+                    # con varias líneas: `cantidad` guarda el total y el detalle va en `bolsas`.
+                    c.total,
+                    "",
+                    "",
+                    "",
+                    "",
                     c.comentarios,
                     int(c.acepta_promociones),
                     _iso(registro.consentimiento_at),
@@ -187,6 +193,7 @@ class RepositorioSQLite:
                     registro.estado_confirmacion,
                     registro.ip_hash,
                     registro.origen,
+                    _bolsas_a_json(c.bolsas),
                 ),
             )
             insertada = cursor.rowcount == 1
@@ -319,17 +326,32 @@ def _iso(momento: datetime) -> str:
     return momento.astimezone(UTC).isoformat()
 
 
+def _bolsas_a_json(bolsas: tuple[LineaBolsa, ...]) -> str:
+    return json.dumps([asdict(linea) for linea in bolsas], ensure_ascii=False)
+
+
+def _bolsas_de_fila(fila: sqlite3.Row) -> tuple[LineaBolsa, ...]:
+    """Detalle del pedido. Una fila anterior a la columna `bolsas` tiene una sola línea."""
+    if fila["bolsas"]:
+        return tuple(LineaBolsa(**linea) for linea in json.loads(fila["bolsas"]))
+    return (
+        LineaBolsa(
+            papel=fila["papel"],
+            manija=fila["manija"],
+            medida=fila["tamano"],
+            logo=fila["logo"],
+            cantidad=fila["cantidad"],
+        ),
+    )
+
+
 def _a_registro(fila: sqlite3.Row) -> Registro:
     cotizacion = Cotizacion(
         nombre=fila["nombre"],
         empresa=fila["empresa"],
         email=fila["email"],
         celular=fila["celular"],
-        cantidad=fila["cantidad"],
-        tamano=fila["tamano"],
-        manija=fila["manija"],
-        papel=fila["papel"],
-        logo=fila["logo"],
+        bolsas=_bolsas_de_fila(fila),
         comentarios=fila["comentarios"],
         acepta_promociones=bool(fila["acepta_promociones"]),
     )

@@ -8,9 +8,9 @@ from dataclasses import dataclass
 
 from cotizaciones.domain.catalogo import (
     CANTIDAD_MAXIMA,
-    CANTIDAD_MINIMA,
     LOGOS,
     MANIJAS,
+    MAX_BOLSAS,
     MEDIDAS,
     PAPELES,
 )
@@ -28,31 +28,47 @@ class ErroresDeValidacion(Exception):
 
 
 @dataclass(frozen=True, slots=True)
+class LineaBolsa:
+    """Un tipo de bolsa del pedido. Las opciones son optativas; la cantidad, no."""
+
+    papel: str
+    manija: str
+    medida: str
+    logo: str
+    cantidad: int
+
+
+@dataclass(frozen=True, slots=True)
 class Cotizacion:
     nombre: str
     empresa: str
     email: str
     celular: str
-    cantidad: int
-    tamano: str
-    manija: str
-    papel: str
-    logo: str
+    bolsas: tuple[LineaBolsa, ...]
     comentarios: str
     acepta_promociones: bool
 
-    def contenido(self) -> dict[str, str | int | bool]:
+    @property
+    def total(self) -> int:
+        return sum(linea.cantidad for linea in self.bolsas)
+
+    def contenido(self) -> dict[str, object]:
         """Campos normalizados, en orden estable. Sirve para huellas y para plantillas."""
         return {
             "nombre": self.nombre,
             "empresa": self.empresa,
             "email": self.email,
             "celular": self.celular,
-            "cantidad": self.cantidad,
-            "tamano": self.tamano,
-            "manija": self.manija,
-            "papel": self.papel,
-            "logo": self.logo,
+            "bolsas": [
+                {
+                    "papel": linea.papel,
+                    "manija": linea.manija,
+                    "medida": linea.medida,
+                    "logo": linea.logo,
+                    "cantidad": linea.cantidad,
+                }
+                for linea in self.bolsas
+            ],
             "comentarios": self.comentarios,
             "acepta_promociones": self.acepta_promociones,
         }
@@ -73,10 +89,46 @@ def _bloque(valor: str, maximo: int) -> str:
 
 
 def _cantidad(valor: str) -> int | None:
-    solo_digitos = "".join(c for c in valor if c.isdigit())
+    """Entero con los dígitos del texto. Sin dígitos devuelve None.
+
+    Un número enorme no se convierte: int() falla por encima de los 4300 dígitos y alcanza con
+    devolver algo mayor al tope para que la validación lo rechace.
+    """
+    solo_digitos = "".join(c for c in valor if c.isdecimal())
     if not solo_digitos:
         return None
+    if len(solo_digitos) > len(str(CANTIDAD_MAXIMA)):
+        return CANTIDAD_MAXIMA + 1
     return int(solo_digitos)
+
+
+def _bolsas(datos: Mapping[str, str], errores: list[str]) -> tuple[LineaBolsa, ...]:
+    """Lee `bolsas[i][campo]`, con i de 0 a 9. Una línea totalmente vacía se ignora."""
+    lineas: list[LineaBolsa] = []
+    for i in range(MAX_BOLSAS):
+        campo = f"bolsas[{i}][{{}}]".format
+        papel = _linea(datos.get(campo("papel"), ""), 20)
+        manija = _linea(datos.get(campo("manija"), ""), 20)
+        medida = _linea(datos.get(campo("medida"), ""), 60)
+        logo = _linea(datos.get(campo("logo"), ""), 20)
+        cantidad = _cantidad(datos.get(campo("cantidad"), ""))
+        if cantidad is None and not (papel or manija or medida or logo):
+            continue
+
+        for nombre, valor, validos in (
+            ("papel", papel, PAPELES),
+            ("manija", manija, MANIJAS),
+            ("medida", medida, MEDIDAS),
+            ("logo", logo, LOGOS),
+        ):
+            if valor and valor not in validos:
+                errores.append(campo(nombre))
+
+        if cantidad is None or not 1 <= cantidad <= CANTIDAD_MAXIMA:
+            errores.append(campo("cantidad"))
+            continue
+        lineas.append(LineaBolsa(papel, manija, medida, logo, cantidad))
+    return tuple(lineas)
 
 
 def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
@@ -97,27 +149,14 @@ def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
     if celular and sum(c.isdigit() for c in celular) < 8:
         errores.append("celular")
 
-    cantidad = _cantidad(datos.get("cantidad", ""))
-    if cantidad is None or not CANTIDAD_MINIMA <= cantidad <= CANTIDAD_MAXIMA:
-        errores.append("cantidad")
-
-    tamano = _linea(datos.get("tamano", ""), 60)
-    manija = _linea(datos.get("manija", ""), 20)
-    papel = _linea(datos.get("papel", ""), 20)
-    logo = _linea(datos.get("logo", ""), 20)
-    for campo, valor, validos in (
-        ("tamano", tamano, MEDIDAS),
-        ("manija", manija, MANIJAS),
-        ("papel", papel, PAPELES),
-        ("logo", logo, LOGOS),
-    ):
-        if valor and valor not in validos:
-            errores.append(campo)
+    bolsas = _bolsas(datos, errores)
+    if not bolsas and not any(e.startswith("bolsas[") for e in errores):
+        errores.append("pedido")
 
     comentarios = _bloque(datos.get("mensaje", ""), 1000)
     acepta = datos.get("novedades", "") == "Sí"
 
-    if errores or cantidad is None:
+    if errores:
         raise ErroresDeValidacion(errores)
 
     return Cotizacion(
@@ -125,11 +164,7 @@ def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
         empresa=empresa,
         email=email,
         celular=celular,
-        cantidad=cantidad,
-        tamano=tamano,
-        manija=manija,
-        papel=papel,
-        logo=logo,
+        bolsas=bolsas,
         comentarios=comentarios,
         acepta_promociones=acepta,
     )

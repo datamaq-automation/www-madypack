@@ -6,9 +6,9 @@
 
 <!-- ===================== SEO ===================== -->
 <title>Madypack - Bolsas sustentables</title>
-<meta name="description" content="Fábrica cooperativa de bolsas de papel en Garín, Buenos Aires. Kraft y blancas, con y sin manija, personalizadas con tu logo. Pedido mínimo 1.000 unidades. Envíos a todo el país.">
+<meta name="description" content="Fábrica cooperativa de bolsas de papel en Garín, Buenos Aires. Kraft marrón y kraft blanco, con y sin manija, personalizadas con tu logo. Pedido mínimo 1.000 unidades. Envíos a todo el país.">
 <link rel="canonical" href="https://madypack.com.ar/">
-<!--INDEXABLE:meta-robots-->
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="author" content="MadyPack · Cooperativa de trabajo">
 <meta name="geo.region" content="AR-B">
 <meta name="geo.placename" content="Garín, Buenos Aires">
@@ -19,11 +19,11 @@
 <meta property="og:site_name" content="MadyPack">
 <meta property="og:url" content="https://madypack.com.ar/">
 <meta property="og:title" content="MadyPack · Bolsas de papel a precio de fábrica">
-<meta property="og:description" content="Bolsas kraft y blancas, con y sin manija, personalizadas con tu logo. Fábrica cooperativa en Garín, Buenos Aires.">
+<meta property="og:description" content="Bolsas de papel kraft marrón y kraft blanco, con y sin manija, personalizadas con tu logo. Fábrica cooperativa en Garín, Buenos Aires.">
 <meta property="og:image" content="https://madypack.com.ar/assets/img/og-madypack.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Bolsas de papel kraft y blancas de MadyPack junto al logo de la marca">
+<meta property="og:image:alt" content="Bolsas de papel kraft marrón y kraft blanco de MadyPack junto al logo de la marca">
 <meta name="twitter:card" content="summary_large_image">
 
 <!-- Íconos y color de la barra del navegador -->
@@ -42,7 +42,9 @@
   "@type": "LocalBusiness",
   "@id": "https://madypack.com.ar/#negocio",
   "name": "MadyPack",
-  "description": "Fábrica cooperativa de bolsas de papel kraft y blancas, con y sin manija, personalizadas con logo.",
+  "legalName": "Cooperativa de Trabajo Madygraf Ltda.",
+  "taxID": "33-71465177-9",
+  "description": "Fábrica cooperativa de bolsas de papel kraft marrón y kraft blanco, con y sin manija, personalizadas con logo.",
   "url": "https://madypack.com.ar/",
   "logo": "https://madypack.com.ar/icon-512.png",
   "image": "https://madypack.com.ar/assets/img/og-madypack.jpg",
@@ -59,10 +61,10 @@
   "areaServed": { "@type": "Country", "name": "Argentina" },
   "paymentAccepted": "Transferencia, efectivo",
   "makesOffer": [
-    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel blanca con manija" } },
-    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel kraft con manija" } },
-    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel blanca sin manija" } },
-    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel kraft sin manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel kraft blanco con manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel kraft marrón con manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel kraft blanco sin manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel kraft marrón sin manija" } },
     { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel personalizada con logo" } }
   ]
 }
@@ -78,6 +80,20 @@
   })();
 </script>
 
+<!-- =====================================================================
+     MEDICIÓN (Google Analytics 4 y píxel de Meta)
+     Pegar los IDs entre las comillas. Mientras estén vacíos no se carga nada
+     y no aparece el aviso de cookies. Solo mide en los dominios de "dominios";
+     para probar en testing, abrir la página con ?probar-medicion=1
+     ===================================================================== -->
+<script>
+  window.MP_MEDICION = {
+    ga4: '',          /* ID de Google Analytics 4, empieza con G- (ej: G-ABC123XYZ) */
+    metaPixel: '',    /* ID del píxel de Meta, solo números (ej: 123456789012345) */
+    dominios: ['madypack.com.ar', 'www.madypack.com.ar']
+  };
+</script>
+
 <!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
 <link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/img/hero-bolsas-1024.webp" as="image" type="image/webp"
@@ -85,8 +101,7 @@
       imagesizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 40vw, 532px">
 
 <!-- Estilos: assets/css/estilos.css (cambiar ?v= cada vez que se edite el CSS, para que los navegadores tomen la versión nueva) -->
-<link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">
-<link rel="stylesheet" href="assets/css/consentimiento.css?v=__VERSION__">
+<link rel="stylesheet" href="assets/css/estilos.css?v=20261104b">
 </head>
 
 <body>
@@ -99,28 +114,25 @@
     <img class="mp-only-dark" src="assets/icons/logo-dark.svg" width="128" height="32" alt="MadyPack, bolsas sustentables. Ir al inicio">
   </a>
 
-  <button class="mp-menu-btn" type="button" aria-expanded="false" aria-controls="mp-nav" aria-label="Menú"><span></span></button>
-
-  <nav class="mp-nav" id="mp-nav" aria-label="Principal">
-    <a class="mp-nav__link" href="#catalogo">Productos</a>
-    <a class="mp-nav__link mp-nav__link--why" href="#por-que">Por qué MadyPack</a>
-    <a class="mp-nav__link" href="#contacto">Contacto</a>
-    <a class="mp-btn mp-btn--primary js-whatsapp" href="https://api.whatsapp.com/send/?phone=541125794649&amp;text=%C2%A1Hola%21%20Estoy%20en%20su%20web%20y%20quiero%20hacerles%20una%20consulta%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F&amp;type=phone_number&amp;app_absent=0&amp;utm_source=web" target="_blank" rel="noopener">
-      Consultá
-      <img class="mp-btn__icon mp-only-light" src="assets/icons/icon-whatsapp-btn.svg" width="20" height="20" alt="por WhatsApp">
-      <img class="mp-btn__icon mp-only-dark" src="assets/icons/icon-whatsapp-btn-dark.svg" width="20" height="20" alt="por WhatsApp">
-      <span class="mp-sr-only">(se abre en una pestaña nueva)</span>
-    </a>
+  <!-- Switch de modo y hamburguesa: en mobile quedan siempre visibles a la derecha del header -->
+  <div class="mp-header__actions">
     <button class="mp-theme-toggle" type="button" aria-pressed="false" aria-label="Modo oscuro">
       <span class="mp-theme-toggle__sun" aria-hidden="true">
         <img class="mp-only-light" src="assets/icons/sun.svg" width="20" height="20" alt="">
-        <img class="mp-only-dark" src="assets/icons/sun.svg" width="20" height="20" alt="">
+        <img class="mp-only-dark" src="assets/icons/sun-dark.svg" width="20" height="20" alt="">
       </span>
       <span class="mp-theme-toggle__knob" aria-hidden="true">
         <img class="mp-knob mp-only-light" src="assets/icons/knob.svg" width="14" height="14" alt="">
         <img class="mp-knob mp-only-dark" src="assets/icons/knob-dark.svg" width="14" height="14" alt="">
       </span>
     </button>
+    <button class="mp-menu-btn" type="button" aria-expanded="false" aria-controls="mp-nav" aria-label="Menú"><span></span></button>
+  </div>
+
+  <nav class="mp-nav" id="mp-nav" aria-label="Principal">
+    <a class="mp-nav__link" href="#catalogo">Productos</a>
+    <a class="mp-nav__link mp-nav__link--why" href="#por-que">Por qué MadyPack</a>
+    <a class="mp-nav__link" href="#contacto">Contacto</a>
   </nav>
 </header>
 
@@ -141,7 +153,7 @@
            srcset="assets/img/hero-bolsas-560.webp 560w, assets/img/hero-bolsas-1024.webp 1024w"
            sizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 40vw, 532px"
            width="1024" height="711" fetchpriority="high" decoding="async"
-           alt="Bolsas de papel kraft y blancas de distintos tamaños, con manija retorcida y sin manija">
+           alt="Bolsas de papel kraft marrón y kraft blanco de distintos tamaños, con manija retorcida y sin manija">
     </div>
   </div>
 </section>
@@ -191,64 +203,64 @@
     <header class="mp-catalog__head">
       <p class="mp-eyebrow">Catálogo</p>
       <h2 class="mp-h2" id="mp-catalogo-title">¿Qué bolsa necesitás?</h2>
-      <p class="mp-lead">Hacemos bolsas de papel blanco y kraft, con y sin manija. Todas se pueden personalizar con tu logo.</p>
+      <p class="mp-lead">Hacemos bolsas de papel kraft marrón y kraft blanco, con y sin manija. Todas se pueden personalizar con tu logo.</p>
     </header>
 
     <!-- data-papel / data-manija / data-logo: preseleccionan el formulario al hacer clic -->
     <ul class="mp-catalog__grid">
       <li>
-        <a class="mp-card" href="#cotizar" data-papel="Blanco" data-manija="Con manija" aria-label="Cotizar bolsa blanca con manija">
+        <a class="mp-card" href="#cotizar" data-papel="Kraft blanco" data-manija="Con manija" aria-label="Bolsa kraft blanca con manija: cotizar este tipo">
           <div class="mp-card__media" style="--l:9.44%;--w:81.8%;--h:116.74%">
             <img src="assets/img/cat-blanca-manija.webp" width="400" height="600" loading="lazy" decoding="async"
-                 alt="Bolsa de papel blanca con manija de papel retorcido">
+                 alt="Bolsa de papel kraft blanco con manija de papel retorcido">
           </div>
           <div class="mp-card__body">
-            <h3 class="mp-card__title">Bolsa blanca con manija</h3>
+            <h3 class="mp-card__title">Bolsa kraft blanca con manija</h3>
             <span class="mp-card__cta" aria-hidden="true">Cotizar este tipo <span class="mp-btn__arrow">→</span></span>
           </div>
         </a>
       </li>
       <li>
-        <a class="mp-card" href="#cotizar" data-papel="Kraft" data-manija="Con manija" aria-label="Cotizar bolsa kraft con manija">
+        <a class="mp-card" href="#cotizar" data-papel="Kraft marrón" data-manija="Con manija" aria-label="Bolsa kraft marrón con manija: cotizar este tipo">
           <div class="mp-card__media" style="--l:10.93%;--w:83.03%;--h:118.5%">
             <img src="assets/img/cat-kraft-manija.webp" width="400" height="600" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft marrón con manija de papel retorcido">
           </div>
           <div class="mp-card__body">
-            <h3 class="mp-card__title">Bolsa kraft con manija</h3>
+            <h3 class="mp-card__title">Bolsa kraft marrón con manija</h3>
             <span class="mp-card__cta" aria-hidden="true">Cotizar este tipo <span class="mp-btn__arrow">→</span></span>
           </div>
         </a>
       </li>
       <li>
-        <a class="mp-card" href="#cotizar" data-papel="Blanco" data-manija="Sin manija" aria-label="Cotizar bolsa blanca sin manija">
+        <a class="mp-card" href="#cotizar" data-papel="Kraft blanco" data-manija="Sin manija" aria-label="Bolsa kraft blanca sin manija: cotizar este tipo">
           <div class="mp-card__media">
             <img src="assets/img/cat-blanca-sin.webp" width="400" height="600" loading="lazy" decoding="async"
-                 alt="Bolsa de papel blanca sin manija, con fondo plano">
+                 alt="Bolsa de papel kraft blanco sin manija, con fondo plano">
           </div>
           <div class="mp-card__body">
-            <h3 class="mp-card__title">Bolsa blanca sin manija</h3>
+            <h3 class="mp-card__title">Bolsa kraft blanca sin manija</h3>
             <span class="mp-card__cta" aria-hidden="true">Cotizar este tipo <span class="mp-btn__arrow">→</span></span>
           </div>
         </a>
       </li>
       <li>
-        <a class="mp-card" href="#cotizar" data-papel="Kraft" data-manija="Sin manija" aria-label="Cotizar bolsa kraft sin manija">
+        <a class="mp-card" href="#cotizar" data-papel="Kraft marrón" data-manija="Sin manija" aria-label="Bolsa kraft marrón sin manija: cotizar este tipo">
           <div class="mp-card__media">
             <img src="assets/img/cat-kraft-sin.webp" width="400" height="600" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft marrón sin manija, con fondo plano">
           </div>
           <div class="mp-card__body">
-            <h3 class="mp-card__title">Bolsa kraft sin manija</h3>
+            <h3 class="mp-card__title">Bolsa kraft marrón sin manija</h3>
             <span class="mp-card__cta" aria-hidden="true">Cotizar este tipo <span class="mp-btn__arrow">→</span></span>
           </div>
         </a>
       </li>
       <li>
-        <a class="mp-card" href="#cotizar" data-logo="Con logo" aria-label="Cotizar bolsa personalizada con tu logo">
+        <a class="mp-card" href="#cotizar" data-papel="Kraft blanco" data-manija="Con manija" data-logo="Con logo" aria-label="Personalizada con tu logo: cotizar este tipo">
           <div class="mp-card__media" style="--l:12.11%;--w:83.16%;--h:118.5%">
             <img src="assets/img/cat-logo.webp" width="400" height="599" loading="lazy" decoding="async"
-                 alt="Bolsa de papel blanca con manija y un logo de ejemplo impreso en el frente">
+                 alt="Bolsa de papel kraft blanco con manija y un logo de ejemplo impreso en el frente">
           </div>
           <div class="mp-card__body">
             <h3 class="mp-card__title">Personalizada con tu logo</h3>
@@ -257,6 +269,14 @@
         </a>
       </li>
     </ul>
+
+    <div class="mp-catalog__more">
+      <!-- Catálogo: assets/catalogo-madypack.pdf. Para actualizarlo, reemplazar ese archivo por uno nuevo con el mismo nombre. -->
+      <a class="mp-btn mp-btn--primary mp-catalog__download js-catalog-pdf" href="assets/catalogo-madypack.pdf" download="Catalogo-MadyPack-2026.pdf" type="application/pdf">
+        <svg class="mp-catalog__download-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span>Descargar catálogo <span class="mp-catalog__size">(PDF, 1,4 MB)</span></span>
+      </a>
+    </div>
   </div>
 </section>
 
@@ -293,6 +313,22 @@
       <h2 class="mp-h2" id="mp-testimonios-title">Lo que dicen nuestros clientes</h2>
     </header>
 
+    <!-- =====================================================================
+         RESEÑAS DE GOOGLE
+         El backend entrega las reseñas en JSON en la ruta de data-endpoint
+         (formato en RESENAS-BACKEND.md). Si la ruta no responde o no trae
+         reseñas, queda visible el link a la ficha de Google de abajo.
+         ===================================================================== -->
+    <div class="mp-reviews" data-endpoint="/api/resenas" aria-live="polite">
+      <p class="mp-reviews__summary" hidden></p>
+      <ul class="mp-reviews__list" hidden></ul>
+      <p class="mp-reviews__more">
+        <a class="mp-btn mp-btn--secondary js-reviews-link" href="https://share.google/4HPCdqUAiNZYLWYwg" target="_blank" rel="noopener">
+          Ver reseñas en Google <span class="mp-btn__arrow" aria-hidden="true">→</span>
+          <span class="mp-sr-only">(se abre en una pestaña nueva)</span>
+        </a>
+      </p>
+    </div>
   </div>
 </section>
 
@@ -351,7 +387,7 @@
 
       <!-- Se envía a enviar.php (en el mismo hosting), que manda el mail a MadyPack.
            Con JavaScript activo, el envío se hace sin recargar y aparece el mensaje de confirmación. -->
-      <form class="mp-form" id="mp-form" action="enviar.php" method="post" novalidate data-clarity-mask="true">
+      <form class="mp-form" id="mp-form" action="/api/cotizaciones" method="post" novalidate>
         <p class="mp-form__required">*Campos obligatorios</p>
         <div class="mp-form__grid">
           <div class="mp-field">
@@ -373,60 +409,75 @@
             <input class="mp-input" id="mp-celular" name="celular" type="tel" placeholder="Ej: +54 9 11 1234-5678" autocomplete="tel" maxlength="40" aria-describedby="mp-celular-error">
             <span class="mp-field__error" id="mp-celular-error"></span>
           </div>
-          <div class="mp-field">
-            <label class="mp-field__label" for="mp-cantidad">Cantidad</label>
-            <input class="mp-input" id="mp-cantidad" name="cantidad" type="number" min="1000" step="1" inputmode="numeric" placeholder="Mínimo: 1.000" aria-describedby="mp-cantidad-error">
-            <span class="mp-field__error" id="mp-cantidad-error"></span>
-          </div>
-          <div class="mp-field">
-            <label class="mp-field__label" for="mp-tamano">Tamaño</label>
-            <select class="mp-select" id="mp-tamano" name="tamano" aria-describedby="mp-tamano-help">
-              <option value="" selected>Seleccionar</option>
-              <!-- Medidas en cm: Ancho x Fuelle x Largo -->
-              <option value="12 x 8 x 19 cm">12 x 8 x 19 cm</option>
-              <option value="12 x 8 x 26 cm">12 x 8 x 26 cm</option>
-              <option value="12 x 8 x 41 cm">12 x 8 x 41 cm</option>
-              <option value="16 x 10 x 24 cm">16 x 10 x 24 cm</option>
-              <option value="22 x 10 x 30 cm">22 x 10 x 30 cm</option>
-              <option value="22 x 10 x 41 cm">22 x 10 x 41 cm</option>
-              <option value="26 x 12 x 36 cm">26 x 12 x 36 cm</option>
-              <option value="28 x 16 x 38 cm">28 x 16 x 38 cm</option>
-              <option value="30 x 12 x 32 cm">30 x 12 x 32 cm</option>
-              <option value="30 x 12 x 41 cm">30 x 12 x 41 cm</option>
-            </select>
-            <span class="mp-field__help" id="mp-tamano-help">Ancho x Fuelle x Largo</span>
-          </div>
-
-          <fieldset class="mp-radio-group">
-            <legend>Manija</legend>
-            <div class="mp-radio-group__options">
-              <label class="mp-radio"><input type="radio" name="manija" value="Con manija"> Con manija</label>
-              <label class="mp-radio"><input type="radio" name="manija" value="Sin manija"> Sin manija</label>
-              <label class="mp-radio"><input type="radio" name="manija" value="Mixto"> Mixto</label>
-            </div>
-          </fieldset>
-          <fieldset class="mp-radio-group">
-            <legend>Tipo de papel</legend>
-            <div class="mp-radio-group__options">
-              <label class="mp-radio"><input type="radio" name="papel" value="Kraft"> Kraft</label>
-              <label class="mp-radio"><input type="radio" name="papel" value="Blanco"> Blanco</label>
-              <label class="mp-radio"><input type="radio" name="papel" value="Mixto"> Mixto</label>
-            </div>
-          </fieldset>
-          <fieldset class="mp-radio-group">
-            <legend>Tu logo personalizado</legend>
-            <div class="mp-radio-group__options">
-              <label class="mp-radio"><input type="radio" name="logo" value="Con logo"> Con logo</label>
-              <label class="mp-radio"><input type="radio" name="logo" value="Sin logo"> Sin logo</label>
-              <label class="mp-radio"><input type="radio" name="logo" value="Mixto"> Mixto</label>
+          <!-- Pedido: una línea por cada tipo de bolsa. La primera sirve de molde para "Agregar otro tipo de bolsa".
+               Si se agregan opciones, sumarlas también en enviar.php (OPCIONES). -->
+          <fieldset class="mp-order mp-field--full" aria-describedby="mp-order-help">
+            <legend class="mp-order__legend">Tu pedido</legend>
+            <p class="mp-field__help" id="mp-order-help">Sumá una línea por cada tipo de bolsa. Pedido mínimo: 1.000 unidades en total. Medidas en cm: ancho x fuelle x largo.</p>
+            <ol class="mp-order__list" id="mp-order-list">
+              <li class="mp-line">
+                <fieldset class="mp-line__set">
+                  <legend class="mp-line__title">Bolsa 1</legend>
+                  <div class="mp-line__field">
+                    <label class="mp-field__label" for="mp-l0-papel">Papel</label>
+                    <select class="mp-select" id="mp-l0-papel" name="bolsas[0][papel]">
+                      <option value="" selected>Seleccionar</option>
+                      <option value="Kraft marrón">Kraft marrón</option>
+                      <option value="Kraft blanco">Kraft blanco</option>
+                    </select>
+                  </div>
+                  <div class="mp-line__field">
+                    <label class="mp-field__label" for="mp-l0-manija">Manija</label>
+                    <select class="mp-select" id="mp-l0-manija" name="bolsas[0][manija]">
+                      <option value="" selected>Seleccionar</option>
+                      <option value="Con manija">Con manija</option>
+                      <option value="Sin manija">Sin manija</option>
+                    </select>
+                  </div>
+                  <div class="mp-line__field">
+                    <label class="mp-field__label" for="mp-l0-medida">Medida</label>
+                    <select class="mp-select" id="mp-l0-medida" name="bolsas[0][medida]">
+                      <option value="" selected>Seleccionar</option>
+                      <option value="12 x 8 x 19 cm">12 x 8 x 19 cm</option>
+                      <option value="12 x 8 x 26 cm">12 x 8 x 26 cm</option>
+                      <option value="12 x 8 x 41 cm">12 x 8 x 41 cm</option>
+                      <option value="16 x 10 x 24 cm">16 x 10 x 24 cm</option>
+                      <option value="22 x 10 x 30 cm">22 x 10 x 30 cm</option>
+                      <option value="22 x 10 x 41 cm">22 x 10 x 41 cm</option>
+                      <option value="26 x 12 x 36 cm">26 x 12 x 36 cm</option>
+                      <option value="28 x 16 x 38 cm">28 x 16 x 38 cm</option>
+                      <option value="30 x 12 x 32 cm">30 x 12 x 32 cm</option>
+                      <option value="30 x 12 x 41 cm">30 x 12 x 41 cm</option>
+                    </select>
+                  </div>
+                  <div class="mp-line__field">
+                    <label class="mp-field__label" for="mp-l0-logo">Logo</label>
+                    <select class="mp-select" id="mp-l0-logo" name="bolsas[0][logo]">
+                      <option value="" selected>Seleccionar</option>
+                      <option value="Sin logo">Sin logo</option>
+                      <option value="Con logo">Con logo</option>
+                    </select>
+                  </div>
+                  <div class="mp-line__field">
+                    <label class="mp-field__label" for="mp-l0-cantidad">Cantidad*</label>
+                    <input class="mp-input" id="mp-l0-cantidad" name="bolsas[0][cantidad]" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej: 1000" required aria-describedby="mp-l0-cantidad-error">
+                    <span class="mp-field__error" id="mp-l0-cantidad-error"></span>
+                  </div>
+                  <button class="mp-line__remove" type="button" hidden>Quitar <span class="mp-sr-only">bolsa 1</span></button>
+                </fieldset>
+              </li>
+            </ol>
+            <div class="mp-order__bar">
+              <button class="mp-order__add" id="mp-add-line" type="button"><span aria-hidden="true">+</span> Agregar otro tipo de bolsa</button>
+              <p class="mp-order__total" id="mp-order-total" aria-live="polite"></p>
             </div>
           </fieldset>
           <div class="mp-field mp-field--full">
             <label class="mp-field__label" for="mp-mensaje">Comentarios</label>
             <textarea class="mp-input mp-textarea" id="mp-mensaje" name="mensaje" rows="4" maxlength="1000"
-                      placeholder="Ej: 2.000 bolsas de 22 x 10 x 30 con logo a 1 color, para entregar en Pilar antes del 15/11"
+                      placeholder="Ej: logo a 1 color, entrega en Pilar antes del 15/11"
                       aria-describedby="mp-mensaje-help"></textarea>
-            <span class="mp-field__help" id="mp-mensaje-help">Contanos cantidades por medida, colores del logo, fecha o lugar de entrega. Hasta 1.000 caracteres.</span>
+            <span class="mp-field__help" id="mp-mensaje-help">Contanos colores del logo, fecha o lugar de entrega. Hasta 1.000 caracteres.</span>
           </div>
         </div>
 
@@ -440,7 +491,7 @@
         <!-- Consentimiento para comunicaciones comerciales (Ley 25.326, art. 27): opcional, premarcado a pedido de MadyPack; se puede desmarcar -->
         <div class="mp-consent">
           <label class="mp-check">
-            <input type="checkbox" name="novedades" value="Sí">
+            <input type="checkbox" name="novedades" value="Sí" checked>
             <span>Quiero recibir novedades y promociones de MadyPack por e-mail. Puedo desmarcar la casilla o darme de baja cuando quiera.</span>
           </label>
           <p class="mp-privacy">Usamos tus datos para responder tu pedido de cotización y, si dejás la casilla marcada, para enviarte novedades. Podés pedir acceso, corrección o eliminación de tus datos escribiendo a <a href="mailto:atencionalcliente@madypack.com.ar">atencionalcliente@madypack.com.ar</a>. Más información en la <a href="politica-de-privacidad.html">política de privacidad</a>.</p>
@@ -533,20 +584,27 @@
 <!-- ============================== FOOTER ============================== -->
 <footer class="mp-footer">
   <p>© 2026 MADYPACK · Cooperativa de trabajo · Garín, Buenos Aires</p>
-  <p class="mp-footer__links"><a href="politica-de-privacidad.html">Política de privacidad</a></p>
+  <p class="mp-footer__links"><a href="politica-de-privacidad.html">Política de privacidad</a><span class="js-consent-open-wrap" hidden> · <button class="mp-footer__btn js-consent-open" type="button">Configurar cookies</button></span></p>
 </footer>
 
-<!-- ============================== CONSENTIMIENTO ============================== -->
-<!-- Aceptar y Rechazar tienen la misma clase y el mismo peso visual. Oculto hasta que medicion.js decide mostrarlo. -->
-<div class="mp-consent" id="mp-consent" role="region" aria-label="Cookies" hidden>
-  <p class="mp-consent__text">Usamos cookies y tecnologías similares para medir el uso del sitio y evaluar nuestras campañas. Podés aceptarlas o rechazarlas. Más información en la <a href="politica-de-privacidad.html">Política de privacidad</a>.</p>
-  <div class="mp-consent__actions">
-    <button class="mp-btn mp-btn--primary" type="button" data-consentimiento="aceptado">Aceptar</button>
-    <button class="mp-btn mp-btn--primary" type="button" data-consentimiento="rechazado">Rechazar</button>
+<!-- Botón flotante de WhatsApp (visible en toda la página) -->
+<aside aria-label="Contacto rápido">
+  <a class="mp-wa-float js-whatsapp" href="https://api.whatsapp.com/send/?phone=541125794649&amp;text=%C2%A1Hola%21%20Estoy%20en%20su%20web%20y%20quiero%20hacerles%20una%20consulta%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F&amp;type=phone_number&amp;app_absent=0&amp;utm_source=web" target="_blank" rel="noopener">
+    <img src="assets/icons/icon-whatsapp-btn.svg" width="28" height="28" alt="">
+    <span class="mp-sr-only">Consultar por WhatsApp (se abre en una pestaña nueva)</span>
+  </a>
+</aside>
+
+<!-- Aviso de cookies: solo aparece si hay IDs de medición cargados arriba -->
+<section class="mp-consent-banner" id="mp-consent" aria-labelledby="mp-consent-title" hidden>
+  <h2 class="mp-consent-banner__title" id="mp-consent-title">Cookies</h2>
+  <p class="mp-consent-banner__text">Usamos cookies de Google y Meta para medir las visitas y mejorar nuestros anuncios. Podés aceptarlas o rechazarlas: el sitio funciona igual. <a href="politica-de-privacidad.html#cookies">Más información</a>.</p>
+  <div class="mp-consent-banner__actions">
+    <button class="mp-btn mp-btn--secondary js-consent" type="button" data-consent="no">Rechazar</button>
+    <button class="mp-btn mp-btn--primary js-consent" type="button" data-consent="si">Aceptar</button>
   </div>
-</div>
-<script src="assets/js/medicion-config.js" defer></script>
-<script src="assets/js/medicion.js" defer></script>
+</section>
+
 
 <script>
 (function () {
@@ -590,16 +648,158 @@
     if (nav.classList.contains('is-open') && !nav.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
   });
 
-  /* --- Las cards del catálogo preseleccionan el formulario --------------- */
-  document.querySelectorAll('.mp-card').forEach(function (card) {
-    card.addEventListener('click', function () {
-      ['papel', 'manija', 'logo'].forEach(function (name) {
-        var val = card.dataset[name];
-        if (!val) return;
-        document.querySelectorAll('input[name="' + name + '"]').forEach(function (i) { i.checked = (i.value === val); });
-      });
+  /* --- Medición (GA4 + píxel de Meta) con consentimiento ---------------- */
+  var mpTrack = (function () {
+    var cfg = window.MP_MEDICION || {};
+    var ga4 = /^G-[A-Z0-9]+$/i.test(cfg.ga4 || '') ? cfg.ga4 : '';
+    var pixel = /^\d{6,20}$/.test(cfg.metaPixel || '') ? cfg.metaPixel : '';
+    var host = location.hostname.replace(/^www\./, '');
+    var enDominio = (cfg.dominios || []).some(function (d) { return d.replace(/^www\./, '') === host; });
+    var forzado = /[?&]probar-medicion=1\b/.test(location.search);
+    var KEY = 'madypack-cookies';
+    var banner = document.getElementById('mp-consent');
+    var openWrap = document.querySelector('.js-consent-open-wrap');
+    var cargado = false;
+
+    if (!(ga4 || pixel) || !(enDominio || forzado)) return function () {};   /* sin medición configurada: no hace nada */
+
+    function leer() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+    function guardar(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+
+    function cargar() {
+      if (cargado) return;
+      cargado = true;
+      if (ga4) {
+        var g = document.createElement('script');
+        g.async = true;
+        g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ga4);
+        document.head.appendChild(g);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', ga4);
+      }
+      if (pixel) {
+        /* Código estándar del píxel de Meta */
+        !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+        window.fbq('init', pixel);
+        window.fbq('track', 'PageView');
+      }
+    }
+
+    function mostrarBanner(si) {
+      banner.hidden = !si;
+      document.body.classList.toggle('has-consent-banner', si);
+      if (si) document.documentElement.style.setProperty('--consent-h', banner.offsetHeight + 'px');
+    }
+
+    banner.addEventListener('click', function (e) {
+      var b = e.target.closest('.js-consent');
+      if (!b) return;
+      var v = b.dataset.consent === 'si' ? 'si' : 'no';
+      guardar(v);
+      mostrarBanner(false);
+      if (v === 'si') cargar();
+      else if (cargado) location.reload();   /* si retira el consentimiento, se recarga sin medición */
     });
+    openWrap.hidden = false;
+    document.querySelector('.js-consent-open').addEventListener('click', function () {
+      mostrarBanner(true);
+      banner.querySelector('.js-consent').focus();
+    });
+    window.addEventListener('resize', function () { if (!banner.hidden) mostrarBanner(true); });
+
+    var elegido = leer();
+    if (elegido === 'si') cargar();
+    else if (elegido !== 'no') mostrarBanner(true);
+
+    /* Eventos: nombre interno → evento de GA4 y de Meta. Nunca se mandan datos personales. */
+    var EVENTOS = {
+      pedido:   { ga: 'generate_lead',  meta: 'Lead' },
+      whatsapp: { ga: 'click_whatsapp', meta: 'Contact' },
+      catalogo: { ga: 'file_download',  meta: 'ViewContent' }
+    };
+    return function (nombre, datos) {
+      if (!cargado || !EVENTOS[nombre]) return;
+      datos = datos || {};
+      if (window.gtag && ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
+      if (window.fbq && pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
+    };
+  })();
+
+  /* Clics a WhatsApp (todos los botones) y al catálogo */
+  document.addEventListener('click', function (e) {
+    var wa = e.target.closest('.js-whatsapp');
+    if (wa) {
+      var sec = wa.closest('section[id], header, aside, footer');
+      mpTrack('whatsapp', { ubicacion: wa.classList.contains('mp-wa-float') ? 'flotante' : (sec && (sec.id || sec.tagName.toLowerCase())) || 'otro' });
+    }
+    var cat = e.target.closest('.js-catalog-pdf');
+    if (cat) mpTrack('catalogo', { file_name: 'catalogo-madypack.pdf', content_name: 'Catálogo PDF' });
   });
+
+  /* --- Reseñas de Google (las entrega el backend en JSON) ---------------- */
+  (function () {
+    var box = document.querySelector('.mp-reviews');
+    if (!box || !window.fetch) return;
+    var list = box.querySelector('.mp-reviews__list');
+    var summary = box.querySelector('.mp-reviews__summary');
+    var link = box.querySelector('.js-reviews-link');
+    var MAX = 3;
+
+    function el(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;   /* siempre texto plano: nada de HTML que venga de afuera */
+      return n;
+    }
+    function stars(n) {
+      n = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
+      var s = el('p', 'mp-review__stars');
+      s.setAttribute('role', 'img');
+      s.setAttribute('aria-label', n + ' de 5 estrellas');
+      for (var i = 0; i < 5; i++) {
+        var star = el('span', i < n ? 'is-on' : '', '★');
+        star.setAttribute('aria-hidden', 'true');
+        s.appendChild(star);
+      }
+      return s;
+    }
+
+    fetch(box.dataset.endpoint, { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (data) {
+        var items = (data && Array.isArray(data.resenas) ? data.resenas : [])
+          .filter(function (r) { return r && r.texto && r.autor; })
+          .slice(0, MAX);
+        if (!items.length) return;   /* sin reseñas: queda solo el link a Google */
+
+        items.forEach(function (r) {
+          var li = el('li', 'mp-review');
+          var fig = el('figure', 'mp-review__card');
+          fig.appendChild(stars(r.estrellas));
+          var quote = el('blockquote', 'mp-review__text');
+          quote.appendChild(el('p', '', '"' + String(r.texto).trim() + '"'));
+          fig.appendChild(quote);
+          var cap = el('figcaption', 'mp-review__author');
+          cap.appendChild(el('span', 'mp-review__name', r.autor));
+          cap.appendChild(el('span', 'mp-review__meta', r.fecha ? r.fecha + ' · Google' : 'Reseña de Google'));
+          fig.appendChild(cap);
+          li.appendChild(fig);
+          list.appendChild(li);
+        });
+        list.hidden = false;
+
+        if (data.promedio && data.total) {
+          var prom = Number(data.promedio).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+          summary.textContent = prom + ' de 5 estrellas · ' + Number(data.total).toLocaleString('es-AR') + ' reseñas en Google';
+          summary.hidden = false;
+        }
+        if (data.url && /^https:\/\//.test(data.url)) link.href = data.url;
+        link.firstChild.nodeValue = 'Ver todas las reseñas en Google ';
+      })
+      .catch(function () { /* el backend no respondió: queda el link a Google */ });
+  })();
 
   /* --- Formulario de cotización ----------------------------------------- */
   var form = document.getElementById('mp-form');
@@ -610,13 +810,86 @@
   var started = document.getElementById('mp-t');
   var startTime = Date.now();
 
+  /* --- Líneas del pedido: una por cada tipo de bolsa --------------------- */
+  var MAX_LINES = 10, MIN_TOTAL = 1000;
+  var list = document.getElementById('mp-order-list');
+  var addBtn = document.getElementById('mp-add-line');
+  var totalBox = document.getElementById('mp-order-total');
+  var template = list.querySelector('.mp-line').cloneNode(true);   // molde limpio
+  var FIELDS = ['papel', 'manija', 'medida', 'logo', 'cantidad'];
+
+  function lines() { return Array.prototype.slice.call(list.querySelectorAll('.mp-line')); }
+  function qty(line) { return line.querySelector('input[type="number"]'); }
+  function fmt(n) { return n.toLocaleString('es-AR'); }
+
+  /* Renumera títulos, names, ids y etiquetas después de agregar o quitar */
+  function renumber() {
+    var all = lines();
+    all.forEach(function (line, i) {
+      line.querySelector('.mp-line__title').textContent = 'Bolsa ' + (i + 1);
+      FIELDS.forEach(function (f) {
+        var el = line.querySelector('[name$="[' + f + ']"]');
+        el.name = 'bolsas[' + i + '][' + f + ']';
+        el.id = 'mp-l' + i + '-' + f;
+        el.previousElementSibling.htmlFor = el.id;
+      });
+      var q = qty(line), err = line.querySelector('.mp-field__error');
+      err.id = q.id + '-error';
+      q.setAttribute('aria-describedby', err.id);
+      var rm = line.querySelector('.mp-line__remove');
+      rm.hidden = all.length === 1;
+      rm.querySelector('.mp-sr-only').textContent = 'bolsa ' + (i + 1);
+    });
+    addBtn.hidden = all.length >= MAX_LINES;
+    updateTotal();
+  }
+
+  function updateTotal() {
+    var total = 0, filled = 0;
+    lines().forEach(function (l) { var n = parseInt(qty(l).value, 10); if (n > 0) { total += n; filled++; } });
+    if (!filled) { totalBox.textContent = ''; totalBox.className = 'mp-order__total'; return; }
+    var txt = 'Total: ' + fmt(total) + ' unidades';
+    if (total < MIN_TOTAL) txt += '. El pedido mínimo es de 1.000 unidades en total.';
+    totalBox.textContent = txt;
+    totalBox.className = 'mp-order__total' + (total < MIN_TOTAL ? ' is-low' : '');
+  }
+
+  function addLine() {
+    if (lines().length >= MAX_LINES) return null;
+    var line = template.cloneNode(true);
+    list.appendChild(line);
+    renumber();
+    return line;
+  }
+
+  function lineIsEmpty(line) {
+    return FIELDS.every(function (f) { return !line.querySelector('[name$="[' + f + ']"]').value; });
+  }
+
+  addBtn.addEventListener('click', function () {
+    var line = addLine();
+    if (line) line.querySelector('select').focus();
+  });
+
+  list.addEventListener('click', function (e) {
+    var rm = e.target.closest('.mp-line__remove');
+    if (!rm) return;
+    var line = rm.closest('.mp-line'), all = lines(), i = all.indexOf(line);
+    line.remove();
+    renumber();
+    var rest = lines();
+    (rest[Math.min(i, rest.length - 1)].querySelector('select')).focus();   // el foco no se pierde
+  });
+
+  /* --- Validación ------------------------------------------------------- */
   var MESSAGES = {
     nombre: { valueMissing: 'Ingresá tu nombre y apellido.' },
     email: { valueMissing: 'Ingresá tu email.', typeMismatch: 'Revisá el email: parece incompleto (ej: nombre@empresa.com).' },
-    cantidad: { rangeUnderflow: 'El pedido mínimo es de 1.000 unidades.', badInput: 'Ingresá solo números.' }
+    cantidad: { valueMissing: 'Ingresá la cantidad.', rangeUnderflow: 'Ingresá una cantidad mayor a 0.', stepMismatch: 'Ingresá un número entero.', badInput: 'Ingresá solo números.' }
   };
+  function kind(input) { var m = input.name.match(/\[(\w+)\]$/); return m ? m[1] : input.name; }
   function fieldError(input) {
-    var v = input.validity, m = MESSAGES[input.name] || {};
+    var v = input.validity, m = MESSAGES[kind(input)] || {};
     if (input.name === 'celular' && input.value.trim() && input.value.replace(/\D/g, '').length < 8) return 'Revisá el número: debe tener al menos 8 dígitos.';
     if (v.valid) return '';
     for (var k in m) if (v[k]) return m[k];
@@ -628,10 +901,31 @@
     box.textContent = msg;
     if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
   }
-  ['mp-nombre', 'mp-email', 'mp-celular', 'mp-cantidad'].forEach(function (id) {
-    var input = document.getElementById(id);
-    input.addEventListener('blur', function () { if (input.value) showError(input, fieldError(input)); });
+  function watch(input) {
+    input.addEventListener('blur', function () { if (input.value || input.validity.badInput) showError(input, fieldError(input)); });
     input.addEventListener('input', function () { if (input.getAttribute('aria-invalid')) showError(input, fieldError(input)); });
+  }
+  ['mp-nombre', 'mp-email', 'mp-celular'].forEach(function (id) { watch(document.getElementById(id)); });
+  /* Las cantidades se escuchan por delegación, porque las líneas van y vienen */
+  list.addEventListener('input', function (e) {
+    if (e.target.type !== 'number') return;
+    updateTotal();
+    if (e.target.getAttribute('aria-invalid')) showError(e.target, fieldError(e.target));
+  });
+  list.addEventListener('focusout', function (e) {
+    if (e.target.type === 'number' && (e.target.value || e.target.validity.badInput)) showError(e.target, fieldError(e.target));
+  });
+
+  /* --- Las cards del catálogo cargan ese tipo de bolsa en el pedido ------- */
+  document.querySelectorAll('.mp-card').forEach(function (card) {
+    card.addEventListener('click', function () {
+      var line = lines().filter(lineIsEmpty)[0] || addLine() || lines()[lines().length - 1];
+      ['papel', 'manija', 'logo'].forEach(function (f) {
+        if (card.dataset[f]) line.querySelector('[name$="[' + f + ']"]').value = card.dataset[f];
+      });
+      /* Después del salto al formulario, el foco va a la medida, que es lo que falta elegir */
+      setTimeout(function () { line.querySelector('[name$="[medida]"]').focus({ preventScroll: true }); }, 400);
+    });
   });
 
   function showSuccess() {
@@ -639,7 +933,6 @@
     success.hidden = false;
     document.getElementById('cotizar').scrollIntoView({ block: 'start' });
     document.getElementById('mp-success-title').focus({ preventScroll: true });
-    document.dispatchEvent(new CustomEvent('madypack:cotizacion-enviada'));
   }
   function showFailure() {
     status.className = 'mp-form__status mp-form__status--error';
@@ -652,8 +945,13 @@
     status.textContent = ''; status.className = 'mp-form__status';
 
     var first = null;
-    ['mp-nombre', 'mp-email', 'mp-celular', 'mp-cantidad'].forEach(function (id) {
-      var input = document.getElementById(id), msg = fieldError(input);
+    var inputs = ['mp-nombre', 'mp-email', 'mp-celular'].map(function (id) { return document.getElementById(id); });
+    /* Las líneas que quedaron totalmente vacías se descartan; en las demás, la cantidad es obligatoria */
+    lines().forEach(function (l) { if (lineIsEmpty(l) && lines().length > 1) l.remove(); });
+    renumber();
+    lines().forEach(function (l) { inputs.push(qty(l)); });
+    inputs.forEach(function (input) {
+      var msg = fieldError(input);
       showError(input, msg);
       if (msg && !first) first = input;
     });
@@ -665,7 +963,13 @@
 
     fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-      .then(function (data) { data && data.ok ? showSuccess() : showFailure(); })
+      .then(function (data) {
+        if (!(data && data.ok)) return showFailure();
+        var unidades = 0, tipos = lines().length;
+        lines().forEach(function (l) { unidades += parseInt(qty(l).value, 10) || 0; });
+        showSuccess();
+        mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web' });
+      })
       .catch(showFailure)
       .then(function () {
         submitBtn.removeAttribute('aria-busy'); submitBtn.disabled = false;
@@ -675,6 +979,8 @@
 
   document.getElementById('mp-new-quote').addEventListener('click', function () {
     form.reset();
+    lines().slice(1).forEach(function (l) { l.remove(); });   // vuelve a una sola línea
+    renumber();
     startTime = Date.now();
     form.querySelectorAll('[aria-invalid]').forEach(function (i) { showError(i, ''); });
     success.hidden = true;
@@ -689,8 +995,5 @@
   if (params.has('enviado') || params.has('error')) history.replaceState(null, '', location.pathname + '#cotizar');
 })();
 </script>
-<!-- CONSOLA_DESPLIEGUE -->
-<script>console.info({commit: '__COMMIT__', rama: '__RAMA__', desplegado: '__DESPLIEGUE__'});</script>
-<!-- /CONSOLA_DESPLIEGUE -->
 </body>
 </html>

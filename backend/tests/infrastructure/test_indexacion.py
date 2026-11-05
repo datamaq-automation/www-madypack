@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import shutil
 from pathlib import Path
 
@@ -13,8 +14,6 @@ from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes
 from cotizaciones.infrastructure.indexacion import generar, leer_indexable, main
 from tests.application.fakes import RelojFijo
 
-MARCAS = ("<!--INDEXABLE:meta-robots-->", "# INDEXABLE:x-robots-tag")
-
 
 @pytest.fixture
 def frontend(tmp_path: Path) -> Path:
@@ -25,6 +24,10 @@ def frontend(tmp_path: Path) -> Path:
 
 def _leer(ruta: Path) -> str:
     return ruta.read_text(encoding="utf-8")
+
+
+def _sin_meta_robots(texto: str) -> str:
+    return re.sub(r'<meta name="robots"[^>]*>', "", texto)
 
 
 def test_con_false_queda_noindex_como_hoy(frontend: Path) -> None:
@@ -53,18 +56,18 @@ def test_con_true_queda_indexable(frontend: Path) -> None:
     assert "X-Robots-Tag" not in _leer(frontend / ".htaccess")
 
 
-@pytest.mark.parametrize("indexable", [False, True])
-def test_no_quedan_marcas(frontend: Path, indexable: bool) -> None:
-    generar(frontend, indexable=indexable)
-    for archivo in ("index.html", "politica-de-privacidad.html", ".htaccess"):
-        for marca in MARCAS:
-            assert marca not in _leer(frontend / archivo), (archivo, marca)
+def test_con_true_conserva_la_etiqueta_indexable_de_la_portada(frontend: Path) -> None:
+    original = 'content="index, follow, max-image-preview:large"'
+    assert original in _leer(frontend / "index.html")
+    generar(frontend, indexable=True)
+    assert original in _leer(frontend / "index.html")
+    assert 'content="index, follow"' in _leer(frontend / "politica-de-privacidad.html")
 
 
 def test_con_true_sitemap_lista_las_rutas_con_base_publica(frontend: Path) -> None:
     generar(frontend, indexable=True)
     sitemap = _leer(frontend / "sitemap.xml")
-    assert sitemap.count("<loc>") == len(RUTAS_PUBLICAS) == 5
+    assert sitemap.count("<loc>") == len(RUTAS_PUBLICAS) == 2
     for ruta in RUTAS_PUBLICAS:
         assert f"<loc>https://madypack.com.ar{ruta}</loc>" in sitemap
 
@@ -75,10 +78,17 @@ def test_con_false_no_hay_sitemap_en_la_salida(frontend: Path) -> None:
     assert "Sitemap:" not in _leer(frontend / "robots.txt")
 
 
-def test_generar_dos_veces_falla_en_vez_de_adivinar(frontend: Path) -> None:
-    generar(frontend, indexable=False)
-    with pytest.raises(ValueError, match="falta la marca"):
+def test_sin_cabecera_noindex_falla_en_vez_de_adivinar(frontend: Path) -> None:
+    generar(frontend, indexable=True)
+    with pytest.raises(ValueError, match="falta la cabecera noindex"):
         generar(frontend, indexable=True)
+
+
+def test_sin_etiqueta_robots_falla_en_vez_de_adivinar(frontend: Path) -> None:
+    pagina = frontend / "index.html"
+    pagina.write_text(_sin_meta_robots(_leer(pagina)), encoding="utf-8")
+    with pytest.raises(ValueError, match="meta robots"):
+        generar(frontend, indexable=False)
 
 
 def test_cada_ruta_del_sitemap_responde_200_en_el_frontend_generado(frontend: Path) -> None:
@@ -115,7 +125,7 @@ def test_cli_sin_argumento_devuelve_error() -> None:
 def test_variable_invalida_falla(frontend: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("INDEXABLE", "si")
     assert main([str(frontend)]) == 1
-    assert "<!--INDEXABLE:meta-robots-->" in _leer(frontend / "index.html")
+    assert "noindex" not in _leer(frontend / "index.html")
 
 
 def test_leer_indexable_acepta_solo_true_false_o_vacio() -> None:

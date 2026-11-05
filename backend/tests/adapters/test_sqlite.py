@@ -8,7 +8,7 @@ from pathlib import Path
 
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.application.modelos import Registro
-from cotizaciones.domain.cotizacion import Cotizacion
+from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 
 AHORA = datetime(2026, 10, 22, 12, 0, tzinfo=UTC)
 
@@ -19,11 +19,7 @@ def _registro(clave: str = "fp:1") -> Registro:
         empresa="",
         email="ana@ejemplo.test",
         celular="",
-        cantidad=1000,
-        tamano="",
-        manija="Con manija",
-        papel="Kraft",
-        logo="",
+        bolsas=(LineaBolsa("Kraft marrón", "Con manija", "", "", 1000),),
         comentarios="texto",
         acepta_promociones=False,
     )
@@ -210,6 +206,8 @@ def test_migracion_agrega_origen_sin_alterar_filas_existentes(tmp_path: Path) ->
     assert fila_vieja.clave == "vieja:1"
     assert fila_vieja.cotizacion.nombre == "Ana Existente"
     assert fila_vieja.cotizacion.email == "existente@ejemplo.test"
+    # Una fila anterior al pedido con varias bolsas se lee como una sola línea
+    assert fila_vieja.cotizacion.bolsas == (LineaBolsa("Papel", "Manija", "Medida", "Logo", 1000),)
 
     # Se pueden guardar nuevas filas marcadas con 'prueba'
     nueva, insertada = repo.guardar_si_nueva(replace(_registro("nueva:1"), origen="prueba"))
@@ -218,3 +216,21 @@ def test_migracion_agrega_origen_sin_alterar_filas_existentes(tmp_path: Path) ->
     fila_nueva = repo.obtener(nueva.id)
     assert fila_nueva is not None
     assert fila_nueva.origen == "prueba"
+
+
+def test_varias_bolsas_se_guardan_y_se_recuperan(tmp_path: Path) -> None:
+    repo = RepositorioSQLite(tmp_path / "base.sqlite3")
+    bolsas = (
+        LineaBolsa("Kraft marrón", "Sin manija", "12 x 8 x 19 cm", "Sin logo", 1500),
+        LineaBolsa("", "", "", "", 50),
+    )
+    base = _registro("varias:1")
+    registro = replace(base, cotizacion=replace(base.cotizacion, bolsas=bolsas))
+
+    guardado, insertada = repo.guardar_si_nueva(registro)
+
+    assert insertada
+    assert guardado.cotizacion.bolsas == bolsas
+    assert guardado.cotizacion.total == 1550
+    with sqlite3.connect(tmp_path / "base.sqlite3") as con:
+        assert con.execute("SELECT cantidad FROM cotizaciones").fetchone() == (1550,)

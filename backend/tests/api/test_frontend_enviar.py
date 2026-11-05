@@ -1,16 +1,51 @@
-"""El PHP viejo se quitó del frontend y el formulario sigue apuntando a enviar.php (#2)."""
+"""El formulario de la página publica lo que el backend espera, sin PHP de por medio."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
+import pytest
+
+from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS
+from cotizaciones.domain.catalogo import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
+
 RAIZ_REPO = Path(__file__).resolve().parents[3]
+HTML = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
 
 
-def test_frontend_ya_no_contiene_el_php_viejo() -> None:
+def _formulario() -> str:
+    bloque = re.search(r'<form[^>]*id="mp-form".*?</form>', HTML, flags=re.DOTALL)
+    assert bloque, "falta el formulario"
+    return bloque.group(0)
+
+
+def test_frontend_no_contiene_php() -> None:
     assert not (RAIZ_REPO / "frontend" / "enviar.php").exists()
 
 
-def test_formulario_sigue_enviando_a_enviar_php() -> None:
-    html = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
-    assert 'action="enviar.php"' in html
+def test_formulario_envia_a_la_api() -> None:
+    assert 'action="/api/cotizaciones"' in _formulario()
+
+
+def test_el_formulario_mas_largo_entra_en_el_limite_de_campos() -> None:
+    nombres = set(re.findall(r'name="([^"]+)"', _formulario()))
+    por_bolsa = {n for n in nombres if n.startswith("bolsas[0]")}
+    assert len(nombres - por_bolsa) + len(por_bolsa) * MAX_BOLSAS <= MAX_CAMPOS
+
+
+@pytest.mark.parametrize(
+    ("campo", "catalogo"),
+    [("papel", PAPELES), ("manija", MANIJAS), ("medida", MEDIDAS), ("logo", LOGOS)],
+)
+def test_las_opciones_del_html_coinciden_con_el_catalogo(
+    campo: str, catalogo: tuple[str, ...]
+) -> None:
+    select = re.search(
+        rf'<select[^>]*name="bolsas\[0\]\[{campo}\]".*?</select>', _formulario(), flags=re.DOTALL
+    )
+    assert select, f"falta el select de {campo}"
+    opciones = [v for v in re.findall(r"<option[^>]*>([^<]*)</option>", select.group(0))]
+    assert set(catalogo) <= {o.strip() for o in opciones}
+    extras = {o.strip() for o in opciones} - set(catalogo)
+    assert len(extras) <= 1, f"opciones de más en {campo}: {extras}"

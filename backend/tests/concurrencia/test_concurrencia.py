@@ -52,7 +52,7 @@ def _datos(email: str) -> dict[str, str]:
     return {
         "nombre": "Ana Ficticia",
         "email": email,
-        "cantidad": "2000",
+        "bolsas[0][cantidad]": "2000",
         "novedades": "Sí",
         "t": "5000",
     }

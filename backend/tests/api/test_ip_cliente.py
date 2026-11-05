@@ -91,8 +91,8 @@ def test_config_rechaza_proxies_invalidos() -> None:
 FORMULARIO = {
     "nombre": "Ana Ficticia",
     "email": "ana@ejemplo.test",
-    "cantidad": "2000",
-    "tamano": MEDIDAS[0],
+    "bolsas[0][cantidad]": "2000",
+    "bolsas[0][medida]": MEDIDAS[0],
     "novedades": "",
     "web": "",
     "t": "5000",

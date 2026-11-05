@@ -59,8 +59,7 @@ Todos son configurables por variable de entorno. Cambiarlos requiere confirmaci�
 - **Logs** sin datos personales: solo se registran identificadores y estados.
 - **IP** guardada solo como HMAC-SHA256 con `SECRETO_IP`.
 
-Estado del frontend: `frontend/index.html` todavía envía a `enviar.php`. Cambiar el `action` a
-`/api/cotizaciones` es un cambio aparte, pendiente de autorización.
+Estado del frontend: `frontend/index.html` envía a `/api/cotizaciones`.
 
 ### 0.4 Flujo de ramas y despliegue
 
@@ -120,28 +119,31 @@ y el PHP. Donde no coinciden, se indica.
 | `empresa` | text | no | 120 | — | texto libre | Empresa |
 | `email` | email | **sí** | 160 | `FILTER_VALIDATE_EMAIL` | email | Email |
 | `celular` | tel | no | 40 | si se completa, ≥ 8 dígitos | texto libre | Celular |
-| `cantidad` | number | **ver P2** | — | mínimo 1000 (`min=1000`, JS y PHP) | entero ≥ 1000 | Cantidad |
-| `tamano` | select | no | 60 | debe estar en la lista | 10 medidas (abajo) | Tamaño |
-| `manija` | radio | no | 20 | debe estar en la lista | `Con manija`, `Sin manija`, `Mixto` | Manija |
-| `papel` | radio | no | 20 | debe estar en la lista | `Kraft`, `Blanco`, `Mixto` | Tipo de papel |
-| `logo` | radio | no | 20 | debe estar en la lista | `Con logo`, `Sin logo`, `Mixto` | Logo personalizado |
+| `bolsas[i][papel]` | select | no | 20 | debe estar en la lista | `Kraft marrón`, `Kraft blanco` | Pedido |
+| `bolsas[i][manija]` | select | no | 20 | debe estar en la lista | `Con manija`, `Sin manija` | Pedido |
+| `bolsas[i][medida]` | select | no | 60 | debe estar en la lista | 10 medidas (abajo) | Pedido |
+| `bolsas[i][logo]` | select | no | 20 | debe estar en la lista | `Sin logo`, `Con logo` | Pedido |
+| `bolsas[i][cantidad]` | number | **sí en cada línea con datos** | — | entero de 1 a 10.000.000 | entero | Pedido |
 | `mensaje` | textarea | no | 1000 | se respetan saltos de línea; más de una línea vacía seguida se reduce a una | texto libre | Comentarios |
 | `novedades` | checkbox | no | — | `Sí` si viene; si no, `No` | `Sí` / ausente | Acepta promociones |
 | `web` | text (honeypot) | no, **debe venir vacío** | — | ver §5 | — | — |
 | `t` | hidden | no | — | milisegundos desde que cargó la página | entero ≥ 0 | — (solo antispam) |
 
-Medidas válidas de `tamano` (deben coincidir en el HTML y en el backend):
+`i` va de 0 a 9, una por cada tipo de bolsa. Una línea totalmente vacía se ignora; sin ninguna línea
+el error es `pedido`. Los errores de una línea se informan con su `name`, por ejemplo `bolsas[1][cantidad]`.
+
+Medidas válidas de `medida` (deben coincidir en el HTML y en el backend):
 `12 x 8 x 19 cm`, `12 x 8 x 26 cm`, `12 x 8 x 41 cm`, `16 x 10 x 24 cm`, `22 x 10 x 30 cm`,
 `22 x 10 x 41 cm`, `26 x 12 x 36 cm`, `28 x 16 x 38 cm`, `30 x 12 x 32 cm`, `30 x 12 x 41 cm`.
 
 Notas de comportamiento actual:
 
-- Un valor fuera de la lista en `manija`, `papel`, `logo` o `tamano` **no da error**: el PHP lo
-  vacía y sigue. El backend nuevo puede hacer lo mismo (para no romper) o responder 422; decidir (P8).
-- `cantidad` vacía **pasa** la validación (JS y PHP): el input no tiene `required` y el JS solo
-  valida `rangeUnderflow` si hay valor. El texto de la UI dice "Mínimo: 1.000", así que el comportamiento
-  real puede no ser el deseado (P2).
-- La cantidad se guarda formateada: `1000` → `1.000 unidades`.
+- Un valor fuera de la lista en `bolsas[i][papel|manija|medida|logo]` responde 422 con el campo. Es más
+  estricto que `enviar.php`, que lo vacía y sigue: el formulario solo manda valores del catálogo.
+- **El mínimo de 1.000 unidades es sobre el total del pedido y es informativo:** el frontend muestra un
+  aviso y no bloquea el envío, así que el backend acepta totales menores
+  (`docs/para-el-backend.md`, sección 2). Si respondiera 422, el cliente vería un error de envío.
+- Las cantidades se muestran con separador de miles: `1000` → `1.000`.
 - Los saltos de línea de `mensaje` se preservan; en el resto de los campos se reemplazan por espacio
   (evita inyección de cabeceras en el asunto del mail).
 
@@ -202,10 +204,10 @@ con base64. El remitente es una casilla del mismo dominio (`web@madypack.com.ar`
 
 - **Para:** `contacto@madypack.com.ar`
 - **Responder a:** email del cliente
-- **Asunto:** `Cotización web · {Nombre y apellido}` + ` · {Cantidad}` si hay cantidad.
+- **Asunto:** `Cotización web · {Nombre y apellido} · {Total} u. · {N} tipos de bolsa`.
 - **Cuerpo:** título "Nueva solicitud de cotización", fecha y hora (zona `America/Argentina/Buenos_Aires`),
-  y una tabla con las secciones *Datos de contacto*, *Detalle del pedido* (incluye Comentarios) y
-  *Comunicaciones* (Acepta promociones). Los campos vacíos se muestran como "—".
+  una tabla del pedido con una fila por tipo de bolsa y el total, y una tabla con los datos de contacto,
+  Comentarios y Acepta promociones. Los campos vacíos se muestran como "—".
 - El email del cliente es un enlace `mailto:`.
 
 ### 6.2 Confirmación al cliente (si `MAIL_CONFIRMACION = true` y el mail a MadyPack salió bien)
@@ -214,7 +216,7 @@ con base64. El remitente es una casilla del mismo dominio (`web@madypack.com.ar`
 - **Responder a:** `contacto@madypack.com.ar`
 - **Asunto:** `Recibimos tu solicitud de cotización · MadyPack`
 - **Cuerpo:** saludo con el primer nombre, aviso de que un asesor se va a comunicar por e-mail, resumen
-  con *Tu pedido* (cantidad, tamaño, manija, papel, logo) y *Tus datos de contacto* (nombre, empresa,
+  con *Tu pedido* (una fila por tipo de bolsa y el total) y *Tus datos de contacto* (nombre, empresa,
   email, celular, acepta promociones), botón a WhatsApp, pie con dirección y aviso de derecho de acceso,
   corrección, eliminación y baja.
 - **No incluye Comentarios** a propósito: evita que el formulario se use para mandar texto libre a terceros.
@@ -252,8 +254,9 @@ Tabla `cotizaciones` (SQLite al principio, PostgreSQL si crece), **fuera de cual
 | `id` | entero / UUID | clave primaria |
 | `creada_en` | timestamp con zona (UTC) | la fecha local se calcula al mostrar |
 | `nombre`, `empresa`, `email`, `celular` | texto | `email` normalizado a minúsculas |
-| `cantidad` | entero | guardar el número; el formato "unidades" se hace al mostrar |
-| `tamano`, `manija`, `papel`, `logo` | texto (o enum) | nulos si no se eligieron |
+| `bolsas` | texto (JSON) | detalle del pedido, una entrada por tipo de bolsa |
+| `cantidad` | entero | total del pedido; el formato "unidades" se hace al mostrar |
+| `tamano`, `manija`, `papel`, `logo` | texto | solo con datos en filas anteriores a `bolsas`; en las nuevas quedan vacías |
 | `comentarios` | texto, máx. 1000 | |
 | `acepta_promociones` | booleano | ver §8 |
 | `consentimiento_at` | timestamp | fecha del consentimiento; igual a `creada_en` mientras el formulario lo capture |

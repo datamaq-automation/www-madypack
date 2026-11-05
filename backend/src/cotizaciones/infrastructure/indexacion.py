@@ -8,26 +8,21 @@ Solo usa la biblioteca estándar: el instalador lo corre antes de crear el venv.
 from __future__ import annotations
 
 import os
+import re
 import sys
 from collections.abc import Mapping
 from pathlib import Path
 
 from cotizaciones.domain.indexacion import (
     HEADER_NOINDEX,
-    MARCA_META_ROBOTS,
-    MARCA_X_ROBOTS,
+    META_INDEX,
     META_NOINDEX,
     robots_txt,
     sitemap_xml,
 )
 
-PAGINAS_HTML = (
-    "index.html",
-    "politica-de-privacidad.html",
-    "terminos-y-condiciones/index.html",
-    "contacto/index.html",
-    "quienes-somos/index.html",
-)
+PAGINAS_HTML = ("index.html", "politica-de-privacidad.html")
+_META_ROBOTS = re.compile(r'<meta name="robots" content="[^"]*">')
 
 
 def leer_indexable(entorno: Mapping[str, str] | None = None) -> bool:
@@ -39,21 +34,34 @@ def leer_indexable(entorno: Mapping[str, str] | None = None) -> bool:
     raise ValueError(f"INDEXABLE debe ser true o false, no {valor!r}")
 
 
-def _reemplazar_marca(ruta: Path, marca: str, reemplazo: str) -> None:
+def _ajustar_meta_robots(ruta: Path, indexable: bool) -> None:
+    """Con INDEXABLE=true solo cambia un noindex: respeta el resto de la etiqueta de la página."""
     texto = ruta.read_text(encoding="utf-8")
-    if marca not in texto:
-        # Ya generado o marca borrada. El despliegue copia del repo y genera una sola vez.
-        raise ValueError(f"falta la marca {marca!r} en {ruta}")
-    ruta.write_text(texto.replace(marca, reemplazo), encoding="utf-8")
+    etiquetas = _META_ROBOTS.findall(texto)
+    if len(etiquetas) != 1:
+        raise ValueError(f"se esperaba una etiqueta meta robots en {ruta}: {len(etiquetas)}")
+    if not indexable:
+        nueva = META_NOINDEX
+    else:
+        nueva = META_INDEX if "noindex" in etiquetas[0] else etiquetas[0]
+    ruta.write_text(texto.replace(etiquetas[0], nueva), encoding="utf-8")
+
+
+def _ajustar_htaccess(ruta: Path, indexable: bool) -> None:
+    """El .htaccess del repo trae el noindex: se saca solo con INDEXABLE=true."""
+    texto = ruta.read_text(encoding="utf-8")
+    if HEADER_NOINDEX not in texto:
+        raise ValueError(f"falta la cabecera noindex en {ruta}")
+    if indexable:
+        lineas = [linea for linea in texto.splitlines(keepends=True) if HEADER_NOINDEX not in linea]
+        ruta.write_text("".join(lineas), encoding="utf-8")
 
 
 def generar(destino: Path, indexable: bool) -> None:
     """Escribe en `destino` los archivos que dependen de INDEXABLE."""
-    meta = "" if indexable else META_NOINDEX
-    header = "" if indexable else HEADER_NOINDEX
     for pagina in PAGINAS_HTML:
-        _reemplazar_marca(destino / pagina, MARCA_META_ROBOTS, meta)
-    _reemplazar_marca(destino / ".htaccess", MARCA_X_ROBOTS, header)
+        _ajustar_meta_robots(destino / pagina, indexable)
+    _ajustar_htaccess(destino / ".htaccess", indexable)
     (destino / "robots.txt").write_text(robots_txt(indexable), encoding="utf-8")
     sitemap = destino / "sitemap.xml"
     if indexable:
