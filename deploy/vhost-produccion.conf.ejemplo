@@ -1,0 +1,103 @@
+# EJEMPLO del vhost de PRODUCCIÓN (madypack.com.ar). NO aplicado en ningún servidor.
+# Es el cambio del CORTE: hoy madypack.com.ar sirve WordPress; con este vhost sirve el release activo
+# de /opt/apache/madypack. Cambiarlo es un paso de DevOps con OK previo del dueño, con respaldo del vhost
+# actual y del WordPress. Procedimiento y rollback: deploy/LEEME.md, sección "Corte de madypack.com.ar".
+#
+# Parte de deploy/vhost-staging.conf.ejemplo. Diferencias con staging, todas deliberadas:
+# - ServerName madypack.com.ar; el release está en /opt/apache/madypack y el backend en 127.0.0.1:8001.
+# - SIN Basic Auth: el sitio es público.
+# - SIN "X-Robots-Tag: noindex": producción se indexa (el instalador genera robots.txt y sitemap.xml
+#   con INDEXABLE=true, ver instalar.env.produccion.ejemplo).
+# - Las reglas de redirección de WordPress (301 y 410) vienen de un archivo aparte, incluido ANTES del
+#   proxy. Ese archivo se arma con deploy/redirecciones-apache.conf.ejemplo en la versión que tiene
+#   los patrones con barra inicial (PR #53). La versión sin barra NO funciona dentro de un VirtualHost.
+# - Requiere mod_ssl, mod_proxy, mod_proxy_http, mod_headers y mod_rewrite (para las redirecciones);
+#   mod_mime, mod_deflate y mod_expires son opcionales (sus bloques solo actúan si están cargados).
+#
+# CONSERVAR del vhost real (no se copian aquí; DevOps lo tiene respaldado). Del vhost actual de
+# madypack.com.ar, que administra el panel de hosting (cuenta c2041801):
+# - SSL: SSLCertificateChainFile, SSLCertificateFile y SSLCertificateKeyFile (certificado de origen de
+#   Cloudflare), y el envoltorio <IfDefine SSL> del bloque 443.
+# - ServerAdmin, los CustomLog/LogFormat de domlogs (los usa el panel y el análisis de tráfico) y
+#   RewriteOptions inherit.
+# - Los atajos del panel (/ferozo, /dpanel, /webmail y similares) y las redirecciones /staging/ y /testing/.
+# NO copiar: DocumentRoot /home/<usuario>/public_html, SuexecUserGroup ni ScriptAlias /cgi-sys/ (son del WordPress).
+# Validar con /opt/apache/bin/httpd -t antes de recargar.
+
+# --- Puerto 80: solo redirige a HTTPS ----------------------------------------------------------------
+<VirtualHost *:80>
+    ServerName madypack.com.ar
+    ServerAlias www.madypack.com.ar
+    RedirectPermanent / https://madypack.com.ar/
+</VirtualHost>
+
+# --- Puerto 443 --------------------------------------------------------------------------------------
+<VirtualHost *:443>
+    ServerName madypack.com.ar
+    ServerAlias www.madypack.com.ar
+
+    SSLEngine on
+    # CONSERVAR las líneas SSL del vhost real (ver arriba). Esta plantilla no las modifica.
+
+    # Frontend estático desde el release activo (enlace current/, cambio atómico).
+    DocumentRoot /opt/apache/madypack/current/frontend
+
+    <Directory /opt/apache/madypack/current/frontend>
+        Options -Indexes
+        AllowOverride None
+        Require all granted
+        <IfModule mod_expires.c>
+            ExpiresActive On
+            ExpiresDefault "access plus 1 hour"
+            ExpiresByType text/html "access plus 0 seconds"
+            ExpiresByType image/webp "access plus 1 year"
+            ExpiresByType image/svg+xml "access plus 1 year"
+            ExpiresByType image/png "access plus 1 year"
+            ExpiresByType image/jpeg "access plus 1 year"
+            ExpiresByType image/x-icon "access plus 1 year"
+            ExpiresByType font/woff2 "access plus 1 year"
+        </IfModule>
+    </Directory>
+
+    # Redirecciones de WordPress (301 y 410). A CONFIRMAR POR DEVOPS: la ruta del archivo. Se usa Include y
+    # no IncludeOptional a propósito: si el archivo falta, httpd -t falla en voz alta en vez de quedar sin
+    # redirecciones en silencio. Va antes del proxy.
+    Include /opt/apache/conf/redirecciones-madypack.conf
+
+    # Proxy hacia el backend en loopback (mismo puerto y misma ruta). mod_proxy agrega X-Forwarded-For con la
+    # IP que vio Apache (remoteip ya dejó la IP real del visitante). El backend lo lee con CONFIAR_PROXY=true
+    # y PROXIES_CONFIABLES=127.0.0.1,::1. El puerto 8001 solo escucha en loopback.
+    ProxyRequests Off
+    ProxyPreserveHost On
+    ProxyPass        /api/       http://127.0.0.1:8001/api/
+    ProxyPassReverse /api/       http://127.0.0.1:8001/api/
+    ProxyPass        /enviar.php http://127.0.0.1:8001/enviar.php
+    ProxyPassReverse /enviar.php http://127.0.0.1:8001/enviar.php
+    RequestHeader set X-Forwarded-Proto "https"
+
+    # DECISIÓN DEL DUEÑO (opcional): /api/salud devuelve el commit desplegado y hoy queda público. Para dejarlo
+    # solo local, descomentar. No rompe el despliegue: el instalador consulta 127.0.0.1:8001 directamente.
+    # <Location "/api/salud">
+    #     Require ip 127.0.0.1 ::1
+    # </Location>
+
+    # Tipos MIME que el frontend necesita (el .htaccess ya no se lee).
+    <IfModule mod_mime.c>
+        AddType image/webp .webp
+        AddType font/woff2 .woff2
+        AddType image/svg+xml .svg
+        AddType application/manifest+json .webmanifest
+    </IfModule>
+
+    # Compresión (opcional: solo si mod_deflate está cargado).
+    <IfModule mod_deflate.c>
+        AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml application/manifest+json
+    </IfModule>
+
+    # Cabeceras de seguridad. "always set" reemplaza las que ya pone el backend, sin duplicarlas.
+    # No se pone HSTS a propósito: es una decisión aparte y los navegadores la recuerdan.
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</VirtualHost>

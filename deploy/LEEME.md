@@ -224,6 +224,51 @@ instalar nada). Sudo, instalador y arranque de `madypack.service` en producción
 **Si más adelante hay una organización con roles de solo lectura** (Issue #21) o un plan que proteja ramas, se puede volver
 al despliegue automático restaurando el job desde la historia (`git show 9302816`) y reabriendo la decisión del RFC #1 §7.
 
+## Corte de madypack.com.ar (cambio de vhost)
+
+Es **el único paso que cambia lo que ve el público**, y es independiente del despliegue: desplegar deja el release listo
+en `/opt/apache/madypack`; el corte hace que `madypack.com.ar` lo sirva en lugar de WordPress. Lo hace DevOps, con OK
+previo y explícito del dueño, usando `deploy/vhost-produccion.conf.ejemplo`. Después del corte, cada despliegue de `main`
+(con `scripts/desplegar-produccion.sh`) cambia el sitio público.
+
+**Precondiciones (todas, antes de tocar el vhost).**
+1. Hay un primer despliegue sano: `readlink /opt/apache/madypack/current` apunta al commit esperado,
+   `systemctl status madypack.service` está activo y `curl -s http://127.0.0.1:8001/api/salud` devuelve ese commit.
+2. Contraseña SMTP cargada y prueba de envío a una casilla propia del dueño con código 0.
+3. Respaldo completo del WordPress (cuenta `c2041801`, a confirmar antes de tocar) **con restauración probada**.
+4. El archivo de redirecciones está en la ruta del `Include` (a confirmar por DevOps; por defecto
+   `/opt/apache/conf/redirecciones-madypack.conf`), armado con `deploy/redirecciones-apache.conf.ejemplo` **en la versión
+   con barra inicial (PR #53)**: la anterior no funciona dentro de un VirtualHost.
+5. Ensayo en el vhost `prueba-corte.madypack.com.ar` (solo localhost, hacia el puerto 8001), con
+   `curl --resolve prueba-corte.madypack.com.ar:443:127.0.0.1`: portada, `/contacto/` -> 301 a `/#contacto`,
+   `/quienes-somos/` -> 301 a `/`, `/prize` y `/wp-json/` -> 410, `/robots.txt` y `/sitemap.xml`, y el formulario
+   (`POST /enviar.php` con `Accept: application/json`).
+6. Regla operativa del panel (confirmada por DevOps): Ferozo administra los vhosts de `/opt/apache/conf/vhosts/` y **puede
+   sobrescribir `madypack.com.ar.conf`** si alguien cambia ese dominio desde su interfaz web (versión de PHP, certificados
+   SSL, opciones de redirección). Después del corte **no se toca ese dominio desde el panel**: si pasara, el sitio volvería a
+   mostrar el WordPress, que sigue en disco. El staging se mantiene igual, editado a mano. La plantilla de este repo y el
+   respaldo del vhost viejo permiten reponerlo.
+7. Decisiones del dueño resueltas: si `/api/salud` queda público (bloque comentado en la plantilla), campañas de Google
+   Ads pausadas el día del corte e IDs de medición cargados (#51).
+
+**Pasos (DevOps).** Con `curl -4 -sI https://madypack.com.ar/` antes y después de cada uno.
+1. Respaldar el vhost actual: `cp -p <vhost de madypack.com.ar> <vhost>.bak-<fecha>`.
+2. Armar el vhost nuevo desde la plantilla **conservando** del vhost actual lo que lista su encabezado: las líneas SSL y
+   `<IfDefine SSL>`, `ServerAdmin`, los logs de domlogs, `RewriteOptions inherit`, los atajos del panel (`/webmail` y
+   similares) y las redirecciones `/staging/` y `/testing/`. No se copian `DocumentRoot`, `SuexecUserGroup` ni
+   `ScriptAlias /cgi-sys/`. Validar: `/opt/apache/bin/httpd -t`.
+3. Recargar con `systemctl reload httpd` (recarga elegante, sin cortar conexiones).
+4. Verificar desde afuera: portada 200 con las cabeceras de seguridad y **sin** `X-Robots-Tag`, las redirecciones del paso 5
+   de arriba, `/robots.txt` sin `Disallow: /`, y un envío real del formulario. El dueño purga la caché de Cloudflare en el
+   panel y vigila los logs de 5xx unos minutos.
+
+**Rollback (menos de un minuto).** Restaurar el vhost respaldado, `httpd -t` y `systemctl reload httpd`. El WordPress no se
+toca durante el corte, así que vuelve a servir de inmediato; `madypack.service` puede seguir corriendo.
+
+**Qué NO está verificado.** La plantilla se validó con `apache2 -t` (Apache 2.4.69 de Debian, certificado autofirmado y las
+redirecciones reales incluidas), no en el servidor de DonWeb (`/opt/apache/bin/httpd`, con su conjunto real de módulos). Se
+desconocen las líneas SSL, los alias y la ruta exacta del vhost actual de producción: por eso se conservan, no se copian.
+
 ## Datos reales del servidor (confirmados por DevOps, solo lectura)
 
 | Concepto | Valor |
