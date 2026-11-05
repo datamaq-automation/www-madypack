@@ -17,7 +17,13 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.domain.redirecciones import REDIRECCIONES_301, RUTAS_410, Redireccion
+from cotizaciones.domain.redirecciones import (
+    EXTENSIONES_410,
+    PREFIJOS_410,
+    REDIRECCIONES_301,
+    RUTAS_410,
+    Redireccion,
+)
 from cotizaciones.infrastructure.config import RAIZ_REPO
 
 EJEMPLO = RAIZ_REPO / "deploy" / "redirecciones-apache.conf.ejemplo"
@@ -92,6 +98,24 @@ def test_las_redirecciones_301_del_dominio_dan_el_destino_del_dominio(
 )
 def test_el_spam_y_los_restos_de_wordpress_dan_410(ruta: str) -> None:
     assert _resolver(ruta) == (410, None)
+
+
+@pytest.mark.parametrize("prefijo", PREFIJOS_410)
+def test_los_prefijos_410_del_dominio_dan_410(prefijo: str) -> None:
+    assert _resolver(prefijo) == (410, None)
+    assert _resolver(f"{prefijo}una/ruta/cualquiera") == (410, None)
+
+
+@pytest.mark.parametrize("extension", EXTENSIONES_410)
+@pytest.mark.parametrize("base", ["/xmlrpc", "/wp-login", "/enviar", "/wp-admin/install", "/a/b/c"])
+def test_las_extensiones_410_del_dominio_dan_410(extension: str, base: str) -> None:
+    """Cualquier URL con la extensión (el sitio nuevo no tiene PHP) da 410, no el 503 de Ferozo."""
+    assert _resolver(f"{base}{extension}") == (410, None)
+
+
+def test_un_nombre_que_solo_contiene_php_no_se_confunde_con_la_extension() -> None:
+    assert _resolver("/php/")[0] == 200
+    assert _resolver("/phpinfo")[0] == 200
 
 
 def _rutas_del_frontend() -> list[str]:

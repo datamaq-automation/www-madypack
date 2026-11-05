@@ -3,8 +3,10 @@ from __future__ import annotations
 import pytest
 
 from cotizaciones.domain.redirecciones import (
+    EXTENSIONES_410,
     PAGINAS_PROPIAS,
     PENDIENTES,
+    PREFIJOS_410,
     REDIRECCIONES_301,
     RUTAS_410,
     Redireccion,
@@ -58,6 +60,18 @@ def test_410_son_exactamente_las_pedidas() -> None:
         "/gracias/",
         "/terminos-y-condiciones/",
     }
+
+
+def test_los_prefijos_410_son_familias_de_wordpress_bien_formadas() -> None:
+    assert PREFIJOS_410 == ("/wp-content/plugins/", "/wp-content/themes/", "/wp-json/")
+    for prefijo in PREFIJOS_410:
+        assert prefijo.startswith("/") and prefijo.endswith("/"), prefijo
+        assert not (FRONTEND / prefijo.strip("/")).exists(), prefijo
+
+
+def test_el_sitio_nuevo_no_tiene_php_y_esa_extension_es_410() -> None:
+    assert EXTENSIONES_410 == (".php",)
+    assert not list(FRONTEND.rglob("*.php")), "hay un .php en el frontend"
 
 
 def test_no_quedan_paginas_propias_ni_pendientes() -> None:
