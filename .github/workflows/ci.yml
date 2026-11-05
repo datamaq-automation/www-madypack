@@ -1,6 +1,7 @@
 # CI de www-madypack. Corre en push y pull_request a main y develop.
 # Permisos mínimos y acciones fijadas a un commit (el tag vigente va en el comentario).
-# No usa secretos. El despliegue a staging está comentado más abajo y no se activa.
+# Solo los jobs de despliegue usan secretos, y los dos están apagados por defecto: cada uno corre
+# únicamente con su variable del repo en 'true' (develop -> staging, main -> producción).
 name: CI
 
 on:
@@ -13,9 +14,12 @@ on:
 permissions:
   contents: read
 
+# Un push nuevo cancela la corrida anterior de la misma rama, salvo en main: ahí una corrida puede
+# estar desplegando a producción y cortarla a mitad del envío no aporta nada. Las corridas de main
+# se encolan (GitHub conserva solo la más nueva de las pendientes).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   ci:
@@ -112,6 +116,58 @@ jobs:
                 -o StrictHostKeyChecking=yes \
                 -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
                 "deploy-madypack-staging@$STAGING_HOST" "$GITHUB_SHA"
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"
+
+  # Despliegue a producción. APAGADO por defecto: solo corre en push a main y si la variable del repo
+  # PRODUCCION_DEPLOY_HABILITADO vale 'true'. La compuerta es el merge a main (GitHub Free no ofrece
+  # environments con aprobación en repos privados); la variable es el interruptor para apagarlo.
+  # Secretos del repo, propios de producción (nunca los de staging): PRODUCCION_SSH_KEY,
+  # PRODUCCION_HOST, PRODUCCION_PORT, PRODUCCION_HOST_KEY. Cuenta del servidor: deploy-madypack.
+  # Mismo transporte que staging: un stream por stdin al wrapper forzado. Ver deploy/LEEME.md.
+  # Si el instalador falla, revierte solo al release anterior y el job termina en rojo.
+  desplegar-produccion:
+    name: desplegar a producción (apagado por defecto)
+    needs: paquete
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      vars.PRODUCCION_DEPLOY_HABILITADO == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # actions/download-artifact v4.3.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: madypack-paquete-${{ github.sha }}
+      - name: Preparar clave y known_hosts (archivos 600, se borran al final)
+        env:
+          PRODUCCION_SSH_KEY: ${{ secrets.PRODUCCION_SSH_KEY }}
+          PRODUCCION_HOST_KEY: ${{ secrets.PRODUCCION_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$PRODUCCION_SSH_KEY" > "$RUNNER_TEMP/ssh/id_deploy"
+          chmod 600 "$RUNNER_TEMP/ssh/id_deploy"
+          printf '%s\n' "$PRODUCCION_HOST_KEY" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/known_hosts"
+      - name: Enviar el paquete por stdin al wrapper y desplegar
+        env:
+          PRODUCCION_HOST: ${{ secrets.PRODUCCION_HOST }}
+          PRODUCCION_PORT: ${{ secrets.PRODUCCION_PORT }}
+        run: |
+          set -euo pipefail
+          tar -cf - "madypack-backend-${GITHUB_SHA}.tar.gz" \
+              "madypack-backend-${GITHUB_SHA}.tar.gz.sha256" \
+            | ssh -p "$PRODUCCION_PORT" -i "$RUNNER_TEMP/ssh/id_deploy" \
+                -o IdentitiesOnly=yes \
+                -o BatchMode=yes \
+                -o StrictHostKeyChecking=yes \
+                -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+                "deploy-madypack@$PRODUCCION_HOST" "$GITHUB_SHA"
       - name: Borrar la clave
         if: always()
         run: rm -rf "$RUNNER_TEMP/ssh"
