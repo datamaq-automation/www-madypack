@@ -23,7 +23,9 @@ BASE=""
 MODO="pruebas"
 COMMIT=""
 RESOLVERS=""
-CURL=(curl -4 -s -m 20)
+# --connect-timeout y --retry: una conexión que tarda en abrirse (1 a 5 s es normal en algunas redes) o se pierde no debe
+# contarse como falla del sitio. Los reintentos solo cubren errores transitorios de red y 5xx 408/429/500/502/503/504.
+CURL=(curl -4 -s -m 20 --connect-timeout 5 --retry 2 --retry-delay 1)
 
 while [ $# -gt 0 ]; do
   case "$1" in

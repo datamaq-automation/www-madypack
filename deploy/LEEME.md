@@ -1,12 +1,13 @@
 # Despliegue a staging: BORRADOR para DevOps
 
-Estado: **borrador, no aplicado en ningún servidor.** Este repo no despliega nada solo. El job de
+Estado: **producción está en vivo desde el 05/11/2026.** Este repo no despliega nada solo. El job de
 despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
 
-- `develop` → staging.madypack.com.ar (futuro). Diseñado, no activo.
+- `develop` → staging.madypack.com.ar. Está desplegado y se actualiza a mano: no hay despliegue automático.
 - `main` → madypack.com.ar. Se despliega **a mano, con un disparador local** (`scripts/desplegar-produccion.sh`), no por
-  Actions: ver "Despliegue a producción" (más abajo). El servidor está preparado; el primer despliegue real no se hizo
-  y madypack.com.ar sigue en WordPress hasta el corte.
+  Actions: ver "Despliegue a producción" (más abajo). El corte de vhost se hizo el 05/11/2026 y el WordPress anterior se
+  retiró ese día. `main` y `develop` son la misma historia: `main` solo avanza por fast-forward desde `develop`.
+- Para comprobar un sitio después de cualquier cambio: `scripts/verificar-sitio.sh` (ver "Verificación automática").
 
 ## Primer despliegue manual
 
@@ -151,8 +152,8 @@ final, y no se imprime en el log.
 Decisión del dueño (05/11/2026): producción se despliega con un **disparador local**, no con GitHub Actions. No hay
 ninguna llave de producción en GitHub (RFC #1 §7): el repo es de una cuenta personal, todo colaborador tiene escritura
 completa y el plan gratuito no permite proteger `main` ni exigir aprobación. El job de Actions se evaluó y se retiró
-(vive en la historia: `9302816`, retirado en `6ca1fc0`). Estado al 05/11/2026: se desplegó tres veces a producción
-(`f143a07`, `829c117` y `538a626`), el instalador terminó bien en las tres y DevOps verificó cada release (`current`,
+(vive en la historia: `9302816`, retirado en `6ca1fc0`). Estado al 05/11/2026: se desplegó cuatro veces a producción
+(`f143a07`, `829c117`, `538a626` y `ddb93e3`), el instalador terminó bien en las cuatro y DevOps verificó cada release (`current`,
 servicio activo, `/api/salud` con el commit). Ese mismo día se hizo el corte (sección siguiente): `madypack.com.ar` sirve
 el release activo. Antes del corte, instalar un release no cambiaba lo que ve el público; desde el corte, **cada despliegue
 de `main` cambia el sitio público**.
@@ -240,10 +241,13 @@ previo y explícito del dueño, usando `deploy/vhost-produccion.conf.ejemplo`. D
 `madypack.com.ar.conf.bak-corte-20261105_1158`. Verificado por DevOps y desde afuera con `curl -4`: portada 200 con las
 cabeceras de seguridad y sin `X-Robots-Tag`; `http://` -> 301 a `https://madypack.com.ar/`; `/contacto/` y `/quienes-somos/`
 -> 301; `/prize` y `/wp-json/` -> 410; `robots.txt` y `sitemap.xml` 200; `/api/salud` desde afuera -> 403 y local -> 200; los
-atajos del panel, `/staging` y `/testing` siguen andando. Dos residuos que se vieron ese día y se corrigen en las plantillas
-de este repo (hay que aplicarlos al vhost y al archivo de redirecciones del servidor): las URL `.php` respondían **503**
-(el Apache de Ferozo las manda a un FastCGI inactivo; ahora la regla de redirecciones les da 410) y `www` respondía 200 en
-vez de redirigir al apex (ahora la plantilla la redirige con 301).
+atajos del panel, `/staging` y `/testing` siguen andando. Ese día se vieron tres defectos, corregidos en las plantillas de
+este repo (#58) y **aplicados en el servidor el 05/11/2026 por la tarde** (DevOps, con el release `ddb93e3`): las URL `.php`
+respondían **503** (el Apache de Ferozo las manda a un FastCGI inactivo; ahora la regla de redirecciones les da 410), `www`
+respondía 200 en vez de redirigir al apex (ahora redirige con 301) y en los 301 con `?gclid=` o `?utm_*` la consulta quedaba
+después del ancla (`/#contacto?gclid=X`, donde las campañas la pierden; ahora queda antes: `/?gclid=X#contacto`). Respaldos
+de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.conf.bak-20261105`. Verificado con
+`scripts/verificar-sitio.sh https://madypack.com.ar --produccion`: 37 correctas, 0 con falla, código 0.
 
 **Precondiciones (todas, antes de tocar el vhost).**
 1. Hay un primer despliegue sano: `readlink /opt/apache/madypack/current` apunta al commit esperado,
@@ -259,9 +263,9 @@ vez de redirigir al apex (ahora la plantilla la redirige con 301).
    (`POST /api/cotizaciones` con `Accept: application/json`).
 6. Regla operativa del panel (confirmada por DevOps): Ferozo administra los vhosts de `/opt/apache/conf/vhosts/` y **puede
    sobrescribir `madypack.com.ar.conf`** si alguien cambia ese dominio desde su interfaz web (versión de PHP, certificados
-   SSL, opciones de redirección). Después del corte **no se toca ese dominio desde el panel**: si pasara, el sitio volvería a
-   mostrar el WordPress, que sigue en disco. El staging se mantiene igual, editado a mano. La plantilla de este repo y el
-   respaldo del vhost viejo permiten reponerlo.
+   SSL, opciones de redirección). Después del corte **no se toca ese dominio desde el panel**: si pasara, se perdería la
+   configuración del sitio nuevo hasta restaurarla (el WordPress ya no está para volver a mostrarse). El staging se mantiene
+   igual, editado a mano. La plantilla de este repo y los respaldos del vhost permiten reponerlo.
 7. Decisiones del dueño (resueltas el 05/11/2026): `/api/salud` **solo local** (se descomenta el bloque `<Location
    "/api/salud">` de la plantilla); campañas de Google Ads **pausadas el día del corte** y se reactivan cuando sus URL
    finales apunten al sitio nuevo; los IDs de GA4 y Meta **no bloquean el corte**: sin ellos la medición queda apagada (no
@@ -282,15 +286,38 @@ vez de redirigir al apex (ahora la plantilla la redirige con 301).
    Cloudflare en el panel y vigila los logs de 5xx unos minutos (los bots que buscan `/xmlrpc.php` o `/wp-login.php`
    daban 503 antes de la regla del `.php`; ahora dan 410).
 
-**Rollback (menos de un minuto).** Restaurar el vhost respaldado, `httpd -t` y `systemctl reload httpd`. El WordPress no se
-toca durante el corte, así que vuelve a servir de inmediato; `madypack.service` puede seguir corriendo.
+### Verificación automática
+
+`scripts/verificar-sitio.sh` comprueba un sitio con pedidos GET de solo lectura (no envía formularios ni cambia nada) y sale
+con 0 si todo coincide, con 1 si algo falla. Cada falla dice qué ruta y qué se esperaba. Se corre después de cualquier cambio
+en el servidor o en las reglas, y después de cada despliegue:
+
+```bash
+scripts/verificar-sitio.sh https://madypack.com.ar --produccion      # producción: indexable, /api/salud -> 403 desde afuera
+scripts/verificar-sitio.sh https://staging.madypack.com.ar           # staging: debe mandar noindex
+scripts/verificar-sitio.sh https://staging.madypack.com.ar --commit <sha>   # además exige ese commit en /api/salud
+```
+
+En producción el commit en servicio no se puede leer desde afuera (`/api/salud` es solo local); se ve con
+`curl -s http://127.0.0.1:8001/api/salud` en el servidor.
+
+Espera, entre otras cosas: los 410 de WordPress y de todo `.php`, los 301 del mapa de redirecciones, que la consulta de los
+anuncios (`?gclid=`, `?utm_*`) quede antes del ancla, que `www` redirija al dominio sin `www`, que el formulario apunte a
+`/api/cotizaciones` y la indexación. Si cambian las redirecciones del repo, hay que cambiarlas también en el script. Una
+conexión que tarda en abrirse se reintenta; si una falla aparece una sola vez y desaparece al repetir, es la red, no el sitio.
+
+**Rollback.** El WordPress ya se retiró (su respaldo está en `/root/backup-madypack-wp-20261105/`, en el mismo disco del
+servidor), así que restaurar el vhost del corte (`madypack.com.ar.conf.bak-corte-20261105_1158`) ya **no** devuelve el sitio
+anterior. Para volver atrás: si el problema es un cambio de release, `instalar.sh --revertir` (ver "Rollback" más arriba); si es
+un cambio en el vhost o en las redirecciones, restaurar el respaldo de ese cambio (por ejemplo los `.bak-20261105` de la tarde
+del corte), `/opt/apache/bin/httpd -t` y `systemctl reload httpd`.
 
 **Qué se verificó y qué no.** La plantilla se validó con `apache2 -t` (Apache 2.4.69 de Debian, certificado autofirmado y las
-redirecciones reales incluidas), y las reglas de redirección (`.php` -> 410, `www` -> apex) se probaron además con un
-Apache 2.4 real; el corte del 05/11 las confirmó en el servidor de DonWeb (`/opt/apache/bin/httpd`) salvo las dos de arriba,
-que se agregaron después. **Sin aplicar en el servidor todavía:** la regla `.php` (va en
-`/opt/apache/conf/redirecciones-madypack.conf`) y la redirección de `www` (va en el vhost real). Las líneas SSL, los alias y
-los atajos del panel del vhost real no se copian de la plantilla: se conservan del vhost de DonWeb.
+redirecciones reales incluidas), y las reglas de redirección (`.php` -> 410, `www` -> apex, consulta antes del ancla) se
+probaron además con un Apache 2.4 real antes de aplicarlas. El 05/11/2026 DevOps las aplicó en el servidor de DonWeb
+(`/opt/apache/bin/httpd -t` dio `Syntax OK` y la recarga no dio errores) y `scripts/verificar-sitio.sh` dio 37 correctas y 0
+con falla, tanto desde el servidor como desde afuera. Las líneas SSL, los alias y los atajos del panel del vhost real no se
+copian de la plantilla: se conservan del vhost de DonWeb.
 
 ## Datos reales del servidor (confirmados por DevOps, solo lectura)
 
@@ -541,12 +568,15 @@ está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/`.
 - **MIME, compresión y caché del vhost** en las respuestas reales, y `httpd -t` sobre la plantilla. La plantilla no se
   comprobó con `httpd -t` en esta PC.
 - **Dos workers bajo carga real.** La prueba E2E tiene dos procesos, pero sin tráfico real. No se midió concurrencia.
-- **Correo a MadyPack y confirmación al cliente**, con destinatarios reales. Hoy solo se probó que las cotizaciones se
-  guardan.
+- ~~**Correo a MadyPack y confirmación al cliente**, con destinatarios reales.~~ Verificado el 05/11/2026 con un pedido real
+  desde `madypack.com.ar`: llegó el mail interno a `contacto@madypack.com.ar` con todos los datos, incluido "Comentarios", y
+  la confirmación al solicitante, que **no** incluye "Comentarios" a propósito. Sigue sin comprobarse que la respuesta del
+  cliente a la confirmación llegue a `contacto@` (`MAIL_RESPUESTAS`).
 
 ## Preguntas abiertas
 
-1. **Producción (`main`):** no tiene diseño de despliegue a propósito. Pendiente de decisión del dueño.
+1. ~~**Producción (`main`):** no tiene diseño de despliegue a propósito.~~ Resuelta el 05/11/2026: se despliega a mano con
+   `scripts/desplegar-produccion.sh` (ver "Despliegue a producción").
 2. **Login shell de la cuenta `deploy-madypack-staging`:** hay que cambiarlo a `/bin/sh` o `/bin/bash` para
    que el forced command corra. ¿DevOps lo acepta? Es la única excepción a "sin shell".
 3. **`visudo -cf`** sobre el sudoers antes de instalarlo (DevOps).
