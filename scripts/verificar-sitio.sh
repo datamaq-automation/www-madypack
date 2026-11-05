@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# Verifica un sitio de MadyPack (staging, ensayo o producción) con pedidos GET de solo lectura.
+# No envía formularios ni modifica nada. Sale con 0 si todo coincide y con 1 si algo falla.
+#
+# Uso: scripts/verificar-sitio.sh <url-base> [opciones]
+#   --produccion        espera un sitio indexable: sin noindex, robots con Allow y Sitemap,
+#                       sitemap.xml en 200, y que www redirija (301) al dominio sin www.
+#                       Sin esta opción se espera un entorno de pruebas.
+#                       Desde afuera /api/salud da 403 (es solo local por decisión del dueño).
+#   --resolver H:P:IP   como curl --resolve. Ensayo en el servidor:
+#                       --resolver prueba-corte.madypack.com.ar:443:127.0.0.1
+#                       (con --resolver no se comprueba www, salvo que se pase también el de www.<dominio>)
+#   --inseguro          curl -k (el certificado del ensayo no coincide con el nombre)
+#   --commit <sha>      exige que /api/salud informe ese commit (o que empiece con ese prefijo).
+#                       /api/salud solo se lee en staging o desde el propio servidor: con --commit
+#                       se espera 200 también en producción.
+#
+# Las redirecciones salen de backend/src/cotizaciones/domain/redirecciones.py y de
+# deploy/redirecciones-apache.conf.ejemplo. Si cambian allá, se cambian acá.
+set -euo pipefail
+
+BASE=""
+MODO="pruebas"
+COMMIT=""
+RESOLVERS=""
+CURL=(curl -4 -s -m 20)
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --produccion) MODO="produccion" ;;
+    --resolver) CURL+=(--resolve "${2:?falta el valor de --resolver}"); RESOLVERS+=" $2"; shift ;;
+    --inseguro) CURL+=(-k) ;;
+    --commit) COMMIT="${2:?falta el valor de --commit}"; shift ;;
+    -*) echo "opción desconocida: $1" >&2; exit 2 ;;
+    *) BASE="${1%/}" ;;
+  esac
+  shift
+done
+[ -n "$BASE" ] || { echo "uso: $0 <url-base> [--produccion] [--resolver H:P:IP] [--inseguro] [--commit sha]" >&2; exit 2; }
+
+OK=0
+FALLAS=0
+ok() { printf '  ok     %s\n' "$1"; OK=$((OK + 1)); }
+falla() { printf '  FALLA  %s\n' "$1"; FALLAS=$((FALLAS + 1)); }
+
+# comprobar <url completa> <código> <destino completo o ""> <etiqueta>: compara el código y, si se pasa destino, a dónde redirige.
+comprobar() {
+  local url="$1" cod="$2" dest="$3" etiqueta="$4" salida c r
+  salida="$("${CURL[@]}" -o /dev/null -w '%{http_code}|%{redirect_url}' "$url" || true)"
+  c="${salida%%|*}"
+  r="${salida#*|}"
+  if [ -n "$dest" ]; then
+    if [ "$c" = "$cod" ] && [ "$r" = "$dest" ]; then ok "$etiqueta -> $cod $dest"; else falla "$etiqueta: se esperaba $cod $dest y dio ${c:-sin respuesta} ${r:-}"; fi
+  else
+    if [ "$c" = "$cod" ]; then ok "$etiqueta -> $cod"; else falla "$etiqueta: se esperaba $cod y dio ${c:-sin respuesta}"; fi
+  fi
+}
+
+# esperar <ruta> <código> [destino]: lo mismo sobre la URL base. El destino es una ruta de este mismo sitio.
+esperar() {
+  comprobar "$BASE$1" "$2" "${3:+$BASE$3}" "$1"
+}
+
+echo "== $BASE (modo: $MODO)"
+
+echo "-- rutas del front y de la API (200)"
+for ruta in / /index.html /politica-de-privacidad.html /robots.txt /site.webmanifest /favicon.ico; do
+  esperar "$ruta" 200
+done
+# /api/salud es solo local en producción (decisión del dueño): desde afuera da 403.
+if [ "$MODO" = "produccion" ] && [ -z "$COMMIT" ]; then esperar /api/salud 403; else esperar /api/salud 200; fi
+
+echo "-- rutas viejas de WordPress que ya no existen (410)"
+for ruta in /gracias/ /agradecimiento/ /terminos-y-condiciones/ /checkout/ /mi-cuenta/ /prize123 /wp-json/x /feed/ /site/otra/; do
+  esperar "$ruta" 410
+done
+echo "-- PHP: el sitio nuevo no sirve ninguno, todo .php da 410 (no 503)"
+for ruta in /enviar.php /xmlrpc.php; do
+  esperar "$ruta" 410
+done
+
+echo "-- rutas viejas con equivalente en el sitio nuevo (301)"
+esperar /quienes-somos/ 301 /
+esperar /site/quienes-somos/ 301 /
+esperar /nosotros/ 301 /
+esperar /contacto/ 301 /#contacto
+esperar /cotizacion/ 301 /#cotizar
+esperar /politica-de-privacidad/ 301 /politica-de-privacidad.html
+esperar /productos/ 301 /#catalogo
+esperar /productos/1833/ 301 /#catalogo
+esperar /product-category/bolsas-papel/ 301 /#catalogo
+esperar /tienda/ 301 /#catalogo
+# Destino pendiente de decisión del dueño (/#cotizar o /#catalogo): se informa, no se exige.
+info="$("${CURL[@]}" -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE/productos/servicio-de-confeccion-de-bolsas-de-papel/" || true)"
+printf '  info   /productos/servicio-de-confeccion-de-bolsas-de-papel/ -> %s (destino pendiente de decisión)\n' "$info"
+
+# Los anuncios de Google traen ?gclid=... y ?utm_*: tienen que llegar antes del ancla (#), no pegados detrás.
+echo "-- la consulta de los anuncios (gclid, utm_*) se conserva, antes del ancla"
+esperar "/contacto/?gclid=ABC123&utm_source=google" 301 "/?gclid=ABC123&utm_source=google#contacto"
+esperar "/cotizacion/?gclid=ABC123" 301 "/?gclid=ABC123#cotizar"
+esperar "/productos/?gclid=ABC123" 301 "/?gclid=ABC123#catalogo"
+
+# www tiene que redirigir (301) al dominio sin www, conservando ruta y consulta.
+if [ "$MODO" = "produccion" ]; then
+  echo "-- www redirige al dominio sin www"
+  host="${BASE#*://}"
+  host="${host%%/*}"
+  if [ -n "$RESOLVERS" ] && [[ "$RESOLVERS" != *"www.$host"* ]]; then
+    printf '  info   con --resolver no se comprueba www (falta --resolver para www.%s)\n' "$host"
+  elif [[ "$host" == www.* ]]; then
+    printf '  info   la URL base ya es www: no se comprueba www\n'
+  else
+    comprobar "${BASE%%://*}://www.$host/politica-de-privacidad.html?x=1" 301 "$BASE/politica-de-privacidad.html?x=1" "www.$host/politica-de-privacidad.html?x=1"
+  fi
+fi
+
+echo "-- contenido"
+portada="$("${CURL[@]}" "$BASE/" || true)"
+if grep -q 'action="/api/cotizaciones"' <<<"$portada"; then ok "la portada envía el formulario a /api/cotizaciones"; else falla "la portada no tiene action=\"/api/cotizaciones\" (¿front viejo?)"; fi
+# En producción, desde afuera, /api/salud da 403: ni el estado ni el commit se pueden leer.
+if [ "$MODO" != "produccion" ] || [ -n "$COMMIT" ]; then
+  salud="$("${CURL[@]}" "$BASE/api/salud" || true)"
+  if grep -q '"estado":"ok"' <<<"$salud"; then ok "/api/salud informa estado ok"; else falla "/api/salud no informa estado ok: ${salud:-sin respuesta}"; fi
+  version="$(sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p' <<<"$salud")"
+  printf '  info   commit en servicio: %s\n' "${version:-desconocido}"
+  if [ -n "$COMMIT" ]; then
+    if [[ -n "$version" && "$version" == "$COMMIT"* ]]; then ok "el commit en servicio es el esperado"; else falla "el commit en servicio (${version:-desconocido}) no es $COMMIT"; fi
+  fi
+fi
+
+echo "-- indexación"
+cabeceras="$("${CURL[@]}" -I "$BASE/" || true)"
+politica="$("${CURL[@]}" "$BASE/politica-de-privacidad.html" || true)"
+if [ "$MODO" = "produccion" ]; then
+  if grep -qi '^x-robots-tag:.*noindex' <<<"$cabeceras"; then falla "la portada manda X-Robots-Tag: noindex"; else ok "la portada no manda noindex"; fi
+  if grep -qi 'noindex' <<<"$politica"; then falla "politica-de-privacidad.html todavía tiene noindex"; else ok "politica-de-privacidad.html sin noindex"; fi
+  robots="$("${CURL[@]}" "$BASE/robots.txt" || true)"
+  if grep -q '^Allow: /' <<<"$robots" && grep -q '^Sitemap: ' <<<"$robots"; then ok "robots.txt con Allow y Sitemap"; else falla "robots.txt sin Allow o sin Sitemap"; fi
+  esperar /sitemap.xml 200
+else
+  if grep -qi '^x-robots-tag:.*noindex' <<<"$cabeceras"; then ok "el entorno de pruebas manda noindex"; else falla "el entorno de pruebas NO manda noindex (¿se publicó como producción?)"; fi
+fi
+
+echo
+echo "== $OK correctas, $FALLAS con falla"
+[ "$FALLAS" -eq 0 ]
