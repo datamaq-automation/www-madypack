@@ -4,8 +4,9 @@ Estado: **borrador, no aplicado en ningún servidor.** Este repo no despliega na
 despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
 
 - `develop` → staging.madypack.com.ar (futuro). Diseñado, no activo.
-- `main` → madypack.com.ar. Diseñado en "Despliegue a producción" (más abajo): **preparado, apagado y sin aplicar
-  en ningún servidor.** Producción sigue siendo WordPress hasta el corte.
+- `main` → madypack.com.ar. Se despliega **a mano, con un disparador local** (`scripts/desplegar-produccion.sh`), no por
+  Actions: ver "Despliegue a producción" (más abajo). El servidor está preparado; el primer despliegue real no se hizo
+  y madypack.com.ar sigue en WordPress hasta el corte.
 
 ## Primer despliegue manual
 
@@ -145,25 +146,38 @@ El job solo corre en push a `develop`, después de que el paquete del commit exa
 por stdin al wrapper, con el commit como comando SSH. La llave se escribe en un archivo 600 que se borra al
 final, y no se imprime en el log.
 
-## Despliegue a producción (GitHub Actions)
+## Despliegue a producción (disparador local)
 
-Decisión del dueño (05/11/2026): producción se despliega de forma automática con GitHub Actions, con la misma
-cadena que staging. Estado: **preparado en el repo; el job nunca corrió, está apagado y nada de esto existe aún en
-el servidor.** Instalar el release no cambia lo que ve el público: deja `madypack.service` escuchando en loopback.
-Madypack.com.ar sigue donde esté su vhost hasta que DevOps lo apunte al release (el corte, que es otra decisión).
+Decisión del dueño (05/11/2026): producción se despliega con un **disparador local**, no con GitHub Actions. No hay
+ninguna llave de producción en GitHub (RFC #1 §7): el repo es de una cuenta personal, todo colaborador tiene escritura
+completa y el plan gratuito no permite proteger `main` ni exigir aprobación. El job de Actions se evaluó y se retiró
+(vive en la historia: `9302816`, retirado en `6ca1fc0`). Estado: la cadena del servidor está instalada y probada hasta el
+wrapper; el primer despliegue real todavía no se hizo, y `madypack.com.ar` sigue en WordPress hasta el corte (que es el
+cambio de vhost, otra decisión). Instalar un release no cambia lo que ve el público: deja `madypack.service` en loopback.
 
-**Cómo funciona.** Un push a `main` corre el CI y arma el paquete del commit exacto (jobs `ci` y `paquete`).
-Si `PRODUCCION_DEPLOY_HABILITADO` vale `true`, el job `desplegar-produccion` manda el paquete por un solo stream a
-`deploy-madypack@<host>`, cuyo forced command es el wrapper, que llama al instalador por sudo. El instalador
-verifica el SHA256, instala, reinicia `madypack.service`, comprueba `/api/salud` y, si falla, vuelve al release
-anterior y el job termina en rojo. El primer commit desplegado va a ser el del merge de `develop` a `main`
-(PR #54), **no** el `12b8233` que se había empaquetado para la copia manual.
+**Cómo se dispara.** Lo corre el dueño en su PC, con la llave de la cuenta `deploy-madypack` (solo está ahí):
 
-**Compuerta y interruptor.** La compuerta es el merge a `main`: GitHub Free no ofrece *environments* con
-aprobación en repos privados. Quien puede escribir en `main` puede desplegar a producción, así que conviene revisar
-quién tiene permiso de escritura en el repo (decisión del dueño). El interruptor es la variable del repo: con
-`PRODUCCION_DEPLOY_HABILITADO` en `false` o sin crear, el job queda `skipped`. Un push nuevo a `main` no cancela
-una corrida en curso: se encola.
+```bash
+scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO [--commit HASH40] [--simular]
+```
+
+Corta en el primer problema, en este orden:
+1. Trae `origin/main` y resuelve el commit (por defecto, la punta de `origin/main`).
+2. Exige que el commit **pertenezca a `origin/main`**: nunca una rama de trabajo.
+3. Exige que el **CI de ese commit** (push a `main`) haya terminado **en verde**.
+4. Baja el **artefacto del CI de ese commit** (el paquete no se arma a mano) y verifica su SHA256. El CI lo conserva
+   14 días; si venció, se vuelve a correr el CI de ese commit.
+5. Muestra qué va a desplegar y pide escribir `DESPLEGAR`.
+6. Lo envía con `scripts/desplegar-staging.sh --cuenta deploy-madypack`, por un solo stream, con
+   `StrictHostKeyChecking=yes` y el `known_hosts` que se le pasa (verificar su huella antes de usarlo).
+
+`--simular` hace los pasos 1 a 4 y muestra lo que haría, sin pedir confirmación ni conectarse. Códigos de salida:
+0 desplegado; 1 el instalador del servidor falló (se revierte solo); 2 argumentos o compuertas (no se envió nada);
+3 el dueño no confirmó.
+
+**Qué pasa en el servidor.** El stream entra por `deploy-madypack` -> forced command (wrapper) -> `sudo` acotado -> instalador:
+verifica el SHA256, instala, reinicia **solo** `madypack.service`, espera que `/api/salud` devuelva el commit nuevo y, si
+falla, vuelve al release anterior. Es la misma cadena que staging, con otros nombres.
 
 **Mismo script, otro nombre.** `instalar.sh` toma su configuración de `/etc/<nombre sin -install>/instalar.env`:
 instalado como `madypack-staging-install` lee `/etc/madypack-staging/instalar.env`; como `madypack-install`, lee
@@ -181,38 +195,21 @@ instalado como `madypack-staging-install` lee `/etc/madypack-staging/instalar.en
 | Puerto (loopback) | `8002` | `8001` |
 | sudoers | `/etc/sudoers.d/deploy-madypack-staging` | `/etc/sudoers.d/deploy-madypack` |
 | Plantillas | `*.ejemplo` | `authorized_keys.produccion.ejemplo`, `sudoers.produccion.ejemplo`, `instalar.env.produccion.ejemplo` |
-| Variable y secretos del repo | `STAGING_*` | `PRODUCCION_*` |
-| Rama | `develop` | `main` |
+| Quién lo dispara | el job de `ci.yml` en cada merge a `develop` | el dueño, a mano, con su llave local |
 
-`test_produccion_ejemplos.py` exige que `authorized_keys` y `sudoers` de producción sean los de staging con estos
-nombres, así que lo probado para staging (sudoers, forced command, wrapper) vale para producción.
+`test_produccion_ejemplos.py` exige que `authorized_keys` y `sudoers` de producción sean los de staging con estos nombres,
+así que lo probado para staging (sudoers, forced command, wrapper) vale para producción.
 
-**Qué hace el dueño (GitHub).**
+**La llave.** Par ed25519 exclusivo de producción. La privada vive **solo** en la PC del dueño (permisos 600): nunca en
+GitHub, ni en un chat, ni en el repo. La pública está en el `authorized_keys` del servidor, con el `command=` fijo. Si se
+pierde la privada: generar otro par y pedir a DevOps que reemplace la línea de `authorized_keys`. Desplegar desde otra
+máquina exige copiar la privada de forma segura: decisión del dueño.
 
-1. Generar un par ed25519 **nuevo y exclusivo de producción** (nunca reutilizar el de staging). La privada va solo
-   al secreto `PRODUCCION_SSH_KEY` y se destruye después; la pública se entrega a DevOps.
-2. Cargar los secretos del repo `PRODUCCION_SSH_KEY`, `PRODUCCION_HOST`, `PRODUCCION_PORT` y `PRODUCCION_HOST_KEY`
-   (la línea de `known_hosts`, verificada contra la huella real del servidor). El job usa
-   `StrictHostKeyChecking=yes`: nunca `=no`.
-3. Crear la variable `PRODUCCION_DEPLOY_HABILITADO=true` **solo cuando el servidor esté listo**. Para apagarlo:
-   `false` o borrarla.
-
-**Qué hace DevOps (servidor), con OK previo del dueño.**
-
-1. Cuenta `deploy-madypack`: shell `/bin/sh`, home `/var/lib/deploy-madypack`, `~/.ssh` y `authorized_keys` de root
-   (ver "Configuración que debe quedar en el servidor"; el bloque `Match User` de `sshd` es el mismo con el
-   nombre cambiado).
-2. Copiar los scripts del commit a `/usr/local/sbin/` (root:root 0755) con los nombres de producción, y verificar
-   su SHA256 contra el commit: `deploy/instalar.sh` → `madypack-install`, `deploy/wrapper-ssh.sh` →
-   `deploy-madypack-ssh-wrapper`.
-3. `/etc/madypack/instalar.env` (root:root 0644) desde `instalar.env.produccion.ejemplo`. Servicio y puerto ya
-   vienen confirmados por DevOps (`madypack.service`, 8001); solo faltan los IDs de medición que confirme el dueño.
-   La unidad tiene que poder arrancar con su `EnvironmentFile` (`/etc/madypack/produccion.env`): si no, el
-   chequeo del primer despliegue falla y se revierte.
-4. `/etc/sudoers.d/deploy-madypack` (0440) desde `sudoers.produccion.ejemplo`, validado con `visudo -cf`.
-5. `authorized_keys` desde `authorized_keys.produccion.ejemplo` con la llave pública del paso 1 del dueño.
-6. Recomendado antes de encender el interruptor: instalar una vez a mano un paquete conocido
-   (`sudo /usr/local/sbin/madypack-install <commit>`) para validar sudo, el servicio y `/api/salud` en producción.
+**Estado del servidor (preparado por DevOps con OK del dueño, 05/11/2026).** Cuenta `deploy-madypack`, bloque
+`Match User` en `sshd`, `madypack-install` y `deploy-madypack-ssh-wrapper` en `/usr/local/sbin`, `/etc/madypack/instalar.env`,
+sudoers acotado al instalador y `authorized_keys`. Pendiente del dueño en el servidor: la contraseña SMTP en
+`/etc/madypack/produccion.env`. La unidad debe poder arrancar con ese `EnvironmentFile`: si no, el chequeo del primer
+despliegue falla y se revierte.
 
 **Rollback.** El instalador conserva los últimos `MADY_CONSERVAR` releases. DevOps, con sudo:
 
@@ -220,13 +217,12 @@ nombres, así que lo probado para staging (sudoers, forced command, wrapper) val
 sudo /usr/local/sbin/madypack-install --revertir <COMMIT_ANTERIOR>
 ```
 
-Para frenar los despliegues automáticos sin tocar el servidor: `PRODUCCION_DEPLOY_HABILITADO=false`.
+**Qué NO está verificado.** `desplegar-produccion.sh` se probó con `gh` y `ssh` dobles y un repo real de prueba, no contra
+GitHub ni contra el servidor. La conexión a `deploy-madypack` se probó con un stream vacío (el wrapper lo rechaza sin
+instalar nada). Sudo, instalador y arranque de `madypack.service` en producción los valida el primer despliegue real.
 
-**Qué NO está verificado.** El job nunca corrió: este cambio todavía no está en GitHub. El YAML se validó con
-PyYAML y las garantías (cuándo corre, qué secretos usa, a quién se conecta, verificación del host) con
-`test_workflow_produccion.py`, pero `actionlint` no está instalado aquí y las expresiones `${{ }}` no pasaron por
-un linter. Tampoco se probó el `sshd`, el sudoers real ni el forced command de la cuenta `deploy-madypack`
-(a la fecha de este cambio la cuenta no existe en el servidor). El primer despliegue real valida todo eso.
+**Si más adelante hay una organización con roles de solo lectura** (Issue #21) o un plan que proteja ramas, se puede volver
+al despliegue automático restaurando el job desde la historia (`git show 9302816`) y reabriendo la decisión del RFC #1 §7.
 
 ## Datos reales del servidor (confirmados por DevOps, solo lectura)
 
