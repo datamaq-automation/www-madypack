@@ -1,0 +1,9 @@
+# EJEMPLO para DevOps. No aplicado. Archivo /etc/sudoers.d/deploy-madypack (modo 0440, root:root).
+# Validar ANTES de instalar:   visudo -cf /etc/sudoers.d/deploy-madypack
+#
+# Es la regla de sudoers.ejemplo (staging) con los nombres de producción. Una prueba
+# (test_produccion_ejemplos.py) exige que sigan siendo equivalentes. Misma garantía: solo el
+# instalador, como root, sin contraseña, con env_reset, y un único argumento de exactamente
+# 40 caracteres hexadecimales minúsculos (fnmatch(3), sin comodín *).
+Defaults:deploy-madypack env_reset
+deploy-madypack ALL=(root) NOPASSWD: /usr/local/sbin/madypack-install [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]

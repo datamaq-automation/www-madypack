@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Despliega a PRODUCCIÓN un commit de main, a pedido del dueño (disparador local).
+# La llave de la cuenta deploy-madypack vive solo en la PC del dueño, no en GitHub (RFC #1 §7): nadie
+# más puede dispararlo. El script corta en el primer problema y, en este orden:
+#   1. trae origin/main y resuelve el commit (por defecto, la punta de origin/main);
+#   2. exige que el commit pertenezca a origin/main (nunca una rama de trabajo);
+#   3. exige que el CI de ese commit (push a main) haya terminado en verde;
+#   4. baja el artefacto del CI de ESE commit (el paquete no se arma a mano) y verifica su SHA256;
+#   5. muestra qué va a desplegar y pide escribir DESPLEGAR;
+#   6. lo envía con scripts/desplegar-staging.sh --cuenta deploy-madypack.
+#
+# Uso: scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO \
+#        [--commit HASH40] [--simular]
+#
+#   --llave, --known-hosts, --host, --puerto   igual que scripts/desplegar-staging.sh (obligatorios).
+#   --commit    hash completo de un commit de main. Por defecto, la punta de origin/main.
+#   --simular   hace los pasos 1 a 4 y muestra lo que haría; no pide confirmación ni se conecta.
+#
+# Códigos de salida: 0 = desplegado; 1 = el instalador del servidor falló (se revierte solo);
+#   2 = argumentos o compuertas (nada se envió); 3 = el dueño no confirmó (nada se envió).
+# Requiere: git, gh (autenticado), python3, tar y sha256sum. Nunca muestra la llave.
+set -euo pipefail
+
+AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RAIZ="$(cd "$AQUI/.." && pwd)"
+cd "$RAIZ"
+
+usar() {
+  sed -n '2,21p' "$0" >&2
+  exit 2
+}
+error() { echo "desplegar-produccion: $*" >&2; exit 2; }
+
+llave=""
+known_hosts=""
+host=""
+puerto=""
+commit=""
+simular=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --llave)       [ $# -ge 2 ] || error "--llave necesita una ruta"; llave="$2"; shift 2 ;;
+    --known-hosts) [ $# -ge 2 ] || error "--known-hosts necesita una ruta"; known_hosts="$2"; shift 2 ;;
+    --host)        [ $# -ge 2 ] || error "--host necesita un valor"; host="$2"; shift 2 ;;
+    --puerto)      [ $# -ge 2 ] || error "--puerto necesita un valor"; puerto="$2"; shift 2 ;;
+    --commit)      [ $# -ge 2 ] || error "--commit necesita un hash"; commit="$2"; shift 2 ;;
+    --simular)     simular=1; shift ;;
+    -h|--help)     usar ;;
+    *)             error "argumento desconocido '$1'" ;;
+  esac
+done
+
+[ -n "$llave" ] || error "falta --llave"
+[ -n "$known_hosts" ] || error "falta --known-hosts"
+[ -n "$host" ] || error "falta --host (obligatorio, sin valor por defecto)"
+[ -n "$puerto" ] || error "falta --puerto (obligatorio, sin valor por defecto)"
+for comando in git gh python3 sha256sum; do
+  command -v "$comando" > /dev/null 2>&1 || error "falta el comando '$comando'"
+done
+
+echo "== 1/4 Commit"
+git fetch -q origin main || error "no pude traer origin/main (¿hay red y el remoto se llama origin?)"
+punta="$(git rev-parse --verify -q 'origin/main^{commit}')" || error "no existe origin/main"
+if [ -z "$commit" ]; then
+  commit="$punta"
+else
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || error "--commit debe ser un hash completo de 40 caracteres hexadecimales"
+  git cat-file -e "$commit^{commit}" 2> /dev/null || error "el commit $commit no existe en este clon"
+fi
+echo "   $(git log -1 --format='%h %s' "$commit")"
+
+echo "== 2/4 El commit pertenece a origin/main"
+git merge-base --is-ancestor "$commit" origin/main \
+  || error "el commit $commit NO pertenece a origin/main: en producción solo se despliega lo que está en main"
+echo "   OK"
+
+echo "== 3/4 CI del commit en verde"
+corridas="$(gh run list --workflow ci.yml --commit "$commit" --limit 20 \
+  --json databaseId,conclusion,event,headBranch 2> /dev/null)" \
+  || error "no pude consultar las corridas de GitHub (¿gh está autenticado?)"
+corrida="$(printf '%s' "$corridas" | python3 -I -c '
+import json, sys
+for c in json.load(sys.stdin):
+    if c.get("event") == "push" and c.get("headBranch") == "main" and c.get("conclusion") == "success":
+        print(c["databaseId"])
+        break
+')"
+[ -n "$corrida" ] || error "no hay una corrida del CI en verde (push a main) para $commit: no se despliega"
+echo "   corrida $corrida en verde"
+
+echo "== 4/4 Paquete: artefacto del CI de ese commit"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+gh run download "$corrida" --name "madypack-paquete-$commit" --dir "$tmp" > /dev/null 2>&1 \
+  || error "no pude bajar el artefacto madypack-paquete-$commit (¿venció? el CI lo guarda 14 días; se puede volver a correr el CI de ese commit)"
+paquete="$tmp/madypack-backend-$commit.tar.gz"
+{ [ -f "$paquete" ] && [ -f "$paquete.sha256" ]; } || error "el artefacto no trae madypack-backend-$commit.tar.gz y su .sha256"
+(cd "$tmp" && sha256sum -c --status "madypack-backend-$commit.tar.gz.sha256") \
+  || error "el SHA256 del artefacto no coincide con su .sha256: no se despliega"
+echo "   SHA256 verificado"
+
+echo
+echo "Se va a desplegar a PRODUCCIÓN:"
+echo "   commit : $commit"
+echo "   asunto : $(git log -1 --format='%s' "$commit")"
+echo "   fecha  : $(git log -1 --format='%ci' "$commit")"
+echo "   CI     : corrida $corrida (verde)"
+echo "   SHA256 : $(cut -d' ' -f1 "$paquete.sha256")"
+echo "   destino: deploy-madypack@$host:$puerto"
+
+if [ "$simular" -eq 1 ]; then
+  echo
+  echo "(--simular: no se pide confirmación ni se envía nada)"
+  exit 0
+fi
+
+echo
+respuesta=""
+read -r -p "Escribí DESPLEGAR para continuar: " respuesta || respuesta=""
+if [ "$respuesta" != "DESPLEGAR" ]; then
+  echo "Cancelado: no se envió nada." >&2
+  exit 3
+fi
+
+set +e
+"$AQUI/desplegar-staging.sh" "$paquete" --cuenta deploy-madypack \
+  --llave "$llave" --known-hosts "$known_hosts" --host "$host" --puerto "$puerto"
+codigo=$?
+set -e
+
+if [ "$codigo" -eq 0 ]; then
+  echo
+  echo "Producción desplegada: $commit. Verificación (solo lectura, para DevOps):"
+  echo "   readlink /opt/apache/madypack/current"
+  echo "   systemctl status madypack.service"
+  echo "   curl -s http://127.0.0.1:8001/api/salud"
+fi
+exit "$codigo"
