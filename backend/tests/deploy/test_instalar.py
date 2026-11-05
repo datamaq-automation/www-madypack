@@ -437,6 +437,71 @@ def test_config_que_es_un_enlace_se_rechaza(entorno: Entorno, systemctl: Path) -
     assert "no es un archivo regular" in resultado.stderr
 
 
+@pytest.mark.parametrize(
+    ("nombre_script", "directorio_esperado"),
+    [
+        ("madypack-install", "madypack"),
+        ("madypack-staging-install", "madypack-staging"),
+        # Cualquier otro nombre conserva el comportamiento anterior: la config de staging.
+        ("instalar.sh", "madypack-staging"),
+        ("madypack-Prod-install", "madypack-staging"),
+        ("otro-install", "madypack-staging"),
+    ],
+)
+def test_la_config_por_defecto_sale_del_nombre_del_instalador(
+    entorno: Entorno,
+    systemctl: Path,
+    nombre_script: str,
+    directorio_esperado: str,
+) -> None:
+    """El mismo script, instalado con otro nombre, lee /etc/<nombre sin -install>/instalar.env.
+    Cada config apunta a una raíz distinta: solo se debe tocar la del directorio esperado."""
+    base = entorno.raiz.parent
+    raices = {
+        "madypack": base / "raiz-produccion",
+        "madypack-staging": base / "raiz-staging",
+    }
+    for directorio, raiz in raices.items():
+        carpeta = base / "etc" / directorio
+        carpeta.mkdir(parents=True)
+        config = carpeta / "instalar.env"
+        config.write_text(
+            f'MADY_RAIZ="{raiz}"\n'
+            f'MADY_SERVICIO="{directorio}.service"\n'
+            f'MADY_PUERTO="{entorno.puerto}"\n'
+            f'MADY_PYTHON="{sys.executable}"\n'
+            f'MADY_SYSTEMCTL="{systemctl}"\n'
+            'MADY_USAR_SUDO="0"\n',
+            encoding="utf-8",
+        )
+        config.chmod(0o644)
+    script = base / nombre_script
+    script.write_bytes(INSTALAR.read_bytes())
+    script.chmod(0o755)
+
+    resultado = subprocess.run(
+        ["bash", str(script), "--revertir", A],
+        env={
+            "PATH": os.environ["PATH"],
+            "MADY_DIR_ETC": str(base / "etc"),
+            "MADY_UID_CONFIG": str(os.getuid()),
+            "MADY_GID_CONFIG": str(os.getgid()),
+        },
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    # Falla porque no hay releases, pero recién después de leer la config y tomar el lock.
+    assert resultado.returncode == 1
+    assert f"no hay release {A}" in resultado.stderr
+    for directorio, raiz in raices.items():
+        assert (raiz / ".despliegue.lock").exists() == (directorio == directorio_esperado), (
+            f"{nombre_script}: se esperaba usar solo /etc/{directorio_esperado}"
+        )
+
+
 def test_release_no_es_escribible_por_grupo_ni_otros(entorno: Entorno, systemctl: Path) -> None:
     _paquete(entorno, A)
     assert _instalar(entorno, A, systemctl).returncode == 0

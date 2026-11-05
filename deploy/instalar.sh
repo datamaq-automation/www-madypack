@@ -33,9 +33,22 @@ MADY_ESPERA="${MADY_ESPERA:-2}"
 die() { echo "instalar: $*" >&2; exit 1; }
 
 # Configuración desde un archivo de root. Antes de leerlo (source) se verifica dueño, grupo y que
-# ni grupo ni otros puedan escribirlo: si no, se aborta. Las variables MADY_UID_CONFIG y
-# MADY_GID_CONFIG existen solo para las pruebas (en el servidor son 0).
-MADY_CONFIG_DEFAULT="/etc/madypack-staging/instalar.env"
+# ni grupo ni otros puedan escribirlo: si no, se aborta. Las variables MADY_UID_CONFIG,
+# MADY_GID_CONFIG y MADY_DIR_ETC existen solo para las pruebas (en el servidor son 0 y /etc;
+# con sudo, env_reset impide que quien llama las fije).
+#
+# El archivo por defecto sale del nombre con que se instaló este script, así staging y producción
+# usan el mismo script sin editarlo (el SHA256 sigue siendo el del commit):
+#   /usr/local/sbin/madypack-staging-install -> /etc/madypack-staging/instalar.env
+#   /usr/local/sbin/madypack-install         -> /etc/madypack/instalar.env
+# Con cualquier otro nombre (por ejemplo instalar.sh, dentro del repo) queda el de staging.
+MADY_DIR_ETC="${MADY_DIR_ETC:-/etc}"
+nombre_script="$(basename -- "$0")"
+if [[ "$nombre_script" =~ ^(madypack(-[a-z0-9]+)*)-install$ ]]; then
+  MADY_CONFIG_DEFAULT="$MADY_DIR_ETC/${BASH_REMATCH[1]}/instalar.env"
+else
+  MADY_CONFIG_DEFAULT="$MADY_DIR_ETC/madypack-staging/instalar.env"
+fi
 
 verificar_config() {
   local archivo="$1" datos uid gid modo
