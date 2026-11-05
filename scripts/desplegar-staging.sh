@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
-# Envía un paquete ya armado (scripts/empaquetar.sh) al staging por UN stream, igual que el paso
-# comentado del workflow: tar con el paquete y su .sha256, y el commit como comando SSH.
+# Envía un paquete ya armado (scripts/empaquetar.sh o el artefacto del CI) al servidor por UN stream,
+# igual que el job desplegar-staging de ci.yml: tar con el paquete y su .sha256, y el commit como
+# comando SSH. Por defecto va a la cuenta de staging; producción usa --cuenta deploy-madypack, pero
+# para producción se llama desde scripts/desplegar-produccion.sh, que agrega las compuertas.
 #
 # Uso: scripts/desplegar-staging.sh PAQUETE.tar.gz --llave RUTA --known-hosts RUTA \
-#        --host HOST --puerto PUERTO
+#        --host HOST --puerto PUERTO [--cuenta deploy-madypack-staging|deploy-madypack]
 #
-#   --llave        clave privada de la cuenta deploy-madypack-staging. La pasa el dueño. No se imprime.
+#   --llave        clave privada de la cuenta de despliegue. La pasa el dueño. No se imprime.
 #   --known-hosts  archivo known_hosts verificado a mano. El script no lo crea ni lo guarda.
 #   --host         obligatorio. Sin valor por defecto.
 #   --puerto       obligatorio. Sin valor por defecto.
+#   --cuenta       cuenta de despliegue del servidor. Solo acepta estas dos (lista cerrada).
+#                  Por defecto deploy-madypack-staging.
 #
 # Muestra la salida del instalador y su código de salida. Nunca muestra la llave.
 set -euo pipefail
 
 usar() {
-  sed -n '2,12p' "$0" >&2
+  sed -n '2,17p' "$0" >&2
   exit 2
 }
 error() { echo "desplegar-staging: $*" >&2; exit 2; }
@@ -24,8 +28,10 @@ llave=""
 known_hosts=""
 host=""
 puerto=""
+cuenta="deploy-madypack-staging"
 while [ $# -gt 0 ]; do
   case "$1" in
+    --cuenta)      [ $# -ge 2 ] || error "--cuenta necesita un valor"; cuenta="$2"; shift 2 ;;
     --llave)       [ $# -ge 2 ] || error "--llave necesita una ruta"; llave="$2"; shift 2 ;;
     --known-hosts) [ $# -ge 2 ] || error "--known-hosts necesita una ruta"; known_hosts="$2"; shift 2 ;;
     --host)        [ $# -ge 2 ] || error "--host necesita un valor"; host="$2"; shift 2 ;;
@@ -44,6 +50,10 @@ done
 [ -n "$host" ] || error "falta --host (obligatorio, sin valor por defecto)"
 [ -n "$puerto" ] || error "falta --puerto (obligatorio, sin valor por defecto)"
 
+case "$cuenta" in
+  deploy-madypack-staging|deploy-madypack) ;;
+  *) error "--cuenta inválida '$cuenta': solo deploy-madypack-staging o deploy-madypack" ;;
+esac
 [[ "$host" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] || error "--host inválido"
 [[ "$puerto" =~ ^[0-9]+$ ]] && [ "$puerto" -ge 1 ] && [ "$puerto" -le 65535 ] || error "--puerto inválido"
 
@@ -69,7 +79,7 @@ if ! (cd "$directorio" && sha256sum -c --status "$nombre_paquete.sha256"); then
   error "el SHA256 del paquete no coincide con su .sha256: no se envía"
 fi
 
-echo "Enviando $nombre_paquete a staging (commit $commit)..."
+echo "Enviando $nombre_paquete a la cuenta $cuenta (commit $commit)..."
 set +e
 (
   cd "$directorio"
@@ -79,7 +89,7 @@ set +e
         -o BatchMode=yes \
         -o StrictHostKeyChecking=yes \
         -o UserKnownHostsFile="$known_hosts" \
-        "deploy-madypack-staging@$host" "$commit"
+        "$cuenta@$host" "$commit"
 )
 codigo=$?
 set -e
