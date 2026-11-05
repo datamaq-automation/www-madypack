@@ -1,11 +1,12 @@
 # Contrato de API: formulario de cotización
 
-Documento de análisis del frontend actual (`frontend/`) y del formulario PHP que hoy lo procesa
-(`docs/referencia/enviar.php`). Describe lo que el backend FastAPI tiene que cumplir para que el
-frontend siga funcionando sin cambios de comportamiento, y propone la arquitectura.
+Documento de análisis del frontend (`frontend/`) y del formulario PHP que lo procesaba antes
+(retirado del repo; queda en el historial de git). Describe lo que el backend FastAPI tiene que
+cumplir para que el frontend siga funcionando sin cambios de comportamiento, y propone la
+arquitectura.
 
-Fuentes revisadas: `frontend/index.html` (formulario y JS, líneas 362–690), `frontend/enviar.php`,
-`frontend/.htaccess`, `frontend/LEEME.md`, `frontend/politica-de-privacidad.html`.
+Fuentes revisadas en su momento: `frontend/index.html` (formulario y JS), el `enviar.php` de
+entonces, `frontend/.htaccess`, `frontend/LEEME.md`, `frontend/politica-de-privacidad.html`.
 
 ---
 
@@ -55,7 +56,7 @@ Todos son configurables por variable de entorno. Cambiarlos requiere confirmaci�
   queda `pendiente` y el log lo registra. No se trata como error.
 - **`CONFIAR_PROXY`**: detrás de Apache, se lee la IP real de `X-Forwarded-For` (el último valor, el
   que agrega el proxy). Sin esta opción la cabecera se ignora, para que nadie eluda el límite.
-- **`GET /api/cotizaciones`** responde `303` a `/index.html#cotizar` (equivale al `GET` de `enviar.php`).
+- **`GET /api/cotizaciones`** responde `303` a `/index.html#cotizar`.
 - **Logs** sin datos personales: solo se registran identificadores y estados.
 - **IP** guardada solo como HMAC-SHA256 con `SECRETO_IP`.
 
@@ -79,8 +80,8 @@ Estado del frontend: `frontend/index.html` envía a `/api/cotizaciones`.
 
 ## 1. Resumen
 
-- El formulario hace `POST` a `enviar.php` con `fetch` y `FormData` (`multipart/form-data`), con
-  cabecera `Accept: application/json`.
+- El formulario hace `POST` a `/api/cotizaciones` con `fetch` y `FormData` (`multipart/form-data`),
+  con cabecera `Accept: application/json`.
 - El backend nuevo expone un único endpoint: `POST /api/cotizaciones`.
 - Por cada envío válido hace tres cosas: mail a MadyPack, mail de confirmación al cliente y una
   fila en la base de clientes (hoy `datos/cotizaciones.csv`).
@@ -91,20 +92,12 @@ Estado del frontend: `frontend/index.html` envía a `/api/cotizaciones`.
 | Método | Ruta | Entrada | Salida |
 |---|---|---|---|
 | `POST` | `/api/cotizaciones` | `multipart/form-data` (campos de §3) | JSON `{"ok": bool}` (§4) |
-| `POST` | `/enviar.php` | igual que arriba | igual que arriba |
 | `GET` | `/api/cotizaciones` | — | `303` a `/index.html#cotizar` |
-| `GET` | `/enviar.php` | — | `303` a `/index.html#cotizar` |
 
-Rutas canónicas y de compatibilidad (decisión del Issue #2):
-
-- `/api/cotizaciones` es la ruta nueva y canónica.
-- `/enviar.php` es **solo compatibilidad**: es el `action` del formulario de la página, que no cambió.
-  Es un alias del mismo handler, no una redirección (una redirección perdería el cuerpo del POST).
-  Mismo caso de uso, mismas validaciones, antispam, idempotencia, respuestas 200/422/429/500 y el 303
-  del camino sin JavaScript. Ambas rutas comparten el contador por hora y la idempotencia.
-- `frontend/enviar.php` (el PHP viejo) se quitó del repo. Su copia de referencia está en
-  `docs/referencia/enviar.php`. Apache hace ProxyPass de `/enviar.php` hacia el backend
-  (ver `deploy/vhost-staging.conf.ejemplo`).
+`/api/cotizaciones` es el único endpoint del formulario. La ruta `/enviar.php` (alias de compatibilidad
+con el `action` del formulario PHP anterior, decisión del Issue #2) se retiró del backend y de las
+plantillas de vhost: el PHP es legado y no vive en `main` ni en `develop`. Apache hace ProxyPass solo de
+`/api/` (ver `deploy/vhost-produccion.conf.ejemplo`).
 
 El PHP también tenía un camino sin JavaScript (ver §4.3), que se mantiene (P7).
 
@@ -139,7 +132,7 @@ Medidas válidas de `medida` (deben coincidir en el HTML y en el backend):
 Notas de comportamiento actual:
 
 - Un valor fuera de la lista en `bolsas[i][papel|manija|medida|logo]` responde 422 con el campo. Es más
-  estricto que `enviar.php`, que lo vacía y sigue: el formulario solo manda valores del catálogo.
+  estricto que el PHP anterior, que lo vaciaba y seguía: el formulario solo manda valores del catálogo.
 - **El mínimo de 1.000 unidades es sobre el total del pedido y es informativo:** el frontend muestra un
   aviso y no bloquea el envío, así que el backend acepta totales menores
   (`docs/para-el-backend.md`, sección 2). Si respondiera 422, el cliente vería un error de envío.

@@ -73,12 +73,19 @@ def test_el_proxy_va_al_puerto_de_madypack_service_y_nada_a_staging() -> None:
     cuerpo = _virtualhost(VHOST, "443")
     puerto = _variable_de_entorno("MADY_PUERTO")
     destino = f"http://127.0.0.1:{puerto}"
-    for ruta in ("/api/", "/enviar.php"):
-        assert f"ProxyPass {ruta} {destino}{ruta}" in [" ".join(_tokens(x)) for x in cuerpo]
-        assert f"ProxyPassReverse {ruta} {destino}{ruta}" in [" ".join(_tokens(x)) for x in cuerpo]
+    directivas = [" ".join(_tokens(x)) for x in cuerpo]
+    assert f"ProxyPass /api/ {destino}/api/" in directivas
+    assert f"ProxyPassReverse /api/ {destino}/api/" in directivas
     assert "ProxyRequests Off" in cuerpo
     assert 'RequestHeader set X-Forwarded-Proto "https"' in cuerpo
     assert not [x for x in cuerpo if ":8002" in x], "quedó el puerto de staging"
+
+
+@pytest.mark.parametrize("plantilla", [VHOST, VHOST_STAGING], ids=lambda p: p.name)
+def test_ninguna_plantilla_enruta_el_formulario_php_anterior(plantilla: Path) -> None:
+    """El formulario es /api/cotizaciones: el nombre del PHP anterior no se proxea ni se protege."""
+    restos = [x for x in _efectivas(plantilla) if re.search(r"enviar.{0,2}php", x)]
+    assert not restos, f"quedó la ruta del formulario PHP anterior en {plantilla.name}: {restos}"
 
 
 def test_es_publico_y_se_indexa() -> None:

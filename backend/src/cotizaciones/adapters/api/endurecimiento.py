@@ -5,8 +5,7 @@ Decisiones técnicas tomadas aquí:
   caracteres de comentarios más campos) cabe holgado, y no hay razón operativa para cambiarlo.
 - El límite se aplica en ASGI y no en la ruta: corta también los cuerpos chunked (sin Content-
   Length), contando bytes mientras se leen.
-- Cache-Control: no-store solo en /api/* y /enviar.php: son las respuestas con datos del
-  formulario.
+- Cache-Control: no-store solo en /api/*: son las respuestas con datos del formulario.
 - Las cabeceras de seguridad del borde (nosniff, Referrer-Policy, X-Frame-Options, Permissions-
   Policy, X-Robots-Tag) NO las pone el backend: las pone el vhost de Apache, que es lo único
   alcanzable desde afuera (el backend escucha en loopback). Si las pusieran los dos, Apache y el
@@ -108,7 +107,7 @@ class NoGuardarEnCache:
             await self.app(scope, receive, send)
             return
         ruta = str(scope.get("path", ""))
-        con_datos = ruta.startswith("/api") or ruta == "/enviar.php"
+        con_datos = ruta.startswith("/api")
         if not con_datos:
             await self.app(scope, receive, send)
             return
