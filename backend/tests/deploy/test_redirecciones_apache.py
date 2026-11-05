@@ -1,0 +1,108 @@
+"""Las reglas de Apache del ejemplo tienen que dar los códigos del mapa de dominio.
+
+El ejemplo (`deploy/redirecciones-apache.conf.ejemplo`) es para un VirtualHost. En ese contexto
+Apache compara cada `RewriteRule` contra la ruta completa, con la barra inicial (`/gracias/`). Con
+patrones sin barra (`^gracias/?$`, lo correcto en un `.htaccess`) ninguna regla coincide y todo da
+404, sin ningún error a la vista.
+
+El intérprete de abajo imita lo justo de `mod_rewrite` para este archivo: la primera regla cuyo
+patrón coincide gana (todas llevan `L`), `G` da 410 y `R=301` redirige. Está comprobado a mano
+contra un Apache 2.4 real; este test evita que el archivo vuelva a salir sin la barra.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+from cotizaciones.domain.redirecciones import REDIRECCIONES_301, RUTAS_410, Redireccion
+from cotizaciones.infrastructure.config import RAIZ_REPO
+
+EJEMPLO = RAIZ_REPO / "deploy" / "redirecciones-apache.conf.ejemplo"
+FRONTEND = RAIZ_REPO / "frontend"
+
+_REGLA = re.compile(
+    r"^\s*RewriteRule\s+(?P<patron>\S+)\s+(?P<destino>\S+)\s+\[(?P<flags>[^\]]*)\]\s*$"
+)
+
+
+def _reglas() -> list[tuple[str, str, frozenset[str]]]:
+    reglas: list[tuple[str, str, frozenset[str]]] = []
+    for linea in EJEMPLO.read_text(encoding="utf-8").splitlines():
+        coincide = _REGLA.match(linea)
+        if coincide:
+            flags = frozenset(coincide["flags"].split(","))
+            reglas.append((coincide["patron"], coincide["destino"], flags))
+    return reglas
+
+
+def _resolver(ruta: str) -> tuple[int, str | None]:
+    """(código, destino) que daría Apache para una ruta; (200, None) si ninguna regla la toca."""
+    for patron, destino, flags in _reglas():
+        if re.search(patron, ruta):
+            if "G" in flags:
+                return 410, None
+            if "R=301" in flags:
+                return 301, destino
+    return 200, None
+
+
+def test_el_ejemplo_tiene_reglas() -> None:
+    assert len(_reglas()) >= 20
+
+
+def test_todos_los_patrones_llevan_la_barra_inicial() -> None:
+    sin_barra = [patron for patron, _, _ in _reglas() if not patron.startswith("^/")]
+    assert sin_barra == [], f"en un VirtualHost el patrón empieza con ^/ : {sin_barra}"
+
+
+@pytest.mark.parametrize("ruta", RUTAS_410)
+def test_las_rutas_410_del_dominio_dan_410(ruta: str) -> None:
+    assert _resolver(ruta) == (410, None)
+
+
+# Divergencias conocidas entre el mapa del dominio y el ejemplo de Apache. Son decisión del dueño
+# (qué ve el público): el test no las resuelve ni las esconde. Es un xfail estricto, que avisa
+# cuando la divergencia se cierre.
+_DIVERGENCIAS: dict[str, str] = {
+    "/productos/servicio-de-confeccion-de-bolsas-de-papel/": (
+        "el dominio (23/10) manda a /#cotizar; "
+        "el ejemplo y docs/redirecciones.md (26/10) a /#catalogo"
+    ),
+}
+
+
+def _caso_301(redireccion: Redireccion) -> object:
+    motivo = _DIVERGENCIAS.get(redireccion.origen)
+    marcas = [pytest.mark.xfail(strict=True, reason=motivo)] if motivo else []
+    return pytest.param(redireccion, id=redireccion.origen, marks=marcas)
+
+
+@pytest.mark.parametrize("redireccion", [_caso_301(r) for r in REDIRECCIONES_301])
+def test_las_redirecciones_301_del_dominio_dan_el_destino_del_dominio(
+    redireccion: Redireccion,
+) -> None:
+    assert _resolver(redireccion.origen) == (301, redireccion.destino)
+
+
+@pytest.mark.parametrize(
+    "ruta", ["/prize123", "/wp-json/wp/v2/posts", "/wp-content/uploads/x.jpg", "/feed/"]
+)
+def test_el_spam_y_los_restos_de_wordpress_dan_410(ruta: str) -> None:
+    assert _resolver(ruta) == (410, None)
+
+
+def _rutas_del_frontend() -> list[str]:
+    archivos = [p for p in FRONTEND.rglob("*") if p.is_file()]
+    return ["/" + p.relative_to(FRONTEND).as_posix() for p in archivos] + ["/"]
+
+
+@pytest.mark.parametrize("ruta", _rutas_del_frontend())
+def test_ninguna_regla_captura_un_archivo_real_del_front(ruta: str) -> None:
+    assert _resolver(ruta) == (200, None), f"la regla tapa un archivo que existe: {ruta}"
+
+
+def test_el_helper_ve_el_archivo_del_repo() -> None:
+    assert isinstance(EJEMPLO, Path) and EJEMPLO.is_file()
