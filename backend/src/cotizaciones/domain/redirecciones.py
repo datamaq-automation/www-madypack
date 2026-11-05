@@ -5,6 +5,8 @@ hasta que se publiquen, estas rutas no redirigen.
 
 - REDIRECCIONES_301: la URL tiene equivalente en el sitio nuevo.
 - RUTAS_410: no existen ni existirán en el sitio nuevo.
+- PREFIJOS_410: familias de URL de WordPress (plugins, temas, API REST) que tampoco existirán.
+- EXTENSIONES_410: el sitio nuevo no tiene PHP, así que cualquier URL con esa extensión es 410.
 - PAGINAS_PROPIAS: existen en el sitio nuevo con la misma URL. Hoy no queda ninguna: el front
   aprobado no tiene contacto, quiénes somos ni términos (decisión del dueño, 04/11/2026).
 - PENDIENTES: el destino depende de contenido que falta; no se inventa el texto.
@@ -55,6 +57,20 @@ RUTAS_410: Final[tuple[str, ...]] = (
     # El sitio ya no vende en línea: estos términos no aplican.
     "/terminos-y-condiciones/",
 )
+
+# Prefijos de WordPress sin equivalente: plugins, temas y la API REST. No incluyen
+# `/wp-content/uploads/`: es una decisión aparte qué pasa con las imágenes subidas. (Las reglas de
+# Apache hoy dan 410 a todo `/wp-content`; este mapa es la parte que ya se decidió.)
+PREFIJOS_410: Final[tuple[str, ...]] = (
+    "/wp-content/plugins/",
+    "/wp-content/themes/",
+    "/wp-json/",
+)
+
+# El sitio nuevo no tiene PHP (decisión del dueño, 05/11/2026): `/xmlrpc.php`, `/wp-login.php`, el
+# viejo `/enviar.php` y cualquier otro `.php` son 410. Sin esta regla, el Apache de Ferozo manda los
+# `.php` a un FastCGI inactivo y responde 503, que los bots convierten en ruido de errores 5xx.
+EXTENSIONES_410: Final[tuple[str, ...]] = (".php",)
 
 # Páginas propias del sitio nuevo, en las mismas URL que WordPress (no se redirigen).
 PAGINAS_PROPIAS: Final[tuple[str, ...]] = ()

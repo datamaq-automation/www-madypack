@@ -21,6 +21,9 @@
     RewriteRule ^/wp-content(/.*)?$ - [G,L]
     RewriteRule ^/wp-cron\.php$ - [G,L]
     RewriteRule ^/wp-admin/admin-ajax\.php$ - [G,L]
+    # El sitio nuevo no tiene PHP: cualquier .php (xmlrpc.php, wp-login.php, el viejo enviar.php) es 410.
+    # Sin esta regla, el Apache de Ferozo manda los .php a un FastCGI inactivo y responde 503.
+    RewriteRule ^/.*\.php$ - [G,L]
 
     # Checkout y cuentas de WooCommerce legacy
     RewriteRule ^/checkout(/.*)?$ - [G,L]
@@ -33,6 +36,27 @@
     RewriteRule ^/prize.*$ - [G,L]
 
     # --- 2. Redirecciones 301 (Permanentes a la web nueva) ---
+    # Con consulta (?gclid=, ?utm_...): Apache pega la consulta DESPUÉS del ancla (/#contacto?gclid=X). Ahí el
+    # parámetro ya no es parte de la consulta y las campañas y el análisis lo pierden. Estas reglas, que solo actúan si
+    # hay consulta, la ponen ANTES del ancla (/?gclid=X#contacto). Sin consulta rigen las de más abajo. Mismos
+    # patrones y destinos que ellas; el test las ata una por una.
+    RewriteCond %{QUERY_STRING} .
+    RewriteRule ^/contacto/?$ /?%{QUERY_STRING}#contacto [R=301,NE,QSD,L]
+    RewriteCond %{QUERY_STRING} .
+    RewriteRule ^/cotizacion/?$ /?%{QUERY_STRING}#cotizar [R=301,NE,QSD,L]
+    RewriteCond %{QUERY_STRING} .
+    RewriteRule ^/productos/servicio-de-confeccion-de-bolsas-de-papel/?$ /?%{QUERY_STRING}#catalogo [R=301,NE,QSD,L]
+    RewriteCond %{QUERY_STRING} .
+    RewriteRule ^/productos/servicio-de-impresion-personalizadas-para-cajas-de-carton/?$ /?%{QUERY_STRING}#catalogo [R=301,NE,QSD,L]
+    RewriteCond %{QUERY_STRING} .
+    RewriteRule ^/tienda/?$ /?%{QUERY_STRING}#catalogo [R=301,NE,QSD,L]
+    RewriteCond %{QUERY_STRING} .
+    RewriteRule ^/bolsas-sustentables/?$ /?%{QUERY_STRING}#catalogo [R=301,NE,QSD,L]
+    RewriteCond %{QUERY_STRING} .
+    RewriteRule ^/product-category(/.*)?$ /?%{QUERY_STRING}#catalogo [R=301,NE,QSD,L]
+    RewriteCond %{QUERY_STRING} .
+    RewriteRule ^/productos(/.*)?$ /?%{QUERY_STRING}#catalogo [R=301,NE,QSD,L]
+
     # Rutas institucionales legacy
     RewriteRule ^/site/quienes-somos/?$ / [R=301,L]
     RewriteRule ^/quienes-somos/?$ / [R=301,L]

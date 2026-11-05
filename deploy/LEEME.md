@@ -151,9 +151,11 @@ final, y no se imprime en el log.
 Decisión del dueño (05/11/2026): producción se despliega con un **disparador local**, no con GitHub Actions. No hay
 ninguna llave de producción en GitHub (RFC #1 §7): el repo es de una cuenta personal, todo colaborador tiene escritura
 completa y el plan gratuito no permite proteger `main` ni exigir aprobación. El job de Actions se evaluó y se retiró
-(vive en la historia: `9302816`, retirado en `6ca1fc0`). Estado: la cadena del servidor está instalada y probada hasta el
-wrapper; el primer despliegue real todavía no se hizo, y `madypack.com.ar` sigue en WordPress hasta el corte (que es el
-cambio de vhost, otra decisión). Instalar un release no cambia lo que ve el público: deja `madypack.service` en loopback.
+(vive en la historia: `9302816`, retirado en `6ca1fc0`). Estado al 05/11/2026: se desplegó tres veces a producción
+(`f143a07`, `829c117` y `538a626`), el instalador terminó bien en las tres y DevOps verificó cada release (`current`,
+servicio activo, `/api/salud` con el commit). Ese mismo día se hizo el corte (sección siguiente): `madypack.com.ar` sirve
+el release activo. Antes del corte, instalar un release no cambiaba lo que ve el público; desde el corte, **cada despliegue
+de `main` cambia el sitio público**.
 
 **Cómo se dispara.** Lo corre el dueño en su PC, con la llave de la cuenta `deploy-madypack` (solo está ahí):
 
@@ -207,9 +209,11 @@ máquina exige copiar la privada de forma segura: decisión del dueño.
 
 **Estado del servidor (preparado por DevOps con OK del dueño, 05/11/2026).** Cuenta `deploy-madypack`, bloque
 `Match User` en `sshd`, `madypack-install` y `deploy-madypack-ssh-wrapper` en `/usr/local/sbin`, `/etc/madypack/instalar.env`,
-sudoers acotado al instalador y `authorized_keys`. Pendiente del dueño en el servidor: la contraseña SMTP en
-`/etc/madypack/produccion.env`. La unidad debe poder arrancar con ese `EnvironmentFile`: si no, el chequeo del primer
-despliegue falla y se revierte.
+sudoers acotado al instalador y `authorized_keys`. La contraseña SMTP está cargada en `/etc/madypack/produccion.env`
+(root:madypack 640; la cargó el dueño por ssh, sin pasarla por el chat) y el envío real se probó con `probar-correo`.
+`madypack.service` está habilitado: **el instalador solo hace `restart`**, que lo arranca pero no lo habilita, así que en
+una primera instalación (o en otro servidor) DevOps tiene que correr `systemctl enable madypack.service` una vez; si no,
+tras un reinicio del VPS el sitio quedaría caído.
 
 **Rollback.** El instalador conserva los últimos `MADY_CONSERVAR` releases. DevOps, con sudo:
 
@@ -217,9 +221,10 @@ despliegue falla y se revierte.
 sudo /usr/local/sbin/madypack-install --revertir <COMMIT_ANTERIOR>
 ```
 
-**Qué NO está verificado.** `desplegar-produccion.sh` se probó con `gh` y `ssh` dobles y un repo real de prueba, no contra
-GitHub ni contra el servidor. La conexión a `deploy-madypack` se probó con un stream vacío (el wrapper lo rechaza sin
-instalar nada). Sudo, instalador y arranque de `madypack.service` en producción los valida el primer despliegue real.
+**Qué se verificó.** `desplegar-produccion.sh` se probó con `gh` y `ssh` dobles y un repo real de prueba, y después con
+tres despliegues reales (05/11/2026): sudo, instalador, arranque de `madypack.service` y el cambio atómico de `current`
+entre releases funcionaron en producción. **Qué NO está probado:** el rollback automático del instalador en producción (se
+probó con dobles de `systemctl`; en el servidor real nunca falló un despliegue).
 
 **Si más adelante hay una organización con roles de solo lectura** (Issue #21) o un plan que proteja ramas, se puede volver
 al despliegue automático restaurando el job desde la historia (`git show 9302816`) y reabriendo la decisión del RFC #1 §7.
@@ -230,6 +235,15 @@ Es **el único paso que cambia lo que ve el público**, y es independiente del d
 en `/opt/apache/madypack`; el corte hace que `madypack.com.ar` lo sirva en lugar de WordPress. Lo hace DevOps, con OK
 previo y explícito del dueño, usando `deploy/vhost-produccion.conf.ejemplo`. Después del corte, cada despliegue de `main`
 (con `scripts/desplegar-produccion.sh`) cambia el sitio público.
+
+**Estado: HECHO el 05/11/2026** (DevOps, con OK del dueño), con el release `538a626`. El vhost anterior quedó respaldado como
+`madypack.com.ar.conf.bak-corte-20261105_1158`. Verificado por DevOps y desde afuera con `curl -4`: portada 200 con las
+cabeceras de seguridad y sin `X-Robots-Tag`; `http://` -> 301 a `https://madypack.com.ar/`; `/contacto/` y `/quienes-somos/`
+-> 301; `/prize` y `/wp-json/` -> 410; `robots.txt` y `sitemap.xml` 200; `/api/salud` desde afuera -> 403 y local -> 200; los
+atajos del panel, `/staging` y `/testing` siguen andando. Dos residuos que se vieron ese día y se corrigen en las plantillas
+de este repo (hay que aplicarlos al vhost y al archivo de redirecciones del servidor): las URL `.php` respondían **503**
+(el Apache de Ferozo las manda a un FastCGI inactivo; ahora la regla de redirecciones les da 410) y `www` respondía 200 en
+vez de redirigir al apex (ahora la plantilla la redirige con 301).
 
 **Precondiciones (todas, antes de tocar el vhost).**
 1. Hay un primer despliegue sano: `readlink /opt/apache/madypack/current` apunta al commit esperado,
@@ -248,36 +262,47 @@ previo y explícito del dueño, usando `deploy/vhost-produccion.conf.ejemplo`. D
    SSL, opciones de redirección). Después del corte **no se toca ese dominio desde el panel**: si pasara, el sitio volvería a
    mostrar el WordPress, que sigue en disco. El staging se mantiene igual, editado a mano. La plantilla de este repo y el
    respaldo del vhost viejo permiten reponerlo.
-7. Decisiones del dueño resueltas: si `/api/salud` queda público (bloque comentado en la plantilla), campañas de Google
-   Ads pausadas el día del corte e IDs de medición cargados (#51).
+7. Decisiones del dueño (resueltas el 05/11/2026): `/api/salud` **solo local** (se descomenta el bloque `<Location
+   "/api/salud">` de la plantilla); campañas de Google Ads **pausadas el día del corte** y se reactivan cuando sus URL
+   finales apunten al sitio nuevo; los IDs de GA4 y Meta **no bloquean el corte**: sin ellos la medición queda apagada (no
+   se carga nada) y se activa después con un cambio en `frontend/index.html` (`MP_MEDICION`) y un despliegue (#51).
 
 **Pasos (DevOps).** Con `curl -4 -sI https://madypack.com.ar/` antes y después de cada uno.
 1. Respaldar el vhost actual: `cp -p <vhost de madypack.com.ar> <vhost>.bak-<fecha>`.
 2. Armar el vhost nuevo desde la plantilla **conservando** del vhost actual lo que lista su encabezado: las líneas SSL y
    `<IfDefine SSL>`, `ServerAdmin`, los logs de domlogs, `RewriteOptions inherit`, los atajos del panel (`/webmail` y
    similares) y las redirecciones `/staging/` y `/testing/`. No se copian `DocumentRoot`, `SuexecUserGroup` ni
-   `ScriptAlias /cgi-sys/`. Validar: `/opt/apache/bin/httpd -t`.
+   `ScriptAlias /cgi-sys/`. En el bloque 443 el `<Directory>` lleva `Require all granted` (el ensayo en `prueba-corte` lo
+   deja restringido a localhost), y se descomenta el bloque de `/api/salud` (decisión del punto 7). Validar:
+   `/opt/apache/bin/httpd -t`.
 3. Recargar con `systemctl reload httpd` (recarga elegante, sin cortar conexiones).
 4. Verificar desde afuera: portada 200 con las cabeceras de seguridad y **sin** `X-Robots-Tag`, las redirecciones del paso 5
-   de arriba, `/robots.txt` sin `Disallow: /`, y un envío real del formulario. El dueño purga la caché de Cloudflare en el
-   panel y vigila los logs de 5xx unos minutos.
+   de arriba, `/robots.txt` sin `Disallow: /`, `http://` -> 301 al apex, `www` -> 301 al apex, `/api/salud` -> 403 desde
+   afuera y 200 en `127.0.0.1:8001`, cualquier `.php` -> 410, y un envío real del formulario. El dueño purga la caché de
+   Cloudflare en el panel y vigila los logs de 5xx unos minutos (los bots que buscan `/xmlrpc.php` o `/wp-login.php`
+   daban 503 antes de la regla del `.php`; ahora dan 410).
 
 **Rollback (menos de un minuto).** Restaurar el vhost respaldado, `httpd -t` y `systemctl reload httpd`. El WordPress no se
 toca durante el corte, así que vuelve a servir de inmediato; `madypack.service` puede seguir corriendo.
 
-**Qué NO está verificado.** La plantilla se validó con `apache2 -t` (Apache 2.4.69 de Debian, certificado autofirmado y las
-redirecciones reales incluidas), no en el servidor de DonWeb (`/opt/apache/bin/httpd`, con su conjunto real de módulos). Se
-desconocen las líneas SSL, los alias y la ruta exacta del vhost actual de producción: por eso se conservan, no se copian.
+**Qué se verificó y qué no.** La plantilla se validó con `apache2 -t` (Apache 2.4.69 de Debian, certificado autofirmado y las
+redirecciones reales incluidas), y las reglas de redirección (`.php` -> 410, `www` -> apex) se probaron además con un
+Apache 2.4 real; el corte del 05/11 las confirmó en el servidor de DonWeb (`/opt/apache/bin/httpd`) salvo las dos de arriba,
+que se agregaron después. **Sin aplicar en el servidor todavía:** la regla `.php` (va en
+`/opt/apache/conf/redirecciones-madypack.conf`) y la redirección de `www` (va en el vhost real). Las líneas SSL, los alias y
+los atajos del panel del vhost real no se copian de la plantilla: se conservan del vhost de DonWeb.
 
 ## Datos reales del servidor (confirmados por DevOps, solo lectura)
 
+### Staging
+
 | Concepto | Valor |
 |---|---|
-| Servicio | `staging-madypack.service` (hoy deshabilitado) |
+| Servicio | `staging-madypack.service` (activo el 05/11/2026) |
 | Usuario del servicio | `madypack-staging` (sin shell) |
 | Puerto del backend | `8002` (loopback) |
 | Workers | `2` |
-| Carpeta de releases | `/opt/apache/staging-madypack` (hoy root:root con un index.html estático) |
+| Carpeta de releases | `/opt/apache/staging-madypack` (`releases/<commit>`; `current` apunta al último desplegado por el CI) |
 | Base SQLite | `/var/lib/madypack-staging/madypack.db` (StateDirectory) |
 | Archivo de entorno del servicio | `/etc/madypack-staging/staging.env` (root:madypack-staging 0640) |
 | Cuenta de despliegue | `deploy-madypack-staging`, sin shell, home `/var/lib/deploy-madypack-staging` |
@@ -287,9 +312,23 @@ desconocen las líneas SSL, los alias y la ruta exacta del vhost actual de produ
 | Configuración del instalador | `/etc/madypack-staging/instalar.env` (root:root 0644, basado en `instalar.env.ejemplo`) |
 | Vhost | `/opt/apache/conf/vhosts/staging.madypack.com.ar.conf`. Plantilla sincronizada: `deploy/vhost-staging.conf.ejemplo` (sección "Vhost de staging") |
 | Apache | corre como `apache:webusers`; sirve detrás de Cloudflare con remoteip; `CONFIAR_PROXY=true` |
-| Python | 3.6 y 3.11 instalados; **3.12 lo instala DevOps con dnf** (pendiente) |
-| Disco | 6,8 GB libres: `MADY_CONSERVAR=3` |
+| Python | 3.12 instalado por DevOps; el venv vive en `/opt/apache/staging-madypack/venv` |
+| Disco | 7,0 GB libres de 38 GB (82 % usado, 05/11/2026): `MADY_CONSERVAR=3` |
 | Recarga de Apache | `systemctl reload httpd`, tras `/opt/apache/bin/httpd -t` (solo si cambia el vhost) |
+
+### Producción (05/11/2026)
+
+| Concepto | Valor |
+|---|---|
+| Servicio | `madypack.service`, `enabled` y activo; 2 workers de uvicorn en `127.0.0.1:8001` |
+| Usuario del servicio | `madypack` |
+| Carpeta de releases | `/opt/apache/madypack` (`releases/<commit>`, `current` atómico, venv en `/opt/apache/madypack/venv`) |
+| Archivo de entorno | `/etc/madypack/produccion.env` (root:madypack 0640; `ENTORNO=prod`, correo habilitado, SMTP por `vps-5455262-x.dattaweb.com:587` con STARTTLS) |
+| Redirecciones de WordPress | `/opt/apache/conf/redirecciones-madypack.conf` (copia de `deploy/redirecciones-apache.conf.ejemplo`, incluida con `Include` desde el vhost) |
+| Vhost | `/opt/apache/conf/vhosts/madypack.com.ar.conf`, **administrado por Ferozo**: no tocar ese dominio desde el panel (puede sobrescribirlo). Plantilla: `deploy/vhost-produccion.conf.ejemplo` |
+| Vhost de ensayo | `prueba-corte.madypack.com.ar` (solo localhost, hacia el 8001) |
+| Handler PHP global | `/opt/apache/conf.d/05-handler.conf` manda todo `.php` a un FastCGI inactivo: por eso la regla de redirecciones da 410 a los `.php` (sin ella, 503) |
+| Correo | el servidor de correo (Exim) pide `AUTH LOGIN` tras STARTTLS en el 587; la casilla `cotizacion@madypack.com.ar` es un buzón real, no un alias |
 
 ## Flujo completo
 
@@ -490,8 +529,9 @@ está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/`.
 
 ## Qué NO está verificado
 
-- **Correo SMTP real.** El envío de cotizaciones y del mail de prueba (`probar-correo`) no se probó con la casilla
-  real. Con `MAIL_HABILITADO=false` las cotizaciones quedan pendientes.
+- ~~**Correo SMTP real.**~~ Verificado el 05/11/2026 en producción: `probar-correo` envió un mail real (código 0) y una
+  cotización de prueba por `POST /api/cotizaciones` en `prueba-corte` devolvió `{"ok":true}`. Con `MAIL_HABILITADO=false`
+  las cotizaciones quedan pendientes.
 - **Basic Auth con credencial** en `/api/`: retirado hoy (ver arriba). Hay que probarlo con
   credencial válida y con una inválida antes de dar el sitio por terminado.
 - **Rollback en el servidor real** (`instalar.sh --revertir`). Está probado con dobles de `systemctl` y `/api/salud`,

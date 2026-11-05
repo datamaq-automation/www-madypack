@@ -17,7 +17,13 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.domain.redirecciones import REDIRECCIONES_301, RUTAS_410, Redireccion
+from cotizaciones.domain.redirecciones import (
+    EXTENSIONES_410,
+    PREFIJOS_410,
+    REDIRECCIONES_301,
+    RUTAS_410,
+    Redireccion,
+)
 from cotizaciones.infrastructure.config import RAIZ_REPO
 
 EJEMPLO = RAIZ_REPO / "deploy" / "redirecciones-apache.conf.ejemplo"
@@ -45,8 +51,28 @@ def _resolver(ruta: str) -> tuple[int, str | None]:
             if "G" in flags:
                 return 410, None
             if "R=301" in flags:
-                return 301, destino
+                # Las reglas con consulta la ponen antes del ancla; sin ella, es el del mapa.
+                return 301, destino.replace("?%{QUERY_STRING}", "")
     return 200, None
+
+
+_CONDICION_CONSULTA = "RewriteCond %{QUERY_STRING} ."
+
+
+def _reglas_con_condicion() -> list[tuple[bool, str, str, frozenset[str]]]:
+    """(¿con condición de consulta justo antes?, patrón, destino, flags) de cada RewriteRule."""
+    reglas: list[tuple[bool, str, str, frozenset[str]]] = []
+    con_condicion = False
+    for linea in EJEMPLO.read_text(encoding="utf-8").splitlines():
+        if linea.strip() == _CONDICION_CONSULTA:
+            con_condicion = True
+            continue
+        coincide = _REGLA.match(linea)
+        if coincide:
+            flags = frozenset(coincide["flags"].split(","))
+            reglas.append((con_condicion, coincide["patron"], coincide["destino"], flags))
+            con_condicion = False
+    return reglas
 
 
 def test_el_ejemplo_tiene_reglas() -> None:
@@ -92,6 +118,44 @@ def test_las_redirecciones_301_del_dominio_dan_el_destino_del_dominio(
 )
 def test_el_spam_y_los_restos_de_wordpress_dan_410(ruta: str) -> None:
     assert _resolver(ruta) == (410, None)
+
+
+@pytest.mark.parametrize("prefijo", PREFIJOS_410)
+def test_los_prefijos_410_del_dominio_dan_410(prefijo: str) -> None:
+    assert _resolver(prefijo) == (410, None)
+    assert _resolver(f"{prefijo}una/ruta/cualquiera") == (410, None)
+
+
+@pytest.mark.parametrize("extension", EXTENSIONES_410)
+@pytest.mark.parametrize("base", ["/xmlrpc", "/wp-login", "/enviar", "/wp-admin/install", "/a/b/c"])
+def test_las_extensiones_410_del_dominio_dan_410(extension: str, base: str) -> None:
+    """Cualquier URL con la extensión (el sitio nuevo no tiene PHP) da 410, no el 503 de Ferozo."""
+    assert _resolver(f"{base}{extension}") == (410, None)
+
+
+def test_cada_redireccion_con_ancla_tiene_su_gemela_que_conserva_la_consulta() -> None:
+    """Apache pega la consulta después del ancla (/#x?gclid=1) y las campañas pierden el parámetro.
+
+    Cada 301 con ancla tiene, antes que ella, una regla con la condición de consulta que la pone
+    antes del ancla (/?gclid=1#x), con el mismo patrón y el mismo destino.
+    """
+    reglas = _reglas_con_condicion()
+    con_ancla = [(i, p, d) for i, (cond, p, d, _) in enumerate(reglas) if not cond and "#" in d]
+    assert len(con_ancla) >= 8
+    gemelas = {p: (i, d, f) for i, (cond, p, d, f) in enumerate(reglas) if cond}
+    assert set(gemelas) == {p for _, p, _ in con_ancla}, "hay gemelas de más o de menos"
+    for indice, patron, destino in con_ancla:
+        posicion, destino_gemela, flags = gemelas[patron]
+        assert destino_gemela == destino.replace("/#", "/?%{QUERY_STRING}#", 1), patron
+        assert {"R=301", "NE", "QSD", "L"} <= flags, patron
+        assert posicion < indice, (
+            f"la gemela de {patron} tiene que ir antes que la regla sin consulta"
+        )
+
+
+def test_un_nombre_que_solo_contiene_php_no_se_confunde_con_la_extension() -> None:
+    assert _resolver("/php/")[0] == 200
+    assert _resolver("/phpinfo")[0] == 200
 
 
 def _rutas_del_frontend() -> list[str]:
