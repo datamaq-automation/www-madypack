@@ -243,13 +243,17 @@ previo y explícito del dueño, usando `deploy/vhost-produccion.conf.ejemplo`. D
    `curl --resolve prueba-corte.madypack.com.ar:443:127.0.0.1`: portada, `/contacto/` -> 301 a `/#contacto`,
    `/quienes-somos/` -> 301 a `/`, `/prize` y `/wp-json/` -> 410, `/robots.txt` y `/sitemap.xml`, y el formulario
    (`POST /enviar.php` con `Accept: application/json`).
-6. Decisiones del dueño resueltas: si `/api/salud` queda público (bloque comentado en la plantilla), `ServerAlias`
-   (por ejemplo `www`), campañas de Google Ads pausadas el día del corte e IDs de medición cargados (#51).
+6. DevOps confirma si el panel de hosting regenera el archivo del vhost de `madypack.com.ar`: si lo hace, hay que saber
+   dónde van las directivas propias para que el cambio no se pierda.
+7. Decisiones del dueño resueltas: si `/api/salud` queda público (bloque comentado en la plantilla), campañas de Google
+   Ads pausadas el día del corte e IDs de medición cargados (#51).
 
 **Pasos (DevOps).** Con `curl -4 -sI https://madypack.com.ar/` antes y después de cada uno.
 1. Respaldar el vhost actual: `cp -p <vhost de madypack.com.ar> <vhost>.bak-<fecha>`.
-2. Armar el vhost nuevo desde la plantilla **conservando** las líneas SSL (certificado, clave y cadena de Cloudflare) y los
-   `ServerAlias` del vhost actual. Validar: `/opt/apache/bin/httpd -t`.
+2. Armar el vhost nuevo desde la plantilla **conservando** del vhost actual lo que lista su encabezado: las líneas SSL y
+   `<IfDefine SSL>`, `ServerAdmin`, los logs de domlogs, `RewriteOptions inherit`, los atajos del panel (`/webmail` y
+   similares) y las redirecciones `/staging/` y `/testing/`. No se copian `DocumentRoot`, `SuexecUserGroup` ni
+   `ScriptAlias /cgi-sys/`. Validar: `/opt/apache/bin/httpd -t`.
 3. Recargar con `systemctl reload httpd` (recarga elegante, sin cortar conexiones).
 4. Verificar desde afuera: portada 200 con las cabeceras de seguridad y **sin** `X-Robots-Tag`, las redirecciones del paso 5
    de arriba, `/robots.txt` sin `Disallow: /`, y un envío real del formulario. El dueño purga la caché de Cloudflare en el

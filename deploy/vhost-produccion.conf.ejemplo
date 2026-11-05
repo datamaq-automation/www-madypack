@@ -14,21 +14,27 @@
 # - Requiere mod_ssl, mod_proxy, mod_proxy_http, mod_headers y mod_rewrite (para las redirecciones);
 #   mod_mime, mod_deflate y mod_expires son opcionales (sus bloques solo actúan si están cargados).
 #
-# CONSERVAR del vhost real (no se copian aquí): las líneas SSL (SSLCertificateFile, SSLCertificateKeyFile y
-# la cadena de Cloudflare) y cualquier ServerAlias que ya tenga (por ejemplo www). Validar con
-# /opt/apache/bin/httpd -t antes de recargar.
+# CONSERVAR del vhost real (no se copian aquí; DevOps lo tiene respaldado). Del vhost actual de
+# madypack.com.ar, que administra el panel de hosting (cuenta c2041801):
+# - SSL: SSLCertificateChainFile, SSLCertificateFile y SSLCertificateKeyFile (certificado de origen de
+#   Cloudflare), y el envoltorio <IfDefine SSL> del bloque 443.
+# - ServerAdmin, los CustomLog/LogFormat de domlogs (los usa el panel y el análisis de tráfico) y
+#   RewriteOptions inherit.
+# - Los atajos del panel (/ferozo, /dpanel, /webmail y similares) y las redirecciones /staging/ y /testing/.
+# NO copiar: DocumentRoot /home/<usuario>/public_html, SuexecUserGroup ni ScriptAlias /cgi-sys/ (son del WordPress).
+# Validar con /opt/apache/bin/httpd -t antes de recargar.
 
 # --- Puerto 80: solo redirige a HTTPS ----------------------------------------------------------------
 <VirtualHost *:80>
     ServerName madypack.com.ar
-    # ServerAlias www.madypack.com.ar   # solo si el vhost actual lo tiene
+    ServerAlias www.madypack.com.ar
     RedirectPermanent / https://madypack.com.ar/
 </VirtualHost>
 
 # --- Puerto 443 --------------------------------------------------------------------------------------
 <VirtualHost *:443>
     ServerName madypack.com.ar
-    # ServerAlias www.madypack.com.ar   # solo si el vhost actual lo tiene
+    ServerAlias www.madypack.com.ar
 
     SSLEngine on
     # CONSERVAR las líneas SSL del vhost real (ver arriba). Esta plantilla no las modifica.

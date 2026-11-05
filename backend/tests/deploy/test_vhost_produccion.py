@@ -51,6 +51,7 @@ def _tokens(linea: str) -> list[str]:
 def test_el_puerto_80_solo_redirige_a_https() -> None:
     assert _virtualhost(VHOST, "80") == [
         "ServerName madypack.com.ar",
+        "ServerAlias www.madypack.com.ar",
         "RedirectPermanent / https://madypack.com.ar/",
     ]
 
@@ -59,6 +60,8 @@ def test_el_443_sirve_el_release_activo_de_produccion() -> None:
     cuerpo = _virtualhost(VHOST, "443")
     raiz = _variable_de_entorno("MADY_RAIZ")
     assert "ServerName madypack.com.ar" in cuerpo
+    # El vhost actual sirve también www; el sitio nuevo declara el apex como canónico.
+    assert "ServerAlias www.madypack.com.ar" in cuerpo
     assert f"DocumentRoot {raiz}/current/frontend" in cuerpo
     assert f"<Directory {raiz}/current/frontend>" in cuerpo
     assert "Options -Indexes" in cuerpo
