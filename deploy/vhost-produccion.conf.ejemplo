@@ -71,8 +71,6 @@
     ProxyPreserveHost On
     ProxyPass        /api/       http://127.0.0.1:8001/api/
     ProxyPassReverse /api/       http://127.0.0.1:8001/api/
-    ProxyPass        /enviar.php http://127.0.0.1:8001/enviar.php
-    ProxyPassReverse /enviar.php http://127.0.0.1:8001/enviar.php
     RequestHeader set X-Forwarded-Proto "https"
 
     # DECISIÓN DEL DUEÑO (opcional): /api/salud devuelve el commit desplegado y hoy queda público. Para dejarlo

@@ -47,7 +47,7 @@
     </Directory>
 
     # Basic Auth también para las URL que van al backend. Un Directory no rige para ProxyPass.
-    <LocationMatch "^/(api/|enviar\.php$)">
+    <LocationMatch "^/api/">
         AuthType Basic
         AuthName "Staging Madypack"
         AuthUserFile /opt/apache/conf/auth/staging-madypack.htpasswd
@@ -61,8 +61,6 @@
     ProxyPreserveHost On
     ProxyPass        /api/       http://127.0.0.1:8002/api/
     ProxyPassReverse /api/       http://127.0.0.1:8002/api/
-    ProxyPass        /enviar.php http://127.0.0.1:8002/enviar.php
-    ProxyPassReverse /enviar.php http://127.0.0.1:8002/enviar.php
     RequestHeader set X-Forwarded-Proto "https"
 
     # Tipos MIME que el frontend necesita (el .htaccess ya no se lee).
