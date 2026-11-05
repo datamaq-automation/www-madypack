@@ -43,10 +43,9 @@ async def _recibir_cotizacion(
     ip_config: IpConfig,
     idempotency_key: str | None,
 ) -> Response:
-    """Lógica única del formulario. La usan /api/cotizaciones y /enviar.php (compatibilidad), así
-    que ambas rutas comparten validación, antispam, idempotencia y contador por hora.
-    El caso de uso (SMTP y SQLite, bloqueantes) corre en el threadpool: un correo lento no frena
-    a las demás peticiones del proceso."""
+    """Lógica del formulario de /api/cotizaciones: validación, antispam, idempotencia y contador por
+    hora. El caso de uso (SMTP y SQLite, bloqueantes) corre en el threadpool: un correo lento no
+    frena a las demás peticiones del proceso."""
     try:
         formulario = await request.form(
             max_fields=MAX_CAMPOS, max_files=0, max_part_size=MAX_PARTE_BYTES
@@ -108,25 +107,6 @@ def crear_router(caso: RegistrarCotizacion, ip_config: IpConfig, commit: str) ->
 
     @router.post("/cotizaciones")
     async def crear_cotizacion(
-        request: Request,
-        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
-    ) -> Response:
-        return await _recibir_cotizacion(request, caso, ip_config, idempotency_key)
-
-    return router
-
-
-def crear_router_compatibilidad(caso: RegistrarCotizacion, ip_config: IpConfig) -> APIRouter:
-    """Ruta /enviar.php: lo que el formulario de la página usa hoy. Es un alias del mismo handler,
-    no una redirección (una redirección perdería el cuerpo del POST). Solo compatibilidad."""
-    router = APIRouter()
-
-    @router.get("/enviar.php", include_in_schema=False)
-    def sin_formulario_compat() -> RedirectResponse:
-        return RedirectResponse(f"{_PAGINA}#cotizar", status_code=303)
-
-    @router.post("/enviar.php", include_in_schema=False)
-    async def enviar_compat(
         request: Request,
         idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
     ) -> Response:

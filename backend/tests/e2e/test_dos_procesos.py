@@ -144,20 +144,20 @@ def test_limite_idempotencia_y_mails_entre_dos_workers(entorno: dict[str, object
     base = Path(str(entorno["base"]))
     log = Path(str(entorno["log"]))
 
-    rutas = ["/api/cotizaciones", "/enviar.php"]
-    # Fase 1: 3 peticiones IDÉNTICAS a la vez, por las dos rutas. Una fila, un juego de mails.
+    ruta = "/api/cotizaciones"
+    # Fase 1: 3 peticiones IDÉNTICAS a la vez. Una fila, un juego de mails.
     with ThreadPoolExecutor(max_workers=3) as pool:
-        codigos = list(pool.map(lambda i: _enviar(url, rutas[i % 2], FORMULARIO), range(3)))
+        codigos = list(pool.map(lambda _: _enviar(url, ruta, FORMULARIO), range(3)))
     assert codigos == [200, 200, 200]
 
     # Fase 2: 3 distintas, a la vez. Con la de fase 1 suman 6: todas pasan.
     distintos = [{**FORMULARIO, "email": f"persona{i}@ejemplo.test"} for i in range(3)]
     with ThreadPoolExecutor(max_workers=3) as pool:
-        codigos = list(pool.map(lambda i: _enviar(url, rutas[i % 2], distintos[i]), range(3)))
+        codigos = list(pool.map(lambda i: _enviar(url, ruta, distintos[i]), range(3)))
     assert codigos == [200, 200, 200]
 
-    # Fase 3: la séptima IP-hora supera el límite de 6: 429 por cualquiera de las dos rutas.
-    assert _enviar(url, "/enviar.php", {**FORMULARIO, "email": "sexta@ejemplo.test"}) == 429
+    # Fase 3: la séptima IP-hora supera el límite de 6: 429.
+    assert _enviar(url, ruta, {**FORMULARIO, "email": "sexta@ejemplo.test"}) == 429
 
     # Base: 4 cotizaciones (1 idéntica + 3 distintas), no 7.
     with sqlite3.connect(base) as con:

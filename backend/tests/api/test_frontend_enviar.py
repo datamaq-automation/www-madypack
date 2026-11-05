@@ -6,9 +6,14 @@ import re
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS
 from cotizaciones.domain.catalogo import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
+from cotizaciones.infrastructure.app import crear_app
+from cotizaciones.infrastructure.config import Ajustes
+from tests.application.fakes import RelojFijo
 
 RAIZ_REPO = Path(__file__).resolve().parents[3]
 HTML = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
@@ -26,6 +31,21 @@ def test_frontend_no_contiene_php() -> None:
 
 def test_formulario_envia_a_la_api() -> None:
     assert 'action="/api/cotizaciones"' in _formulario()
+
+
+@pytest.mark.parametrize("metodo", ["get", "post"])
+def test_el_backend_ya_no_atiende_enviar_php(tmp_path: Path, metodo: str) -> None:
+    """El nombre del formulario PHP anterior no es una ruta: el endpoint es /api/cotizaciones."""
+    ajustes = Ajustes(
+        _env_file=None,  # type: ignore[call-arg]
+        entorno="dev",
+        ruta_base_datos=tmp_path / "db.db",
+        ruta_frontend=tmp_path / "sin-frontend",
+        secreto_ip=SecretStr("secreto-de-prueba-de-sesenta-caracteres-aaaaaaaaaaaaaaaaaaaaaa"),
+    )
+    cliente = TestClient(crear_app(ajustes, reloj=RelojFijo()))
+    respuesta = getattr(cliente, metodo)("/enviar.php", follow_redirects=False)
+    assert respuesta.status_code == 404
 
 
 def test_el_formulario_mas_largo_entra_en_el_limite_de_campos() -> None:
