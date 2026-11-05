@@ -12,7 +12,7 @@ import pytest
 import cotizaciones.infrastructure.respaldar_base as cli
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
-from cotizaciones.infrastructure.respaldar_base import respaldar
+from cotizaciones.infrastructure.respaldar_base import conservar_ultimos, respaldar
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
 
 AHORA = datetime(2026, 10, 22, 15, 4, 5, tzinfo=UTC)
@@ -130,3 +130,104 @@ def test_main_falla_con_mensaje_si_no_hay_base(
     monkeypatch.setattr(cli, "cargar_ajustes", lambda: _Ajustes())
     assert cli.main(["--destino", str(tmp_path / "r")]) == 1
     assert "No se pudo respaldar" in capsys.readouterr().err
+
+
+def _crear_respaldos(carpeta: Path, nombres: list[str]) -> None:
+    carpeta.mkdir(parents=True, exist_ok=True)
+    for nombre in nombres:
+        (carpeta / nombre).write_bytes(b"x")
+
+
+def test_conservar_deja_solo_los_mas_recientes(tmp_path: Path) -> None:
+    nombres = [f"madypack-202610{dia:02d}-030000.db" for dia in range(1, 21)]
+    _crear_respaldos(tmp_path, nombres)
+    assert conservar_ultimos(tmp_path, 14) == 6
+    assert sorted(p.name for p in tmp_path.iterdir()) == nombres[6:]
+
+
+def test_conservar_ordena_por_fecha_del_nombre_y_no_por_mtime(tmp_path: Path) -> None:
+    # Dos respaldos del mismo segundo (-2) y un archivo viejo con mtime nuevo: manda el nombre.
+    _crear_respaldos(
+        tmp_path,
+        [
+            "madypack-20261001-030000.db",
+            "madypack-20261002-030000.db",
+            "madypack-20261002-030000-2.db",
+        ],
+    )
+    os.utime(tmp_path / "madypack-20261001-030000.db", (9_999_999_999, 9_999_999_999))
+    assert conservar_ultimos(tmp_path, 2) == 1
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "madypack-20261002-030000-2.db",
+        "madypack-20261002-030000.db",
+    ]
+
+
+def test_conservar_no_toca_archivos_con_otro_nombre(tmp_path: Path) -> None:
+    ajenos = [
+        "notas.txt",
+        "madypack.db",
+        "madypack-viejo.db",
+        ".madypack-abc.tmp",
+        "madypack-20261001-030000.db.bak",
+    ]
+    _crear_respaldos(
+        tmp_path, [*ajenos, "madypack-20261001-030000.db", "madypack-20261002-030000.db"]
+    )
+    (tmp_path / "subcarpeta").mkdir()
+    assert conservar_ultimos(tmp_path, 1) == 1
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
+        [*ajenos, "madypack-20261002-030000.db", "subcarpeta"]
+    )
+
+
+def test_conservar_no_borra_si_hay_menos_que_el_limite(tmp_path: Path) -> None:
+    _crear_respaldos(tmp_path, ["madypack-20261001-030000.db"])
+    assert conservar_ultimos(tmp_path, 14) == 0
+    assert len(list(tmp_path.iterdir())) == 1
+
+
+def test_conservar_rechaza_cantidad_menor_a_uno(tmp_path: Path) -> None:
+    _crear_respaldos(tmp_path, ["madypack-20261001-030000.db"])
+    with pytest.raises(ValueError):
+        conservar_ultimos(tmp_path, 0)
+    assert len(list(tmp_path.iterdir())) == 1
+
+
+def test_main_con_conservar_hace_el_respaldo_y_poda(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    origen = tmp_path / "origen.db"
+    _base_con_cotizaciones(origen, 1)
+    destino = tmp_path / "respaldos"
+    _crear_respaldos(destino, [f"madypack-202601{dia:02d}-030000.db" for dia in range(1, 6)])
+
+    class _Ajustes:
+        ruta_base_datos = origen
+
+    monkeypatch.setattr(cli, "cargar_ajustes", lambda: _Ajustes())
+    assert cli.main(["--destino", str(destino), "--conservar", "3"]) == 0
+    quedan = sorted(p.name for p in destino.iterdir())
+    assert len(quedan) == 3
+    assert quedan[:2] == ["madypack-20260104-030000.db", "madypack-20260105-030000.db"]
+    assert quedan[2].startswith("madypack-2026") and quedan[2] > "madypack-20260105"
+    salida = capsys.readouterr().out
+    assert "Respaldo listo" in salida and "borrados: 3" in salida
+
+
+def test_main_no_poda_si_el_respaldo_falla(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    destino = tmp_path / "respaldos"
+    nombres = [f"madypack-202601{dia:02d}-030000.db" for dia in range(1, 6)]
+    _crear_respaldos(destino, nombres)
+
+    class _Ajustes:
+        ruta_base_datos = tmp_path / "no-existe.db"
+
+    monkeypatch.setattr(cli, "cargar_ajustes", lambda: _Ajustes())
+    assert cli.main(["--destino", str(destino), "--conservar", "1"]) == 1
+    assert sorted(p.name for p in destino.iterdir()) == nombres
+
+
+def test_conservar_cero_es_un_error_de_argumentos(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["--destino", str(tmp_path), "--conservar", "0"])
