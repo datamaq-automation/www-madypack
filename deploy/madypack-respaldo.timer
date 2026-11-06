@@ -1,0 +1,11 @@
+# BORRADOR para DevOps (no instalado todavía). Dispara madypack-respaldo.service una vez por día.
+[Unit]
+Description=MadyPack: respaldo diario de la base de cotizaciones (produccion)
+
+[Timer]
+# 03:30 hora del servidor, de madrugada. Persistent: si el servidor estaba apagado a esa hora, corre al arrancar.
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

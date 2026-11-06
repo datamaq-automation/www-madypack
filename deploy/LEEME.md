@@ -319,6 +319,126 @@ probaron además con un Apache 2.4 real antes de aplicarlas. El 05/11/2026 DevOp
 con falla, tanto desde el servidor como desde afuera. Las líneas SSL, los alias y los atajos del panel del vhost real no se
 copian de la plantilla: se conservan del vhost de DonWeb.
 
+## Respaldo y restauración de la base (producción)
+**Estado: PROPUESTA, sin aplicar en el servidor.** El 05/11/2026 DevOps confirmó que no hay ningún respaldo programado de
+`/var/lib/madypack/madypack.db` (24 KB; disco al 81 %, 7,5 GB libres). Esta sección es lo que hay que instalar, con el OK del
+dueño, y el procedimiento para volver atrás si la base se daña. La copia fuera del servidor ya está decidida (ver "Copia fuera del servidor"); también falta aplicarla.
+
+**Qué hace.** Una vez por día, a las 03:30 (hora del servidor), `madypack-respaldo.service` corre
+`cotizaciones.infrastructure.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados`: copia consistente de la base
+(API de backup de SQLite, con `integrity_check`), permisos 600, y deja los **14 más recientes**. Decisiones:
+- **Carpeta fuera de los releases.** La carpeta por defecto del programa queda dentro del release y el instalador la borra al
+  podar releases viejos.
+- **Se poda por cantidad, no por antigüedad.** Si el respaldo falla varios días, los viejos no se borran solos; y no se poda
+  nunca si el respaldo nuevo falló.
+- **Solo toca archivos `madypack-AAAAMMDD-HHMMSS[-n].db`.** El resto de la carpeta no se toca. Los nombres llevan la hora UTC.
+- **Copia cifrada.** Junto a cada respaldo se genera `madypack-….db.age` en `/var/lib/madypack-cifrados` (modo 640, también 14, misma poda), cifrada con la clave pública de `/etc/madypack/respaldo-age.pub`. El respaldo sin cifrar sigue en 600 y es el que se usa para restaurar rápido en este servidor. Si el cifrado falla, el respaldo sin cifrar igual se hace, no se poda nada y la unidad queda en error.
+- **Cuánto se pierde.** Hasta 24 horas de cotizaciones. El correo interno de cada cotización (asunto "Cotización web · …")
+  queda además en la casilla de destino, si el envío funcionó.
+- **Los respaldos tienen datos personales.** Quedan 600, en una carpeta 700 del usuario `madypack`; 14 días es más corto que
+  cualquier plazo de retención que se elija en el Issue #11. Si cambia ese plazo, el de los respaldos nunca debe superarlo.
+  Si alguien pide la baja de sus datos, desaparecen de los respaldos a más tardar a los 14 días.
+
+**Instalar (DevOps, con OK del dueño).** Las unidades salen del release actual, que ya trae `deploy/`. Antes de la corrida de prueba, una sola vez, los requisitos de la copia cifrada (el dueño entrega la clave **pública** `age1…`; la privada no se pide ni se guarda en el servidor):
+```bash
+command -v age                                         # age instalado (binario de FiloSottile/age; verificar su sha256)
+printf '%s\n' 'age1…' > /etc/madypack/respaldo-age.pub; chmod 644 /etc/madypack/respaldo-age.pub   # clave pública del dueño
+install -d -o madypack -g respaldo-lector -m 2750 /var/lib/madypack-cifrados                      # grupo del usuario lector (ver abajo)
+```
+Después las unidades:
+```bash
+install -m 644 /opt/apache/madypack/current/deploy/madypack-respaldo.service /etc/systemd/system/
+install -m 644 /opt/apache/madypack/current/deploy/madypack-respaldo.timer   /etc/systemd/system/
+systemctl daemon-reload
+systemctl start madypack-respaldo.service            # corrida de prueba: tiene que terminar bien
+systemctl status madypack-respaldo.service --no-pager
+ls -l /var/lib/madypack/respaldos                    # un archivo madypack-*.db, permisos -rw-------, dueño madypack
+ls -l /var/lib/madypack-cifrados                     # un archivo madypack-*.db.age, permisos -rw-r-----, grupo respaldo-lector
+systemctl enable --now madypack-respaldo.timer
+systemctl list-timers madypack-respaldo.timer        # muestra la próxima corrida
+```
+Si la corrida de prueba falla, no se activa el timer. Para sacarlo: `systemctl disable --now madypack-respaldo.timer` (los
+respaldos ya hechos quedan). Un respaldo que falla no avisa a nadie todavía: se ve con
+`systemctl status madypack-respaldo.service` o `journalctl -u madypack-respaldo.service`. El aviso sale por Telegram desde
+`vps-datamaq` (ver "Aviso por Telegram").
+
+**Copia fuera del servidor (decisión del dueño, 05/11/2026; falta aplicar).** El servidor de Datamaq (`vps-datamaq`, mismo proveedor que este) **descarga** cada día las copias cifradas; producción no sube nada a ningún lado.
+- **Se cifra acá, no allá.** La llave de descarga solo ve archivos `.age`: si alguien compromete `vps-datamaq`, no se lleva datos legibles. Con descarga en claro sí se los llevaría.
+- **La clave privada de age** está solo en la PC del dueño (y en su gestor de contraseñas). Si se pierde, las copias cifradas son ilegibles; los respaldos sin cifrar de este servidor siguen sirviendo.
+- **Acceso de descarga (DevOps propone el mecanismo exacto y el dueño lo aprueba: toca accesos).** Usuario dedicado `respaldo-lector`, sin acceso a `/var/lib/madypack/`, con una llave SSH restringida que solo puede leer `/var/lib/madypack-cifrados`. Ejemplo de línea de `authorized_keys` (la ruta de `rrsync` cambia según la versión de rsync):
+  `restrict,from="<IP de vps-datamaq>",command="rrsync -ro /var/lib/madypack-cifrados" ssh-ed25519 AAAA… bkp-madypack@vps-datamaq`.
+  La llave privada nace en `vps-datamaq` y no sale de ahí.
+- **En `vps-datamaq`:** un timer diario (04:30, después del respaldo de las 03:30) que trae los `.age`, con permisos 600, y deja 14. La retención de 12 meses (Issue #11) no se alarga: nada se guarda más de 14 días.
+- **Qué cubre y qué no.** Cubre falla de disco o compromiso de uno de los dos servidores, y borrados por error. No cubre un problema de la cuenta o de DonWeb, porque ambos servidores son del mismo proveedor.
+
+**Aviso por Telegram (decisión del dueño, 05/11/2026; falta aplicar).** Los avisos de "el sitio no responde" y "el respaldo
+falló o está atrasado" llegan por Telegram, al chat privado del dueño. Los manda un script de shell que corre en `vps-datamaq`, no
+en producción: un aviso no puede depender del servidor que vigila. Ahí ya está `age`, `rsync` y el usuario `bkp-madypack`.
+- **Qué mira.** Cada 5 minutos, la portada (`https://madypack.com.ar/`) y `/api/medidas` (pasa por Apache hasta el backend; `/api/salud`
+  es solo local). Avisa **una vez** al segundo fallo seguido (unos 10 minutos) y otra cuando vuelve; no repite mientras sigue caído.
+  Una vez por día, a las 06:00 (después de la descarga de las 04:30), comprueba que la última copia cifrada descargada tenga menos de
+  26 horas; si no, avisa. Si la unidad no puede enviar a Telegram, queda en error y reintenta en el próximo chequeo.
+- **Privacidad.** Los mensajes nunca llevan datos de clientes: solo "no responde (portada/API)", "volvió" y "respaldo atrasado, N h".
+  El token del bot no viaja por argumentos de curl (no aparece en `ps`) y vive solo en `/etc/madypack-vigilancia/vigilancia.env`.
+- **Estado.** El contador de fallos seguidos queda en `/var/lib/madypack-vigilancia` (lo crea systemd).
+- **Límite conocido.** Si `vps-datamaq` mismo se cae, no hay quien avise. Se acepta por ahora.
+- **Instalar (DevOps de `vps-datamaq`, con OK del dueño).** Archivos de `deploy/vigilancia/` del repo (copiar y verificar su sha256):
+```bash
+install -m 755 vigilar.sh /usr/local/sbin/madypack-vigilar
+install -m 644 madypack-vigilancia@.service madypack-vigilancia-sitio.timer madypack-vigilancia-copias.timer /etc/systemd/system/
+install -d -o bkp-madypack -g bkp-madypack -m 700 /var/lib/madypack-copias      # donde la descarga deja los .age
+install -d -o root -g bkp-madypack -m 750 /etc/madypack-vigilancia
+systemctl daemon-reload
+```
+- **Crear el bot y cargar el token (lo hace el dueño, en la terminal de `vps-datamaq`; el token no se pega en ningún chat).** En Telegram,
+  hablar con `@BotFather`, `/newbot`, y guardar el token. Después escribirle "hola" al bot desde la cuenta que recibirá los avisos.
+  Hay que hacerlo en una sesión SSH normal, **no dentro del agente de IA** de ese servidor, para que el token no pase por ningún modelo. Si el token se filtra: `/revoke` en `@BotFather` y se crea otro.
+```bash
+# Pegar de a UNA línea y esperar a que vuelva el prompt: un bloque pegado de golpe hace que `read` se coma la línea siguiente.
+while :; do read -rsp 'Token del bot (no se muestra; pegalo y Enter): ' T; echo; [[ $T =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]] && break; echo 'No parece un token (123456:ABC…). Probá de nuevo.'; done
+( umask 027; printf 'TELEGRAM_TOKEN=%s\n' "$T" > /etc/madypack-vigilancia/vigilancia.env ); unset T
+chgrp bkp-madypack /etc/madypack-vigilancia/vigilancia.env
+# Cada comando con el entorno va en una subshell, para que el token no quede cargado en tu sesión.
+( set -a; . /etc/madypack-vigilancia/vigilancia.env; set +a; madypack-vigilar descubrir )   # imprime el chat_id (negativo si es un grupo)
+while :; do read -rp 'chat_id: ' C; [[ $C =~ ^-?[0-9]+$ ]] && break; echo 'El chat_id es un número (puede empezar con -).'; done
+printf 'TELEGRAM_CHAT_ID=%s\n' "$C" >> /etc/madypack-vigilancia/vigilancia.env; unset C
+( set -a; . /etc/madypack-vigilancia/vigilancia.env; set +a; madypack-vigilar probar )      # llega "Prueba de aviso de Madypack"
+systemctl enable --now madypack-vigilancia-sitio.timer
+systemctl list-timers 'madypack-vigilancia-*'
+# El timer de copias se activa RECIÉN cuando la descarga diaria ya funciona; si no, avisa todos los días "no hay copias":
+# systemctl enable --now madypack-vigilancia-copias.timer
+```
+- **Probar un aviso real, con OK del dueño.** Con la descarga de copias ya funcionando: mover una copia vieja a otra carpeta y correr
+  `systemctl start madypack-vigilancia@copias.service` debe avisar de respaldo atrasado; devolverla y repetir no avisa. No se prueba
+  la caída del sitio en producción.
+- **Para sumar a otra persona o a un grupo:** agregar el bot al grupo, `madypack-vigilar descubrir` y cambiar `TELEGRAM_CHAT_ID`.
+
+**Restaurar (DevOps, con OK del dueño; mientras el servicio está parado el sitio no puede guardar cotizaciones).** Probado el 05/11/2026 con una
+base de prueba (5 cotizaciones, base dañada a propósito): quedó `ok 5` después de restaurar. No se probó todavía en el servidor.
+Sin el cliente `sqlite3`: se usa el Python del venv, que siempre está.
+```bash
+# 1. Elegir el respaldo (el nombre más alto es el más reciente) y verificarlo: debe imprimir "ok" y la cantidad de cotizaciones.
+ls -l /var/lib/madypack/respaldos
+R=/var/lib/madypack/respaldos/madypack-AAAAMMDD-HHMMSS.db
+/opt/apache/madypack/venv/bin/python -c "import sqlite3,sys; c=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro',uri=True); print(c.execute('PRAGMA integrity_check').fetchone()[0], c.execute('SELECT COUNT(*) FROM cotizaciones').fetchone()[0])" "$R"
+# 2. Parar el servicio y apartar la base actual (no se borra) con sus archivos -wal y -shm.
+systemctl stop madypack.service
+B=/var/lib/madypack/madypack.db; T=$(date +%Y%m%d-%H%M%S)
+for s in "" -wal -shm; do [ -e "$B$s" ] && mv "$B$s" "$B.roto-$T$s"; done
+# 3. Poner el respaldo como base, del usuario madypack y 600.
+install -o madypack -g madypack -m 600 "$R" "$B"
+# 4. Arrancar y comprobar: /api/salud 200, y la misma cantidad de cotizaciones que en el paso 1.
+systemctl start madypack.service
+curl -s http://127.0.0.1:8001/api/salud
+```
+Después hay que revisar si quedaron mails pendientes: el comando `cotizaciones.infrastructure.reenviar_pendientes` sin `--confirmar`
+solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`). La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
+
+**Si se perdieron la base y los respaldos de este servidor y solo queda la copia cifrada** (la de `vps-datamaq`): en la PC del dueño se descifra con la clave privada, se verifica con el mismo comando del paso 1 y se copia al servidor como `$R`; después se sigue desde el paso 2. Descifrado probado en local (cifra, descifra y la base queda íntegra); no se probó en el servidor.
+```bash
+age -d -i ~/.config/madypack/respaldo-age.txt -o madypack-AAAAMMDD-HHMMSS.db madypack-AAAAMMDD-HHMMSS.db.age
+```
+
 ## Datos reales del servidor (confirmados por DevOps, solo lectura)
 
 ### Staging

@@ -1,4 +1,6 @@
-"""Respaldo consistente de la base SQLite. Uso: ./run.sh respaldar-base [--destino CARPETA]
+"""Respaldo consistente de la base SQLite.
+Uso: ./run.sh respaldar-base [--destino CARPETA] [--conservar N]
+                            [--cifrar-para ARCHIVO --destino-cifrado CARPETA]
 
 Decisiones técnicas tomadas aquí:
 - Se usa la API de backup de sqlite3 y no una copia del archivo: copiar un archivo en caliente
@@ -8,15 +10,32 @@ Decisiones técnicas tomadas aquí:
   existente, así que dos respaldos del mismo segundo no se reemplazan en silencio. Nunca queda un
   respaldo a medio escribir con nombre final, y los permisos son 600 desde que se crea.
 - La salida muestra solo conteos y la ruta del respaldo. Nunca datos personales.
-Alternativas evaluadas: VACUUM INTO (válido, pero la API de backup da el mismo resultado sin SQL);
-copiar el archivo y el WAL por separado (frágil).
+- --conservar N (lo usa el timer diario): después de publicar un respaldo nuevo, deja los N más
+  recientes de la carpeta y borra el resto. Se cuenta por cantidad y no por antigüedad: si el
+  respaldo falla varios días, los viejos no se borran solos. Nunca se poda si el respaldo nuevo
+  falló, y el recién hecho nunca se borra. Solo toca archivos con el nombre que genera este módulo
+  (madypack-AAAAMMDD-HHMMSS[-n].db).
+- --cifrar-para ARCHIVO --destino-cifrado CARPETA (copia para sacar del servidor): después del
+  respaldo, se cifra con age (`age -R ARCHIVO`, ARCHIVO tiene la clave pública; la privada no está
+  en el servidor) y se guarda como <nombre>.db.age en CARPETA, modo 640. Se cifra acá y no en
+  quien descarga para que el servidor que se lleva la copia nunca pueda leer datos personales: la
+  llave de descarga solo ve texto cifrado, que no es secreto y por eso puede ser legible por el
+  grupo de esa llave. El respaldo sin cifrar sigue en --destino con modo 600 para restaurar rápido.
+  age se invoca sin shell (lista de argumentos). Si el cifrado falla, el respaldo sin cifrar ya
+  está hecho, el programa sale con 1 (systemd marca la unidad como fallida) y no se poda nada.
+  Con --conservar N también se poda la carpeta de copias cifradas (madypack-...db.age).
+Alternativas evaluadas: cifrar en quien descarga (ese servidor vería datos en claro); pyrage
+(dependencia nueva con hashes que mantener); VACUUM INTO (válido, pero la API de backup da el
+mismo resultado sin SQL); copiar el archivo y el WAL por separado (frágil).
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import sqlite3
+import subprocess
 import sys
 import tempfile
 from collections.abc import Sequence
@@ -28,6 +47,14 @@ from cotizaciones.infrastructure.config import RAIZ_REPO, cargar_ajustes
 from cotizaciones.infrastructure.reloj import RelojSistema
 
 DESTINO_POR_DEFECTO = RAIZ_REPO / "datos" / "respaldos"
+_NOMBRE_RESPALDO = re.compile(r"^madypack-(\d{8}-\d{6})(?:-(\d+))?\.db$")
+_NOMBRE_CIFRADO = re.compile(r"^madypack-(\d{8}-\d{6})(?:-(\d+))?\.db\.age$")
+COMANDO_AGE = "age"
+_PLAZO_CIFRADO_SEGUNDOS = 60
+
+
+class ErrorDeCifrado(Exception):
+    """No se pudo cifrar el respaldo. El mensaje nunca incluye datos personales."""
 
 
 def _publicar(temporal: Path, destino: Path, ahora: datetime) -> Path:
@@ -74,6 +101,76 @@ def respaldar(origen: Path, destino: Path, ahora: datetime) -> tuple[Path, int]:
     return final, cotizaciones
 
 
+def cifrar(respaldo: Path, destinatarios: Path, destino: Path) -> Path:
+    """Cifra `respaldo` con age para las claves públicas de `destinatarios` y lo publica en la
+    carpeta `destino` (que ya tiene que existir: sus permisos los define quien instala) como
+    <nombre>.age, modo 640. Devuelve la ruta. Si algo falla no queda nada a medio escribir."""
+    if not destinatarios.is_file():
+        raise ErrorDeCifrado("no existe el archivo con la clave pública de age")
+    if not destino.is_dir():
+        raise ErrorDeCifrado("no existe la carpeta de copias cifradas")
+    descriptor, nombre = tempfile.mkstemp(dir=destino, prefix=".madypack-", suffix=".tmp")
+    temporal = Path(nombre)
+    try:
+        with os.fdopen(descriptor, "wb") as salida:
+            try:
+                resultado = subprocess.run(
+                    [COMANDO_AGE, "-R", str(destinatarios), str(respaldo)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=salida,
+                    stderr=subprocess.PIPE,
+                    timeout=_PLAZO_CIFRADO_SEGUNDOS,
+                    check=False,
+                )
+            except FileNotFoundError:
+                raise ErrorDeCifrado("no se encontró el programa age") from None
+            except subprocess.TimeoutExpired:
+                raise ErrorDeCifrado("age tardó demasiado") from None
+        if resultado.returncode != 0:
+            detalle = resultado.stderr.decode("utf-8", "replace").strip().splitlines()[:1]
+            raise ErrorDeCifrado(
+                f"age terminó con código {resultado.returncode}: {(detalle or [''])[0][:200]}"
+            )
+        if temporal.stat().st_size == 0:
+            raise ErrorDeCifrado("age no produjo salida")
+        os.chmod(temporal, 0o640)
+        final = destino / f"{respaldo.name}.age"
+        try:
+            os.link(temporal, final)
+        except FileExistsError:
+            raise ErrorDeCifrado("ya existe una copia cifrada con ese nombre") from None
+        return final
+    finally:
+        temporal.unlink(missing_ok=True)
+
+
+def conservar_ultimos(
+    destino: Path, cantidad: int, patron: re.Pattern[str] = _NOMBRE_RESPALDO
+) -> int:
+    """Deja en `destino` los `cantidad` respaldos más recientes y borra el resto. Devuelve cuántos
+    borró. El orden sale de la fecha del nombre (y del sufijo -n si hubo dos en el mismo segundo),
+    no del mtime. `patron` dice qué nombres cuentan como respaldo; el resto no se toca."""
+    if cantidad < 1:
+        raise ValueError("cantidad debe ser al menos 1")
+    respaldos: list[tuple[str, int, Path]] = []
+    for ruta in destino.iterdir():
+        coincide = patron.match(ruta.name)
+        if coincide and ruta.is_file() and not ruta.is_symlink():
+            respaldos.append((coincide.group(1), int(coincide.group(2) or 1), ruta))
+    respaldos.sort()
+    sobrantes = respaldos[:-cantidad]
+    for _, _, ruta in sobrantes:
+        ruta.unlink()
+    return len(sobrantes)
+
+
+def _cantidad_positiva(texto: str) -> int:
+    valor = int(texto)
+    if valor < 1:
+        raise argparse.ArgumentTypeError("tiene que ser 1 o más")
+    return valor
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Respaldo consistente de la base SQLite.")
     parser.add_argument(
@@ -82,14 +179,63 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=DESTINO_POR_DEFECTO,
         help="carpeta donde se guarda el respaldo",
     )
+    parser.add_argument(
+        "--conservar",
+        type=_cantidad_positiva,
+        default=None,
+        metavar="N",
+        help="después del respaldo, dejar solo los N más recientes de la carpeta",
+    )
+    parser.add_argument(
+        "--cifrar-para",
+        type=Path,
+        default=None,
+        metavar="ARCHIVO",
+        help="archivo con la clave pública de age: además del respaldo, genera una copia cifrada",
+    )
+    parser.add_argument(
+        "--destino-cifrado",
+        type=Path,
+        default=None,
+        metavar="CARPETA",
+        help="carpeta (ya existente) donde se guarda la copia cifrada; va junto con --cifrar-para",
+    )
     args = parser.parse_args(argv)
+    if (args.cifrar_para is None) != (args.destino_cifrado is None):
+        parser.error("--cifrar-para y --destino-cifrado se usan juntos")
     origen = cargar_ajustes().ruta_base_datos
     try:
         ruta, cotizaciones = respaldar(origen, args.destino, RelojSistema().ahora())
+        cifrada = None
+        if args.cifrar_para is not None:
+            cifrada = cifrar(ruta, args.cifrar_para, args.destino_cifrado)
+        borrados = (
+            conservar_ultimos(args.destino, args.conservar) if args.conservar is not None else None
+        )
+        borrados_cifrados = (
+            conservar_ultimos(args.destino_cifrado, args.conservar, _NOMBRE_CIFRADO)
+            if cifrada is not None and args.conservar is not None
+            else None
+        )
+    except ErrorDeCifrado as exc:
+        # cifrar() solo corre después de respaldar(): el respaldo sin cifrar ya existe.
+        print(
+            f"No se pudo cifrar el respaldo: {exc}. El respaldo sin cifrar sí se hizo.",
+            file=sys.stderr,
+        )
+        return 1
     except (OSError, sqlite3.Error) as exc:
         print(f"No se pudo respaldar la base: {type(exc).__name__}", file=sys.stderr)
         return 1
     print(f"Respaldo listo: {ruta} ({cotizaciones} cotizaciones, integridad ok).")
+    if cifrada is not None:
+        print(f"Copia cifrada: {cifrada}")
+    if borrados is not None:
+        print(f"Respaldos viejos borrados: {borrados} (se conservan {args.conservar}).")
+    if borrados_cifrados is not None:
+        print(
+            f"Copias cifradas viejas borradas: {borrados_cifrados} (se conservan {args.conservar})."
+        )
     return 0
 
 
