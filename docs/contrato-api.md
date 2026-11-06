@@ -57,6 +57,9 @@ Todos son configurables por variable de entorno. Cambiarlos requiere confirmaci�
 - **`CONFIAR_PROXY`**: detrás de Apache, se lee la IP real de `X-Forwarded-For` (el último valor, el
   que agrega el proxy). Sin esta opción la cabecera se ignora, para que nadie eluda el límite.
 - **`GET /api/cotizaciones`** responde `303` a `/index.html#cotizar`.
+- **`GET /api/whatsapp`** responde `302` al enlace de WhatsApp con el mensaje predefinido. El texto
+  está una sola vez en `application/mensajes.py` (`WHATSAPP_MENSAJE`); el mail de confirmación usa el
+  mismo. El botón del sitio apunta a esta ruta, no al enlace directo.
 - **Logs** sin datos personales: solo se registran identificadores y estados.
 - **IP** guardada solo como HMAC-SHA256 con `SECRETO_IP`.
 
