@@ -10,6 +10,7 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -40,14 +41,15 @@ console.log(JSON.stringify(casos));
 """
 
 
-def _ejecutar(tmp_path: Path) -> dict:
+def _ejecutar(tmp_path: Path) -> dict[str, Any]:
     shutil.copy(DOMINIO, tmp_path / "dominio.mjs")
     (tmp_path / "prueba.mjs").write_text(SCRIPT, encoding="utf-8")
     assert NODE is not None
     salida = subprocess.run(
         [NODE, str(tmp_path / "prueba.mjs")], capture_output=True, text=True, timeout=30, check=True
     )
-    return json.loads(salida.stdout)
+    casos: dict[str, Any] = json.loads(salida.stdout)
+    return casos
 
 
 def test_el_total_muestra_el_minimo_y_marca_el_pedido_bajo(tmp_path: Path) -> None:
