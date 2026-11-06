@@ -44,6 +44,15 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
   ExpiresByType image/jpeg "access plus 1 year"
   ExpiresByType image/x-icon "access plus 1 year"
   ExpiresByType font/woff2 "access plus 1 year"
+  # JS: se revalida en cada carga (los módulos importan sin ?v=; ver Issue sobre la migración del JS).
+  ExpiresByType application/javascript "access plus 0 seconds"
+</IfModule>
+
+# --- Scripts: el navegador revalida cada vez, así un módulo nuevo no queda viejo después de un despliegue ---
+<IfModule mod_headers.c>
+  <FilesMatch "\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>
 
 # --- Cabeceras de seguridad básicas ---
