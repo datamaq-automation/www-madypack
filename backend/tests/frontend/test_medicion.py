@@ -1,4 +1,8 @@
-"""Medición del frontend final: GA4 y píxel de Meta dentro de index.html, detrás del aviso."""
+"""Medición del frontend final: GA4 y píxel de Meta, detrás del aviso de cookies.
+
+Los IDs no están en index.html: viven en assets/js/medicion-config.js con marcadores que instalar.sh
+reemplaza al instalar cada release (MADY_GA4, MADY_META_PIXEL en instalar.env).
+"""
 
 from __future__ import annotations
 
@@ -7,13 +11,17 @@ from pathlib import Path
 
 RAIZ_REPO = Path(__file__).resolve().parents[3]
 HTML = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
+CONFIG = (RAIZ_REPO / "frontend" / "assets" / "js" / "medicion-config.js").read_text(
+    encoding="utf-8"
+)
 
 FORMATOS = {"ga4": r"G-[A-Z0-9]+", "metaPixel": r"[0-9]{6,20}"}
+MARCADORES = {"ga4": "__GA4__", "metaPixel": "__META_PIXEL__"}
 
 
 def _config() -> dict[str, str]:
-    bloque = re.search(r"window\.MP_MEDICION = \{(.*?)\};", HTML, flags=re.DOTALL)
-    assert bloque, "falta el bloque MP_MEDICION"
+    bloque = re.search(r"window\.MP_MEDICION = \{(.*?)\};", CONFIG, flags=re.DOTALL)
+    assert bloque, "falta el bloque MP_MEDICION en medicion-config.js"
     return dict(re.findall(r"^\s*(\w+):\s*'([^']*)'", bloque.group(1), flags=re.MULTILINE))
 
 
@@ -21,10 +29,22 @@ def test_config_define_las_claves_de_medicion() -> None:
     assert set(_config()) == set(FORMATOS)
 
 
-def test_cada_id_esta_vacio_o_tiene_el_formato_esperado() -> None:
-    for clave, valor in _config().items():
-        if valor:
-            assert re.fullmatch(FORMATOS[clave], valor), f"formato inesperado en {clave}"
+def test_en_el_repo_los_ids_son_marcadores_y_no_se_mide() -> None:
+    config = _config()
+    for clave, marcador in MARCADORES.items():
+        assert config[clave] == marcador, f"{clave} debe quedar con su marcador en el repo"
+
+
+def test_los_marcadores_son_los_que_reemplaza_el_instalador() -> None:
+    instalador = (RAIZ_REPO / "deploy" / "instalar.sh").read_text(encoding="utf-8")
+    for marcador in MARCADORES.values():
+        assert f"s/{marcador}/" in instalador, f"instalar.sh no reemplaza {marcador}"
+
+
+def test_index_carga_la_configuracion_y_no_tiene_ids_propios() -> None:
+    assert '<script src="assets/js/medicion-config.js"></script>' in HTML
+    assert "G-0JCXJ6VGG3" not in HTML
+    assert "window.MP_MEDICION = {" not in HTML
 
 
 def test_sin_ids_o_fuera_del_dominio_no_se_mide() -> None:
