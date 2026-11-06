@@ -82,17 +82,10 @@
 
 <!-- =====================================================================
      MEDICIÓN (Google Analytics 4 y píxel de Meta)
-     Pegar los IDs entre las comillas. Mientras estén vacíos no se carga nada
-     y no aparece el aviso de cookies. Solo mide en los dominios de "dominios";
-     para probar en testing, abrir la página con ?probar-medicion=1
+     Los IDs no están en esta página: se configuran en instalar.env (MADY_GA4 y
+     MADY_META_PIXEL) y se inyectan al instalar cada release. Ver assets/js/medicion-config.js.
      ===================================================================== -->
-<script>
-  window.MP_MEDICION = {
-    ga4: 'G-0JCXJ6VGG3', /* ID de Google Analytics 4, empieza con G- (ej: G-ABC123XYZ) */
-    metaPixel: '',    /* ID del píxel de Meta, solo números (ej: 123456789012345) */
-    dominios: ['madypack.com.ar', 'www.madypack.com.ar']
-  };
-</script>
+<script src="assets/js/medicion-config.js"></script>
 
 <!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
 <link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
