@@ -300,7 +300,8 @@
 </section>
 
 <!-- ============================== RESEÑAS DE GOOGLE ============================== -->
-<section class="mp-testimonials" id="opiniones" aria-labelledby="mp-testimonios-title">
+<!-- Oculta hasta tener reseñas reales (decisión del dueño, Issue #28). Para reactivarla, quitar "hidden". -->
+<section class="mp-testimonials" id="opiniones" aria-labelledby="mp-testimonios-title" hidden>
   <div class="mp-container">
     <header class="mp-testimonials__head">
       <p class="mp-eyebrow">Testimonios</p>
@@ -649,7 +650,8 @@
   /* --- Reseñas de Google (las entrega el backend en JSON) ---------------- */
   (function () {
     var box = document.querySelector('.mp-reviews');
-    if (!box || !window.fetch) return;
+    /* Con la sección oculta no se pide /api/resenas (no existe todavía: Issue #28). */
+    if (!box || !window.fetch || box.closest('[hidden]')) return;
     var list = box.querySelector('.mp-reviews__list');
     var summary = box.querySelector('.mp-reviews__summary');
     var link = box.querySelector('.js-reviews-link');
