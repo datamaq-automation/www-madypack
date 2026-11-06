@@ -1,0 +1,22 @@
+# BORRADOR para DevOps de vps-datamaq (no instalado todavía). Vigilancia externa de madypack.com.ar con aviso por
+# Telegram. %i es "sitio" o "copias" (ver madypack-vigilancia-sitio.timer y madypack-vigilancia-copias.timer).
+# Instalar el script en /usr/local/sbin/madypack-vigilar (root:root 0755). Ver "Aviso por Telegram" en deploy/LEEME.md.
+[Unit]
+Description=MadyPack: vigilancia externa (%i)
+
+[Service]
+Type=oneshot
+User=bkp-madypack
+Group=bkp-madypack
+# Token y chat_id de Telegram: /etc/madypack-vigilancia/vigilancia.env (root:bkp-madypack 0640), fuera del repo.
+EnvironmentFile=/etc/madypack-vigilancia/vigilancia.env
+ExecStart=/usr/local/sbin/madypack-vigilar %i
+# Guarda el contador de fallos en /var/lib/madypack-vigilancia (lo crea systemd con el dueño del servicio).
+StateDirectory=madypack-vigilancia
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=full
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
