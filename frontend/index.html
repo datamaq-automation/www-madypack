@@ -86,6 +86,7 @@
      MADY_META_PIXEL) y se inyectan al instalar cada release. Ver assets/js/medicion-config.js.
      ===================================================================== -->
 <script src="assets/js/medicion-config.js"></script>
+<script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
 
 <!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
 <link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -641,95 +642,9 @@
     if (nav.classList.contains('is-open') && !nav.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
   });
 
-  /* --- Medición (GA4 + píxel de Meta) con consentimiento ---------------- */
-  var mpTrack = (function () {
-    var cfg = window.MP_MEDICION || {};
-    var ga4 = /^G-[A-Z0-9]+$/i.test(cfg.ga4 || '') ? cfg.ga4 : '';
-    var pixel = /^\d{6,20}$/.test(cfg.metaPixel || '') ? cfg.metaPixel : '';
-    var host = location.hostname.replace(/^www\./, '');
-    var enDominio = (cfg.dominios || []).some(function (d) { return d.replace(/^www\./, '') === host; });
-    var forzado = /[?&]probar-medicion=1\b/.test(location.search);
-    var KEY = 'madypack-cookies';
-    var banner = document.getElementById('mp-consent');
-    var openWrap = document.querySelector('.js-consent-open-wrap');
-    var cargado = false;
-
-    if (!(ga4 || pixel) || !(enDominio || forzado)) return function () {};   /* sin medición configurada: no hace nada */
-
-    function leer() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-    function guardar(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-
-    function cargar() {
-      if (cargado) return;
-      cargado = true;
-      if (ga4) {
-        var g = document.createElement('script');
-        g.async = true;
-        g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ga4);
-        document.head.appendChild(g);
-        window.dataLayer = window.dataLayer || [];
-        window.gtag = function () { window.dataLayer.push(arguments); };
-        window.gtag('js', new Date());
-        window.gtag('config', ga4);
-      }
-      if (pixel) {
-        /* Código estándar del píxel de Meta */
-        !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
-        window.fbq('init', pixel);
-        window.fbq('track', 'PageView');
-      }
-    }
-
-    function mostrarBanner(si) {
-      banner.hidden = !si;
-      document.body.classList.toggle('has-consent-banner', si);
-      if (si) document.documentElement.style.setProperty('--consent-h', banner.offsetHeight + 'px');
-    }
-
-    banner.addEventListener('click', function (e) {
-      var b = e.target.closest('.js-consent');
-      if (!b) return;
-      var v = b.dataset.consent === 'si' ? 'si' : 'no';
-      guardar(v);
-      mostrarBanner(false);
-      if (v === 'si') cargar();
-      else if (cargado) location.reload();   /* si retira el consentimiento, se recarga sin medición */
-    });
-    openWrap.hidden = false;
-    document.querySelector('.js-consent-open').addEventListener('click', function () {
-      mostrarBanner(true);
-      banner.querySelector('.js-consent').focus();
-    });
-    window.addEventListener('resize', function () { if (!banner.hidden) mostrarBanner(true); });
-
-    var elegido = leer();
-    if (elegido === 'si') cargar();
-    else if (elegido !== 'no') mostrarBanner(true);
-
-    /* Eventos: nombre interno → evento de GA4 y de Meta. Nunca se mandan datos personales. */
-    var EVENTOS = {
-      pedido:   { ga: 'generate_lead',  meta: 'Lead' },
-      whatsapp: { ga: 'click_whatsapp', meta: 'Contact' },
-      catalogo: { ga: 'file_download',  meta: 'ViewContent' }
-    };
-    return function (nombre, datos) {
-      if (!cargado || !EVENTOS[nombre]) return;
-      datos = datos || {};
-      if (window.gtag && ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
-      if (window.fbq && pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
-    };
-  })();
-
-  /* Clics a WhatsApp (todos los botones) y al catálogo */
-  document.addEventListener('click', function (e) {
-    var wa = e.target.closest('.js-whatsapp');
-    if (wa) {
-      var sec = wa.closest('section[id], header, aside, footer');
-      mpTrack('whatsapp', { ubicacion: wa.classList.contains('mp-wa-float') ? 'flotante' : (sec && (sec.id || sec.tagName.toLowerCase())) || 'otro' });
-    }
-    var cat = e.target.closest('.js-catalog-pdf');
-    if (cat) mpTrack('catalogo', { file_name: 'catalogo-madypack.pdf', content_name: 'Catálogo PDF' });
-  });
+  /* --- Medición: en assets/js/medicion/medicion.js (módulo). Hasta que el formulario se migre,
+     el módulo reemplaza este stub; mientras no cargó, el formulario no hace nada con la medición. */
+  window.mpTrack = function () {};
 
   /* --- Reseñas de Google (las entrega el backend en JSON) ---------------- */
   (function () {
