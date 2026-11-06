@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
 from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
+from cotizaciones.application.mensajes import url_whatsapp
 from cotizaciones.application.modelos import Resultado
 from cotizaciones.application.registrar_cotizacion import Entrada, RegistrarCotizacion
 from cotizaciones.domain.catalogo import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
@@ -104,6 +105,11 @@ def crear_router(caso: RegistrarCotizacion, ip_config: IpConfig, commit: str) ->
     @router.get("/cotizaciones", include_in_schema=False)
     def sin_formulario() -> RedirectResponse:
         return RedirectResponse(f"{_PAGINA}#cotizar", status_code=303)
+
+    @router.get("/whatsapp", include_in_schema=False)
+    def whatsapp() -> RedirectResponse:
+        # El sitio enlaza acá; la URL con el mensaje predefinido se arma una sola vez en el backend.
+        return RedirectResponse(url_whatsapp(), status_code=302)
 
     @router.post("/cotizaciones")
     async def crear_cotizacion(

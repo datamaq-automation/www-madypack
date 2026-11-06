@@ -1,0 +1,36 @@
+# BORRADOR para DevOps (no instalado todavía). Respaldo diario de la base de cotizaciones de PRODUCCIÓN.
+# Datos reales confirmados por DevOps el 05/11/2026: usuario madypack, base /var/lib/madypack/madypack.db,
+# entorno /etc/madypack/produccion.env, venv /opt/apache/madypack/venv. Se instala junto con
+# madypack-respaldo.timer (ver "Respaldo y restauración de la base" en deploy/LEEME.md).
+#
+# Los respaldos van a /var/lib/madypack/respaldos, FUERA de los releases: la carpeta por defecto del programa
+# queda dentro del release y el instalador la borraría al podar releases viejos. Se conservan los últimos 14.
+#
+# Copia para sacar del servidor (decisión del dueño, 05/11/2026): además de cada respaldo se genera una copia
+# CIFRADA con age en /var/lib/madypack-cifrados (también 14). Es la única que el servidor de Datamaq descarga, así
+# que ese servidor nunca ve datos en claro. Requisitos que instala DevOps ANTES de la primera corrida (si falta
+# alguno, el respaldo sin cifrar igual se hace, pero la unidad sale con error): el programa `age`, el archivo
+# /etc/madypack/respaldo-age.pub con la clave PÚBLICA del dueño (la privada nunca está en el servidor) y la carpeta
+# de cifrados creada con el grupo del usuario lector. Ver "Copia fuera del servidor" en deploy/LEEME.md.
+[Unit]
+Description=MadyPack: respaldo diario de la base de cotizaciones (produccion)
+
+[Service]
+Type=oneshot
+User=madypack
+Group=madypack
+WorkingDirectory=/opt/apache/madypack/current/backend
+Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src
+# Solo para que el programa sepa dónde está la base (RUTA_BASE_DATOS). Mismo archivo que madypack.service.
+EnvironmentFile=/etc/madypack/produccion.env
+ExecStart=/opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados
+# Endurecimiento, igual que el servicio de staging (ProtectSystem=full; strict quedó sin probar).
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=full
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+# Los respaldos tienen datos personales: nadie más que el usuario madypack los lee.
+UMask=0077
