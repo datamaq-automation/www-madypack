@@ -5,9 +5,10 @@ from datetime import UTC, datetime
 from html import escape
 
 from cotizaciones.application.mensajes import (
-    WHATSAPP_URL,
+    WHATSAPP_MENSAJE,
     mensaje_confirmacion,
     mensaje_madypack,
+    url_whatsapp,
 )
 from cotizaciones.application.modelos import Registro
 from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
@@ -38,9 +39,27 @@ def _registro() -> Registro:
 def test_confirmacion_incluye_enlace_de_whatsapp() -> None:
     mensaje = mensaje_confirmacion(_registro(), respuestas="cotizacion@madypack.com.ar")
 
-    assert escape(WHATSAPP_URL) in mensaje.html
-    assert "https://api.whatsapp.com/send/?phone=541125794649" in WHATSAPP_URL
+    assert escape(url_whatsapp()) in mensaje.html
+    assert "https://api.whatsapp.com/send/?phone=541125794649" in url_whatsapp()
     assert "Consultar por WhatsApp" in mensaje.html
+
+
+def test_url_whatsapp_codifica_el_mensaje_predefinido_como_se_publico() -> None:
+    # Igual que el href que ya estaba en el sitio: si cambia, el botón público cambia.
+    esperada = (
+        "https://api.whatsapp.com/send/?phone=541125794649"
+        "&text=%C2%A1Hola%21%20Estoy%20en%20su%20web%20y%20quiero%20hacerles%20una%20consulta"
+        "%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F"
+        "&type=phone_number&app_absent=0&utm_source=web"
+    )
+    assert url_whatsapp() == esperada
+
+
+def test_mensaje_predefinido_de_whatsapp_es_el_acordado() -> None:
+    assert WHATSAPP_MENSAJE == (
+        "¡Hola! Estoy en su web y quiero hacerles una consulta específica y rápida sobre las "
+        "bolsas de papel. ¿Me ayudan?"
+    )
 
 
 def test_confirmacion_incluye_la_frase_podes_ignorarlo() -> None:
