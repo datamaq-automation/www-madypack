@@ -59,6 +59,12 @@ def test_las_etiquetas_se_cargan_desde_sus_dominios_oficiales() -> None:
     assert "https://connect.facebook.net/en_US/fbevents.js" in MODULO
 
 
+def test_un_error_de_medicion_no_llega_al_formulario() -> None:
+    # El registro va en try/catch; el catch solo avisa en modo de prueba y sin datos del pedido.
+    assert "try {" in MODULO and "} catch (error) {" in MODULO
+    assert "if (forzado) console.warn('[medicion] no se pudo registrar', nombre, error);" in MODULO
+
+
 def test_la_medicion_es_un_modulo_y_index_lo_carga_con_version() -> None:
     assert (
         '<script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>' in HTML

@@ -138,11 +138,16 @@ function iniciar() {
     location.reload();
   });
 
+  /* Un error de medición nunca llega al formulario: si falla, se registra y se sigue. */
   window.mpTrack = function (nombre, datos) {
     if (!cargado || !EVENTOS[nombre]) return;
-    datos = datos || {};
-    if (window.gtag && cfg.ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
-    if (window.fbq && cfg.pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
+    try {
+      datos = datos || {};
+      if (window.gtag && cfg.ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
+      if (window.fbq && cfg.pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
+    } catch (error) {
+      if (forzado) console.warn('[medicion] no se pudo registrar', nombre, error);
+    }
   };
 
   /* Clics a WhatsApp (todos los botones) y al catálogo */
