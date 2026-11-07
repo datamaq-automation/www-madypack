@@ -64,21 +64,10 @@ def test_index_carga_la_configuracion_y_no_tiene_ids_propios() -> None:
     assert "window.MP_MEDICION = {" not in HTML
 
 
-def test_sin_ids_o_fuera_del_dominio_no_se_mide() -> None:
-    assert "const hayEtiquetas = cfg.ga4 || cfg.pixel || cfg.ads || cfg.gtm;" in MODULO
-    assert "if (!hayEtiquetas || !(enDominio || forzado))" in MODULO
-
-
 def test_las_etiquetas_se_cargan_desde_sus_dominios_oficiales() -> None:
     assert "https://www.googletagmanager.com/gtag/js?id=" in MODULO
     assert "https://www.googletagmanager.com/gtm.js?id=" in MODULO
     assert "https://connect.facebook.net/en_US/fbevents.js" in MODULO
-
-
-def test_google_ads_solo_registra_conversion_con_su_etiqueta() -> None:
-    # Sin MADY_GOOGLE_ADS la configuración no trae AW-, y sin etiqueta no hay conversión.
-    assert "const ads = /^AW-\\d+$/.test(cfg.googleAds || '')" in MODULO
-    assert "send_to: cfg.ads + '/' + etiqueta" in MODULO
 
 
 def test_clarity_no_esta_en_la_configuracion_ni_en_el_modulo() -> None:

@@ -2,35 +2,23 @@
  * Lee la configuración de window.MP_MEDICION (assets/js/medicion-config.js).
  * Publica window.mpTrack(nombre, datos) mientras el formulario siga en index.html.
  * Nunca se mandan datos personales: los datos de cada evento son solo contadores y nombres de sección.
- * Cada etiqueta se carga solo si tiene un ID válido en la configuración. */
+ * Cada etiqueta se carga solo si tiene un ID válido en la configuración.
+ * Las decisiones (qué medir, si hay consentimiento) están en consentimiento.js, con pruebas en Node. */
 
-const CLAVE_CONSENTIMIENTO = 'madypack-cookies';
+import {
+  CLAVE_CONSENTIMIENTO,
+  configValida,
+  debeMedir,
+  decisionGuardada,
+  pruebaForzada,
+  valorDelBoton,
+} from './consentimiento.js';
 
 const EVENTOS = {
   pedido: { ga: 'generate_lead', meta: 'Lead', ads: 'formulario' },
   whatsapp: { ga: 'click_whatsapp', meta: 'Contact', ads: 'whatsapp' },
   catalogo: { ga: 'file_download', meta: 'ViewContent' },
 };
-
-function leerConfig() {
-  const cfg = window.MP_MEDICION || {};
-  const ads = /^AW-\d+$/.test(cfg.googleAds || '') ? cfg.googleAds : '';
-  const etiqueta = (valor) => (/^[A-Za-z0-9_-]+$/.test(valor || '') ? valor : '');
-  return {
-    ga4: /^G-[A-Z0-9]+$/i.test(cfg.ga4 || '') ? cfg.ga4 : '',
-    pixel: /^\d{6,20}$/.test(cfg.metaPixel || '') ? cfg.metaPixel : '',
-    ads: ads,
-    adsConversion: ads
-      ? { whatsapp: etiqueta(cfg.googleAdsConversion), formulario: etiqueta(cfg.googleAdsConversionFormulario) }
-      : null,
-    gtm: /^GTM-[A-Z0-9]+$/.test(cfg.gtm || '') ? cfg.gtm : '',
-    dominios: cfg.dominios || [],
-  };
-}
-
-function sinWww(host) {
-  return host.replace(/^www\./, '');
-}
 
 function leerConsentimiento() {
   try {
@@ -107,7 +95,7 @@ function iniciarAviso(banner, cargar, recargarSinMedicion) {
   banner.addEventListener('click', function (e) {
     const b = e.target.closest('.js-consent');
     if (!b) return;
-    const valor = b.dataset.consent === 'si' ? 'si' : 'no';
+    const valor = valorDelBoton(b.dataset.consent);
     guardarConsentimiento(valor);
     mostrar(false);
     if (valor === 'si') {
@@ -126,21 +114,18 @@ function iniciarAviso(banner, cargar, recargarSinMedicion) {
     if (!banner.hidden) mostrar(true);
   });
 
-  const elegido = leerConsentimiento();
-  if (elegido === 'si') cargado = cargar();
-  else if (elegido !== 'no') mostrar(true);
+  const decision = decisionGuardada(leerConsentimiento());
+  if (decision === 'cargar') cargado = cargar();
+  else if (decision === 'mostrar_aviso') mostrar(true);
 }
 
 function iniciar() {
-  const cfg = leerConfig();
-  const host = sinWww(location.hostname);
-  const enDominio = cfg.dominios.some((d) => sinWww(d) === host);
-  const forzado = /[?&]probar-medicion=1\b/.test(location.search);
+  const cfg = configValida(window.MP_MEDICION);
+  const forzado = pruebaForzada(location.search);
   const banner = document.getElementById('mp-consent');
 
   /* Sin medición configurada, o fuera de los dominios, no hay aviso ni etiquetas. */
-  const hayEtiquetas = cfg.ga4 || cfg.pixel || cfg.ads || cfg.gtm;
-  if (!hayEtiquetas || !(enDominio || forzado)) {
+  if (!debeMedir(cfg, location.hostname, location.search)) {
     window.mpTrack = function () {};
     return;
   }
