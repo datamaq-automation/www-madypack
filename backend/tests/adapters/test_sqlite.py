@@ -8,6 +8,7 @@ from pathlib import Path
 
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.application.modelos import Registro
+from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 
 AHORA = datetime(2026, 10, 22, 12, 0, tzinfo=UTC)
@@ -234,3 +235,63 @@ def test_varias_bolsas_se_guardan_y_se_recuperan(tmp_path: Path) -> None:
     assert guardado.cotizacion.total == 1550
     with sqlite3.connect(tmp_path / "base.sqlite3") as con:
         assert con.execute("SELECT cantidad FROM cotizaciones").fetchone() == (1550,)
+
+
+COLUMNAS_ORIGEN = ("fuente", "medio", "campana", "pagina_entrada", "gclid")
+
+
+def test_guardar_y_recuperar_atribucion(tmp_path: Path) -> None:
+    repo = RepositorioSQLite(tmp_path / "db.sqlite")
+    atribucion = Atribucion(
+        fuente="google",
+        medio="cpc",
+        campana="bolsas-pilar",
+        pagina_entrada="/",
+        gclid="Cj0KCQ_abc",
+    )
+    guardado, _ = repo.guardar_si_nueva(replace(_registro("clave:origen"), atribucion=atribucion))
+    assert guardado.id is not None
+
+    leido = repo.obtener(guardado.id)
+    assert leido is not None and leido.atribucion == atribucion
+
+
+def test_migracion_agrega_columnas_de_origen_sin_borrar_filas(tmp_path: Path) -> None:
+    ruta = tmp_path / "db.sqlite"
+    repo = RepositorioSQLite(ruta)
+    guardado, _ = repo.guardar_si_nueva(_registro("clave:antes"))
+    assert guardado.id is not None
+    # Simula una base anterior al origen de visita: se quitan las columnas nuevas.
+    with sqlite3.connect(ruta) as con:
+        for columna in COLUMNAS_ORIGEN:
+            con.execute(f"ALTER TABLE cotizaciones DROP COLUMN {columna}")
+
+    migrado = RepositorioSQLite(ruta)
+
+    with sqlite3.connect(ruta) as con:
+        columnas = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
+        assert set(COLUMNAS_ORIGEN) <= columnas
+        filas = con.execute("SELECT COUNT(*) FROM cotizaciones").fetchone()[0]
+        assert filas == 1
+    leido = migrado.obtener(guardado.id)
+    assert leido is not None
+    assert leido.clave == "clave:antes"
+    assert leido.atribucion == Atribucion()
+
+
+def test_migracion_es_reversible_sin_perder_filas(tmp_path: Path) -> None:
+    ruta = tmp_path / "db.sqlite"
+    repo = RepositorioSQLite(ruta)
+    guardado, _ = repo.guardar_si_nueva(
+        replace(_registro("clave:reversible"), atribucion=Atribucion(fuente="google"))
+    )
+    assert guardado.id is not None
+
+    # Reversión: quitar las cinco columnas nuevas (SQLite 3.35 o superior).
+    with sqlite3.connect(ruta) as con:
+        for columna in COLUMNAS_ORIGEN:
+            con.execute(f"ALTER TABLE cotizaciones DROP COLUMN {columna}")
+
+    with sqlite3.connect(ruta) as con:
+        assert con.execute("SELECT COUNT(*) FROM cotizaciones").fetchone()[0] == 1
+        assert con.execute("SELECT clave FROM cotizaciones").fetchone()[0] == "clave:reversible"
