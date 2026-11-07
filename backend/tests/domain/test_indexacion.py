@@ -40,8 +40,11 @@ def test_politica_a_bloquea_entrenamiento_y_permite_busqueda() -> None:
         "OAI-SearchBot",
         "ChatGPT-User",
         "PerplexityBot",
+        "Perplexity-User",
         "Claude-SearchBot",
+        "Claude-User",
         "Amzn-SearchBot",
+        "Applebot",
     }
     assert entrenamiento <= set(BOTS_BLOQUEADOS)
     assert not entrenamiento & set(BOTS_PERMITIDOS)

@@ -23,10 +23,13 @@ BOTS_PERMITIDOS: Final[tuple[str, ...]] = (
     "OAI-SearchBot",
     "ChatGPT-User",
     "PerplexityBot",
+    "Perplexity-User",
     "Claude-SearchBot",
+    "Claude-User",
     "Amzn-SearchBot",
     "meta-externalagent",
     "Amazonbot",
+    "Applebot",
     "Googlebot",
     "Bingbot",
 )
