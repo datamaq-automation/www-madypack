@@ -29,6 +29,17 @@ y el instalador verifica el SHA del paquete que recibe, así que no hay problema
 **2. Enviar por un solo stream (en la PC).** La llave y el `known_hosts` los pasa el dueño; el script no los crea
 ni los guarda, y no imprime la llave. La llave debe ser de permisos 600.
 
+**Paso obligatorio antes de enviar: el instalador del servidor tiene que ser el de este commit.** `desplegar-staging.sh`
+no tiene esa compuerta: se corre a mano. DevOps informa el SHA256 del instalador instalado (solo lectura, con
+`sha256sum /usr/local/sbin/madypack-staging-install`) y se verifica contra `deploy/instalar.sh` del commit:
+
+```bash
+scripts/verificar-instalador.sh --commit <COMMIT> --sha256 <SHA256_DEL_SERVIDOR>
+```
+
+Si no coincide (o el archivo no existe), DevOps copia `deploy/instalar.sh` del commit a
+`/usr/local/sbin/madypack-staging-install` (root:root 0755, con OK del dueño) y se vuelve a verificar. Recién ahí se envía.
+
 ```bash
 scripts/desplegar-staging.sh salida-despliegue/madypack-backend-<commit>.tar.gz \
   --llave RUTA_DE_LA_LLAVE --known-hosts RUTA_DEL_KNOWN_HOSTS \
@@ -161,20 +172,30 @@ de `main` cambia el sitio público**.
 **Cómo se dispara.** Lo corre el dueño en su PC, con la llave de la cuenta `deploy-madypack` (solo está ahí):
 
 ```bash
-scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO [--commit HASH40] [--simular]
+scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO \
+  --sha256-instalador SHA256_DEL_SERVIDOR [--commit HASH40] [--simular]
 ```
+
+**Paso obligatorio: el instalador de producción tiene que ser el de `deploy/instalar.sh` del commit.** El instalador no
+se copia solo al servidor: si cambió en el repo desde el último despliegue y quedó la versión vieja, el release nuevo se
+instalaría con reglas viejas. DevOps informa el SHA256 del instalador instalado (solo lectura, con
+`sha256sum /usr/local/sbin/madypack-install`) y se pasa como `--sha256-instalador`. Sin ese flag el script no arranca.
+Si no coincide, el script se niega antes de bajar el artefacto y no envía nada. Para corregirlo, DevOps copia
+`deploy/instalar.sh` del commit a `/usr/local/sbin/madypack-install` (root:root 0755, con OK del dueño) y se vuelve a correr.
+La comprobación en sí está en `scripts/verificar-instalador.sh`, que también sirve para revisar a mano.
 
 Corta en el primer problema, en este orden:
 1. Trae `origin/main` y resuelve el commit (por defecto, la punta de `origin/main`).
 2. Exige que el commit **pertenezca a `origin/main`**: nunca una rama de trabajo.
 3. Exige que el **CI de ese commit** (push a `main`) haya terminado **en verde**.
-4. Baja el **artefacto del CI de ese commit** (el paquete no se arma a mano) y verifica su SHA256. El CI lo conserva
+4. Exige que el **instalador instalado en el servidor** sea el de `deploy/instalar.sh` de ese commit (paso obligatorio, arriba).
+5. Baja el **artefacto del CI de ese commit** (el paquete no se arma a mano) y verifica su SHA256. El CI lo conserva
    14 días; si venció, se vuelve a correr el CI de ese commit.
-5. Muestra qué va a desplegar y pide escribir `DESPLEGAR`.
-6. Lo envía con `scripts/desplegar-staging.sh --cuenta deploy-madypack`, por un solo stream, con
+6. Muestra qué va a desplegar y pide escribir `DESPLEGAR`.
+7. Lo envía con `scripts/desplegar-staging.sh --cuenta deploy-madypack`, por un solo stream, con
    `StrictHostKeyChecking=yes` y el `known_hosts` que se le pasa (verificar su huella antes de usarlo).
 
-`--simular` hace los pasos 1 a 4 y muestra lo que haría, sin pedir confirmación ni conectarse. Códigos de salida:
+`--simular` hace los pasos 1 a 5 y muestra lo que haría, sin pedir confirmación ni conectarse. Códigos de salida:
 0 desplegado; 1 el instalador del servidor falló (se revierte solo); 2 argumentos o compuertas (no se envió nada);
 3 el dueño no confirmó.
 
