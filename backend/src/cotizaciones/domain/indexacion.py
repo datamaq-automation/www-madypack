@@ -13,28 +13,33 @@ RUTAS_PUBLICAS: Final[tuple[str, ...]] = (
     "/politica-de-privacidad.html",
 )
 
-# Bots que se permiten explícitamente con INDEXABLE=true. Confirmados en documentación oficial:
-# búsqueda, respuesta de IA y entrenamiento. Google y Bing también entran por "User-agent: *".
+# Política A (decidida por el dueño el 07/11/2026): con INDEXABLE=true se permiten los bots de
+# búsqueda y de respuesta de IA, y se bloquean los de entrenamiento. Google y Bing también entran
+# por "User-agent: *". Fuentes oficiales: developers.openai.com/api/docs/bots,
+# support.claude.com/en/articles/8896518, docs.perplexity.ai/docs/resources/perplexity-crawlers,
+# developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers,
+# support.apple.com/en-us/119829, developer.amazon.com/amazonbot, commoncrawl.org/ccbot.
 BOTS_PERMITIDOS: Final[tuple[str, ...]] = (
     "OAI-SearchBot",
     "ChatGPT-User",
     "PerplexityBot",
     "Claude-SearchBot",
-    "ClaudeBot",
-    "GPTBot",
-    "meta-externalagent",
-    "MistralAI-Training",
     "Amzn-SearchBot",
+    "meta-externalagent",
     "Amazonbot",
-    "Google-Extended",
-    "Applebot-Extended",
     "Googlebot",
     "Bingbot",
 )
 
-# Bots que se bloquean con INDEXABLE=true. Los buscadores comerciales (Baiduspider, SemrushBot-SWA,
+# Bots que se bloquean con INDEXABLE=true: entrenamiento de modelos, y el rastreador de Common Crawl
+# (sus datos alimentan entrenamiento). Los buscadores comerciales (Baiduspider, SemrushBot-SWA,
 # AwarioSmartBot, AwarioRssBot, GoogleOther) quedan fuera: entran por "User-agent: *".
 BOTS_BLOQUEADOS: Final[tuple[str, ...]] = (
+    "GPTBot",
+    "ClaudeBot",
+    "MistralAI-Training",
+    "Google-Extended",
+    "Applebot-Extended",
     "CCBot",
     "Bytespider",
     "Diffbot",

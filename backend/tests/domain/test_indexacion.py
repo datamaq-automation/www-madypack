@@ -27,6 +27,28 @@ def test_con_true_cada_bot_permitido_tiene_allow_y_cada_bloqueado_disallow() -> 
     assert "Sitemap: https://madypack.com.ar/sitemap.xml\n" in robots
 
 
+def test_politica_a_bloquea_entrenamiento_y_permite_busqueda() -> None:
+    # Política A (07/11/2026): entrenamiento bloqueado; búsqueda y respuesta de IA permitidas.
+    entrenamiento = {
+        "GPTBot",
+        "ClaudeBot",
+        "MistralAI-Training",
+        "Google-Extended",
+        "Applebot-Extended",
+    }
+    busqueda = {
+        "OAI-SearchBot",
+        "ChatGPT-User",
+        "PerplexityBot",
+        "Claude-SearchBot",
+        "Amzn-SearchBot",
+    }
+    assert entrenamiento <= set(BOTS_BLOQUEADOS)
+    assert not entrenamiento & set(BOTS_PERMITIDOS)
+    assert busqueda <= set(BOTS_PERMITIDOS)
+    assert not busqueda & set(BOTS_BLOQUEADOS)
+
+
 def test_con_false_no_hay_allow_de_bots() -> None:
     robots = robots_txt(indexable=False)
     assert robots == "User-agent: *\nDisallow: /\n"
