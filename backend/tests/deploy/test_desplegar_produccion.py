@@ -18,6 +18,8 @@ from pathlib import Path
 import pytest
 
 RAIZ = Path(__file__).resolve().parents[3]
+INSTALAR = RAIZ / "deploy" / "instalar.sh"
+SHA_INSTALADOR = hashlib.sha256(INSTALAR.read_bytes()).hexdigest()
 HOST = "fake.test"
 VERDE = [{"databaseId": 4242, "conclusion": "success", "event": "push", "headBranch": "main"}]
 
@@ -78,7 +80,7 @@ def _git(repo: Path, *args: str) -> str:
 
 def _commit(repo: Path, nombre: str) -> str:
     (repo / nombre).write_text(nombre, encoding="utf-8")
-    _git(repo, "add", nombre)
+    _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", f"commit {nombre}")
     return _git(repo, "rev-parse", "HEAD")
 
@@ -92,6 +94,9 @@ def entorno(tmp_path: Path) -> Entorno:
     clon = tmp_path / "clon"
     subprocess.run(["git", "clone", "-q", str(origen), str(clon)], check=True, timeout=60)
     _git(clon, "checkout", "-q", "-B", "main")
+    # verificar-instalador.sh lee deploy/instalar.sh del commit: cada commit lo trae.
+    (clon / "deploy").mkdir()
+    shutil.copy(INSTALAR, clon / "deploy" / "instalar.sh")
     c1 = _commit(clon, "uno")
     c2 = _commit(clon, "dos")
     _git(clon, "push", "-q", "origin", "main")
@@ -101,7 +106,7 @@ def entorno(tmp_path: Path) -> Entorno:
     _git(clon, "checkout", "-q", "main")
 
     (clon / "scripts").mkdir()
-    for script in ("desplegar-produccion.sh", "desplegar-staging.sh"):
+    for script in ("desplegar-produccion.sh", "desplegar-staging.sh", "verificar-instalador.sh"):
         destino = clon / "scripts" / script
         shutil.copy(RAIZ / "scripts" / script, destino)
         destino.chmod(0o755)
@@ -146,6 +151,8 @@ def _correr(
     entrada: str = "DESPLEGAR\n",
     **entorno_extra: str,
 ) -> subprocess.CompletedProcess[str]:
+    if "--sha256-instalador" not in extra:
+        extra = (*extra, "--sha256-instalador", SHA_INSTALADOR)
     entorno = {
         **os.environ,
         "PATH": f"{e.bin}:{os.environ['PATH']}",
@@ -313,3 +320,41 @@ def test_los_argumentos_obligatorios_no_tienen_valor_por_defecto(
 def test_la_llave_no_aparece_en_la_salida(entorno: Entorno) -> None:
     resultado = _correr(entorno)
     assert "LLAVE FALSA" not in resultado.stdout + resultado.stderr
+
+
+def test_sin_sha_del_instalador_no_arranca(entorno: Entorno) -> None:
+    comando = [str(entorno.clon / "scripts" / "desplegar-produccion.sh")]
+    comando += ["--llave", str(entorno.llave), "--known-hosts", str(entorno.known)]
+    comando += ["--host", HOST, "--puerto", "22", "--simular"]
+    sin_sha = subprocess.run(
+        comando,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": f"{entorno.bin}:{os.environ['PATH']}"},
+        cwd=entorno.clon,
+        timeout=60,
+        check=False,
+    )
+    assert sin_sha.returncode == 2
+    assert "falta --sha256-instalador" in sin_sha.stderr
+    assert not entorno.log_gh.exists(), "sin el sha no debe consultar a GitHub"
+
+
+@pytest.mark.parametrize("valor", ["abc", "A" * 64, "0" * 63])
+def test_sha_con_formato_invalido_se_rechaza(entorno: Entorno, valor: str) -> None:
+    resultado = _correr(entorno, "--sha256-instalador", valor)
+    assert resultado.returncode == 2
+    assert "--sha256-instalador debe tener 64" in resultado.stderr
+    assert not entorno.log_ssh.exists()
+
+
+def test_instalador_distinto_frena_antes_de_bajar_el_paquete(entorno: Entorno) -> None:
+    resultado = _correr(entorno, "--sha256-instalador", "0" * 64)
+    assert resultado.returncode == 2
+    assert "NO coincide" in resultado.stderr
+    assert "actualizarlo antes de desplegar" in resultado.stderr
+    assert "no se envió nada" in resultado.stderr
+    assert not entorno.log_ssh.exists()
+    # La compuerta va antes de bajar el artefacto y de pedir la confirmación.
+    assert "run download" not in entorno.log_gh.read_text(encoding="utf-8")
+    assert "Se va a desplegar" not in resultado.stdout
