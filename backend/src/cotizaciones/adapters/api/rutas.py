@@ -29,7 +29,10 @@ def _respuesta_json(resultado: Resultado) -> JSONResponse:
     cuerpo: dict[str, Any] = {"ok": resultado.ok}
     if resultado.errores:
         cuerpo["errores"] = list(resultado.errores)
-    return JSONResponse(cuerpo, status_code=resultado.codigo)
+    cabeceras = {}
+    if resultado.retry_after_seg is not None:
+        cabeceras["Retry-After"] = str(resultado.retry_after_seg)
+    return JSONResponse(cuerpo, status_code=resultado.codigo, headers=cabeceras or None)
 
 
 def _respuesta_sin_js(resultado: Resultado) -> RedirectResponse:
