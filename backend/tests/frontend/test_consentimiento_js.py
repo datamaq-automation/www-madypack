@@ -101,7 +101,8 @@ def _ejecutar_medicion(tmp_path: Path, **entrada: Any) -> dict[str, Any]:
     datos = {"config": CONFIG_PRUEBA, "host": "madypack.com.ar", "busqueda": "", **entrada}
     proceso = _node(carpeta, RUNNER_DOM, json.dumps(datos), str(salida))
     assert proceso.returncode == 0, proceso.stderr
-    return json.loads(salida.read_text(encoding="utf-8"))
+    resultado: dict[str, Any] = json.loads(salida.read_text(encoding="utf-8"))
+    return resultado
 
 
 # --- Funciones puras ---------------------------------------------------------------------------
@@ -124,7 +125,8 @@ def _puras(tmp_path: Path, casos: dict[str, Any]) -> dict[str, Any]:
     carpeta = _preparar(tmp_path)
     proceso = _node(carpeta, PURAS, json.dumps(casos))
     assert proceso.returncode == 0, proceso.stderr
-    return json.loads(proceso.stdout)
+    resultado: dict[str, Any] = json.loads(proceso.stdout)
+    return resultado
 
 
 def test_config_valida_descarta_ids_con_formato_incorrecto(tmp_path: Path) -> None:
