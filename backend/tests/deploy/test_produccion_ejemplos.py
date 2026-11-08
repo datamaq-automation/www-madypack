@@ -157,9 +157,10 @@ def test_medicion_de_produccion_trae_los_ids_confirmados_y_deja_ads_y_clarity_in
     asignadas = {
         linea.split("=", 1)[0]: linea.split("=", 1)[1] for linea in efectivas if "=" in linea
     }
-    assert asignadas["MADY_GA4"] == "G-MMGJ94QTB5"
+    assert asignadas["MADY_GA4"] == "G-ZTLJP9L1W3"
     assert asignadas["MADY_META_PIXEL"] == "323105700566871"
+    assert asignadas["MADY_GOOGLE_ADS"] == "AW-18011221976"
     assert asignadas["MADY_GTM"] == "GTM-WGDHKRW8"
-    # Google Ads y Clarity quedan inactivos: falta confirmar cuenta y etiqueta, y Clarity no entra.
-    for variable in ("MADY_GOOGLE_ADS", "MADY_ADS_CONVERSION", "MADY_CLARITY"):
+    # Etiquetas de conversión y Clarity inactivas: falta confirmar la etiqueta; Clarity no entra.
+    for variable in ("MADY_ADS_CONVERSION", "MADY_CLARITY"):
         assert variable not in asignadas, variable
