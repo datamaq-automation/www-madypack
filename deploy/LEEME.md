@@ -792,6 +792,12 @@ systemctl daemon-reload
 
 **Rollback:** `install -m 644 /root/madypack-respaldo.service.anterior /etc/systemd/system/madypack-respaldo.service`; `systemctl daemon-reload`. Si se quiere volver al estado sin archivo, borrar `/var/lib/madypack-exportes/ultimo-respaldo.json`. El grupo no hace falta quitarlo: no afecta a nada más.
 
+**Ruta de actualización (si el respaldo diario ya está instalado cuando llegue este cambio).** Hoy el respaldo diario no está instalado en producción: el único respaldo es el hecho a mano el 06/11, sin cifrar. El dueño lo instala con la versión del release actual de develop, que todavía no trae este cambio. Este cambio llega con el próximo release de producción.
+
+- **Hasta ese momento, `ultimo-respaldo.json` no existe.** Ausente no significa "respaldo al día": el lector lo trata como sin dato.
+- **Si el respaldo diario ya está instalado cuando llegue este cambio:** reinstalar la unidad (para que traiga `SupplementaryGroups` y el paso que escribe `ultimo-respaldo.json`), `systemctl daemon-reload`, y una corrida de prueba. La corrida de prueba crea una copia nueva: va con OK del dueño.
+- **El procedimiento "Respaldo diario" de arriba no cambia.** DevOps lo sigue tal cual, adaptando solo el grupo de `/var/lib/madypack-cifrados` si `respaldo-lector` no existe.
+
 **Lista de verificación para DevOps (estado del respaldo):**
 
 - [x] Grupo `madypack-exportes` (gid 982) y cuenta `mady-hub` (uid 985) creados. Confirmado 08/11/2026.
