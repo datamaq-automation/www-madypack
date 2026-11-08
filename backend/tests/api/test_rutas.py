@@ -153,6 +153,25 @@ def test_limite_por_hora_responde_429(tmp_path: Path) -> None:
     assert codigos == [200, 200, 200, 200, 200, 429]
 
 
+def test_el_429_lleva_retry_after_con_los_segundos_hasta_liberar_un_intento(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    respuestas = [
+        _envio(cliente, {"email": f"ana{i}@ejemplo.test"}, headers=JSON) for i in range(6)
+    ]
+    assert respuestas[-1].status_code == 429
+    # Reloj fijo: los seis intentos son del mismo instante, así que se libera en la hora entera.
+    assert respuestas[-1].headers["Retry-After"] == "3600"
+
+
+def test_dentro_del_limite_no_hay_retry_after(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    respuestas = [
+        _envio(cliente, {"email": f"ana{i}@ejemplo.test"}, headers=JSON) for i in range(5)
+    ]
+    assert all(r.status_code == 200 for r in respuestas)
+    assert all("retry-after" not in r.headers for r in respuestas)
+
+
 def test_proxy_de_confianza_separa_clientes_por_x_forwarded_for(tmp_path: Path) -> None:
     ajustes = _ajustes(tmp_path, confiar_proxy=True)
     # La conexión directa viene de 127.0.0.1 (proxy de confianza por defecto).
