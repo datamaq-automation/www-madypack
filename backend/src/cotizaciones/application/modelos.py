@@ -48,6 +48,8 @@ class Resultado:
     codigo: int
     id: int | None = None
     errores: tuple[str, ...] = field(default=())
+    # Solo con 429: segundos hasta que la ventana libera un intento de esa IP (para Retry-After).
+    retry_after_seg: int | None = None
 
     @staticmethod
     def silencioso() -> Resultado:

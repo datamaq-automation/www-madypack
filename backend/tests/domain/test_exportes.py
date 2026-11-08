@@ -8,6 +8,7 @@ from cotizaciones.domain.exportes import (
     ESTADOS_MAIL,
     VERSION_ESQUEMA,
     construir_export,
+    dia_de_ayer,
     dia_de_negocio,
 )
 
@@ -48,3 +49,18 @@ def test_dia_de_negocio_usa_argentina() -> None:
 def test_dia_sin_zona_horaria_se_rechaza() -> None:
     with pytest.raises(ValueError):
         dia_de_negocio(datetime(2026, 10, 22, 12, 0))
+
+
+def test_dia_de_ayer_es_el_dia_de_negocio_anterior() -> None:
+    # 2026-10-23 02:00 UTC = 2026-10-22 23:00 en Argentina: hoy es el 22, ayer el 21.
+    assert dia_de_ayer(datetime(2026, 10, 23, 2, 0, tzinfo=UTC)) == date(2026, 10, 21)
+
+
+def test_dia_de_ayer_cambia_justo_despues_de_medianoche_argentina() -> None:
+    # 2026-10-23 03:30 UTC = 2026-10-23 00:30 en Argentina: hoy es el 23, ayer el 22.
+    assert dia_de_ayer(datetime(2026, 10, 23, 3, 30, tzinfo=UTC)) == date(2026, 10, 22)
+
+
+def test_dia_de_ayer_sin_zona_horaria_se_rechaza() -> None:
+    with pytest.raises(ValueError):
+        dia_de_ayer(datetime(2026, 10, 23, 3, 30))

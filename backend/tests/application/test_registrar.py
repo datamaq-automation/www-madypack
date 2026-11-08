@@ -331,3 +331,26 @@ def test_sin_campos_de_visita_la_fuente_es_directo() -> None:
     assert caso.ejecutar(_entrada()).ok
     registro = next(iter(repo.registros.values()))
     assert registro.atribucion == Atribucion(fuente="directo")
+
+
+def test_el_429_informa_los_segundos_hasta_que_sale_el_primer_intento() -> None:
+    caso, _, _, _ = _caso()
+    for _ in range(5):
+        caso.ejecutar(_entrada())
+    # El primer intento es de ahora mismo: la ventana entera tarda 3600 s en liberarlo.
+    assert caso.ejecutar(_entrada()).retry_after_seg == 3600
+
+
+def test_retry_after_baja_con_el_paso_del_tiempo() -> None:
+    caso, _, _, reloj = _caso()
+    for _ in range(5):
+        caso.ejecutar(_entrada())  # primer intento a las 12:00
+    reloj.avanzar(600)
+    # Sexto intento a las 12:10: el primero sale a las 13:00, o sea en 3000 s.
+    assert caso.ejecutar(_entrada()).retry_after_seg == 3000
+
+
+def test_dentro_del_limite_no_hay_retry_after() -> None:
+    caso, _, _, _ = _caso()
+    resultados = [caso.ejecutar(_entrada()) for _ in range(5)]
+    assert all(r.retry_after_seg is None for r in resultados)
