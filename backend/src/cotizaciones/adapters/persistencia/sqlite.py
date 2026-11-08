@@ -305,6 +305,14 @@ class RepositorioSQLite:
             ).fetchone()
         return None if fila is None else _a_registro(fila)
 
+    def primera_marca_en_ventana(self, ip_hash: str, desde: datetime) -> int | None:
+        with closing(self._conectar()) as con:
+            fila = con.execute(
+                "SELECT MIN(marca) AS m FROM intentos WHERE ip_hash = ? AND marca >= ?",
+                (ip_hash, int(desde.timestamp())),
+            ).fetchone()
+        return None if fila["m"] is None else int(fila["m"])
+
     @_con_reintento_si_bloqueada
     def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
         """BEGIN IMMEDIATE toma el bloqueo de escritura antes de insertar y contar: dos procesos
