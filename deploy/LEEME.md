@@ -712,3 +712,54 @@ está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/`.
 | ¿`CONFIAR_PROXY` y Basic Auth? | Mismo vhost. `CONFIAR_PROXY=true`. Apache detrás de Cloudflare con remoteip. |
 | ¿Staging lleva `noindex`? | Sí. Lo pone el vhost (`X-Robots-Tag`). |
 | Retención de incoming y de releases | `MADY_CONSERVAR=3`. El wrapper borra incoming si falla; el instalador lo borra si todo va bien. |
+
+## Export diario de cotizaciones (vps-mady)
+
+Un archivo JSON por día con el conteo agregado de cotizaciones (fecha, total y cantidad por estado del mail), sin datos personales. Lo escribe `madypack-export-cotizaciones.timer` **todos los días a las 06:00, hora de Argentina**, y el archivo que queda es el del **día anterior**. El contrato para quien lo consume (mady-hub) está en `docs/export-cotizaciones.md`.
+
+- **Carpeta de salida:** `/var/lib/madypack-exportes` (`EXPORT_COTIZACIONES_RUTA`), creada por systemd (`StateDirectory`) con dueño `madypack`. Está fuera de los releases: el instalador borra releases viejos.
+- **Archivo:** `AAAA-MM-DD.json`, modo `0640`, dueño `madypack`. La cuenta `madypack` es la que lo lee hoy, así que no hace falta grupo.
+- **Grupo (opcional):** `EXPORT_COTIZACIONES_GRUPO`. Si algún día lee otra cuenta, DevOps define el grupo y lo pone en la unidad. Ausente o vacío: el archivo queda con el grupo del proceso.
+
+**Decisiones técnicas (y alternativas evaluadas):**
+- **`--ayer` en la CLI**, no un `$(date -d yesterday)` en la unidad: la unidad no usa shell. Calcula el día de negocio anterior al momento de correr (`dia_de_ayer`, en `domain`). Excluyente con `--fecha`.
+- **`Persistent=true`**: si el servidor estuvo apagado a las 06:00, corre al arrancar. Es seguro porque `--ayer` calcula el día al momento de correr: el archivo sigue siendo el del día anterior correcto.
+- **Zona explícita en `OnCalendar`** (`America/Argentina/Buenos_Aires`): DevOps verificó que systemd 239 la acepta.
+- **Hora de las 06:00:** a las 00:00 (hora de Argentina) el día de negocio ya cerró, así que a las 06:00 está completo y deja dos horas de margen antes del reporte de las 08:05.
+- **Misma cuenta y mismo entorno que `madypack-respaldo`** (`madypack`, `/etc/madypack/produccion.env`): es la única cuenta que puede leer la base (archivo 600 con `-wal` y `-shm`).
+- Descartado: un cron o un timer en otra cuenta (no puede leer la base), o un export desde el frontend (no se publica nada del frontend).
+
+**Instalar (DevOps de vps-mady, con OK del dueño).** Copiar los archivos de `deploy/` y verificar su sha256 contra el repo:
+
+```
+install -m 644 deploy/madypack-export-cotizaciones.service deploy/madypack-export-cotizaciones.timer /etc/systemd/system/
+systemctl daemon-reload
+# Prueba en seco (abajo) ANTES de activar el timer.
+systemctl enable --now madypack-export-cotizaciones.timer
+systemctl list-timers 'madypack-export-cotizaciones*'
+```
+
+**Prueba en seco** (la hace DevOps, con privilegios, como la cuenta de la unidad; la cuenta tiene shell `/sbin/nologin`). No hace falta ninguna regla de sudoers: se ejecuta con `sudo -u` desde una cuenta con privilegios o como root. Escribe en una carpeta de prueba, no en la de producción:
+
+```
+install -d -o madypack -g madypack -m 750 /var/tmp/export-prueba
+# Carga el mismo archivo que la unidad (sin imprimirlo), para tener la misma configuración de producción.
+sudo -u madypack bash -c 'set -a; . /etc/madypack/produccion.env; set +a; \
+  EXPORT_COTIZACIONES_RUTA=/var/tmp/export-prueba PYTHONPATH=/opt/apache/madypack/current/backend/src \
+  exec /opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.exportar_cotizaciones --ayer'
+ls -l /var/tmp/export-prueba && cat /var/tmp/export-prueba/*.json
+rm -r /var/tmp/export-prueba
+```
+
+Si la salida muestra `export escrito en ...` y un JSON con `version`, `fecha`, `total` y `por_estado`, sin nombres ni correos, la prueba está bien.
+
+**Rollback:** `systemctl disable --now madypack-export-cotizaciones.timer`; `rm /etc/systemd/system/madypack-export-cotizaciones.{service,timer}`; `systemctl daemon-reload`. Los archivos ya escritos en `/var/lib/madypack-exportes` no se tocan: son historial.
+
+**Lista de verificación para DevOps:**
+
+- [x] La cuenta `madypack` lee la base (ya confirmado en la lista del resumen: `madypack:madypack 600`, con `-wal` y `-shm`).
+- [x] Zona horaria `America/Argentina/Buenos_Aires` aceptada por systemd 239 en `OnCalendar`.
+- [ ] Prueba en seco como `madypack` (comandos de arriba), con salida sin datos personales.
+- [ ] Instalar la unidad y el timer, con OK del dueño, después del merge y del despliegue (el módulo con `--ayer` tiene que estar en el release de producción antes de que el timer corra).
+- [ ] Verificar la primera ejecución a las 06:00 del día siguiente: `journalctl -u madypack-export-cotizaciones.service` y que aparezca `/var/lib/madypack-exportes/AAAA-MM-DD.json` del día anterior.
+- [ ] Confirmar que `madypack.service` y `madypack-respaldo` no cambian por esto (la unidad solo lee la base y escribe en su carpeta).
