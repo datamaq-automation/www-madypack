@@ -322,3 +322,24 @@ def test_total_menor_al_minimo_se_acepta(tmp_path: Path) -> None:
     respuesta = _envio(cliente, {"bolsas[0][cantidad]": "50"}, headers=JSON)
     assert respuesta.status_code == 200
     assert len(_filas(ajustes)) == 1
+
+
+def test_cotizacion_guarda_el_origen_de_la_visita(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(
+        cliente,
+        {
+            "gclid": "Cj0KCQ_abc",
+            "utm_source": "google",
+            "utm_medium": "cpc",
+            "utm_campaign": "bolsas-pilar",
+            "pagina_entrada": "/",
+        },
+        headers=JSON,
+    )
+    assert respuesta.status_code == 200
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        fila = con.execute(
+            "SELECT fuente, medio, campana, pagina_entrada, gclid FROM cotizaciones"
+        ).fetchone()
+    assert fila == ("google", "cpc", "bolsas-pilar", "/", "Cj0KCQ_abc")

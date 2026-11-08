@@ -9,6 +9,7 @@ import pytest
 from cotizaciones.application.modelos import Mensaje
 from cotizaciones.application.puertos import Correo, ErrorDeEnvio
 from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.catalogo import MEDIDAS
 from tests.application.fakes import (
     CorreoEnMemoria,
@@ -303,3 +304,30 @@ def test_origen_se_propaga_desde_politica() -> None:
     assert resultado.ok
     registro = next(iter(repo.registros.values()))
     assert registro.origen == "prueba"
+
+
+def test_origen_de_la_visita_se_guarda_desde_los_campos_del_formulario() -> None:
+    caso, repo, _, _ = _caso()
+    entrada = _entrada(
+        gclid="Cj0KCQ_abc",
+        utm_source="google",
+        utm_medium="cpc",
+        utm_campaign="bolsas-pilar",
+        pagina_entrada="/",
+    )
+    assert caso.ejecutar(entrada).ok
+    registro = next(iter(repo.registros.values()))
+    assert registro.atribucion == Atribucion(
+        fuente="google",
+        medio="cpc",
+        campana="bolsas-pilar",
+        pagina_entrada="/",
+        gclid="Cj0KCQ_abc",
+    )
+
+
+def test_sin_campos_de_visita_la_fuente_es_directo() -> None:
+    caso, repo, _, _ = _caso()
+    assert caso.ejecutar(_entrada()).ok
+    registro = next(iter(repo.registros.values()))
+    assert registro.atribucion == Atribucion(fuente="directo")

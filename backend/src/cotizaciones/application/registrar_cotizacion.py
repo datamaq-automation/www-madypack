@@ -25,6 +25,7 @@ from typing import Literal
 from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
 from cotizaciones.application.modelos import Registro, Resultado
 from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
+from cotizaciones.domain.atribucion import atribucion_desde
 from cotizaciones.domain.cotizacion import ErroresDeValidacion, validar_cotizacion
 
 log = logging.getLogger("cotizaciones")
@@ -97,6 +98,7 @@ class RegistrarCotizacion:
             ip_hash=ip_hash,
             estado_confirmacion="pendiente" if p.mail_confirmacion else "no_aplica",
             origen=p.origen,
+            atribucion=atribucion_desde(entrada.datos),
         )
         registro, creada = self._repo.guardar_si_nueva(nuevo)
         if not creada:

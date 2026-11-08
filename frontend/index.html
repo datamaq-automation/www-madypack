@@ -719,6 +719,25 @@
   var submitBtn = form.querySelector('button[type="submit"]');
   var started = document.getElementById('mp-t');
   var startTime = Date.now();
+  /* --- Origen de la visita (SPEC 08): viaja como campos ocultos del formulario. Solo se toma de
+     la carga actual de la página: no se guarda nada en el navegador. */
+  (function () {
+    var PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'gclid'];
+    var q = new URLSearchParams(location.search);
+    var valores = { pagina_entrada: location.pathname.slice(0, 300), referrer: '' };
+    PARAMS.forEach(function (k) { valores[k] = (q.get(k) || '').slice(0, 300); });
+    try {
+      var host = document.referrer ? new URL(document.referrer).hostname : '';
+      if (host && host !== location.hostname) valores.referrer = host;
+    } catch (e) { /* referrer ilegible: se manda vacío */ }
+    Object.keys(valores).forEach(function (nombre) {
+      var campo = document.createElement('input');
+      campo.type = 'hidden';
+      campo.name = nombre;
+      campo.value = valores[nombre];
+      form.appendChild(campo);
+    });
+  })();
 
   /* --- Líneas del pedido: una por cada tipo de bolsa --------------------- */
   var MAX_LINES = 10, MIN_TOTAL = 1000;
