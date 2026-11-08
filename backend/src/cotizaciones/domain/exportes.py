@@ -36,3 +36,8 @@ def construir_export(fecha: date, estados: Iterable[str]) -> dict[str, object]:
         "total": sum(conteo.values()),
         "por_estado": dict(sorted(conteo.items())),
     }
+
+
+def dia_de_ayer(ahora: datetime) -> date:
+    """Día de negocio anterior al de `ahora`: el que cubre el export diario de las 06:00."""
+    return dia_de_negocio(ahora) - timedelta(days=1)
