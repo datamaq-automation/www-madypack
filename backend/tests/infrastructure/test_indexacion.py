@@ -49,7 +49,7 @@ def test_con_true_queda_indexable(frontend: Path) -> None:
     assert robots.startswith("User-agent: *\nAllow: /\n")
     assert "Sitemap: https://madypack.com.ar/sitemap.xml" in robots
     assert (frontend / "sitemap.xml").is_file()
-    assert "User-agent: GPTBot\nAllow: /" in robots
+    assert "User-agent: GPTBot\nDisallow: /" in robots
     assert "User-agent: CCBot\nDisallow: /" in robots
     assert "noindex" not in _leer(frontend / "index.html")
     assert "noindex" not in _leer(frontend / "politica-de-privacidad.html")
