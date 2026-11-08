@@ -733,3 +733,96 @@ está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/`.
 | ¿`CONFIAR_PROXY` y Basic Auth? | Mismo vhost. `CONFIAR_PROXY=true`. Apache detrás de Cloudflare con remoteip. |
 | ¿Staging lleva `noindex`? | Sí. Lo pone el vhost (`X-Robots-Tag`). |
 | Retención de incoming y de releases | `MADY_CONSERVAR=3`. El wrapper borra incoming si falla; el instalador lo borra si todo va bien. |
+
+## Export diario de cotizaciones (vps-mady)
+
+Un archivo JSON por día con el conteo agregado de cotizaciones (fecha, total y cantidad por estado del mail), sin datos personales. Lo escribe `madypack-export-cotizaciones.timer` **todos los días a las 06:00, hora de Argentina**, y el archivo que queda es el del **día anterior**. El contrato para quien lo consume (mady-hub) está en `docs/export-cotizaciones.md`.
+
+- **Carpeta de salida:** `/var/lib/madypack-exportes` (`EXPORT_COTIZACIONES_RUTA`). La crea DevOps antes de instalar el timer, con dueño `madypack`, grupo `madypack-exportes` y modo `2750` (setgid: los archivos heredan el grupo). Fuera de los releases.
+- **Archivo:** `AAAA-MM-DD.json`, modo `0640`, dueño `madypack`, grupo `madypack-exportes`. El lector es la cuenta `mady-hub`, que es miembro de `madypack-exportes`.
+- **Grupo y mecanismo:** la unidad pone `EXPORT_COTIZACIONES_GRUPO=madypack-exportes` y `SupplementaryGroups=madypack-exportes`. El proceso sigue siendo `madypack`; el grupo entra como suplementario, sin ser miembro permanente y sin root. Así `os.chown` puede asignarlo al archivo. Descartado: agregar `madypack` al grupo (le daría al proceso de la app acceso de grupo a todo lo de `madypack`, incluido `produccion.env`), y `StateDirectory` (crea la carpeta con el grupo `madypack` y systemd lo vuelve a poner en cada arranque).
+
+**Decisiones técnicas (y alternativas evaluadas):**
+- **`--ayer` en la CLI**, no un `$(date -d yesterday)` en la unidad: la unidad no usa shell. Calcula el día de negocio anterior al momento de correr (`dia_de_ayer`, en `domain`). Excluyente con `--fecha`.
+- **`Persistent=true`**: si el servidor estuvo apagado a las 06:00, corre al arrancar. Es seguro porque `--ayer` calcula el día al momento de correr: el archivo sigue siendo el del día anterior correcto.
+- **Zona explícita en `OnCalendar`** (`America/Argentina/Buenos_Aires`): DevOps verificó que systemd 239 la acepta.
+- **Hora de las 06:00:** a las 00:00 (hora de Argentina) el día de negocio ya cerró, así que a las 06:00 está completo y deja dos horas de margen antes del reporte de las 08:05.
+- **Misma cuenta y mismo entorno que `madypack-respaldo`** (`madypack`, `/etc/madypack/produccion.env`): es la única cuenta que puede leer la base (archivo 600 con `-wal` y `-shm`).
+- Descartado: un cron o un timer en otra cuenta (no puede leer la base), o un export desde el frontend (no se publica nada del frontend).
+
+**Instalar (DevOps de vps-mady, con OK del dueño).** Copiar los archivos de `deploy/` y verificar su sha256 contra el repo. **El orden importa:** el grupo, la cuenta lectora y la carpeta van ANTES de instalar el timer; con `SupplementaryGroups` un grupo inexistente hace fallar la unidad (status 216/GROUP).
+
+```
+# 1. Grupo, cuenta lectora y carpeta (antes que nada)
+groupadd madypack-exportes
+usermod -aG madypack-exportes mady-hub            # cuenta lectora del hub (la crea DevOps)
+install -d -o madypack -g madypack-exportes -m 2750 /var/lib/madypack-exportes
+# 2. Unidad y timer
+install -m 644 deploy/madypack-export-cotizaciones.service deploy/madypack-export-cotizaciones.timer /etc/systemd/system/
+systemctl daemon-reload
+# Prueba en seco (abajo) ANTES de activar el timer.
+systemctl enable --now madypack-export-cotizaciones.timer
+systemctl list-timers 'madypack-export-cotizaciones*'
+```
+
+**Prueba en seco** (la hace DevOps, con privilegios, como la cuenta de la unidad; la cuenta tiene shell `/sbin/nologin`). No hace falta ninguna regla de sudoers: se ejecuta con `sudo -u` desde una cuenta con privilegios o como root. Escribe en una carpeta de prueba, no en la de producción:
+
+```
+install -d -o madypack -g madypack -m 750 /var/tmp/export-prueba
+# Carga el mismo archivo que la unidad (sin imprimirlo), para tener la misma configuración de producción.
+sudo -u madypack bash -c 'set -a; . /etc/madypack/produccion.env; set +a; \
+  EXPORT_COTIZACIONES_RUTA=/var/tmp/export-prueba PYTHONPATH=/opt/apache/madypack/current/backend/src \
+  exec /opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.exportar_cotizaciones --ayer'
+ls -l /var/tmp/export-prueba && cat /var/tmp/export-prueba/*.json
+rm -r /var/tmp/export-prueba
+```
+
+Si la salida muestra `export escrito en ...` y un JSON con `version`, `fecha`, `total` y `por_estado`, sin nombres ni correos, la prueba está bien.
+
+**Rollback:** `systemctl disable --now madypack-export-cotizaciones.timer`; `rm /etc/systemd/system/madypack-export-cotizaciones.{service,timer}`; `systemctl daemon-reload`. Los archivos ya escritos en `/var/lib/madypack-exportes` no se tocan: son historial.
+
+**Lista de verificación para DevOps:**
+
+- [x] La cuenta `madypack` lee la base (ya confirmado en la lista del resumen: `madypack:madypack 600`, con `-wal` y `-shm`).
+- [x] Zona horaria `America/Argentina/Buenos_Aires` aceptada por systemd 239 en `OnCalendar`.
+- [ ] **Antes de instalar el timer:** crear el grupo `madypack-exportes`, la cuenta lectora `mady-hub` dentro del grupo, y la carpeta `/var/lib/madypack-exportes` (`madypack:madypack-exportes`, `2750`). Sin el grupo, la unidad no arranca.
+- [ ] Prueba en seco como `madypack` (comandos de arriba), con salida sin datos personales. La prueba escribe en `/var/tmp`, sin grupo.
+- [ ] Confirmar que `mady-hub` lee `/var/lib/madypack-exportes/AAAA-MM-DD.json` (y no lee nada más de la carpeta).
+- [ ] Instalar la unidad y el timer, con OK del dueño, después del merge y del despliegue (el módulo con `--ayer` tiene que estar en el release de producción antes de que el timer corra).
+- [ ] Verificar la primera ejecución a las 06:00 del día siguiente: `journalctl -u madypack-export-cotizaciones.service` y que aparezca `/var/lib/madypack-exportes/AAAA-MM-DD.json` del día anterior.
+- [ ] Confirmar que `madypack.service` y `madypack-respaldo` no cambian por esto (la unidad solo lee la base y escribe en su carpeta).
+
+### Estado del último respaldo (ultimo-respaldo.json)
+
+Cuando el respaldo diario termina bien, `madypack-respaldo.service` escribe `/var/lib/madypack-exportes/ultimo-respaldo.json` con la hora UTC de la copia (`{"respaldo_utc": "AAAA-MM-DDTHH:MM:SSZ", "version": 1}`). Solo la hora: sin nombre de archivo, sin ruta y sin contenido. El contrato para mady-hub está en `docs/estado-respaldo.md`.
+
+- **Cómo se engancha:** `ExecStartPost` de la unidad de respaldo. En una unidad `oneshot`, systemd lo ejecuta solo si `ExecStart` sale con 0. Así, si el respaldo o el cifrado fallan, el archivo queda viejo y el hub avisa. Se descartó escribirlo dentro de `respaldar_base`: habría que cuidar ese caso en dos lugares.
+- **Cómo escribe:** la misma escritura del export (`escribir_atomico` y `resolver_grupo`, sin duplicar código): grupo `madypack-exportes`, modo `0640`, reemplazo atómico.
+- **Por qué `SupplementaryGroups`:** igual que el export. El proceso sigue siendo `madypack`; el grupo entra como suplementario para que `chown` lo pueda asignar, sin root ni membresía permanente.
+- **El grupo debe existir antes de recargar la unidad.** Si no existe, systemd no arranca la unidad (status 216/GROUP) y el respaldo diario falla. El grupo `madypack-exportes` (gid 982) ya existe en vps-mady desde el 08/11/2026, creado por DevOps junto con la cuenta `mady-hub` (uid 985).
+
+**Instalar o recargar (DevOps, con OK del dueño, después del merge y del despliegue de producción):**
+
+```
+getent group madypack-exportes                      # tiene que existir; si no, no seguir
+cp -p /etc/systemd/system/madypack-respaldo.service /root/madypack-respaldo.service.anterior   # copia para el rollback
+install -m 644 deploy/madypack-respaldo.service /etc/systemd/system/madypack-respaldo.service
+systemctl daemon-reload
+# El timer no cambia. No correr el respaldo a mano sin OK del dueño: crea una copia nueva.
+```
+
+**Rollback:** `install -m 644 /root/madypack-respaldo.service.anterior /etc/systemd/system/madypack-respaldo.service`; `systemctl daemon-reload`. Si se quiere volver al estado sin archivo, borrar `/var/lib/madypack-exportes/ultimo-respaldo.json`. El grupo no hace falta quitarlo: no afecta a nada más.
+
+**Ruta de actualización (si el respaldo diario ya está instalado cuando llegue este cambio).** Hoy el respaldo diario no está instalado en producción: el único respaldo es el hecho a mano el 06/11, sin cifrar. El dueño lo instala con la versión del release actual de develop, que todavía no trae este cambio. Este cambio llega con el próximo release de producción.
+
+- **Hasta ese momento, `ultimo-respaldo.json` no existe.** Ausente no significa "respaldo al día": el lector lo trata como sin dato.
+- **Si el respaldo diario ya está instalado cuando llegue este cambio:** reinstalar la unidad (para que traiga `SupplementaryGroups` y el paso que escribe `ultimo-respaldo.json`), `systemctl daemon-reload`, y una corrida de prueba. La corrida de prueba crea una copia nueva: va con OK del dueño.
+- **El procedimiento "Respaldo diario" de arriba no cambia.** DevOps lo sigue tal cual, adaptando solo el grupo de `/var/lib/madypack-cifrados` si `respaldo-lector` no existe.
+
+**Lista de verificación para DevOps (estado del respaldo):**
+
+- [x] Grupo `madypack-exportes` (gid 982) y cuenta `mady-hub` (uid 985) creados. Confirmado 08/11/2026.
+- [ ] Grupo `madypack-exportes` existe antes de recargar `madypack-respaldo.service` (comando `getent` de arriba).
+- [ ] Recargar `madypack-respaldo.service` con la unidad nueva (`daemon-reload`), después del merge y del despliegue, con OK del dueño.
+- [ ] Verificar después del próximo respaldo diario (03:30): `/var/lib/madypack-exportes/ultimo-respaldo.json` existe, con `respaldo_utc` reciente y permisos `-rw-r----- madypack madypack-exportes`.
+- [ ] Confirmar que `mady-hub` lo lee (y no lee otros archivos de la carpeta).

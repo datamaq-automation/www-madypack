@@ -28,7 +28,12 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Final
 
-from cotizaciones.domain.exportes import ZONA_NEGOCIO, construir_export, dia_de_negocio
+from cotizaciones.domain.exportes import (
+    ZONA_NEGOCIO,
+    construir_export,
+    dia_de_ayer,
+    dia_de_negocio,
+)
 from cotizaciones.infrastructure.config import RAIZ_REPO, cargar_ajustes
 
 DIRECTORIO_SALIDA_POR_DEFECTO = RAIZ_REPO / "datos" / "exportes"
@@ -121,10 +126,22 @@ def exportar(
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="exportar_cotizaciones")
-    parser.add_argument("--fecha", help="día de negocio AAAA-MM-DD (default: hoy en Argentina)")
+    dia = parser.add_mutually_exclusive_group()
+    dia.add_argument("--fecha", help="día de negocio AAAA-MM-DD (default: hoy en Argentina)")
+    dia.add_argument(
+        "--ayer",
+        action="store_true",
+        help="el día de negocio anterior a hoy (lo usa el timer diario de las 06:00)",
+    )
     args = parser.parse_args(argv)
     try:
-        fecha = date.fromisoformat(args.fecha) if args.fecha else datetime.now(ZONA_NEGOCIO).date()
+        ahora = datetime.now(ZONA_NEGOCIO)
+        if args.fecha:
+            fecha = date.fromisoformat(args.fecha)
+        elif args.ayer:
+            fecha = dia_de_ayer(ahora)
+        else:
+            fecha = ahora.date()
         ruta_db = cargar_ajustes().ruta_base_datos
         directorio = resolver_directorio(os.environ.get("EXPORT_COTIZACIONES_RUTA"))
         grupo = os.environ.get("EXPORT_COTIZACIONES_GRUPO")

@@ -1,0 +1,15 @@
+# BORRADOR para DevOps (no instalado todavía). Todos los días a las 06:00, hora de Argentina: el archivo del día
+# anterior queda listo antes del reporte de las 08:05 (mady-hub).
+# La zona va explícita: systemd 239 la acepta en OnCalendar (confirmado por DevOps el 08/11/2026).
+# Persistent=true: si el servidor estuvo apagado a las 06:00, corre al arrancar. Como la unidad usa --ayer
+# (calcula el día al momento de correr), el archivo que escribe sigue siendo el del día anterior correcto.
+[Unit]
+Description=MadyPack: export diario de cotizaciones a las 06:00
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 America/Argentina/Buenos_Aires
+Persistent=true
+Unit=madypack-export-cotizaciones.service
+
+[Install]
+WantedBy=timers.target

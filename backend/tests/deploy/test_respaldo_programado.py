@@ -60,7 +60,11 @@ def test_el_servicio_usa_el_venv_y_el_release_actual_de_produccion() -> None:
     assert comando[1:3] == ["-m", "cotizaciones.infrastructure.respaldar_base"]
     claves = _claves(SERVICIO)
     assert claves["WorkingDirectory"] == [f"{raiz}/current/backend"]
-    assert claves["Environment"] == [f"PYTHONPATH={raiz}/current/backend/src"]
+    assert claves["Environment"] == [
+        f"PYTHONPATH={raiz}/current/backend/src",
+        "EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes",
+        "EXPORT_COTIZACIONES_GRUPO=madypack-exportes",
+    ]
 
 
 def test_los_respaldos_se_guardan_fuera_de_los_releases() -> None:

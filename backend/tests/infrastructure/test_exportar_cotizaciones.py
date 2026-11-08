@@ -13,6 +13,7 @@ import pytest
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.application.modelos import Registro
 from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
+from cotizaciones.domain.exportes import dia_de_ayer
 from cotizaciones.infrastructure.config import RAIZ_REPO
 from cotizaciones.infrastructure.exportar_cotizaciones import (
     DIRECTORIO_SALIDA_POR_DEFECTO,
@@ -249,4 +250,27 @@ def test_fecha_invalida_falla_sin_escribir(tmp_path: Path, monkeypatch: pytest.M
     carpeta = tmp_path / "cli"
     monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta))
     assert main(["--fecha", "22/10/2026"]) == 1
+    assert not carpeta.exists()
+
+
+def test_cli_con_ayer_escribe_el_dia_de_negocio_anterior(
+    base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    carpeta = tmp_path / "cli"
+    monkeypatch.setenv("ENTORNO", "dev")
+    monkeypatch.setenv("RUTA_BASE_DATOS", str(base))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta))
+    esperado = dia_de_ayer(datetime.now(UTC))
+    assert main(["--ayer"]) == 0
+    assert (carpeta / nombre_del_dia(esperado)).is_file()
+
+
+def test_fecha_y_ayer_juntos_son_error_de_uso(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    carpeta = tmp_path / "cli"
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(carpeta))
+    with pytest.raises(SystemExit) as salida:
+        main(["--fecha", "2026-10-22", "--ayer"])
+    assert salida.value.code == 2
     assert not carpeta.exists()
