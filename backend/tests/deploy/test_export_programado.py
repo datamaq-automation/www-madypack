@@ -42,16 +42,30 @@ def test_la_unidad_corre_el_export_con_la_cuenta_madypack_y_el_dia_anterior() ->
     assert servicio["EnvironmentFile"] == respaldo["EnvironmentFile"]
     assert servicio["WorkingDirectory"] == respaldo["WorkingDirectory"]
     assert servicio["Environment"] == respaldo["Environment"] + [
-        "EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes"
+        "EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes",
+        "EXPORT_COTIZACIONES_GRUPO=madypack-exportes",
     ]
 
 
-def test_la_carpeta_de_salida_la_crea_systemd_con_el_nombre_que_usa_el_programa() -> None:
+def test_el_grupo_del_archivo_entra_como_suplementario_y_no_como_primario() -> None:
     servicio = _claves(SERVICIO)
-    (carpeta,) = servicio["StateDirectory"]
-    assert servicio["Environment"][-1] == f"EXPORT_COTIZACIONES_RUTA=/var/lib/{carpeta}"
+    # El proceso sigue siendo madypack. El grupo que lee el hub entra como suplementario:
+    # así el programa puede asignarlo al archivo con chown, sin root ni membresía permanente.
+    assert servicio["Group"] == ["madypack"]
+    assert servicio["SupplementaryGroups"] == ["madypack-exportes"]
+    assert (
+        f"EXPORT_COTIZACIONES_GRUPO={servicio['SupplementaryGroups'][0]}" in servicio["Environment"]
+    )
+
+
+def test_la_carpeta_de_salida_la_crea_devops_y_no_systemd() -> None:
+    servicio = _claves(SERVICIO)
+    # Sin StateDirectory: systemd pondría el grupo madypack y el lector no podría entrar.
+    assert "StateDirectory" not in servicio
+    ruta = [v for v in servicio["Environment"] if v.startswith("EXPORT_COTIZACIONES_RUTA=")]
+    assert ruta == ["EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes"]
     # Fuera de los releases: el instalador borra releases viejos.
-    assert not servicio["Environment"][-1].startswith("EXPORT_COTIZACIONES_RUTA=/opt/")
+    assert not ruta[0].startswith("EXPORT_COTIZACIONES_RUTA=/opt/")
 
 
 def test_el_modulo_acepta_la_opcion_ayer_que_usa_la_unidad() -> None:
@@ -72,6 +86,10 @@ def test_el_leeme_documenta_la_carpeta_de_salida_y_el_grupo_opcional() -> None:
     for fragmento in (
         "/var/lib/madypack-exportes",
         "EXPORT_COTIZACIONES_GRUPO",
+        "SupplementaryGroups",
+        "madypack-exportes",
+        "mady-hub",
+        "groupadd madypack-exportes",
         "madypack-export-cotizaciones.timer",
         "--ayer",
     ):

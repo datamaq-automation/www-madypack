@@ -12,9 +12,15 @@ WorkingDirectory=/opt/apache/madypack/current/backend
 Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src
 # Misma base que madypack.service (RUTA_BASE_DATOS). Mismo archivo que usa madypack-respaldo.
 EnvironmentFile=/etc/madypack/produccion.env
-# Carpeta de salida. StateDirectory la crea con dueño madypack, fuera de los releases (el instalador borra releases viejos).
+# Carpeta de salida: /var/lib/madypack-exportes, fuera de los releases. La crea DevOps ANTES de instalar esta unidad
+# (dueño madypack, grupo madypack-exportes, modo 2750). No usa StateDirectory: systemd le pondría el grupo madypack
+# y el lector del grupo no podría entrar. Ver "Export diario de cotizaciones" en deploy/LEEME.md.
 Environment=EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes
-StateDirectory=madypack-exportes
+# Grupo que lee el hub. El proceso sigue siendo madypack; el grupo entra como suplementario (no es miembro permanente
+# ni hace falta root): así el programa puede asignarlo al archivo con chown. Si el grupo no existe, la unidad no arranca
+# (status 216/GROUP): por eso DevOps lo crea antes.
+Environment=EXPORT_COTIZACIONES_GRUPO=madypack-exportes
+SupplementaryGroups=madypack-exportes
 # --ayer: el día de negocio anterior al momento de correr. Por eso Persistent=true en el timer es seguro.
 ExecStart=/opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.exportar_cotizaciones --ayer
 NoNewPrivileges=true

@@ -52,9 +52,10 @@ Cada día escribe su propio archivo: `<directorio>/AAAA-MM-DD.json`, con la fech
 
 ## Permisos
 
-- Archivo: `0640`. El dueño (la cuenta que corre el comando) lee y escribe; el grupo, solo lee; los demás no leen nada.
-- Carpeta: la crea el comando si no existe, con los permisos por defecto del proceso. Si DevOps necesita otro modo para la carpeta, lo define DevOps.
-- Para que mady-hub lea, el proceso tiene que pertenecer al grupo de `EXPORT_COTIZACIONES_GRUPO` (o ser root). Si no pertenece, el cambio de grupo falla y no se escribe nada.
+- Archivo: `0640`, dueño `madypack`, grupo `madypack-exportes`. `madypack` lee y escribe; el grupo, solo lee; los demás no leen nada.
+- Carpeta: `/var/lib/madypack-exportes`, creada por DevOps antes de instalar el timer, con dueño `madypack`, grupo `madypack-exportes` y modo `2750`. Los archivos nuevos heredan el grupo.
+- El lector de mady-hub es la cuenta `mady-hub`, miembro del grupo `madypack-exportes`. Lee el archivo y entra a la carpeta por el grupo.
+- El proceso del export corre como `madypack` con `madypack-exportes` como grupo suplementario (no es miembro permanente). Así `chown` puede asignar el grupo al archivo sin root. Si el grupo no pertenece al proceso, el cambio de grupo falla y no se escribe nada.
 
 ## Cuándo queda listo el archivo
 
@@ -71,6 +72,7 @@ El archivo es una **foto** tomada al correr el comando. El estado de envío del 
 
 ## Ubicación en producción
 
-- Carpeta de salida: `/var/lib/madypack-exportes` (`EXPORT_COTIZACIONES_RUTA`). La crea systemd con dueño `madypack`. Está fuera de los releases.
-- Dueño de los archivos: `madypack`. Modo `0640`. Hoy la cuenta que los lee es la misma (`madypack`), así que no hace falta grupo.
-- `EXPORT_COTIZACIONES_GRUPO` es opcional: si otra cuenta lee algún día, DevOps define el grupo.
+- Carpeta de salida: `/var/lib/madypack-exportes` (`EXPORT_COTIZACIONES_RUTA`). La crea DevOps antes de instalar el timer, con dueño `madypack`, grupo `madypack-exportes` y modo `2750`. Está fuera de los releases.
+- Dueño de los archivos: `madypack`. Grupo: `madypack-exportes`. Modo `0640`.
+- Lector: la cuenta `mady-hub`, miembro de `madypack-exportes`.
+- `EXPORT_COTIZACIONES_GRUPO=madypack-exportes` y `SupplementaryGroups=madypack-exportes` van en la unidad.
