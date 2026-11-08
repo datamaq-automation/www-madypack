@@ -770,3 +770,32 @@ Si la salida muestra `export escrito en ...` y un JSON con `version`, `fecha`, `
 - [ ] Instalar la unidad y el timer, con OK del dueño, después del merge y del despliegue (el módulo con `--ayer` tiene que estar en el release de producción antes de que el timer corra).
 - [ ] Verificar la primera ejecución a las 06:00 del día siguiente: `journalctl -u madypack-export-cotizaciones.service` y que aparezca `/var/lib/madypack-exportes/AAAA-MM-DD.json` del día anterior.
 - [ ] Confirmar que `madypack.service` y `madypack-respaldo` no cambian por esto (la unidad solo lee la base y escribe en su carpeta).
+
+### Estado del último respaldo (ultimo-respaldo.json)
+
+Cuando el respaldo diario termina bien, `madypack-respaldo.service` escribe `/var/lib/madypack-exportes/ultimo-respaldo.json` con la hora UTC de la copia (`{"respaldo_utc": "AAAA-MM-DDTHH:MM:SSZ", "version": 1}`). Solo la hora: sin nombre de archivo, sin ruta y sin contenido. El contrato para mady-hub está en `docs/estado-respaldo.md`.
+
+- **Cómo se engancha:** `ExecStartPost` de la unidad de respaldo. En una unidad `oneshot`, systemd lo ejecuta solo si `ExecStart` sale con 0. Así, si el respaldo o el cifrado fallan, el archivo queda viejo y el hub avisa. Se descartó escribirlo dentro de `respaldar_base`: habría que cuidar ese caso en dos lugares.
+- **Cómo escribe:** la misma escritura del export (`escribir_atomico` y `resolver_grupo`, sin duplicar código): grupo `madypack-exportes`, modo `0640`, reemplazo atómico.
+- **Por qué `SupplementaryGroups`:** igual que el export. El proceso sigue siendo `madypack`; el grupo entra como suplementario para que `chown` lo pueda asignar, sin root ni membresía permanente.
+- **El grupo debe existir antes de recargar la unidad.** Si no existe, systemd no arranca la unidad (status 216/GROUP) y el respaldo diario falla. El grupo `madypack-exportes` (gid 982) ya existe en vps-mady desde el 08/11/2026, creado por DevOps junto con la cuenta `mady-hub` (uid 985).
+
+**Instalar o recargar (DevOps, con OK del dueño, después del merge y del despliegue de producción):**
+
+```
+getent group madypack-exportes                      # tiene que existir; si no, no seguir
+cp -p /etc/systemd/system/madypack-respaldo.service /root/madypack-respaldo.service.anterior   # copia para el rollback
+install -m 644 deploy/madypack-respaldo.service /etc/systemd/system/madypack-respaldo.service
+systemctl daemon-reload
+# El timer no cambia. No correr el respaldo a mano sin OK del dueño: crea una copia nueva.
+```
+
+**Rollback:** `install -m 644 /root/madypack-respaldo.service.anterior /etc/systemd/system/madypack-respaldo.service`; `systemctl daemon-reload`. Si se quiere volver al estado sin archivo, borrar `/var/lib/madypack-exportes/ultimo-respaldo.json`. El grupo no hace falta quitarlo: no afecta a nada más.
+
+**Lista de verificación para DevOps (estado del respaldo):**
+
+- [x] Grupo `madypack-exportes` (gid 982) y cuenta `mady-hub` (uid 985) creados. Confirmado 08/11/2026.
+- [ ] Grupo `madypack-exportes` existe antes de recargar `madypack-respaldo.service` (comando `getent` de arriba).
+- [ ] Recargar `madypack-respaldo.service` con la unidad nueva (`daemon-reload`), después del merge y del despliegue, con OK del dueño.
+- [ ] Verificar después del próximo respaldo diario (03:30): `/var/lib/madypack-exportes/ultimo-respaldo.json` existe, con `respaldo_utc` reciente y permisos `-rw-r----- madypack madypack-exportes`.
+- [ ] Confirmar que `mady-hub` lo lee (y no lee otros archivos de la carpeta).

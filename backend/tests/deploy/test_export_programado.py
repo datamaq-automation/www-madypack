@@ -41,10 +41,8 @@ def test_la_unidad_corre_el_export_con_la_cuenta_madypack_y_el_dia_anterior() ->
     respaldo = _claves(RESPALDO)
     assert servicio["EnvironmentFile"] == respaldo["EnvironmentFile"]
     assert servicio["WorkingDirectory"] == respaldo["WorkingDirectory"]
-    assert servicio["Environment"] == respaldo["Environment"] + [
-        "EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes",
-        "EXPORT_COTIZACIONES_GRUPO=madypack-exportes",
-    ]
+    # Mismo entorno de carpeta y grupo que el respaldo: ambos escriben en la misma carpeta.
+    assert servicio["Environment"] == respaldo["Environment"]
 
 
 def test_el_grupo_del_archivo_entra_como_suplementario_y_no_como_primario() -> None:
