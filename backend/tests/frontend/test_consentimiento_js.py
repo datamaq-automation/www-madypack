@@ -24,7 +24,7 @@ NODE = shutil.which("node") or "node"
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node no está instalado")
 
 CONFIG_PRUEBA = {
-    "ga4": "G-MMGJ94QTB5",
+    "ga4": "G-ZTLJP9L1W3",
     "metaPixel": "323105700566871",
     "googleAds": "AW-18011221976",
     "googleAdsConversion": "etiqueta-whatsapp",
@@ -161,7 +161,7 @@ def test_config_valida_conserva_ids_correctos_y_etiquetas(tmp_path: Path) -> Non
         {"config": CONFIG_PRUEBA, "guardados": [], "botones": [], "debe": [], "busqueda": ""},
     )
     cfg = salida["config"]
-    assert cfg["ga4"] == "G-MMGJ94QTB5"
+    assert cfg["ga4"] == "G-ZTLJP9L1W3"
     assert cfg["pixel"] == "323105700566871"
     assert cfg["ads"] == "AW-18011221976"
     assert cfg["adsConversion"] == {
@@ -278,7 +278,7 @@ def test_con_consentimiento_se_cargan_las_etiquetas(tmp_path: Path) -> None:
     resultado = _ejecutar_medicion(tmp_path, valor="si")
     fuentes = " ".join(resultado["scripts"])
     assert "googletagmanager.com/gtm.js?id=GTM-WGDHKRW8" in fuentes
-    assert "googletagmanager.com/gtag/js?id=G-MMGJ94QTB5" in fuentes
+    assert "googletagmanager.com/gtag/js?id=G-ZTLJP9L1W3" in fuentes
     assert resultado["gtag"] == "function"
     assert resultado["dataLayer"] == "object"
 
