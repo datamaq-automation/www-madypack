@@ -160,8 +160,7 @@ def test_medicion_de_produccion_trae_los_ids_confirmados_y_deja_ads_y_clarity_in
     assert asignadas["MADY_GA4"] == "G-ZTLJP9L1W3"
     assert asignadas["MADY_META_PIXEL"] == "323105700566871"
     assert asignadas["MADY_GOOGLE_ADS"] == "AW-18011221976"
-    # GTM sin confirmar: el ejemplo no trae un ID inventado.
-    assert "MADY_GTM" not in asignadas
+    assert asignadas["MADY_GTM"] == "GTM-WGDHKRW8"
     # Etiquetas de conversión y Clarity inactivas: falta confirmar la etiqueta; Clarity no entra.
     for variable in ("MADY_ADS_CONVERSION", "MADY_CLARITY"):
         assert variable not in asignadas, variable
