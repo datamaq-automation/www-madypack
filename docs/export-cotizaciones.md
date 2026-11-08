@@ -76,3 +76,4 @@ El archivo es una **foto** tomada al correr el comando. El estado de envío del 
 - Dueño de los archivos: `madypack`. Grupo: `madypack-exportes`. Modo `0640`.
 - Lector: la cuenta `mady-hub`, miembro de `madypack-exportes`.
 - `EXPORT_COTIZACIONES_GRUPO=madypack-exportes` y `SupplementaryGroups=madypack-exportes` van en la unidad.
+- En la misma carpeta hay también `ultimo-respaldo.json`, con la hora UTC del último respaldo bueno (ver `docs/estado-respaldo.md`). No es un export: quien lea los exports mira solo el patrón `AAAA-MM-DD.json`.
