@@ -126,6 +126,11 @@ def test_base_sin_tabla_da_estructura_vacia(tmp_path: Path) -> None:
 
 
 def test_no_modifica_la_base(base: Path, tmp_path: Path) -> None:
+    # Base WAL: los cambios pueden estar en el -wal. Leer en solo lectura puede volcarlos al archivo
+    # principal (según SQLite y plataforma) sin cambiar datos. Se vuelca antes de la foto.
+    con = sqlite3.connect(base)
+    con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    con.close()
     antes = base.read_bytes()
     exportar(base, tmp_path / "salida", DIA)
     assert base.read_bytes() == antes
