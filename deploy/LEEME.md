@@ -49,7 +49,7 @@ scripts/desplegar-staging.sh salida-despliegue/madypack-backend-<commit>.tar.gz 
 El script verifica el SHA256 antes de enviar. Muestra solo la salida del instalador y su código de salida
 (0 = OK; 1 = el chequeo falló y se revirtió; 2 = argumentos o paquete inválidos, no se envió nada).
 
-**3. Respaldar la base ANTES de desplegar (en el servidor, como `madypack-staging`).** Con el venv y el
+**3. Respaldar la base ANTES de desplegar (solo staging, como `madypack-staging`; en producción ver «Respaldo manual» en la sección de respaldo).** Con el venv y el
 `PYTHONPATH` del release actual, el mismo comando que `./run.sh respaldar-base`:
 
 ```bash
@@ -344,6 +344,14 @@ copian de la plantilla: se conservan del vhost de DonWeb.
 **Estado: PROPUESTA, sin aplicar en el servidor.** El 05/11/2026 DevOps confirmó que no hay ningún respaldo programado de
 `/var/lib/madypack/madypack.db` (24 KB; disco al 81 %, 7,5 GB libres). Esta sección es lo que hay que instalar, con el OK del
 dueño, y el procedimiento para volver atrás si la base se daña. La copia fuera del servidor ya está decidida (ver "Copia fuera del servidor"); también falta aplicarla.
+
+**Respaldo manual antes de un despliegue a producción.** Se hace con la unidad, no llamando a `respaldar_base` a mano: sin `SECRETO_IP` falla, y el comando por defecto apunta a otra base.
+```bash
+systemctl start madypack-respaldo.service            # misma configuración que la copia programada
+systemctl status madypack-respaldo.service --no-pager
+ls -l /var/lib/madypack/respaldos                    # el archivo nuevo, permisos -rw-------
+```
+Si la unidad no está instalada, no se corre a mano: se instala primero con el OK del dueño.
 
 **Qué hace.** Una vez por día, a las 03:30 (hora del servidor), `madypack-respaldo.service` corre
 `cotizaciones.infrastructure.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados`: copia consistente de la base
