@@ -153,6 +153,25 @@ def test_limite_por_hora_responde_429(tmp_path: Path) -> None:
     assert codigos == [200, 200, 200, 200, 200, 429]
 
 
+def test_el_429_lleva_retry_after_con_los_segundos_hasta_liberar_un_intento(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    respuestas = [
+        _envio(cliente, {"email": f"ana{i}@ejemplo.test"}, headers=JSON) for i in range(6)
+    ]
+    assert respuestas[-1].status_code == 429
+    # Reloj fijo: los seis intentos son del mismo instante, así que se libera en la hora entera.
+    assert respuestas[-1].headers["Retry-After"] == "3600"
+
+
+def test_dentro_del_limite_no_hay_retry_after(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    respuestas = [
+        _envio(cliente, {"email": f"ana{i}@ejemplo.test"}, headers=JSON) for i in range(5)
+    ]
+    assert all(r.status_code == 200 for r in respuestas)
+    assert all("retry-after" not in r.headers for r in respuestas)
+
+
 def test_proxy_de_confianza_separa_clientes_por_x_forwarded_for(tmp_path: Path) -> None:
     ajustes = _ajustes(tmp_path, confiar_proxy=True)
     # La conexión directa viene de 127.0.0.1 (proxy de confianza por defecto).
@@ -322,3 +341,24 @@ def test_total_menor_al_minimo_se_acepta(tmp_path: Path) -> None:
     respuesta = _envio(cliente, {"bolsas[0][cantidad]": "50"}, headers=JSON)
     assert respuesta.status_code == 200
     assert len(_filas(ajustes)) == 1
+
+
+def test_cotizacion_guarda_el_origen_de_la_visita(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(
+        cliente,
+        {
+            "gclid": "Cj0KCQ_abc",
+            "utm_source": "google",
+            "utm_medium": "cpc",
+            "utm_campaign": "bolsas-pilar",
+            "pagina_entrada": "/",
+        },
+        headers=JSON,
+    )
+    assert respuesta.status_code == 200
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        fila = con.execute(
+            "SELECT fuente, medio, campana, pagina_entrada, gclid FROM cotizaciones"
+        ).fetchone()
+    assert fila == ("google", "cpc", "bolsas-pilar", "/", "Cj0KCQ_abc")

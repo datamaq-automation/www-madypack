@@ -150,3 +150,17 @@ def test_el_ejemplo_completo_pasa_toda_la_validacion_del_instalador(tmp_path: Pa
     resultado = _correr_instalador(config)
     assert resultado.returncode == 1
     assert f"no hay release {COMMIT}" in resultado.stderr, resultado.stderr
+
+
+def test_medicion_de_produccion_trae_los_ids_confirmados_y_deja_ads_y_clarity_inactivos() -> None:
+    efectivas = _efectivas(INSTALAR_ENV_PRODUCCION)
+    asignadas = {
+        linea.split("=", 1)[0]: linea.split("=", 1)[1] for linea in efectivas if "=" in linea
+    }
+    assert asignadas["MADY_GA4"] == "G-ZTLJP9L1W3"
+    assert asignadas["MADY_META_PIXEL"] == "323105700566871"
+    assert asignadas["MADY_GOOGLE_ADS"] == "AW-18011221976"
+    assert asignadas["MADY_GTM"] == "GTM-WGDHKRW8"
+    # Etiquetas de conversión y Clarity inactivas: falta confirmar la etiqueta; Clarity no entra.
+    for variable in ("MADY_ADS_CONVERSION", "MADY_CLARITY"):
+        assert variable not in asignadas, variable

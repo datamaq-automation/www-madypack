@@ -9,6 +9,7 @@ import pytest
 from cotizaciones.application.modelos import Mensaje
 from cotizaciones.application.puertos import Correo, ErrorDeEnvio
 from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.catalogo import MEDIDAS
 from tests.application.fakes import (
     CorreoEnMemoria,
@@ -303,3 +304,53 @@ def test_origen_se_propaga_desde_politica() -> None:
     assert resultado.ok
     registro = next(iter(repo.registros.values()))
     assert registro.origen == "prueba"
+
+
+def test_origen_de_la_visita_se_guarda_desde_los_campos_del_formulario() -> None:
+    caso, repo, _, _ = _caso()
+    entrada = _entrada(
+        gclid="Cj0KCQ_abc",
+        utm_source="google",
+        utm_medium="cpc",
+        utm_campaign="bolsas-pilar",
+        pagina_entrada="/",
+    )
+    assert caso.ejecutar(entrada).ok
+    registro = next(iter(repo.registros.values()))
+    assert registro.atribucion == Atribucion(
+        fuente="google",
+        medio="cpc",
+        campana="bolsas-pilar",
+        pagina_entrada="/",
+        gclid="Cj0KCQ_abc",
+    )
+
+
+def test_sin_campos_de_visita_la_fuente_es_directo() -> None:
+    caso, repo, _, _ = _caso()
+    assert caso.ejecutar(_entrada()).ok
+    registro = next(iter(repo.registros.values()))
+    assert registro.atribucion == Atribucion(fuente="directo")
+
+
+def test_el_429_informa_los_segundos_hasta_que_sale_el_primer_intento() -> None:
+    caso, _, _, _ = _caso()
+    for _ in range(5):
+        caso.ejecutar(_entrada())
+    # El primer intento es de ahora mismo: la ventana entera tarda 3600 s en liberarlo.
+    assert caso.ejecutar(_entrada()).retry_after_seg == 3600
+
+
+def test_retry_after_baja_con_el_paso_del_tiempo() -> None:
+    caso, _, _, reloj = _caso()
+    for _ in range(5):
+        caso.ejecutar(_entrada())  # primer intento a las 12:00
+    reloj.avanzar(600)
+    # Sexto intento a las 12:10: el primero sale a las 13:00, o sea en 3000 s.
+    assert caso.ejecutar(_entrada()).retry_after_seg == 3000
+
+
+def test_dentro_del_limite_no_hay_retry_after() -> None:
+    caso, _, _, _ = _caso()
+    resultados = [caso.ejecutar(_entrada()) for _ in range(5)]
+    assert all(r.retry_after_seg is None for r in resultados)

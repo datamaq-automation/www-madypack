@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -25,12 +26,24 @@ from typing import Literal
 from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
 from cotizaciones.application.modelos import Registro, Resultado
 from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
+from cotizaciones.domain.atribucion import atribucion_desde
 from cotizaciones.domain.cotizacion import ErroresDeValidacion, validar_cotizacion
 
 log = logging.getLogger("cotizaciones")
 
 # Un reclamo de envío vence si el proceso que lo tomó cae: después otro puede tomarlo.
 LEASE_ENVIO = timedelta(minutes=5)
+# Ventana del límite de intentos por IP. Retry-After se calcula con el mismo valor.
+VENTANA_LIMITE = timedelta(hours=1)
+
+
+def _segundos_hasta_liberar(primera_marca: int | None, ahora: datetime) -> int:
+    """Segundos hasta que el intento más antiguo sale de la ventana (libera un lugar).
+    Entero, al menos 1. Sin marca conocida: se informa la ventana entera (cota segura)."""
+    if primera_marca is None:
+        return int(VENTANA_LIMITE.total_seconds())
+    restantes = primera_marca + VENTANA_LIMITE.total_seconds() - ahora.timestamp()
+    return max(1, math.ceil(restantes))
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,10 +91,14 @@ class RegistrarCotizacion:
 
         ahora = self._reloj.ahora()
         ip_hash = self._hash_ip(entrada.ip)
-        intentos = self._repo.registrar_intento_y_contar(ip_hash, ahora, ahora - timedelta(hours=1))
+        desde = ahora - VENTANA_LIMITE
+        intentos = self._repo.registrar_intento_y_contar(ip_hash, ahora, desde)
         if intentos > p.limite_por_hora:
             log.warning("límite por hora superado")
-            return Resultado(ok=False, codigo=429)
+            primera = self._repo.primera_marca_en_ventana(ip_hash, desde)
+            return Resultado(
+                ok=False, codigo=429, retry_after_seg=_segundos_hasta_liberar(primera, ahora)
+            )
 
         try:
             cotizacion = validar_cotizacion(entrada.datos)
@@ -97,6 +114,7 @@ class RegistrarCotizacion:
             ip_hash=ip_hash,
             estado_confirmacion="pendiente" if p.mail_confirmacion else "no_aplica",
             origen=p.origen,
+            atribucion=atribucion_desde(entrada.datos),
         )
         registro, creada = self._repo.guardar_si_nueva(nuevo)
         if not creada:

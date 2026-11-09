@@ -24,5 +24,11 @@ def test_botones_con_texto_aceptar_y_rechazar() -> None:
     assert re.search(r'data-consent="no">Rechazar</button>', HTML)
 
 
+def test_aceptar_y_rechazar_tienen_la_misma_clase_de_peso() -> None:
+    clases = {valor: re.findall(r'class="([^"]*)"', _boton(valor)) for valor in ("si", "no")}
+    assert clases["si"] == clases["no"], clases
+    assert len(clases["si"]) == 1, "cada botón debe tener una sola clase"
+
+
 def test_ninguna_etiqueta_de_medicion_se_carga_desde_el_html() -> None:
     assert not re.search(r"<script[^>]+src=\"[^\"]*(googletagmanager|clarity\.ms|facebook)", HTML)

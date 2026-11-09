@@ -29,6 +29,17 @@ y el instalador verifica el SHA del paquete que recibe, así que no hay problema
 **2. Enviar por un solo stream (en la PC).** La llave y el `known_hosts` los pasa el dueño; el script no los crea
 ni los guarda, y no imprime la llave. La llave debe ser de permisos 600.
 
+**Paso obligatorio antes de enviar: el instalador del servidor tiene que ser el de este commit.** `desplegar-staging.sh`
+no tiene esa compuerta: se corre a mano. DevOps informa el SHA256 del instalador instalado (solo lectura, con
+`sha256sum /usr/local/sbin/madypack-staging-install`) y se verifica contra `deploy/instalar.sh` del commit:
+
+```bash
+scripts/verificar-instalador.sh --commit <COMMIT> --sha256 <SHA256_DEL_SERVIDOR>
+```
+
+Si no coincide (o el archivo no existe), DevOps copia `deploy/instalar.sh` del commit a
+`/usr/local/sbin/madypack-staging-install` (root:root 0755, con OK del dueño) y se vuelve a verificar. Recién ahí se envía.
+
 ```bash
 scripts/desplegar-staging.sh salida-despliegue/madypack-backend-<commit>.tar.gz \
   --llave RUTA_DE_LA_LLAVE --known-hosts RUTA_DEL_KNOWN_HOSTS \
@@ -161,20 +172,30 @@ de `main` cambia el sitio público**.
 **Cómo se dispara.** Lo corre el dueño en su PC, con la llave de la cuenta `deploy-madypack` (solo está ahí):
 
 ```bash
-scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO [--commit HASH40] [--simular]
+scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO \
+  --sha256-instalador SHA256_DEL_SERVIDOR [--commit HASH40] [--simular]
 ```
+
+**Paso obligatorio: el instalador de producción tiene que ser el de `deploy/instalar.sh` del commit.** El instalador no
+se copia solo al servidor: si cambió en el repo desde el último despliegue y quedó la versión vieja, el release nuevo se
+instalaría con reglas viejas. DevOps informa el SHA256 del instalador instalado (solo lectura, con
+`sha256sum /usr/local/sbin/madypack-install`) y se pasa como `--sha256-instalador`. Sin ese flag el script no arranca.
+Si no coincide, el script se niega antes de bajar el artefacto y no envía nada. Para corregirlo, DevOps copia
+`deploy/instalar.sh` del commit a `/usr/local/sbin/madypack-install` (root:root 0755, con OK del dueño) y se vuelve a correr.
+La comprobación en sí está en `scripts/verificar-instalador.sh`, que también sirve para revisar a mano.
 
 Corta en el primer problema, en este orden:
 1. Trae `origin/main` y resuelve el commit (por defecto, la punta de `origin/main`).
 2. Exige que el commit **pertenezca a `origin/main`**: nunca una rama de trabajo.
 3. Exige que el **CI de ese commit** (push a `main`) haya terminado **en verde**.
-4. Baja el **artefacto del CI de ese commit** (el paquete no se arma a mano) y verifica su SHA256. El CI lo conserva
+4. Exige que el **instalador instalado en el servidor** sea el de `deploy/instalar.sh` de ese commit (paso obligatorio, arriba).
+5. Baja el **artefacto del CI de ese commit** (el paquete no se arma a mano) y verifica su SHA256. El CI lo conserva
    14 días; si venció, se vuelve a correr el CI de ese commit.
-5. Muestra qué va a desplegar y pide escribir `DESPLEGAR`.
-6. Lo envía con `scripts/desplegar-staging.sh --cuenta deploy-madypack`, por un solo stream, con
+6. Muestra qué va a desplegar y pide escribir `DESPLEGAR`.
+7. Lo envía con `scripts/desplegar-staging.sh --cuenta deploy-madypack`, por un solo stream, con
    `StrictHostKeyChecking=yes` y el `known_hosts` que se le pasa (verificar su huella antes de usarlo).
 
-`--simular` hace los pasos 1 a 4 y muestra lo que haría, sin pedir confirmación ni conectarse. Códigos de salida:
+`--simular` hace los pasos 1 a 5 y muestra lo que haría, sin pedir confirmación ni conectarse. Códigos de salida:
 0 desplegado; 1 el instalador del servidor falló (se revierte solo); 2 argumentos o compuertas (no se envió nada);
 3 el dueño no confirmó.
 
@@ -359,9 +380,7 @@ systemctl list-timers madypack-respaldo.timer        # muestra la próxima corri
 ```
 Si la corrida de prueba falla, no se activa el timer. Para sacarlo: `systemctl disable --now madypack-respaldo.timer` (los
 respaldos ya hechos quedan). Un respaldo que falla no avisa a nadie todavía: se ve con
-`systemctl status madypack-respaldo.service` o `journalctl -u madypack-respaldo.service`. El aviso sale por Telegram desde
-`vps-datamaq` (ver "Aviso por Telegram").
-
+`systemctl status madypack-respaldo.service` o `journalctl -u madypack-respaldo.service`. 
 **Copia fuera del servidor (decisión del dueño, 05/11/2026; falta aplicar).** El servidor de Datamaq (`vps-datamaq`, mismo proveedor que este) **descarga** cada día las copias cifradas; producción no sube nada a ningún lado.
 - **Se cifra acá, no allá.** La llave de descarga solo ve archivos `.age`: si alguien compromete `vps-datamaq`, no se lleva datos legibles. Con descarga en claro sí se los llevaría.
 - **La clave privada de age** está solo en la PC del dueño (y en su gestor de contraseñas). Si se pierde, las copias cifradas son ilegibles; los respaldos sin cifrar de este servidor siguen sirviendo.
@@ -371,47 +390,7 @@ respaldos ya hechos quedan). Un respaldo que falla no avisa a nadie todavía: se
 - **En `vps-datamaq`:** un timer diario (04:30, después del respaldo de las 03:30) que trae los `.age`, con permisos 600, y deja 14. La retención de 12 meses (Issue #11) no se alarga: nada se guarda más de 14 días.
 - **Qué cubre y qué no.** Cubre falla de disco o compromiso de uno de los dos servidores, y borrados por error. No cubre un problema de la cuenta o de DonWeb, porque ambos servidores son del mismo proveedor.
 
-**Aviso por Telegram (decisión del dueño, 05/11/2026; falta aplicar).** Los avisos de "el sitio no responde" y "el respaldo
-falló o está atrasado" llegan por Telegram, al chat privado del dueño. Los manda un script de shell que corre en `vps-datamaq`, no
-en producción: un aviso no puede depender del servidor que vigila. Ahí ya está `age`, `rsync` y el usuario `bkp-madypack`.
-- **Qué mira.** Cada 5 minutos, la portada (`https://madypack.com.ar/`) y `/api/medidas` (pasa por Apache hasta el backend; `/api/salud`
-  es solo local). Avisa **una vez** al segundo fallo seguido (unos 10 minutos) y otra cuando vuelve; no repite mientras sigue caído.
-  Una vez por día, a las 06:00 (después de la descarga de las 04:30), comprueba que la última copia cifrada descargada tenga menos de
-  26 horas; si no, avisa. Si la unidad no puede enviar a Telegram, queda en error y reintenta en el próximo chequeo.
-- **Privacidad.** Los mensajes nunca llevan datos de clientes: solo "no responde (portada/API)", "volvió" y "respaldo atrasado, N h".
-  El token del bot no viaja por argumentos de curl (no aparece en `ps`) y vive solo en `/etc/madypack-vigilancia/vigilancia.env`.
-- **Estado.** El contador de fallos seguidos queda en `/var/lib/madypack-vigilancia` (lo crea systemd).
-- **Límite conocido.** Si `vps-datamaq` mismo se cae, no hay quien avise. Se acepta por ahora.
-- **Instalar (DevOps de `vps-datamaq`, con OK del dueño).** Archivos de `deploy/vigilancia/` del repo (copiar y verificar su sha256):
-```bash
-install -m 755 vigilar.sh /usr/local/sbin/madypack-vigilar
-install -m 644 madypack-vigilancia@.service madypack-vigilancia-sitio.timer madypack-vigilancia-copias.timer /etc/systemd/system/
-install -d -o bkp-madypack -g bkp-madypack -m 700 /var/lib/madypack-copias      # donde la descarga deja los .age
-install -d -o root -g bkp-madypack -m 750 /etc/madypack-vigilancia
-systemctl daemon-reload
-```
-- **Crear el bot y cargar el token (lo hace el dueño, en la terminal de `vps-datamaq`; el token no se pega en ningún chat).** En Telegram,
-  hablar con `@BotFather`, `/newbot`, y guardar el token. Después escribirle "hola" al bot desde la cuenta que recibirá los avisos.
-  Hay que hacerlo en una sesión SSH normal, **no dentro del agente de IA** de ese servidor, para que el token no pase por ningún modelo. Si el token se filtra: `/revoke` en `@BotFather` y se crea otro.
-```bash
-# Pegar de a UNA línea y esperar a que vuelva el prompt: un bloque pegado de golpe hace que `read` se coma la línea siguiente.
-while :; do read -rsp 'Token del bot (no se muestra; pegalo y Enter): ' T; echo; [[ $T =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]] && break; echo 'No parece un token (123456:ABC…). Probá de nuevo.'; done
-( umask 027; printf 'TELEGRAM_TOKEN=%s\n' "$T" > /etc/madypack-vigilancia/vigilancia.env ); unset T
-chgrp bkp-madypack /etc/madypack-vigilancia/vigilancia.env
-# Cada comando con el entorno va en una subshell, para que el token no quede cargado en tu sesión.
-( set -a; . /etc/madypack-vigilancia/vigilancia.env; set +a; madypack-vigilar descubrir )   # imprime el chat_id (negativo si es un grupo)
-while :; do read -rp 'chat_id: ' C; [[ $C =~ ^-?[0-9]+$ ]] && break; echo 'El chat_id es un número (puede empezar con -).'; done
-printf 'TELEGRAM_CHAT_ID=%s\n' "$C" >> /etc/madypack-vigilancia/vigilancia.env; unset C
-( set -a; . /etc/madypack-vigilancia/vigilancia.env; set +a; madypack-vigilar probar )      # llega "Prueba de aviso de Madypack"
-systemctl enable --now madypack-vigilancia-sitio.timer
-systemctl list-timers 'madypack-vigilancia-*'
-# El timer de copias se activa RECIÉN cuando la descarga diaria ya funciona; si no, avisa todos los días "no hay copias":
-# systemctl enable --now madypack-vigilancia-copias.timer
-```
-- **Probar un aviso real, con OK del dueño.** Con la descarga de copias ya funcionando: mover una copia vieja a otra carpeta y correr
-  `systemctl start madypack-vigilancia@copias.service` debe avisar de respaldo atrasado; devolverla y repetir no avisa. No se prueba
-  la caída del sitio en producción.
-- **Para sumar a otra persona o a un grupo:** agregar el bot al grupo, `madypack-vigilar descubrir` y cambiar `TELEGRAM_CHAT_ID`.
+El aviso por Telegram vive ahora en el repo mady-hub.
 
 **Restaurar (DevOps, con OK del dueño; mientras el servicio está parado el sitio no puede guardar cotizaciones).** Probado el 05/11/2026 con una
 base de prueba (5 cotizaciones, base dañada a propósito): quedó `ok 5` después de restaurar. No se probó todavía en el servidor.
@@ -712,3 +691,96 @@ está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/`.
 | ¿`CONFIAR_PROXY` y Basic Auth? | Mismo vhost. `CONFIAR_PROXY=true`. Apache detrás de Cloudflare con remoteip. |
 | ¿Staging lleva `noindex`? | Sí. Lo pone el vhost (`X-Robots-Tag`). |
 | Retención de incoming y de releases | `MADY_CONSERVAR=3`. El wrapper borra incoming si falla; el instalador lo borra si todo va bien. |
+
+## Export diario de cotizaciones (vps-mady)
+
+Un archivo JSON por día con el conteo agregado de cotizaciones (fecha, total y cantidad por estado del mail), sin datos personales. Lo escribe `madypack-export-cotizaciones.timer` **todos los días a las 06:00, hora de Argentina**, y el archivo que queda es el del **día anterior**. El contrato para quien lo consume (mady-hub) está en `docs/export-cotizaciones.md`.
+
+- **Carpeta de salida:** `/var/lib/madypack-exportes` (`EXPORT_COTIZACIONES_RUTA`). La crea DevOps antes de instalar el timer, con dueño `madypack`, grupo `madypack-exportes` y modo `2750` (setgid: los archivos heredan el grupo). Fuera de los releases.
+- **Archivo:** `AAAA-MM-DD.json`, modo `0640`, dueño `madypack`, grupo `madypack-exportes`. El lector es la cuenta `mady-hub`, que es miembro de `madypack-exportes`.
+- **Grupo y mecanismo:** la unidad pone `EXPORT_COTIZACIONES_GRUPO=madypack-exportes` y `SupplementaryGroups=madypack-exportes`. El proceso sigue siendo `madypack`; el grupo entra como suplementario, sin ser miembro permanente y sin root. Así `os.chown` puede asignarlo al archivo. Descartado: agregar `madypack` al grupo (le daría al proceso de la app acceso de grupo a todo lo de `madypack`, incluido `produccion.env`), y `StateDirectory` (crea la carpeta con el grupo `madypack` y systemd lo vuelve a poner en cada arranque).
+
+**Decisiones técnicas (y alternativas evaluadas):**
+- **`--ayer` en la CLI**, no un `$(date -d yesterday)` en la unidad: la unidad no usa shell. Calcula el día de negocio anterior al momento de correr (`dia_de_ayer`, en `domain`). Excluyente con `--fecha`.
+- **`Persistent=true`**: si el servidor estuvo apagado a las 06:00, corre al arrancar. Es seguro porque `--ayer` calcula el día al momento de correr: el archivo sigue siendo el del día anterior correcto.
+- **Zona explícita en `OnCalendar`** (`America/Argentina/Buenos_Aires`): DevOps verificó que systemd 239 la acepta.
+- **Hora de las 06:00:** a las 00:00 (hora de Argentina) el día de negocio ya cerró, así que a las 06:00 está completo y deja dos horas de margen antes del reporte de las 08:05.
+- **Misma cuenta y mismo entorno que `madypack-respaldo`** (`madypack`, `/etc/madypack/produccion.env`): es la única cuenta que puede leer la base (archivo 600 con `-wal` y `-shm`).
+- Descartado: un cron o un timer en otra cuenta (no puede leer la base), o un export desde el frontend (no se publica nada del frontend).
+
+**Instalar (DevOps de vps-mady, con OK del dueño).** Copiar los archivos de `deploy/` y verificar su sha256 contra el repo. **El orden importa:** el grupo, la cuenta lectora y la carpeta van ANTES de instalar el timer; con `SupplementaryGroups` un grupo inexistente hace fallar la unidad (status 216/GROUP).
+
+```
+# 1. Grupo, cuenta lectora y carpeta (antes que nada)
+groupadd madypack-exportes
+usermod -aG madypack-exportes mady-hub            # cuenta lectora del hub (la crea DevOps)
+install -d -o madypack -g madypack-exportes -m 2750 /var/lib/madypack-exportes
+# 2. Unidad y timer
+install -m 644 deploy/madypack-export-cotizaciones.service deploy/madypack-export-cotizaciones.timer /etc/systemd/system/
+systemctl daemon-reload
+# Prueba en seco (abajo) ANTES de activar el timer.
+systemctl enable --now madypack-export-cotizaciones.timer
+systemctl list-timers 'madypack-export-cotizaciones*'
+```
+
+**Prueba en seco** (la hace DevOps, con privilegios, como la cuenta de la unidad; la cuenta tiene shell `/sbin/nologin`). No hace falta ninguna regla de sudoers: se ejecuta con `sudo -u` desde una cuenta con privilegios o como root. Escribe en una carpeta de prueba, no en la de producción:
+
+```
+install -d -o madypack -g madypack -m 750 /var/tmp/export-prueba
+# Carga el mismo archivo que la unidad (sin imprimirlo), para tener la misma configuración de producción.
+sudo -u madypack bash -c 'set -a; . /etc/madypack/produccion.env; set +a; \
+  EXPORT_COTIZACIONES_RUTA=/var/tmp/export-prueba PYTHONPATH=/opt/apache/madypack/current/backend/src \
+  exec /opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.exportar_cotizaciones --ayer'
+ls -l /var/tmp/export-prueba && cat /var/tmp/export-prueba/*.json
+rm -r /var/tmp/export-prueba
+```
+
+Si la salida muestra `export escrito en ...` y un JSON con `version`, `fecha`, `total` y `por_estado`, sin nombres ni correos, la prueba está bien.
+
+**Rollback:** `systemctl disable --now madypack-export-cotizaciones.timer`; `rm /etc/systemd/system/madypack-export-cotizaciones.{service,timer}`; `systemctl daemon-reload`. Los archivos ya escritos en `/var/lib/madypack-exportes` no se tocan: son historial.
+
+**Lista de verificación para DevOps:**
+
+- [x] La cuenta `madypack` lee la base (ya confirmado en la lista del resumen: `madypack:madypack 600`, con `-wal` y `-shm`).
+- [x] Zona horaria `America/Argentina/Buenos_Aires` aceptada por systemd 239 en `OnCalendar`.
+- [ ] **Antes de instalar el timer:** crear el grupo `madypack-exportes`, la cuenta lectora `mady-hub` dentro del grupo, y la carpeta `/var/lib/madypack-exportes` (`madypack:madypack-exportes`, `2750`). Sin el grupo, la unidad no arranca.
+- [ ] Prueba en seco como `madypack` (comandos de arriba), con salida sin datos personales. La prueba escribe en `/var/tmp`, sin grupo.
+- [ ] Confirmar que `mady-hub` lee `/var/lib/madypack-exportes/AAAA-MM-DD.json` (y no lee nada más de la carpeta).
+- [ ] Instalar la unidad y el timer, con OK del dueño, después del merge y del despliegue (el módulo con `--ayer` tiene que estar en el release de producción antes de que el timer corra).
+- [ ] Verificar la primera ejecución a las 06:00 del día siguiente: `journalctl -u madypack-export-cotizaciones.service` y que aparezca `/var/lib/madypack-exportes/AAAA-MM-DD.json` del día anterior.
+- [ ] Confirmar que `madypack.service` y `madypack-respaldo` no cambian por esto (la unidad solo lee la base y escribe en su carpeta).
+
+### Estado del último respaldo (ultimo-respaldo.json)
+
+Cuando el respaldo diario termina bien, `madypack-respaldo.service` escribe `/var/lib/madypack-exportes/ultimo-respaldo.json` con la hora UTC de la copia (`{"respaldo_utc": "AAAA-MM-DDTHH:MM:SSZ", "version": 1}`). Solo la hora: sin nombre de archivo, sin ruta y sin contenido. El contrato para mady-hub está en `docs/estado-respaldo.md`.
+
+- **Cómo se engancha:** `ExecStartPost` de la unidad de respaldo. En una unidad `oneshot`, systemd lo ejecuta solo si `ExecStart` sale con 0. Así, si el respaldo o el cifrado fallan, el archivo queda viejo y el hub avisa. Se descartó escribirlo dentro de `respaldar_base`: habría que cuidar ese caso en dos lugares.
+- **Cómo escribe:** la misma escritura del export (`escribir_atomico` y `resolver_grupo`, sin duplicar código): grupo `madypack-exportes`, modo `0640`, reemplazo atómico.
+- **Por qué `SupplementaryGroups`:** igual que el export. El proceso sigue siendo `madypack`; el grupo entra como suplementario para que `chown` lo pueda asignar, sin root ni membresía permanente.
+- **El grupo debe existir antes de recargar la unidad.** Si no existe, systemd no arranca la unidad (status 216/GROUP) y el respaldo diario falla. El grupo `madypack-exportes` (gid 982) ya existe en vps-mady desde el 08/11/2026, creado por DevOps junto con la cuenta `mady-hub` (uid 985).
+
+**Instalar o recargar (DevOps, con OK del dueño, después del merge y del despliegue de producción):**
+
+```
+getent group madypack-exportes                      # tiene que existir; si no, no seguir
+cp -p /etc/systemd/system/madypack-respaldo.service /root/madypack-respaldo.service.anterior   # copia para el rollback
+install -m 644 deploy/madypack-respaldo.service /etc/systemd/system/madypack-respaldo.service
+systemctl daemon-reload
+# El timer no cambia. No correr el respaldo a mano sin OK del dueño: crea una copia nueva.
+```
+
+**Rollback:** `install -m 644 /root/madypack-respaldo.service.anterior /etc/systemd/system/madypack-respaldo.service`; `systemctl daemon-reload`. Si se quiere volver al estado sin archivo, borrar `/var/lib/madypack-exportes/ultimo-respaldo.json`. El grupo no hace falta quitarlo: no afecta a nada más.
+
+**Ruta de actualización (si el respaldo diario ya está instalado cuando llegue este cambio).** Hoy el respaldo diario no está instalado en producción: el único respaldo es el hecho a mano el 06/11, sin cifrar. El dueño lo instala con la versión del release actual de develop, que todavía no trae este cambio. Este cambio llega con el próximo release de producción.
+
+- **Hasta ese momento, `ultimo-respaldo.json` no existe.** Ausente no significa "respaldo al día": el lector lo trata como sin dato.
+- **Si el respaldo diario ya está instalado cuando llegue este cambio:** reinstalar la unidad (para que traiga `SupplementaryGroups` y el paso que escribe `ultimo-respaldo.json`), `systemctl daemon-reload`, y una corrida de prueba. La corrida de prueba crea una copia nueva: va con OK del dueño.
+- **El procedimiento "Respaldo diario" de arriba no cambia.** DevOps lo sigue tal cual, adaptando solo el grupo de `/var/lib/madypack-cifrados` si `respaldo-lector` no existe.
+
+**Lista de verificación para DevOps (estado del respaldo):**
+
+- [x] Grupo `madypack-exportes` (gid 982) y cuenta `mady-hub` (uid 985) creados. Confirmado 08/11/2026.
+- [ ] Grupo `madypack-exportes` existe antes de recargar `madypack-respaldo.service` (comando `getent` de arriba).
+- [ ] Recargar `madypack-respaldo.service` con la unidad nueva (`daemon-reload`), después del merge y del despliegue, con OK del dueño.
+- [ ] Verificar después del próximo respaldo diario (03:30): `/var/lib/madypack-exportes/ultimo-respaldo.json` existe, con `respaldo_utc` reciente y permisos `-rw-r----- madypack madypack-exportes`.
+- [ ] Confirmar que `mady-hub` lo lee (y no lee otros archivos de la carpeta).

@@ -14,9 +14,26 @@ HTML = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
 CONFIG = (RAIZ_REPO / "frontend" / "assets" / "js" / "medicion-config.js").read_text(
     encoding="utf-8"
 )
+MODULO = (RAIZ_REPO / "frontend" / "assets" / "js" / "medicion" / "medicion.js").read_text(
+    encoding="utf-8"
+)
 
-FORMATOS = {"ga4": r"G-[A-Z0-9]+", "metaPixel": r"[0-9]{6,20}"}
-MARCADORES = {"ga4": "__GA4__", "metaPixel": "__META_PIXEL__"}
+FORMATOS = {
+    "ga4": r"G-[A-Z0-9]+",
+    "metaPixel": r"[0-9]{6,20}",
+    "googleAds": r"AW-[0-9]+",
+    "googleAdsConversion": r"[A-Za-z0-9_-]+",
+    "googleAdsConversionFormulario": r"[A-Za-z0-9_-]+",
+    "gtm": r"GTM-[A-Z0-9]+",
+}
+MARCADORES = {
+    "ga4": "__GA4__",
+    "metaPixel": "__META_PIXEL__",
+    "googleAds": "__GOOGLE_ADS__",
+    "googleAdsConversion": "__ADS_CONVERSION__",
+    "googleAdsConversionFormulario": "__ADS_CONVERSION_FORMULARIO__",
+    "gtm": "__GTM__",
+}
 
 
 def _config() -> dict[str, str]:
@@ -47,13 +64,28 @@ def test_index_carga_la_configuracion_y_no_tiene_ids_propios() -> None:
     assert "window.MP_MEDICION = {" not in HTML
 
 
-def test_sin_ids_o_fuera_del_dominio_no_se_mide() -> None:
-    assert "if (!(ga4 || pixel) || !(enDominio || forzado)) return function () {};" in HTML
-
-
 def test_las_etiquetas_se_cargan_desde_sus_dominios_oficiales() -> None:
-    assert "https://www.googletagmanager.com/gtag/js?id=" in HTML
-    assert "https://connect.facebook.net/en_US/fbevents.js" in HTML
+    assert "https://www.googletagmanager.com/gtag/js?id=" in MODULO
+    assert "https://www.googletagmanager.com/gtm.js?id=" in MODULO
+    assert "https://connect.facebook.net/en_US/fbevents.js" in MODULO
+
+
+def test_clarity_no_esta_en_la_configuracion_ni_en_el_modulo() -> None:
+    assert "clarity" not in _config()
+    assert "clarity" not in MODULO.lower()
+
+
+def test_un_error_de_medicion_no_llega_al_formulario() -> None:
+    # El registro va en try/catch; el catch solo avisa en modo de prueba y sin datos del pedido.
+    assert "try {" in MODULO and "} catch (error) {" in MODULO
+    assert "if (forzado) console.warn('[medicion] no se pudo registrar', nombre, error);" in MODULO
+
+
+def test_la_medicion_es_un_modulo_y_index_lo_carga_con_version() -> None:
+    assert (
+        '<script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>' in HTML
+    )
+    assert "window.mpTrack = function () {};" in HTML
 
 
 def test_el_envio_exitoso_registra_el_pedido() -> None:

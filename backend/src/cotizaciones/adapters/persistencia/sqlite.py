@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Final, Literal, cast
 
 from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Registro
+from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 
 _ESQUEMA: Final = """
@@ -46,7 +47,12 @@ CREATE TABLE IF NOT EXISTS cotizaciones (
     intentos_mail          INTEGER NOT NULL DEFAULT 0,
     intentos_confirmacion  INTEGER NOT NULL DEFAULT 0,
     origen                 TEXT    NOT NULL DEFAULT 'sin-marcar',
-    bolsas                 TEXT    NOT NULL DEFAULT ''
+    bolsas                 TEXT    NOT NULL DEFAULT '',
+    fuente                 TEXT    NOT NULL DEFAULT '',
+    medio                  TEXT    NOT NULL DEFAULT '',
+    campana                TEXT    NOT NULL DEFAULT '',
+    pagina_entrada         TEXT    NOT NULL DEFAULT '',
+    gclid                  TEXT    NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS intentos (
     ip_hash TEXT    NOT NULL,
@@ -58,7 +64,8 @@ CREATE INDEX IF NOT EXISTS intentos_ip_marca ON intentos (ip_hash, marca);
 _COLUMNAS: Final = (
     "id, clave, creada_en, nombre, empresa, email, celular, cantidad, tamano, manija, papel, "
     "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
-    "estado_mail, estado_confirmacion, ip_hash, origen, bolsas"
+    "estado_mail, estado_confirmacion, ip_hash, origen, bolsas, "
+    "fuente, medio, campana, pagina_entrada, gclid"
 )
 
 
@@ -146,6 +153,13 @@ class RepositorioSQLite:
             "intentos_confirmacion": "INTEGER NOT NULL DEFAULT 0",
             "origen": "TEXT NOT NULL DEFAULT 'sin-marcar'",
             "bolsas": "TEXT NOT NULL DEFAULT ''",
+            # Origen de la visita. Migración reversible: revertir es DROP COLUMN de estas cinco
+            # columnas (SQLite 3.35 o superior). No borra filas: solo quita las columnas nuevas.
+            "fuente": "TEXT NOT NULL DEFAULT ''",
+            "medio": "TEXT NOT NULL DEFAULT ''",
+            "campana": "TEXT NOT NULL DEFAULT ''",
+            "pagina_entrada": "TEXT NOT NULL DEFAULT ''",
+            "gclid": "TEXT NOT NULL DEFAULT ''",
         }
         for columna, tipo in nuevas.items():
             if columna not in existentes:
@@ -169,7 +183,8 @@ class RepositorioSQLite:
                 "INSERT INTO cotizaciones (clave, creada_en, nombre, empresa, email, celular, "
                 "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
                 "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
-                "ip_hash, origen, bolsas) VALUES (" + ", ".join(["?"] * 20) + ") "
+                "ip_hash, origen, bolsas, fuente, medio, campana, pagina_entrada, gclid) "
+                "VALUES (" + ", ".join(["?"] * 25) + ") "
                 "ON CONFLICT (clave) DO NOTHING",
                 (
                     registro.clave,
@@ -194,6 +209,11 @@ class RepositorioSQLite:
                     registro.ip_hash,
                     registro.origen,
                     _bolsas_a_json(c.bolsas),
+                    registro.atribucion.fuente,
+                    registro.atribucion.medio,
+                    registro.atribucion.campana,
+                    registro.atribucion.pagina_entrada,
+                    registro.atribucion.gclid,
                 ),
             )
             insertada = cursor.rowcount == 1
@@ -285,6 +305,14 @@ class RepositorioSQLite:
             ).fetchone()
         return None if fila is None else _a_registro(fila)
 
+    def primera_marca_en_ventana(self, ip_hash: str, desde: datetime) -> int | None:
+        with closing(self._conectar()) as con:
+            fila = con.execute(
+                "SELECT MIN(marca) AS m FROM intentos WHERE ip_hash = ? AND marca >= ?",
+                (ip_hash, int(desde.timestamp())),
+            ).fetchone()
+        return None if fila["m"] is None else int(fila["m"])
+
     @_con_reintento_si_bloqueada
     def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
         """BEGIN IMMEDIATE toma el bloqueo de escritura antes de insertar y contar: dos procesos
@@ -366,4 +394,11 @@ def _a_registro(fila: sqlite3.Row) -> Registro:
         estado_mail=cast(EstadoMail, fila["estado_mail"]),
         estado_confirmacion=cast(EstadoConfirmacion, fila["estado_confirmacion"]),
         origen=fila["origen"],
+        atribucion=Atribucion(
+            fuente=fila["fuente"],
+            medio=fila["medio"],
+            campana=fila["campana"],
+            pagina_entrada=fila["pagina_entrada"],
+            gclid=fila["gclid"],
+        ),
     )

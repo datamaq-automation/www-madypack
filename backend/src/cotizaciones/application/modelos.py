@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
+from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.cotizacion import Cotizacion
 
 EstadoMail = Literal["pendiente", "enviado"]
@@ -26,6 +27,7 @@ class Registro:
     estado_mail: EstadoMail = "pendiente"
     estado_confirmacion: EstadoConfirmacion = "pendiente"
     origen: str = "sin-marcar"
+    atribucion: Atribucion = field(default_factory=Atribucion)
     id: int | None = None
 
 
@@ -46,6 +48,8 @@ class Resultado:
     codigo: int
     id: int | None = None
     errores: tuple[str, ...] = field(default=())
+    # Solo con 429: segundos hasta que la ventana libera un intento de esa IP (para Retry-After).
+    retry_after_seg: int | None = None
 
     @staticmethod
     def silencioso() -> Resultado:

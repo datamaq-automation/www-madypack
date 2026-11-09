@@ -78,6 +78,10 @@ class RepositorioEnMemoria:
         self.intentos.append((ip_hash, momento))
         return sum(1 for h, m in self.intentos if h == ip_hash and m >= desde)
 
+    def primera_marca_en_ventana(self, ip_hash: str, desde: datetime) -> int | None:
+        marcas = [int(m.timestamp()) for h, m in self.intentos if h == ip_hash and m >= desde]
+        return min(marcas) if marcas else None
+
 
 class CorreoEnMemoria:
     def __init__(self, fallar_en: set[str] | None = None) -> None:

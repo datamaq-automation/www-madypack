@@ -86,6 +86,7 @@
      MADY_META_PIXEL) y se inyectan al instalar cada release. Ver assets/js/medicion-config.js.
      ===================================================================== -->
 <script src="assets/js/medicion-config.js"></script>
+<script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
 
 <!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
 <link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -94,7 +95,7 @@
       imagesizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 40vw, 532px">
 
 <!-- Estilos: assets/css/estilos.css (cambiar ?v= cada vez que se edite el CSS, para que los navegadores tomen la versión nueva) -->
-<link rel="stylesheet" href="assets/css/estilos.css?v=20261104b">
+<link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">
 </head>
 
 <body>
@@ -299,7 +300,8 @@
 </section>
 
 <!-- ============================== RESEÑAS DE GOOGLE ============================== -->
-<section class="mp-testimonials" id="opiniones" aria-labelledby="mp-testimonios-title">
+<!-- Oculta hasta tener reseñas reales (decisión del dueño, Issue #28). Para reactivarla, quitar "hidden". -->
+<section class="mp-testimonials" id="opiniones" aria-labelledby="mp-testimonios-title" hidden>
   <div class="mp-container">
     <header class="mp-testimonials__head">
       <p class="mp-eyebrow">Testimonios</p>
@@ -593,7 +595,7 @@
   <h2 class="mp-consent-banner__title" id="mp-consent-title">Cookies</h2>
   <p class="mp-consent-banner__text">Usamos cookies de Google y Meta para medir las visitas y mejorar nuestros anuncios. Podés aceptarlas o rechazarlas: el sitio funciona igual. <a href="politica-de-privacidad.html#cookies">Más información</a>.</p>
   <div class="mp-consent-banner__actions">
-    <button class="mp-btn mp-btn--secondary js-consent" type="button" data-consent="no">Rechazar</button>
+    <button class="mp-btn mp-btn--primary js-consent" type="button" data-consent="no">Rechazar</button>
     <button class="mp-btn mp-btn--primary js-consent" type="button" data-consent="si">Aceptar</button>
   </div>
 </section>
@@ -641,100 +643,15 @@
     if (nav.classList.contains('is-open') && !nav.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
   });
 
-  /* --- Medición (GA4 + píxel de Meta) con consentimiento ---------------- */
-  var mpTrack = (function () {
-    var cfg = window.MP_MEDICION || {};
-    var ga4 = /^G-[A-Z0-9]+$/i.test(cfg.ga4 || '') ? cfg.ga4 : '';
-    var pixel = /^\d{6,20}$/.test(cfg.metaPixel || '') ? cfg.metaPixel : '';
-    var host = location.hostname.replace(/^www\./, '');
-    var enDominio = (cfg.dominios || []).some(function (d) { return d.replace(/^www\./, '') === host; });
-    var forzado = /[?&]probar-medicion=1\b/.test(location.search);
-    var KEY = 'madypack-cookies';
-    var banner = document.getElementById('mp-consent');
-    var openWrap = document.querySelector('.js-consent-open-wrap');
-    var cargado = false;
-
-    if (!(ga4 || pixel) || !(enDominio || forzado)) return function () {};   /* sin medición configurada: no hace nada */
-
-    function leer() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-    function guardar(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-
-    function cargar() {
-      if (cargado) return;
-      cargado = true;
-      if (ga4) {
-        var g = document.createElement('script');
-        g.async = true;
-        g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ga4);
-        document.head.appendChild(g);
-        window.dataLayer = window.dataLayer || [];
-        window.gtag = function () { window.dataLayer.push(arguments); };
-        window.gtag('js', new Date());
-        window.gtag('config', ga4);
-      }
-      if (pixel) {
-        /* Código estándar del píxel de Meta */
-        !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
-        window.fbq('init', pixel);
-        window.fbq('track', 'PageView');
-      }
-    }
-
-    function mostrarBanner(si) {
-      banner.hidden = !si;
-      document.body.classList.toggle('has-consent-banner', si);
-      if (si) document.documentElement.style.setProperty('--consent-h', banner.offsetHeight + 'px');
-    }
-
-    banner.addEventListener('click', function (e) {
-      var b = e.target.closest('.js-consent');
-      if (!b) return;
-      var v = b.dataset.consent === 'si' ? 'si' : 'no';
-      guardar(v);
-      mostrarBanner(false);
-      if (v === 'si') cargar();
-      else if (cargado) location.reload();   /* si retira el consentimiento, se recarga sin medición */
-    });
-    openWrap.hidden = false;
-    document.querySelector('.js-consent-open').addEventListener('click', function () {
-      mostrarBanner(true);
-      banner.querySelector('.js-consent').focus();
-    });
-    window.addEventListener('resize', function () { if (!banner.hidden) mostrarBanner(true); });
-
-    var elegido = leer();
-    if (elegido === 'si') cargar();
-    else if (elegido !== 'no') mostrarBanner(true);
-
-    /* Eventos: nombre interno → evento de GA4 y de Meta. Nunca se mandan datos personales. */
-    var EVENTOS = {
-      pedido:   { ga: 'generate_lead',  meta: 'Lead' },
-      whatsapp: { ga: 'click_whatsapp', meta: 'Contact' },
-      catalogo: { ga: 'file_download',  meta: 'ViewContent' }
-    };
-    return function (nombre, datos) {
-      if (!cargado || !EVENTOS[nombre]) return;
-      datos = datos || {};
-      if (window.gtag && ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
-      if (window.fbq && pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
-    };
-  })();
-
-  /* Clics a WhatsApp (todos los botones) y al catálogo */
-  document.addEventListener('click', function (e) {
-    var wa = e.target.closest('.js-whatsapp');
-    if (wa) {
-      var sec = wa.closest('section[id], header, aside, footer');
-      mpTrack('whatsapp', { ubicacion: wa.classList.contains('mp-wa-float') ? 'flotante' : (sec && (sec.id || sec.tagName.toLowerCase())) || 'otro' });
-    }
-    var cat = e.target.closest('.js-catalog-pdf');
-    if (cat) mpTrack('catalogo', { file_name: 'catalogo-madypack.pdf', content_name: 'Catálogo PDF' });
-  });
+  /* --- Medición: en assets/js/medicion/medicion.js (módulo). Hasta que el formulario se migre,
+     el módulo reemplaza este stub; mientras no cargó, el formulario no hace nada con la medición. */
+  window.mpTrack = function () {};
 
   /* --- Reseñas de Google (las entrega el backend en JSON) ---------------- */
   (function () {
     var box = document.querySelector('.mp-reviews');
-    if (!box || !window.fetch) return;
+    /* Con la sección oculta no se pide /api/resenas (no existe todavía: Issue #28). */
+    if (!box || !window.fetch || box.closest('[hidden]')) return;
     var list = box.querySelector('.mp-reviews__list');
     var summary = box.querySelector('.mp-reviews__summary');
     var link = box.querySelector('.js-reviews-link');
@@ -802,6 +719,25 @@
   var submitBtn = form.querySelector('button[type="submit"]');
   var started = document.getElementById('mp-t');
   var startTime = Date.now();
+  /* --- Origen de la visita (SPEC 08): viaja como campos ocultos del formulario. Solo se toma de
+     la carga actual de la página: no se guarda nada en el navegador. */
+  (function () {
+    var PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'gclid'];
+    var q = new URLSearchParams(location.search);
+    var valores = { pagina_entrada: location.pathname.slice(0, 300), referrer: '' };
+    PARAMS.forEach(function (k) { valores[k] = (q.get(k) || '').slice(0, 300); });
+    try {
+      var host = document.referrer ? new URL(document.referrer).hostname : '';
+      if (host && host !== location.hostname) valores.referrer = host;
+    } catch (e) { /* referrer ilegible: se manda vacío */ }
+    Object.keys(valores).forEach(function (nombre) {
+      var campo = document.createElement('input');
+      campo.type = 'hidden';
+      campo.name = nombre;
+      campo.value = valores[nombre];
+      form.appendChild(campo);
+    });
+  })();
 
   /* --- Líneas del pedido: una por cada tipo de bolsa --------------------- */
   var MAX_LINES = 10, MIN_TOTAL = 1000;
