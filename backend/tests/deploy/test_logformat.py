@@ -49,6 +49,17 @@ def test_combined_cip_es_combined_mas_la_ip_de_la_conexion_al_final() -> None:
     assert formato == f"{COMBINED} {IP_DE_LA_CONEXION}"
 
 
+def test_el_leeme_documenta_el_include_y_el_apodo() -> None:
+    """Lo que el servidor tiene instalado tiene que estar escrito donde lo busca DevOps."""
+    texto = (INCLUDE.parent / "LEEME.md").read_text(encoding="utf-8")
+    for fragmento in (
+        "/opt/apache/conf.d/97-madypack-logformat.conf",
+        INCLUDE.name,
+        "combined_cip",
+    ):
+        assert fragmento in texto, f"el LEEME no menciona {fragmento}"
+
+
 # --- Sintaxis real con Apache, si está instalado --------------------------------------------------
 
 _APACHE = Path("/usr/sbin/apache2")
