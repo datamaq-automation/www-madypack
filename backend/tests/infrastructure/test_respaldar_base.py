@@ -50,6 +50,20 @@ def test_respaldo_consistente_con_los_mismos_datos(tmp_path: Path) -> None:
         assert con.execute("SELECT COUNT(*) FROM cotizaciones").fetchone()[0] == 3
 
 
+def test_la_copia_queda_en_modo_delete_aunque_la_base_sea_wal(tmp_path: Path) -> None:
+    origen = tmp_path / "origen.db"
+    _base_con_cotizaciones(origen, 3)
+    assert sqlite3.connect(origen).execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+    ruta, _ = respaldar(origen, tmp_path / "respaldos", AHORA)
+    # Encabezado de la copia: bytes 18 y 19 en 1 (modo legacy/DELETE), no 2 (WAL).
+    assert ruta.read_bytes()[18:20] == b"\x01\x01"
+    # Sin archivos laterales: la copia se abre sin crear -wal ni -shm.
+    with sqlite3.connect(ruta) as con:
+        assert con.execute("PRAGMA journal_mode").fetchone()[0] == "delete"
+        assert con.execute("SELECT COUNT(*) FROM cotizaciones").fetchone()[0] == 3
+    assert sorted(p.name for p in ruta.parent.iterdir()) == [ruta.name]
+
+
 def test_nombre_con_fecha_y_permisos_600(tmp_path: Path) -> None:
     origen = tmp_path / "origen.db"
     _base_con_cotizaciones(origen, 1)
