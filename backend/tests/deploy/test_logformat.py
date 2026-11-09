@@ -49,6 +49,13 @@ def test_combined_cip_es_combined_mas_la_ip_de_la_conexion_al_final() -> None:
     assert formato == f"{COMBINED} {IP_DE_LA_CONEXION}"
 
 
+def test_la_plantilla_del_vhost_anota_que_los_customlog_usan_combined_cip() -> None:
+    """La plantilla no trae los CustomLog (son del vhost real): lo que cambia queda anotado."""
+    texto = (INCLUDE.parent / "vhost-produccion.conf.ejemplo").read_text(encoding="utf-8")
+    for fragmento in ("combined_cip", INCLUDE.name):
+        assert fragmento in texto, f"la plantilla del vhost no menciona {fragmento}"
+
+
 def test_el_leeme_documenta_el_include_y_el_apodo() -> None:
     """Lo que el servidor tiene instalado tiene que estar escrito donde lo busca DevOps."""
     texto = (INCLUDE.parent / "LEEME.md").read_text(encoding="utf-8")
