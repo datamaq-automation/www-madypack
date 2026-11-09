@@ -145,6 +145,20 @@ class RepositorioSQLite:
 
     @staticmethod
     def _migrar(con: sqlite3.Connection) -> None:
+        # Dos workers pueden migrar a la vez. Columnas leídas y agregadas dentro de BEGIN IMMEDIATE:
+        # el bloqueo se toma antes de leer; el segundo espera y ve que ya existen.
+        if con.in_transaction:
+            raise sqlite3.OperationalError("la migración necesita una conexión sin transacción")
+        con.execute("BEGIN IMMEDIATE")
+        try:
+            RepositorioSQLite._agregar_columnas_faltantes(con)
+        except BaseException:
+            con.execute("ROLLBACK")
+            raise
+        con.execute("COMMIT")
+
+    @staticmethod
+    def _agregar_columnas_faltantes(con: sqlite3.Connection) -> None:
         existentes = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
         nuevas = {
             "reclamo_mail_hasta": "TEXT",
