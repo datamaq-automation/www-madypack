@@ -127,6 +127,46 @@ def test_otro_error_no_se_reintenta() -> None:
     assert cliente.llamadas == 1
 
 
+def _migrar_tras_barrera(
+    ruta: Path, barrera: threading.Barrier, errores: list[BaseException]
+) -> None:
+    try:
+        barrera.wait()
+        RepositorioSQLite(ruta)
+    except BaseException as exc:
+        errores.append(exc)
+
+
+def test_migracion_concurrente_sobre_base_sin_columnas_nuevas(tmp_path: Path) -> None:
+    """Bases anteriores a las columnas de origen: varios workers las migran a la vez.
+    Ninguno debe caer con "duplicate column name"; al final cada columna existe una sola vez."""
+    columnas_nuevas = ("fuente", "medio", "campana", "pagina_entrada", "gclid")
+    for n in range(5):
+        ruta = tmp_path / f"anterior{n}.db"
+        RepositorioSQLite(ruta)
+        con = sqlite3.connect(ruta)
+        for columna in columnas_nuevas:
+            con.execute(f"ALTER TABLE cotizaciones DROP COLUMN {columna}")
+        con.commit()
+        con.close()
+        errores: list[BaseException] = []
+        barrera = threading.Barrier(8)
+        hilos = [
+            threading.Thread(target=_migrar_tras_barrera, args=(ruta, barrera, errores))
+            for _ in range(8)
+        ]
+        for h in hilos:
+            h.start()
+        for h in hilos:
+            h.join()
+        assert errores == [], errores
+        con = sqlite3.connect(ruta)
+        columnas = [fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")]
+        con.close()
+        for columna in columnas_nuevas:
+            assert columnas.count(columna) == 1
+
+
 def test_inicializacion_concurrente_tolera_carrera(tmp_path: Path) -> None:
     ruta = tmp_path / "concurrente.db"
     errores: list[BaseException] = []
