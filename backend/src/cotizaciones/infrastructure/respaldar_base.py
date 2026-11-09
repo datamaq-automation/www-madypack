@@ -89,6 +89,9 @@ def respaldar(origen: Path, destino: Path, ahora: datetime) -> tuple[Path, int]:
             closing(sqlite3.connect(temporal)) as copia,
         ):
             fuente.backup(copia)
+            # El backup copia el encabezado: en una base WAL, la copia quedaría en WAL
+            # y abrirla crearía -wal/-shm. Se pasa a DELETE antes de publicarla.
+            copia.execute("PRAGMA journal_mode=DELETE")
         with closing(sqlite3.connect(temporal)) as verificar:
             estado = verificar.execute("PRAGMA integrity_check").fetchone()[0]
             if estado != "ok":
