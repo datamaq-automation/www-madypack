@@ -406,3 +406,37 @@ def test_el_tope_se_renueva_pasadas_24_horas() -> None:
     caso.ejecutar(_con_mensaje("pedido nuevo"))
     confirmaciones = [m for m in correo.enviados if "Recibimos" in m.asunto]
     assert len(confirmaciones) == 4
+
+
+def _repeticion_con_fila_pendiente(mail_confirmacion_despues: bool) -> int:
+    """Crea una cotización con confirmación activa (queda pendiente) y la repite con la misma
+    Idempotency-Key, con MAIL_CONFIRMACION en `mail_confirmacion_despues`.
+
+    Devuelve la cantidad de confirmaciones enviadas en la repetición."""
+    repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
+    clave = "clave-repeticion-123"
+    original = RegistrarCotizacion(
+        repo,
+        None,
+        reloj,
+        hash_ip_de_prueba,
+        _politica(mail_habilitado=False, mail_confirmacion=True),
+    )
+    original.ejecutar(Entrada({**DATOS, "mensaje": "primera"}, "203.0.113.2", 5000, clave))
+    repetida = RegistrarCotizacion(
+        repo,
+        correo,
+        reloj,
+        hash_ip_de_prueba,
+        _politica(mail_confirmacion=mail_confirmacion_despues),
+    )
+    repetida.ejecutar(Entrada({**DATOS, "mensaje": "segunda"}, "203.0.113.2", 5000, clave))
+    return len([m for m in correo.enviados if "Recibimos" in m.asunto])
+
+
+def test_repeticion_con_fila_pendiente_no_envia_con_flag_apagado() -> None:
+    assert _repeticion_con_fila_pendiente(mail_confirmacion_despues=False) == 0
+
+
+def test_repeticion_con_fila_pendiente_sigue_enviando_con_flag_encendido() -> None:
+    assert _repeticion_con_fila_pendiente(mail_confirmacion_despues=True) == 1
