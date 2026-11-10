@@ -80,6 +80,9 @@ class Entrada:
     ip: str
     tiempo_relleno_ms: int
     clave_idempotencia: str | None = None
+    # True en el camino con JavaScript: ahí el navegador siempre manda el tiempo. Un tiempo 0 o
+    # ausente es un bot. En el camino sin JavaScript no se exige: el campo viene vacío.
+    exige_tiempo: bool = False
 
 
 class RegistrarCotizacion:
@@ -100,6 +103,8 @@ class RegistrarCotizacion:
     def ejecutar(self, entrada: Entrada) -> Resultado:
         p = self._politica
         if entrada.datos.get("web", "").strip():
+            return Resultado.silencioso()
+        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
             return Resultado.silencioso()
         if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
             return Resultado.silencioso()

@@ -399,3 +399,32 @@ def test_sin_sec_fetch_site_se_acepta(tmp_path: Path) -> None:
     respuesta = _envio(cliente, headers={"Accept": "application/json"})
     assert respuesta.status_code == 200
     assert len(_filas(ajustes)) == 1
+
+
+def test_camino_con_javascript_sin_tiempo_no_guarda(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, {"t": ""}, headers=JSON)
+    assert respuesta.json() == {"ok": True}
+    assert _filas(ajustes) == []
+
+
+def test_camino_con_javascript_con_tiempo_cero_no_guarda(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, {"t": "0"}, headers=JSON)
+    assert respuesta.json() == {"ok": True}
+    assert _filas(ajustes) == []
+
+
+def test_camino_sin_javascript_sin_tiempo_sigue_guardando(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, {"t": ""}, headers={"Accept": "text/html"}, follow_redirects=False)
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/index.html?enviado=1#cotizar"
+    assert len(_filas(ajustes)) == 1
+
+
+def test_camino_sin_javascript_con_tiempo_cero_sigue_guardando(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, {"t": "0"}, headers={"Accept": "text/html"}, follow_redirects=False)
+    assert respuesta.status_code == 303
+    assert len(_filas(ajustes)) == 1

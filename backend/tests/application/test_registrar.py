@@ -365,6 +365,22 @@ def test_ipv6_de_la_misma_red_comparte_el_limite_por_hora() -> None:
     assert codigos == [200, 200, 429]
 
 
+def test_con_javascript_tiempo_cero_o_ausente_no_pasa_el_control() -> None:
+    caso, repo, _, _ = _caso()
+    for tiempo in (0, -5):
+        resultado = caso.ejecutar(
+            replace(_entrada(tiempo=0), tiempo_relleno_ms=tiempo, exige_tiempo=True)
+        )
+        assert resultado.codigo == 200
+    assert repo.registros == {}
+
+
+def test_sin_javascript_tiempo_cero_pasa_el_control() -> None:
+    caso, repo, _, _ = _caso()
+    assert caso.ejecutar(replace(_entrada(), tiempo_relleno_ms=0)).codigo == 200
+    assert len(repo.registros) == 1
+
+
 def _con_mensaje(texto: str) -> Entrada:
     return replace(_entrada(), datos={**DATOS, "mensaje": texto})
 

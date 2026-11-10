@@ -79,6 +79,7 @@ async def _recibir_cotizacion(
             ip_config.proxies,
         ),
         tiempo_relleno_ms=tiempo,
+        exige_tiempo=_quiere_json(request),
         clave_idempotencia=clave,
     )
     resultado = await run_in_threadpool(caso.ejecutar, entrada)
