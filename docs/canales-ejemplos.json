@@ -1,0 +1,128 @@
+[
+  {
+    "fuente": "google",
+    "medio": "cpc",
+    "gclid": "",
+    "canal": "google_ads"
+  },
+  {
+    "fuente": "google",
+    "medio": "ppc",
+    "gclid": "",
+    "canal": "google_ads"
+  },
+  {
+    "fuente": "google",
+    "medio": "paidsearch",
+    "gclid": "",
+    "canal": "google_ads"
+  },
+  {
+    "fuente": "google",
+    "medio": "organic",
+    "gclid": "",
+    "canal": "organico"
+  },
+  {
+    "fuente": "google",
+    "medio": "(none)",
+    "gclid": "",
+    "canal": "organico"
+  },
+  {
+    "fuente": "facebook",
+    "medio": "paid_social",
+    "gclid": "",
+    "canal": "meta"
+  },
+  {
+    "fuente": "facebook",
+    "medio": "cpc",
+    "gclid": "",
+    "canal": "meta"
+  },
+  {
+    "fuente": "instagram",
+    "medio": "paid",
+    "gclid": "",
+    "canal": "meta"
+  },
+  {
+    "fuente": "l.facebook.com",
+    "medio": "referral",
+    "gclid": "",
+    "canal": "meta"
+  },
+  {
+    "fuente": "instagram",
+    "medio": "organic",
+    "gclid": "",
+    "canal": "meta"
+  },
+  {
+    "fuente": "chatgpt.com",
+    "medio": "referral",
+    "gclid": "",
+    "canal": "ia"
+  },
+  {
+    "fuente": "claude.ai",
+    "medio": "referral",
+    "gclid": "",
+    "canal": "ia"
+  },
+  {
+    "fuente": "(direct)",
+    "medio": "(none)",
+    "gclid": "",
+    "canal": "directo"
+  },
+  {
+    "fuente": "",
+    "medio": "",
+    "gclid": "",
+    "canal": "directo"
+  },
+  {
+    "fuente": "(direct)",
+    "medio": "referral",
+    "gclid": "",
+    "canal": "directo"
+  },
+  {
+    "fuente": "bing",
+    "medio": "organic",
+    "gclid": "",
+    "canal": "organico"
+  },
+  {
+    "fuente": "duckduckgo",
+    "medio": "referral",
+    "gclid": "",
+    "canal": "organico"
+  },
+  {
+    "fuente": "ejemplo.test",
+    "medio": "organic",
+    "gclid": "",
+    "canal": "organico"
+  },
+  {
+    "fuente": "bing",
+    "medio": "cpc",
+    "gclid": "",
+    "canal": "otro"
+  },
+  {
+    "fuente": "tiktok",
+    "medio": "cpc",
+    "gclid": "",
+    "canal": "otro"
+  },
+  {
+    "fuente": "blog.ejemplo.test",
+    "medio": "referral",
+    "gclid": "",
+    "canal": "otro"
+  }
+]
