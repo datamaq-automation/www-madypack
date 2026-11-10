@@ -20,6 +20,12 @@
 #   Cloudflare), y el envoltorio <IfDefine SSL> del bloque 443.
 # - ServerAdmin, los CustomLog/LogFormat de domlogs (los usa el panel y el análisis de tráfico) y
 #   RewriteOptions inherit.
+# - Los dos CustomLog del access log de madypack (el del puerto 80 y el del 443) se conservan CON el apodo
+#   `combined_cip` en lugar de `combined`. Es lo único que cambia en esas líneas: ruta y demás opciones quedan
+#   como las generó el panel. `combined_cip` trae los campos de `combined` y, al final, la IP de la conexión
+#   (`%{c}a`); lo define el include deploy/97-madypack-logformat.conf.ejemplo, que tiene que estar cargado. Los
+#   demás logs del vhost no se tocan. Si el panel regenera el vhost y los CustomLog vuelven a `combined`, hay que
+#   volver a poner `combined_cip` (deploy/LEEME.md, "Formato de log con la IP de la conexión").
 # - Los atajos del panel (/ferozo, /dpanel, /webmail y similares) y las redirecciones /staging/ y /testing/.
 # NO copiar: DocumentRoot /home/<usuario>/public_html, SuexecUserGroup ni ScriptAlias /cgi-sys/ (son del WordPress).
 # Validar con /opt/apache/bin/httpd -t antes de recargar.

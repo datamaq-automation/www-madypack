@@ -28,6 +28,7 @@ from cotizaciones.application.modelos import Registro, Resultado
 from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
 from cotizaciones.domain.atribucion import atribucion_desde
 from cotizaciones.domain.cotizacion import ErroresDeValidacion, validar_cotizacion
+from cotizaciones.domain.limite_ip import clave_de_limite
 
 log = logging.getLogger("cotizaciones")
 
@@ -35,6 +36,20 @@ log = logging.getLogger("cotizaciones")
 LEASE_ENVIO = timedelta(minutes=5)
 # Ventana del límite de intentos por IP. Retry-After se calcula con el mismo valor.
 VENTANA_LIMITE = timedelta(hours=1)
+
+
+# Tope de confirmaciones al visitante por dirección de correo y por día. Las cotizaciones de más
+# igual se guardan y MadyPack recibe su mail; solo se omite el mail de confirmación.
+LIMITE_CONFIRMACIONES_POR_DIA = 3
+VENTANA_CONFIRMACIONES = timedelta(hours=24)
+
+
+def confirmacion_permitida(repo: RepositorioCotizaciones, email: str, ahora: datetime) -> bool:
+    """True si esa dirección todavía no alcanzó el tope de confirmaciones de las últimas 24 h.
+    Cuenta cotizaciones (incluida la actual), no mails enviados: así el tope también frena a quien
+    manda muchas cotizaciones con la misma dirección."""
+    recientes = repo.contar_cotizaciones_de(email, ahora - VENTANA_CONFIRMACIONES)
+    return recientes <= LIMITE_CONFIRMACIONES_POR_DIA
 
 
 def _segundos_hasta_liberar(primera_marca: int | None, ahora: datetime) -> int:
@@ -65,6 +80,9 @@ class Entrada:
     ip: str
     tiempo_relleno_ms: int
     clave_idempotencia: str | None = None
+    # True en el camino con JavaScript: ahí el navegador siempre manda el tiempo. Un tiempo 0 o
+    # ausente es un bot. En el camino sin JavaScript no se exige: el campo viene vacío.
+    exige_tiempo: bool = False
 
 
 class RegistrarCotizacion:
@@ -86,11 +104,13 @@ class RegistrarCotizacion:
         p = self._politica
         if entrada.datos.get("web", "").strip():
             return Resultado.silencioso()
+        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
+            return Resultado.silencioso()
         if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
             return Resultado.silencioso()
 
         ahora = self._reloj.ahora()
-        ip_hash = self._hash_ip(entrada.ip)
+        ip_hash = self._hash_ip(clave_de_limite(entrada.ip))
         desde = ahora - VENTANA_LIMITE
         intentos = self._repo.registrar_intento_y_contar(ip_hash, ahora, desde)
         if intentos > p.limite_por_hora:
@@ -161,9 +181,16 @@ class RegistrarCotizacion:
         assert registro.id is not None
         if registro.estado_confirmacion in ("enviada", "no_aplica"):
             return
+        # Con MAIL_CONFIRMACION=false no se envía nada, tampoco en una repetición cuya fila ya
+        # estaba en "pendiente" (creada antes del cambio de la variable).
+        if not self._politica.mail_confirmacion:
+            return
         if not self._politica.mail_habilitado or self._correo is None:
             return
         ahora = self._reloj.ahora()
+        if not confirmacion_permitida(self._repo, registro.cotizacion.email, ahora):
+            log.warning("tope de confirmaciones por dirección alcanzado id=%s", registro.id)
+            return
         if not self._repo.reclamar(registro.id, "confirmacion", ahora + LEASE_ENVIO, ahora):
             return
         try:

@@ -13,6 +13,7 @@ from datetime import timedelta
 from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
 from cotizaciones.application.modelos import TipoEnvio
 from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
+from cotizaciones.application.registrar_cotizacion import confirmacion_permitida
 
 log = logging.getLogger("cotizaciones.reenvio")
 
@@ -96,6 +97,10 @@ class ReenviarPendientes:
         if registro is None:
             return "omitido"
         ahora = self._reloj.ahora()
+        if tipo == "confirmacion" and not confirmacion_permitida(
+            self._repo, registro.cotizacion.email, ahora
+        ):
+            return "omitido"  # mismo tope que al registrar: no se reenvía lo que se omitió
         if not self._repo.reclamar(id_, tipo, ahora + LEASE, ahora):
             return "omitido"
         mensaje = (

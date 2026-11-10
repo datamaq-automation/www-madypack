@@ -59,7 +59,7 @@ def test_los_marcadores_son_los_que_reemplaza_el_instalador() -> None:
 
 
 def test_index_carga_la_configuracion_y_no_tiene_ids_propios() -> None:
-    assert '<script src="assets/js/medicion-config.js"></script>' in HTML
+    assert '<script src="assets/js/medicion-config.js?v=__VERSION__"></script>' in HTML
     assert "G-0JCXJ6VGG3" not in HTML
     assert "window.MP_MEDICION = {" not in HTML
 

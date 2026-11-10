@@ -63,6 +63,7 @@ Cada commit es atómico, en español, con el CI en verde antes de commitear.
 
 - `develop`: trabajo diario. El CI corre en cada push y PR.
 - `main`: producción futura. Hoy no tiene despliegue diseñado.
+- Ramas permanentes: `main` y `develop`. Cada feature: rama → PR (≤400 líneas cambiadas, adiciones más borrados; si no, PR apilados) → merge con autorización del dueño → la rama se borra (remoto y local). No activar «borrar rama al mergear» en este repo, porque `develop` es la cabeza de la promoción a `main`.
 - Nunca crear un workflow que despliegue desde `main` sin una decisión explícita del dueño.
 - Los scripts de despliegue (`deploy/`) son borradores para DevOps: no se ejecutan en ningún servidor desde el repo.
 

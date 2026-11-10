@@ -354,3 +354,89 @@ def test_dentro_del_limite_no_hay_retry_after() -> None:
     caso, _, _, _ = _caso()
     resultados = [caso.ejecutar(_entrada()) for _ in range(5)]
     assert all(r.retry_after_seg is None for r in resultados)
+
+
+def test_ipv6_de_la_misma_red_comparte_el_limite_por_hora() -> None:
+    caso, _, _, _ = _caso(politica=_politica(limite_por_hora=2))
+    codigos = []
+    for sufijo in ("1", "2", "3"):
+        entrada = replace(_entrada(), ip=f"2001:db8:5:6:{sufijo}::1")
+        codigos.append(caso.ejecutar(entrada).codigo)
+    assert codigos == [200, 200, 429]
+
+
+def test_con_javascript_tiempo_cero_o_ausente_no_pasa_el_control() -> None:
+    caso, repo, _, _ = _caso()
+    for tiempo in (0, -5):
+        resultado = caso.ejecutar(
+            replace(_entrada(tiempo=0), tiempo_relleno_ms=tiempo, exige_tiempo=True)
+        )
+        assert resultado.codigo == 200
+    assert repo.registros == {}
+
+
+def test_sin_javascript_tiempo_cero_pasa_el_control() -> None:
+    caso, repo, _, _ = _caso()
+    assert caso.ejecutar(replace(_entrada(), tiempo_relleno_ms=0)).codigo == 200
+    assert len(repo.registros) == 1
+
+
+def _con_mensaje(texto: str) -> Entrada:
+    return replace(_entrada(), datos={**DATOS, "mensaje": texto})
+
+
+def test_tope_de_confirmaciones_por_direccion_por_dia() -> None:
+    caso, _, correo, _ = _caso(politica=_politica(limite_por_hora=50))
+    assert correo is not None
+    for i in range(4):
+        assert caso.ejecutar(_con_mensaje(f"pedido {i}")).codigo == 200
+    confirmaciones = [m for m in correo.enviados if "Recibimos" in m.asunto]
+    madypack = [m for m in correo.enviados if "Recibimos" not in m.asunto]
+    assert len(confirmaciones) == 3
+    assert len(madypack) == 4
+
+
+def test_el_tope_se_renueva_pasadas_24_horas() -> None:
+    reloj = RelojFijo()
+    caso, _, correo, _ = _caso(politica=_politica(limite_por_hora=50), reloj=reloj)
+    assert correo is not None
+    for i in range(4):
+        caso.ejecutar(_con_mensaje(f"pedido {i}"))
+    reloj.avanzar(24 * 3600 + 1)
+    caso.ejecutar(_con_mensaje("pedido nuevo"))
+    confirmaciones = [m for m in correo.enviados if "Recibimos" in m.asunto]
+    assert len(confirmaciones) == 4
+
+
+def _repeticion_con_fila_pendiente(mail_confirmacion_despues: bool) -> int:
+    """Crea una cotización con confirmación activa (queda pendiente) y la repite con la misma
+    Idempotency-Key, con MAIL_CONFIRMACION en `mail_confirmacion_despues`.
+
+    Devuelve la cantidad de confirmaciones enviadas en la repetición."""
+    repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
+    clave = "clave-repeticion-123"
+    original = RegistrarCotizacion(
+        repo,
+        None,
+        reloj,
+        hash_ip_de_prueba,
+        _politica(mail_habilitado=False, mail_confirmacion=True),
+    )
+    original.ejecutar(Entrada({**DATOS, "mensaje": "primera"}, "203.0.113.2", 5000, clave))
+    repetida = RegistrarCotizacion(
+        repo,
+        correo,
+        reloj,
+        hash_ip_de_prueba,
+        _politica(mail_confirmacion=mail_confirmacion_despues),
+    )
+    repetida.ejecutar(Entrada({**DATOS, "mensaje": "segunda"}, "203.0.113.2", 5000, clave))
+    return len([m for m in correo.enviados if "Recibimos" in m.asunto])
+
+
+def test_repeticion_con_fila_pendiente_no_envia_con_flag_apagado() -> None:
+    assert _repeticion_con_fila_pendiente(mail_confirmacion_despues=False) == 0
+
+
+def test_repeticion_con_fila_pendiente_sigue_enviando_con_flag_encendido() -> None:
+    assert _repeticion_con_fila_pendiente(mail_confirmacion_despues=True) == 1

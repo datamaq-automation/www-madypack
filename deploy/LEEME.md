@@ -6,7 +6,7 @@ despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
 - `develop` → staging.madypack.com.ar. Está desplegado y se actualiza a mano: no hay despliegue automático.
 - `main` → madypack.com.ar. Se despliega **a mano, con un disparador local** (`scripts/desplegar-produccion.sh`), no por
   Actions: ver "Despliegue a producción" (más abajo). El corte de vhost se hizo el 05/11/2026 y el WordPress anterior se
-  retiró ese día. `main` y `develop` son la misma historia: `main` solo avanza por fast-forward desde `develop`.
+  retiró ese día. `main` se actualiza con un commit de merge desde `develop` (no por fast-forward: `main` tiene commits de merge de PR que `develop` no tiene, p. ej. #64, #67, #92 y #96).
 - Para comprobar un sitio después de cualquier cambio: `scripts/verificar-sitio.sh` (ver "Verificación automática").
 
 ## Primer despliegue manual
@@ -339,6 +339,50 @@ probaron además con un Apache 2.4 real antes de aplicarlas. El 05/11/2026 DevOp
 (`/opt/apache/bin/httpd -t` dio `Syntax OK` y la recarga no dio errores) y `scripts/verificar-sitio.sh` dio 37 correctas y 0
 con falla, tanto desde el servidor como desde afuera. Las líneas SSL, los alias y los atajos del panel del vhost real no se
 copian de la plantilla: se conservan del vhost de DonWeb.
+
+### Formato de log con la IP de la conexión (`combined_cip`)
+
+El access log de madypack escribe al final de cada línea la IP de la conexión (`%{c}a`). Existe para distinguir lo que llega por
+Cloudflare de lo que llega directo a la IP del VPS: según DevOps, los puertos 80 y 443 están abiertos a todo internet, y con
+`mod_remoteip` el campo `%h` muestra la IP real del visitante, así que el log de siempre no lo distingue. Lo aplicó DevOps el
+09/11/2026, con OK del dueño.
+
+- **Include:** `/opt/apache/conf.d/97-madypack-logformat.conf` (`root:root`, 644). La copia de referencia está en
+  `deploy/97-madypack-logformat.conf.ejemplo`. Define el formato `combined_cip`: los mismos campos que `combined`, en el mismo
+  orden, y `%{c}a` al final. No tiene secretos.
+- **Vhost:** los dos `CustomLog` del access log de madypack (el del puerto 80 y el del 443) usan el apodo `combined_cip` en vez de
+  `combined`. Es lo único que cambia en esas líneas; ruta y demás opciones quedan como las generó el panel. Los otros logs del vhost
+  (error log y cualquier otro `CustomLog`) no se tocan. La plantilla `deploy/vhost-produccion.conf.ejemplo` no trae los
+  `CustomLog` (se conservan del vhost real, ver "Corte") y lo deja anotado en su encabezado.
+- **Quien lee el log:** el campo nuevo va al final, y el lector de mady-hub busca los campos de `combined` sin anclar el final de la
+  línea, así que sigue funcionando. Las líneas escritas antes del cambio (anteriores a las 11:45 del 09/11/2026) y las copias rotadas
+  viejas no traen el campo: quien lea el log tiene que tolerar que falte.
+- **Orden de carga:** no importa. Con Apache 2.4.69 se probó el include antes y después del vhost, y el apodo se resuelve igual.
+
+**El include tiene que existir.** Si un `CustomLog` nombra `combined_cip` y el include no está, `httpd -t` da `Syntax OK`, pero Apache
+toma el apodo como texto y cada línea del access log sale como la palabra `combined_cip` (probado con Apache 2.4.69). El log quedaría
+inservible, también para mady-hub, sin ningún aviso. Por eso la verificación del paso 5 de abajo no es opcional.
+
+**Si Ferozo regenera el vhost.** El panel puede sobrescribir `madypack.com.ar.conf` (ver "Corte", punto 6). Si pasa, los dos `CustomLog`
+vuelven a `combined`: el sitio y el log siguen válidos, pero el log deja de traer `%{c}a`. El include no se pierde: queda en `conf.d`,
+sin uso. Para recuperar el campo (DevOps, con OK del dueño, porque es un cambio en el servidor), con `curl -4 -sI https://madypack.com.ar/`
+antes y después:
+1. Comprobar que el include sigue ahí: `ls -l /opt/apache/conf.d/97-madypack-logformat.conf` (`root:root`, 644). Si falta, volver a ponerlo
+   desde `deploy/97-madypack-logformat.conf.ejemplo`.
+2. Respaldar el vhost: `cp -p <vhost de madypack.com.ar> <vhost>.bak-<fecha>`.
+3. En los dos `CustomLog` del access log de madypack (80 y 443), cambiar `combined` por `combined_cip`. Nada más.
+4. `/opt/apache/bin/httpd -t` y `systemctl reload httpd`.
+5. Verificar con una petición de prueba y mirar el access log de madypack (el que lee mady-hub, `/opt/apache/domlogs/c2041801-access_log`):
+   `curl -4 -s -o /dev/null "https://madypack.com.ar/?prueba-cip=1"` y `grep prueba-cip <access log> | tail -n 1`. La línea tiene que ser la de
+   siempre con una IP al final; si dice solo `combined_cip` o no tiene la IP, volver atrás.
+
+**Rollback.** Restaurar el respaldo del vhost del paso 2 (o volver a poner `combined` en los dos `CustomLog`), `/opt/apache/bin/httpd -t` y
+`systemctl reload httpd`. El include puede quedar: sin un `CustomLog` que lo nombre, no hace nada.
+
+**Qué se verificó y qué no.** Con un Apache 2.4.69 de Debian y peticiones de prueba se vio que, con el include, la línea del log es la de
+`combined` más la IP de la conexión; que sin el include el log sale como `combined_cip` (y `httpd -t` no avisa); y que el orden de carga no
+importa. La prueba `backend/tests/deploy/test_logformat.py` ata el formato a `combined` + `%{c}a` y valida la línea con `apache2 -t`. No
+se verificó en este repo qué hace Ferozo al regenerar el vhost: es lo que informó DevOps.
 
 ## Respaldo y restauración de la base (producción)
 **Estado: PROPUESTA, sin aplicar en el servidor.** El 05/11/2026 DevOps confirmó que no hay ningún respaldo programado de

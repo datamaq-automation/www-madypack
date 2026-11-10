@@ -28,6 +28,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Final
 
+from cotizaciones.domain.canales import canal_de
 from cotizaciones.domain.exportes import (
     ZONA_NEGOCIO,
     construir_export,
@@ -53,20 +54,30 @@ def nombre_del_dia(fecha: date) -> str:
     return f"{fecha.isoformat()}.json"
 
 
-def leer_creaciones(ruta_db: Path) -> list[tuple[str, str]]:
-    """(creada_en, estado_mail) de cada cotización. Solo lectura: nunca crea ni modifica la base."""
+def leer_creaciones(ruta_db: Path) -> list[tuple[str, str, str, str, str]]:
+    """(creada_en, estado_mail, fuente, medio, gclid) de cada cotización.
+    Solo lectura: no crea ni modifica la base. Sin las columnas de origen (base anterior
+    a la migración), fuente, medio y gclid van vacíos y cuentan como directo."""
     if not ruta_db.is_file():
         raise FileNotFoundError(f"no existe la base {ruta_db}")
     con = sqlite3.connect(f"{ruta_db.as_uri()}?mode=ro", uri=True)
     try:
-        return [
-            (str(creada), str(estado))
-            for creada, estado in con.execute("SELECT creada_en, estado_mail FROM cotizaciones")
-        ]
-    except sqlite3.OperationalError as error:
-        if "no such table" in str(error):
-            return []
-        raise
+        try:
+            filas = con.execute(
+                "SELECT creada_en, estado_mail, fuente, medio, gclid FROM cotizaciones"
+            ).fetchall()
+        except sqlite3.OperationalError as error:
+            if "no such table" in str(error):
+                return []
+            if "no such column" not in str(error):
+                raise
+            filas = [
+                (creada, estado, "", "", "")
+                for creada, estado in con.execute(
+                    "SELECT creada_en, estado_mail FROM cotizaciones"
+                ).fetchall()
+            ]
+        return [tuple(str(valor) for valor in fila) for fila in filas]  # type: ignore[misc]
     finally:
         con.close()
 
@@ -111,12 +122,12 @@ def exportar(
     Si hay grupo, el archivo lo lleva. Un grupo inexistente falla antes de leer o escribir.
     """
     gid = resolver_grupo(grupo)
-    estados = [
-        estado
-        for creada, estado in leer_creaciones(ruta_db)
+    filas = [
+        (estado, canal_de(fuente, medio, gclid))
+        for creada, estado, fuente, medio, gclid in leer_creaciones(ruta_db)
         if dia_de_negocio(datetime.fromisoformat(creada)) == fecha
     ]
-    datos = construir_export(fecha, estados)
+    datos = construir_export(fecha, filas)
     ruta = directorio / nombre_del_dia(fecha)
     escribir_atomico(
         ruta, json.dumps(datos, ensure_ascii=False, indent=2, sort_keys=True) + "\n", gid
