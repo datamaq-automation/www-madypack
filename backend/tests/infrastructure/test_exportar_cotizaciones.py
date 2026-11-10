@@ -5,8 +5,10 @@ import json
 import os
 import re
 import sqlite3
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -67,10 +69,11 @@ def test_escribe_un_archivo_por_fecha_con_el_conteo(base: Path, tmp_path: Path) 
     ruta, datos = exportar(base, tmp_path / "salida", DIA)
     assert ruta == tmp_path / "salida" / "2026-10-22.json"
     assert datos == {
-        "version": 1,
+        "version": 2,
         "fecha": "2026-10-22",
         "total": 3,
         "por_estado": {"enviado": 2, "pendiente": 1},
+        "por_canal": {"google_ads": 0, "meta": 0, "ia": 0, "organico": 0, "directo": 3, "otro": 0},
     }
     assert json.loads(ruta.read_text(encoding="utf-8")) == datos
 
@@ -104,17 +107,18 @@ def test_el_archivo_no_tiene_datos_personales(base: Path, tmp_path: Path) -> Non
     texto = ruta.read_text(encoding="utf-8")
     for dato in ("Ana Ficticia", "ana@ejemplo.test", "5555-0000", "calle ficticia", "Pilar"):
         assert dato not in texto
-    assert set(json.loads(texto)) == {"version", "fecha", "total", "por_estado"}
+    assert set(json.loads(texto)) == {"version", "fecha", "total", "por_estado", "por_canal"}
 
 
 def test_dia_sin_cotizaciones_da_estructura_vacia(base: Path, tmp_path: Path) -> None:
     ruta, datos = exportar(base, tmp_path / "salida", date(2026, 1, 1))
     assert ruta.name == "2026-01-01.json"
     assert datos == {
-        "version": 1,
+        "version": 2,
         "fecha": "2026-01-01",
         "total": 0,
         "por_estado": {"enviado": 0, "pendiente": 0},
+        "por_canal": {"google_ads": 0, "meta": 0, "ia": 0, "organico": 0, "directo": 0, "otro": 0},
     }
 
 
@@ -279,3 +283,26 @@ def test_fecha_y_ayer_juntos_son_error_de_uso(
         main(["--fecha", "2026-10-22", "--ayer"])
     assert salida.value.code == 2
     assert not carpeta.exists()
+
+
+def test_el_export_cuenta_cada_cotizacion_en_su_canal(tmp_path: Path) -> None:
+    """Pipeline completo: la fila guardada con su origen aparece en el canal que le corresponde."""
+    from cotizaciones.domain.atribucion import Atribucion
+
+    ruta = tmp_path / "canales.db"
+    repo = RepositorioSQLite(ruta)
+    cuando = datetime(2026, 10, 22, 15, 0, tzinfo=UTC)
+    origenes = [
+        Atribucion(fuente="facebook", medio="cpc", campana="", pagina_entrada="/", gclid=""),
+        Atribucion(fuente="google", medio="cpc", campana="", pagina_entrada="/", gclid="Cj0KCQ"),
+        Atribucion(
+            fuente="chatgpt.com", medio="referral", campana="", pagina_entrada="/", gclid=""
+        ),
+    ]
+    for i, origen in enumerate(origenes):
+        registro = replace(_cotizacion(f"c{i}", cuando, "enviado"), atribucion=origen)
+        repo.guardar_si_nueva(registro)
+    _, datos = exportar(ruta, tmp_path / "salida", DIA)
+    por_canal = cast(dict[str, int], datos["por_canal"])
+    assert por_canal["meta"] == 1 and por_canal["google_ads"] == 1 and por_canal["ia"] == 1
+    assert datos["total"] == 3 and sum(por_canal.values()) == 3

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from typing import cast
 
 import pytest
 
+from cotizaciones.domain.canales import CANALES
 from cotizaciones.domain.exportes import (
     ESTADOS_MAIL,
     VERSION_ESQUEMA,
@@ -19,17 +21,19 @@ def test_export_vacio_tiene_la_estructura_completa() -> None:
         "fecha": "2026-10-22",
         "total": 0,
         "por_estado": {"enviado": 0, "pendiente": 0},
+        "por_canal": {canal: 0 for canal in CANALES},
     }
 
 
 def test_cuenta_por_estado_y_total() -> None:
-    datos = construir_export(date(2026, 10, 22), ["enviado", "pendiente", "enviado"])
+    filas = [("enviado", "directo"), ("pendiente", "directo"), ("enviado", "directo")]
+    datos = construir_export(date(2026, 10, 22), filas)
     assert datos["total"] == 3
     assert datos["por_estado"] == {"enviado": 2, "pendiente": 1}
 
 
 def test_estado_desconocido_tambien_se_cuenta() -> None:
-    datos = construir_export(date(2026, 10, 22), ["enviado", "otro"])
+    datos = construir_export(date(2026, 10, 22), [("enviado", "directo"), ("otro", "directo")])
     assert datos["por_estado"] == {"enviado": 1, "otro": 1, "pendiente": 0}
     assert datos["total"] == 2
 
@@ -64,3 +68,20 @@ def test_dia_de_ayer_cambia_justo_despues_de_medianoche_argentina() -> None:
 def test_dia_de_ayer_sin_zona_horaria_se_rechaza() -> None:
     with pytest.raises(ValueError):
         dia_de_ayer(datetime(2026, 10, 23, 3, 30))
+
+
+def test_por_canal_tiene_las_seis_claves_y_suma_el_total() -> None:
+    datos = construir_export(
+        date(2026, 10, 22),
+        [("enviado", "google_ads"), ("pendiente", "meta"), ("enviado", "directo")],
+    )
+    assert datos["version"] == 2 == VERSION_ESQUEMA
+    por_canal = cast(dict[str, int], datos["por_canal"])
+    assert set(por_canal) == set(CANALES)
+    assert por_canal["google_ads"] == 1 and por_canal["meta"] == 1 and por_canal["directo"] == 1
+    assert sum(por_canal.values()) == datos["total"] == 3
+
+
+def test_canal_fuera_de_la_lista_no_se_cuenta_en_silencio() -> None:
+    with pytest.raises(ValueError):
+        construir_export(date(2026, 10, 22), [("enviado", "canal-inventado")])
