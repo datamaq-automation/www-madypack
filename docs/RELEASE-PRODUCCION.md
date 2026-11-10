@@ -39,25 +39,28 @@ El plan no pide cambiar ningún valor que no esté ya en las plantillas de `depl
 | `MAIL_DESTINO` / `MAIL_RESPUESTAS` | `contacto@madypack.com.ar` | produccion.env | ya cargado |
 | `SMTP_HOST` / `SMTP_PUERTO` / `SMTP_STARTTLS` | `vps-5455262-x.dattaweb.com` / `587` / `true` | produccion.env | ya cargado |
 | `SMTP_CONTRASENA` | cargada | produccion.env | dueño (nunca por chat) |
-| `CONSENTIMIENTO_VERSION` | **pendiente**: hoy `sin-definir` en la plantilla | produccion.env | dueño decide el texto y la versión |
-| `ORIGEN_COTIZACIONES` | `sin-marcar` (plantilla) o el valor que decida el dueño | produccion.env | dueño |
-| `RETENCION_COTIZACIONES_MESES` | `12` (valor de trabajo) | produccion.env | dueño (política pendiente) |
+| `CONSENTIMIENTO_VERSION` | **bloqueante del dueño**: hoy `sin-definir` en la plantilla | produccion.env | dueño decide el texto y la versión |
+| `ORIGEN_COTIZACIONES` | `sin-marcar` (plantilla) o el valor que decida el dueño | produccion.env | **bloqueante del dueño** |
+| `RETENCION_COTIZACIONES_MESES` | `12` (valor de trabajo) | produccion.env | **bloqueante del dueño** (política pendiente) |
 | `INDEXABLE` | `true` | instalar.env | ya en la plantilla de producción |
-| `MADY_GA4` | `G-ZTLJP9L1W3` | instalar.env | ya en la plantilla; confirmar que no se cargó el ID alternativo |
-| `MADY_META_PIXEL` | `323105700566871` | instalar.env | ya en la plantilla |
-| `MADY_GTM` | `GTM-WGDHKRW8` | instalar.env | **bloqueante**: el dueño revisa el contenedor en la consola de GTM (carga AW- al aceptar) |
-| `MADY_GOOGLE_ADS` | `AW-18011221976` | instalar.env | **bloqueante**: el dueño lo confirma; sin etiqueta de conversión (`MADY_ADS_CONVERSION` vacío) |
+| `MADY_GA4` | `G-ZTLJP9L1W3` | instalar.env | ya activa; verificada por el dueño en Analytics (`G-MMGJ94QTB5` no es de madypack) |
+| `MADY_META_PIXEL` | `323105700566871` | instalar.env | ya activa (el `medicion-config.js` de 5b20fcf ya lo trae) |
+| `MADY_GOOGLE_ADS` | `AW-18011221976` | instalar.env | ya activa |
+| `MADY_ADS_CONVERSION` / `MADY_ADS_CONVERSION_FORMULARIO` | etiquetas de conversión de WhatsApp y del formulario | instalar.env | ya activas |
+| `MADY_GTM` | **comentada a propósito** | instalar.env | no se activa: el contenedor `GTM-WGDHKRW8` ya carga una sola etiqueta Google (`AW-18011221976` y `GT-TQKCXB9B`). Activarla duplicaría la carga de Ads. Recomendación del equipo: dejarla apagada |
+| `MADY_CLARITY` | comentada | instalar.env | fuera de este release |
 | `MADY_RAMA` / `MADY_CONSOLA` | `main` / `0` | instalar.env | ya en la plantilla |
 
-Medición fuera de este release: Clarity (no entra), y Google Ads sin etiqueta de conversión.
+Medición fuera de este release: Clarity y GTM (ver tabla). El dueño ya revisó el contenedor GTM-WGDHKRW8; no es bloqueante.
 
 ## 3. Esquema y datos
 
 - **SQLite:** sin cambios de esquema entre `main` y `develop` (`adapters/persistencia/sqlite.py` no cambió).
   Las columnas de atribución ya existen en producción. No hay migración ni script de datos.
+- **Export diario y parte-diario:** producción corre `releases/6f3e6d8` de parte-diario, que ya lee el export v2.
+  El próximo despliegue de parte-diario (esquema 2) es aparte y no bloquea este release.
 - **Export diario:** el timer y la unidad (`deploy/madypack-export-cotizaciones.*`) no cambian. Cambia el
-  contenido del JSON: la versión 2 agrega `por_canal`. **Antes del release**, mady-hub tiene que aceptar
-  `version: 2` (o ignorar `por_canal`). Si no, el primer export v2 rompe su lectura.
+  contenido del JSON: la versión 2 agrega `por_canal`. El lector ya acepta v2 (ver punto anterior).
 - **Respaldo:** antes de desplegar, respaldo manual de la base con la unidad `madypack-respaldo`
   (no con `respaldar_base` a mano; ver `deploy/LEEME.md`, "Respaldo manual antes de un despliegue").
 
@@ -66,7 +69,7 @@ Medición fuera de este release: Clarity (no entra), y Google Ads sin etiqueta d
 Producción no tiene despliegue automático: el dueño lo dispara desde su PC.
 
 1. **Previo (sin tocar el servidor):** CI de `main` en verde para el commit a desplegar; dueño revisa los
-   bloqueantes de la sección 2 (GTM, Google Ads, consentimiento).
+   bloqueantes de la sección 2 (consentimiento, origen y retención).
 2. **Respaldo** de la base (unidad `madypack-respaldo`, OK del dueño).
 3. **Instalador:** comparar el SHA256 de `/usr/local/sbin/madypack-install` con el de `deploy/instalar.sh` en
    `main`. Hoy `deploy/instalar.sh` no cambió desde `5b20fcf`, así que no debería hacer falta copiarlo; si
@@ -93,18 +96,15 @@ Producción no tiene despliegue automático: el dueño lo dispara desde su PC.
   `ls /opt/apache/madypack/releases` antes).
 - **Base:** sin migraciones, el rollback no toca datos. Las cotizaciones guardadas con v2 siguen siendo válidas
   para v1.
-- **Export:** los JSON v2 escritos después del release quedan en `/var/lib/madypack-exportes`. Si mady-hub no
-  acepta v2, el rollback no los corrige: hay que avisarle antes de desplegar.
+- **Export:** los JSON v2 escritos después del release quedan en `/var/lib/madypack-exportes`. El lector ya acepta v2, así que un rollback no los deja ilegibles.
 - **Límites:** el rollback automático del instalador no está probado en producción (ver `deploy/LEEME.md`).
 
 ## 6. Qué avisar al dueño antes (cambios en el servidor)
 
-1. Respaldo de la base (lectura y copia, OK previo).
+1. Respaldo de la base (copia, OK previo).
 2. Despliegue del release (cambia `current` y reinicia `madypack.service`).
 3. Verificación de `ENTORNO`, `CONFIAR_PROXY` y `PROXIES_CONFIABLES` en `produccion.env` (lectura, sin valores).
-4. Si mady-hub no acepta export v2: DevOps o el hub lo cambian antes; no es un cambio del release.
-5. Decisiones del dueño que bloquean: GTM, Google Ads, `CONSENTIMIENTO_VERSION`, `ORIGEN_COTIZACIONES`,
-   retención, y si #104/#107/#108 entran en este release.
+5. Decisiones del dueño que bloquean: `CONSENTIMIENTO_VERSION`, `ORIGEN_COTIZACIONES`, retención, y si
+   #104/#107/#108 entran en este release.
 
-Son **tres** pasos que cambian el servidor (respaldo, despliegue, y el ajuste de mady-hub si hace falta). El
-resto es lectura.
+Son **dos** pasos que cambian el servidor (respaldo y despliegue). El resto es lectura.
