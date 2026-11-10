@@ -6,7 +6,7 @@ despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
 - `develop` → staging.madypack.com.ar. Está desplegado y se actualiza a mano: no hay despliegue automático.
 - `main` → madypack.com.ar. Se despliega **a mano, con un disparador local** (`scripts/desplegar-produccion.sh`), no por
   Actions: ver "Despliegue a producción" (más abajo). El corte de vhost se hizo el 05/11/2026 y el WordPress anterior se
-  retiró ese día. `main` y `develop` son la misma historia: `main` solo avanza por fast-forward desde `develop`.
+  retiró ese día. `main` se actualiza con un commit de merge desde `develop` (no por fast-forward: `main` tiene commits de merge de PR que `develop` no tiene, p. ej. #64, #67, #92 y #96).
 - Para comprobar un sitio después de cualquier cambio: `scripts/verificar-sitio.sh` (ver "Verificación automática").
 
 ## Primer despliegue manual
