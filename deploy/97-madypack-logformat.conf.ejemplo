@@ -1,0 +1,20 @@
+# EJEMPLO del include con el formato de log de madypack (`combined_cip`). Copia de referencia del repo: DevOps
+# ya lo aplicó en vps-mady el 09/11/2026, con OK del dueño. Procedimiento y rollback: deploy/LEEME.md, sección
+# "Formato de log con la IP de la conexión".
+#
+# Destino en el servidor: /opt/apache/conf.d/97-madypack-logformat.conf
+# Dueño y modo:           root:root, 644. Solo define un formato de log; no tiene secretos.
+#
+# `combined_cip` es el formato `combined` de Apache (los mismos campos, en el mismo orden) más `%{c}a` al final:
+#   %{c}a  IP de la conexión TCP, o sea quién se conectó de verdad al servidor. Con mod_remoteip, `%h` muestra la
+#          IP real del visitante; `%{c}a` muestra la del último salto. Sirve para distinguir lo que llega por
+#          Cloudflare de lo que llega directo a la IP del VPS, y es por lo que existe este archivo.
+# El campo nuevo va al final para que los lectores del log que buscan los campos de `combined` (el de mady-hub)
+# sigan funcionando. Las líneas escritas antes de aplicar el cambio no lo traen: el lector tiene que tolerarlo.
+#
+# Este archivo solo DEFINE el apodo. Lo usan los dos CustomLog del access log de madypack (puertos 80 y 443) del
+# vhost de producción, cambiando `combined` por `combined_cip` (ver deploy/vhost-produccion.conf.ejemplo). Si el
+# vhost no lo nombra, el include queda cargado y sin uso. El orden de carga entre este archivo y el vhost no
+# importa, pero el archivo TIENE que estar: si un CustomLog nombra `combined_cip` y el include falta,
+# `httpd -t` igual da "Syntax OK" y cada línea del log sale como el texto "combined_cip" (probado con Apache 2.4.69).
+LogFormat "%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\" %{c}a" combined_cip
