@@ -1,5 +1,7 @@
-"""El envío con JavaScript siempre manda el tiempo de relleno (campo t). Si no lo mandara, el backend
-descartaría en silencio a una persona real (exige_tiempo en el camino JSON)."""
+"""El envío con JavaScript siempre manda el tiempo de relleno (campo t).
+
+Si no lo mandara, el backend descartaría en silencio a una persona real (exige_tiempo en el camino
+JSON)."""
 
 from __future__ import annotations
 
