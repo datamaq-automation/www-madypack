@@ -45,6 +45,10 @@ class RepositorioCotizaciones(Protocol):
         atómica. Así varios procesos (workers) no pueden colarse por encima del límite."""
         ...
 
+    def contar_cotizaciones_de(self, email: str, desde: datetime) -> int:
+        """Cotizaciones con ese email (sin distinguir mayúsculas) creadas desde `desde`."""
+        ...
+
     def primera_marca_en_ventana(self, ip_hash: str, desde: datetime) -> int | None:
         """Marca (epoch en segundos) del intento más antiguo de esa IP desde `desde`, o None."""
         ...

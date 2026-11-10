@@ -38,6 +38,20 @@ LEASE_ENVIO = timedelta(minutes=5)
 VENTANA_LIMITE = timedelta(hours=1)
 
 
+# Tope de confirmaciones al visitante por dirección de correo y por día. Las cotizaciones de más
+# igual se guardan y MadyPack recibe su mail; solo se omite el mail de confirmación.
+LIMITE_CONFIRMACIONES_POR_DIA = 3
+VENTANA_CONFIRMACIONES = timedelta(hours=24)
+
+
+def confirmacion_permitida(repo: RepositorioCotizaciones, email: str, ahora: datetime) -> bool:
+    """True si esa dirección todavía no alcanzó el tope de confirmaciones de las últimas 24 h.
+    Cuenta cotizaciones (incluida la actual), no mails enviados: así el tope también frena a quien
+    manda muchas cotizaciones con la misma dirección."""
+    recientes = repo.contar_cotizaciones_de(email, ahora - VENTANA_CONFIRMACIONES)
+    return recientes <= LIMITE_CONFIRMACIONES_POR_DIA
+
+
 def _segundos_hasta_liberar(primera_marca: int | None, ahora: datetime) -> int:
     """Segundos hasta que el intento más antiguo sale de la ventana (libera un lugar).
     Entero, al menos 1. Sin marca conocida: se informa la ventana entera (cota segura)."""
@@ -170,6 +184,9 @@ class RegistrarCotizacion:
         if not self._politica.mail_habilitado or self._correo is None:
             return
         ahora = self._reloj.ahora()
+        if not confirmacion_permitida(self._repo, registro.cotizacion.email, ahora):
+            log.warning("tope de confirmaciones por dirección alcanzado id=%s", registro.id)
+            return
         if not self._repo.reclamar(registro.id, "confirmacion", ahora + LEASE_ENVIO, ahora):
             return
         try:

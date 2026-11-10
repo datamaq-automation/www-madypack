@@ -148,3 +148,17 @@ def test_confirmacion_fallida_se_reintenta() -> None:
     assert resumen.enviados == 1
     assert next(iter(repo.registros.values())).estado_confirmacion == "enviada"
     assert replace(registro, estado_confirmacion="enviada")  # sanidad de los dataclasses
+
+
+def test_reenviar_no_manda_confirmaciones_sobre_el_tope() -> None:
+    repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
+    caso = RegistrarCotizacion(repo, None, reloj, hash_ip_de_prueba, _politica(False))
+    for i in range(5):
+        caso.ejecutar(
+            Entrada(
+                {**DATOS, "email": "tope@ejemplo.test", "mensaje": f"n{i}"}, "203.0.113.1", 5000
+            )
+        )
+    _reenviador(repo, correo, reloj).ejecutar(confirmar=True)
+    confirmaciones = [m for m in correo.enviados if "Recibimos" in m.asunto]
+    assert len(confirmaciones) == 0
