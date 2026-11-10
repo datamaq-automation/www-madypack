@@ -362,3 +362,40 @@ def test_cotizacion_guarda_el_origen_de_la_visita(tmp_path: Path) -> None:
             "SELECT fuente, medio, campana, pagina_entrada, gclid FROM cotizaciones"
         ).fetchone()
     assert fila == ("google", "cpc", "bolsas-pilar", "/", "Cj0KCQ_abc")
+
+
+def test_post_de_otro_sitio_se_rechaza_sin_guardar(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(
+        cliente, headers={"Sec-Fetch-Site": "cross-site", "Accept": "application/json"}
+    )
+    assert respuesta.status_code == 403
+    assert respuesta.json() == {"ok": False, "errores": ["origen"]}
+    assert _filas(ajustes) == []
+
+
+def test_post_de_otro_sitio_sin_javascript_vuelve_con_error(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(
+        cliente,
+        headers={"Sec-Fetch-Site": "cross-site", "Accept": "text/html"},
+        follow_redirects=False,
+    )
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/index.html?error=1#cotizar"
+    assert _filas(ajustes) == []
+
+
+@pytest.mark.parametrize("sitio", ["same-origin", "same-site", "none"])
+def test_otros_valores_de_sec_fetch_site_se_aceptan(tmp_path: Path, sitio: str) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, headers={"Sec-Fetch-Site": sitio, "Accept": "application/json"})
+    assert respuesta.status_code == 200
+    assert len(_filas(ajustes)) == 1
+
+
+def test_sin_sec_fetch_site_se_acepta(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, headers={"Accept": "application/json"})
+    assert respuesta.status_code == 200
+    assert len(_filas(ajustes)) == 1

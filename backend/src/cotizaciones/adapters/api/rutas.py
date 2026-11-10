@@ -119,6 +119,12 @@ def crear_router(caso: RegistrarCotizacion, ip_config: IpConfig, commit: str) ->
         request: Request,
         idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
     ) -> Response:
+        if request.headers.get("sec-fetch-site", "").lower() == "cross-site":
+            # Un formulario de otro sitio no puede disparar una cotización desde el navegador de
+            # un visitante. Sin la cabecera (clientes que no son navegadores) no se bloquea.
+            if _quiere_json(request):
+                return JSONResponse({"ok": False, "errores": ["origen"]}, status_code=403)
+            return RedirectResponse(f"{_PAGINA}?error=1#cotizar", status_code=303)
         return await _recibir_cotizacion(request, caso, ip_config, idempotency_key)
 
     return router
