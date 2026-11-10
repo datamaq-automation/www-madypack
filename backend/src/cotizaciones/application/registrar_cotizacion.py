@@ -181,6 +181,10 @@ class RegistrarCotizacion:
         assert registro.id is not None
         if registro.estado_confirmacion in ("enviada", "no_aplica"):
             return
+        # Con MAIL_CONFIRMACION=false no se envía nada, tampoco en una repetición cuya fila ya
+        # estaba en "pendiente" (creada antes del cambio de la variable).
+        if not self._politica.mail_confirmacion:
+            return
         if not self._politica.mail_habilitado or self._correo is None:
             return
         ahora = self._reloj.ahora()
