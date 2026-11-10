@@ -85,7 +85,10 @@
      Los IDs no están en esta página: se configuran en instalar.env (MADY_GA4 y
      MADY_META_PIXEL) y se inyectan al instalar cada release. Ver assets/js/medicion-config.js.
      ===================================================================== -->
-<script src="assets/js/medicion-config.js"></script>
+<!-- Import map: medicion.js importa ./consentimiento.js sin versión; el mapa lo lleva a la versión del commit
+     para que el navegador no reuse una copia vieja (la caché del borde dura 4 horas). -->
+<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__"}}</script>
+<script src="assets/js/medicion-config.js?v=__VERSION__"></script>
 <script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
 
 <!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
