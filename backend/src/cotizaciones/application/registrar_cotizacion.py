@@ -28,6 +28,7 @@ from cotizaciones.application.modelos import Registro, Resultado
 from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
 from cotizaciones.domain.atribucion import atribucion_desde
 from cotizaciones.domain.cotizacion import ErroresDeValidacion, validar_cotizacion
+from cotizaciones.domain.limite_ip import clave_de_limite
 
 log = logging.getLogger("cotizaciones")
 
@@ -90,7 +91,7 @@ class RegistrarCotizacion:
             return Resultado.silencioso()
 
         ahora = self._reloj.ahora()
-        ip_hash = self._hash_ip(entrada.ip)
+        ip_hash = self._hash_ip(clave_de_limite(entrada.ip))
         desde = ahora - VENTANA_LIMITE
         intentos = self._repo.registrar_intento_y_contar(ip_hash, ahora, desde)
         if intentos > p.limite_por_hora:

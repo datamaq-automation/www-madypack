@@ -354,3 +354,12 @@ def test_dentro_del_limite_no_hay_retry_after() -> None:
     caso, _, _, _ = _caso()
     resultados = [caso.ejecutar(_entrada()) for _ in range(5)]
     assert all(r.retry_after_seg is None for r in resultados)
+
+
+def test_ipv6_de_la_misma_red_comparte_el_limite_por_hora() -> None:
+    caso, _, _, _ = _caso(politica=_politica(limite_por_hora=2))
+    codigos = []
+    for sufijo in ("1", "2", "3"):
+        entrada = replace(_entrada(), ip=f"2001:db8:5:6:{sufijo}::1")
+        codigos.append(caso.ejecutar(entrada).codigo)
+    assert codigos == [200, 200, 429]
