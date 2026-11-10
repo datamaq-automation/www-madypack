@@ -3,26 +3,35 @@
 Archivo JSON con el conteo diario de cotizaciones, para que mady-hub lo lea. No contiene datos personales:
 ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 
-## Esquema (versión 1)
+## Esquema (versión 2)
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `version` | entero | Versión del esquema. Hoy `1`. Si cambia, cambia este número. |
+| `version` | entero | Versión del esquema. Hoy `2`. Si cambia, cambia este número. |
 | `fecha` | texto `AAAA-MM-DD` | Día de negocio (Argentina, UTC-3) al que corresponde el conteo. |
-| `total` | entero | Cantidad de cotizaciones de ese día. Es la suma de `por_estado`. |
+| `total` | entero | Cantidad de cotizaciones de ese día. Es la suma de `por_estado` y también la de `por_canal`. |
 | `por_estado` | objeto | Cantidad por estado del mail (`estado_mail`). Siempre trae `pendiente` y `enviado`, aunque valgan 0. Si aparece otro estado, se suma con su nombre. |
+| `por_canal` | objeto | **Nuevo en v2.** Cantidad por canal de origen: `google_ads`, `meta`, `ia`, `organico`, `directo` y `otro`. Siempre trae las seis claves, aunque valgan 0. Su suma es `total`. Sin datos personales. Regla en `backend/src/cotizaciones/domain/canales.py`. |
 
 Ejemplo:
 
 ```json
 {
   "fecha": "2026-10-22",
+  "por_canal": {
+    "google_ads": 0,
+    "directo": 2,
+    "ia": 0,
+    "meta": 1,
+    "organico": 0,
+    "otro": 0
+  },
   "por_estado": {
     "enviado": 2,
     "pendiente": 1
   },
   "total": 3,
-  "version": 1
+  "version": 2
 }
 ```
 
@@ -77,3 +86,22 @@ El archivo es una **foto** tomada al correr el comando. El estado de envío del 
 - Lector: la cuenta `mady-hub`, miembro de `madypack-exportes`.
 - `EXPORT_COTIZACIONES_GRUPO=madypack-exportes` y `SupplementaryGroups=madypack-exportes` van en la unidad.
 - En la misma carpeta hay también `ultimo-respaldo.json`, con la hora UTC del último respaldo bueno (ver `docs/estado-respaldo.md`). No es un export: quien lea los exports mira solo el patrón `AAAA-MM-DD.json`.
+
+## Qué cambia en v2 y compatibilidad
+
+- Se agrega `por_canal`. Los campos de v1 (`version`, `fecha`, `total`, `por_estado`) siguen igual de nombre y de tipo.
+- Un lector que ignore los campos extra sigue funcionando con v2.
+- Un lector que valide `version == 1` exacta **se rompe con v2**. Por eso mady-hub tiene que aceptar v1 y v2 antes de desplegar este cambio.
+- Las cotizaciones de antes de la migración (sin origen) cuentan como `directo`.
+
+## Regla de canal
+
+Orden de prioridad (el mismo que usa mady-hub; los casos están en `docs/canales-ejemplos.json`):
+
+1. gclid presente: `google_ads`.
+2. Meta por fuente (`facebook`, `instagram`, `fb`, `ig`, `meta`, `l.facebook.com`, `l.instagram.com`, `m.facebook.com`), aunque el medio sea pago: `meta`.
+3. IA por fuente (`chatgpt.com`, `perplexity.ai`, `claude.ai`, etc.): `ia`.
+4. Google (`google`, `google.com`) con medio de pago (`cpc`, `ppc`, `paid`, `paidsearch`, `paid_search`): `google_ads`.
+5. `organico`: medio `organic`, o buscador (`google`, `bing`, `duckduckgo`, `yahoo`, `ecosia`, `brave`) sin medio de pago.
+6. `directo`: fuente vacía, `directo` o `(direct)`.
+7. `otro`: lo demás (incluye un anuncio de pago de otro buscador).
