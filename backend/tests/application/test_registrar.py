@@ -363,3 +363,30 @@ def test_ipv6_de_la_misma_red_comparte_el_limite_por_hora() -> None:
         entrada = replace(_entrada(), ip=f"2001:db8:5:6:{sufijo}::1")
         codigos.append(caso.ejecutar(entrada).codigo)
     assert codigos == [200, 200, 429]
+
+
+def _con_mensaje(texto: str) -> Entrada:
+    return replace(_entrada(), datos={**DATOS, "mensaje": texto})
+
+
+def test_tope_de_confirmaciones_por_direccion_por_dia() -> None:
+    caso, _, correo, _ = _caso(politica=_politica(limite_por_hora=50))
+    assert correo is not None
+    for i in range(4):
+        assert caso.ejecutar(_con_mensaje(f"pedido {i}")).codigo == 200
+    confirmaciones = [m for m in correo.enviados if "Recibimos" in m.asunto]
+    madypack = [m for m in correo.enviados if "Recibimos" not in m.asunto]
+    assert len(confirmaciones) == 3
+    assert len(madypack) == 4
+
+
+def test_el_tope_se_renueva_pasadas_24_horas() -> None:
+    reloj = RelojFijo()
+    caso, _, correo, _ = _caso(politica=_politica(limite_por_hora=50), reloj=reloj)
+    assert correo is not None
+    for i in range(4):
+        caso.ejecutar(_con_mensaje(f"pedido {i}"))
+    reloj.avanzar(24 * 3600 + 1)
+    caso.ejecutar(_con_mensaje("pedido nuevo"))
+    confirmaciones = [m for m in correo.enviados if "Recibimos" in m.asunto]
+    assert len(confirmaciones) == 4
