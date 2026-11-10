@@ -295,3 +295,13 @@ def test_migracion_es_reversible_sin_perder_filas(tmp_path: Path) -> None:
     with sqlite3.connect(ruta) as con:
         assert con.execute("SELECT COUNT(*) FROM cotizaciones").fetchone()[0] == 1
         assert con.execute("SELECT clave FROM cotizaciones").fetchone()[0] == "clave:reversible"
+
+
+def test_contar_cotizaciones_de_ignora_mayusculas_y_respeta_la_ventana(tmp_path: Path) -> None:
+    repo = RepositorioSQLite(tmp_path / "db.sqlite")
+    ahora = datetime(2026, 11, 9, 12, 0, tzinfo=UTC)
+    repo.guardar_si_nueva(replace(_registro("fp:1"), creada_en=ahora - timedelta(hours=30)))
+    repo.guardar_si_nueva(replace(_registro("fp:2"), creada_en=ahora))
+    assert repo.contar_cotizaciones_de("ANA@EJEMPLO.TEST", ahora - timedelta(hours=24)) == 1
+    assert repo.contar_cotizaciones_de("ANA@EJEMPLO.TEST", ahora - timedelta(hours=48)) == 2
+    assert repo.contar_cotizaciones_de("ana@ejemplo.test", ahora + timedelta(seconds=1)) == 0
