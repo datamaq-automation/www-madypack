@@ -1,0 +1,110 @@
+# Plan de release: develop → main (producción)
+
+Estado al 09/11/2026. Producción corre `main` en `5b20fcf`; `develop` está en `65fb361` (18 commits de
+diferencia, 8 merges). Este documento es un plan: no ejecuta nada. El despliegue lo hace el dueño con
+`scripts/desplegar-produccion.sh` según `deploy/LEEME.md`, sección "Despliegue a producción". Cada paso que
+toca el servidor necesita OK previo del dueño.
+
+## 1. Qué contiene develop y no está en producción
+
+| PR | Qué cambia | Riesgo para el público |
+|---|---|---|
+| #97 | Caché de la medición: los assets llevan versión del commit (import map, `?v=`) | Bajo |
+| #99 | Formato de log `combined_cip` (include + doc del vhost) | Ninguno (solo logs) |
+| #100 | Clasificador de canal de origen (`domain/canales.py`) | Ninguno (dominio puro) |
+| #101 | Export diario v2 con `por_canal` (`VERSION_ESQUEMA = 2`) | Ninguno para el público; cambia el JSON que lee mady-hub |
+| #102 | Referrer normalizado (google, redes, IA) en la atribución | Ninguno (dato interno) |
+| #103 | Regla de ramas en `AGENTS.md` | Ninguno |
+| #105 | Límite por hora con IPv6 agrupado por /64 | Bajo: más estricto para IPv6 |
+| #106 | Rechazo de POST `Sec-Fetch-Site: cross-site` | Bajo: un formulario de otro sitio recibe 403 |
+
+Fuera de este release (no mergeados): #104 (SEO/GEO de la portada, requiere revisión de textos y
+afirmaciones del dueño), #107 (tope de confirmaciones por dirección), #108 (tiempo de relleno obligatorio en el
+camino con JavaScript). Si alguno se mergea antes del release, se suma a esta lista.
+
+## 2. Variables de entorno
+
+Dos archivos en el servidor: `/etc/madypack/instalar.env` (instalador) y `/etc/madypack/produccion.env` (backend).
+El plan no pide cambiar ningún valor que no esté ya en las plantillas de `deploy/`. DevOps verifica con
+`grep -o '^[A-Z_]*='` (solo nombres) y **no** imprime valores.
+
+| Variable | Valor esperado | Archivo | Quién |
+|---|---|---|---|
+| `ENTORNO` | `prod` | produccion.env | DevOps (verificar) |
+| `SECRETO_IP` | no vacío (obligatorio en prod) | produccion.env | ya cargado; no rotar sin plan |
+| `CONFIAR_PROXY` | `true` | produccion.env | DevOps (verificar) |
+| `PROXIES_CONFIABLES` | `127.0.0.1,::1` | produccion.env | DevOps (verificar) |
+| `MAIL_HABILITADO` | `true` | produccion.env | ya cargado (probado el 05/11) |
+| `MAIL_REMITENTE` / `SMTP_USUARIO` | `cotizacion@madypack.com.ar` | produccion.env | ya cargado |
+| `MAIL_DESTINO` / `MAIL_RESPUESTAS` | `contacto@madypack.com.ar` | produccion.env | ya cargado |
+| `SMTP_HOST` / `SMTP_PUERTO` / `SMTP_STARTTLS` | `vps-5455262-x.dattaweb.com` / `587` / `true` | produccion.env | ya cargado |
+| `SMTP_CONTRASENA` | cargada | produccion.env | dueño (nunca por chat) |
+| `CONSENTIMIENTO_VERSION` | **pendiente**: hoy `sin-definir` en la plantilla | produccion.env | dueño decide el texto y la versión |
+| `ORIGEN_COTIZACIONES` | `sin-marcar` (plantilla) o el valor que decida el dueño | produccion.env | dueño |
+| `RETENCION_COTIZACIONES_MESES` | `12` (valor de trabajo) | produccion.env | dueño (política pendiente) |
+| `INDEXABLE` | `true` | instalar.env | ya en la plantilla de producción |
+| `MADY_GA4` | `G-ZTLJP9L1W3` | instalar.env | ya en la plantilla; confirmar que no se cargó el ID alternativo |
+| `MADY_META_PIXEL` | `323105700566871` | instalar.env | ya en la plantilla |
+| `MADY_GTM` | `GTM-WGDHKRW8` | instalar.env | **bloqueante**: el dueño revisa el contenedor en la consola de GTM (carga AW- al aceptar) |
+| `MADY_GOOGLE_ADS` | `AW-18011221976` | instalar.env | **bloqueante**: el dueño lo confirma; sin etiqueta de conversión (`MADY_ADS_CONVERSION` vacío) |
+| `MADY_RAMA` / `MADY_CONSOLA` | `main` / `0` | instalar.env | ya en la plantilla |
+
+Medición fuera de este release: Clarity (no entra), y Google Ads sin etiqueta de conversión.
+
+## 3. Esquema y datos
+
+- **SQLite:** sin cambios de esquema entre `main` y `develop` (`adapters/persistencia/sqlite.py` no cambió).
+  Las columnas de atribución ya existen en producción. No hay migración ni script de datos.
+- **Export diario:** el timer y la unidad (`deploy/madypack-export-cotizaciones.*`) no cambian. Cambia el
+  contenido del JSON: la versión 2 agrega `por_canal`. **Antes del release**, mady-hub tiene que aceptar
+  `version: 2` (o ignorar `por_canal`). Si no, el primer export v2 rompe su lectura.
+- **Respaldo:** antes de desplegar, respaldo manual de la base con la unidad `madypack-respaldo`
+  (no con `respaldar_base` a mano; ver `deploy/LEEME.md`, "Respaldo manual antes de un despliegue").
+
+## 4. Pasos de despliegue (manual)
+
+Producción no tiene despliegue automático: el dueño lo dispara desde su PC.
+
+1. **Previo (sin tocar el servidor):** CI de `main` en verde para el commit a desplegar; dueño revisa los
+   bloqueantes de la sección 2 (GTM, Google Ads, consentimiento).
+2. **Respaldo** de la base (unidad `madypack-respaldo`, OK del dueño).
+3. **Instalador:** comparar el SHA256 de `/usr/local/sbin/madypack-install` con el de `deploy/instalar.sh` en
+   `main`. Hoy `deploy/instalar.sh` no cambió desde `5b20fcf`, así que no debería hacer falta copiarlo; si
+   coincide, no se toca.
+4. **Despliegue:** `scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO
+   --sha256-instalador SHA --commit <HASH40>` (primero con `--simular`). Confirmar escribiendo `DESPLEGAR`.
+5. **Verificación en el servidor** (DevOps, con `curl -4`):
+   - `https://madypack.com.ar/api/salud` → 200 con el commit nuevo.
+   - `https://madypack.com.ar/robots.txt` → sin `Disallow: /` (con `INDEXABLE=true` se genera la política A).
+   - `https://madypack.com.ar/sitemap.xml` → existe y lista las URLs canónicas.
+   - Formulario, sin guardar nada: `POST /api/cotizaciones` con `Sec-Fetch-Site: cross-site` → 403; con datos
+     inválidos → 422. **No enviar un formulario real** en producción: manda mail a `contacto@` y guarda una
+     cotización. Un envío de prueba real solo con OK del dueño y con un dato que se pueda borrar.
+   - `ENTORNO` y `CONFIAR_PROXY` correctos (ver sección 2) sin imprimir valores.
+   - Medición: en el navegador, sin aceptar el aviso no se cargan `googletagmanager.com` ni `fbevents.js`;
+     después de aceptar, sí. Verificar también que el rechazo carga la página sin medición.
+   - `combined_cip` en el access log (IP de la conexión al final de cada línea).
+6. **Después:** avisar al dueño el resultado; el export v2 del día siguiente (06:00) se revisa en `mady-hub`.
+
+## 5. Rollback
+
+- **Código:** `sudo /usr/local/sbin/madypack-install --revertir <COMMIT_ANTERIOR>` (DevOps, con sudo). El
+  instalador conserva los últimos `MADY_CONSERVAR` releases; el anterior es `5b20fcf` (confirmar con
+  `ls /opt/apache/madypack/releases` antes).
+- **Base:** sin migraciones, el rollback no toca datos. Las cotizaciones guardadas con v2 siguen siendo válidas
+  para v1.
+- **Export:** los JSON v2 escritos después del release quedan en `/var/lib/madypack-exportes`. Si mady-hub no
+  acepta v2, el rollback no los corrige: hay que avisarle antes de desplegar.
+- **Límites:** el rollback automático del instalador no está probado en producción (ver `deploy/LEEME.md`).
+
+## 6. Qué avisar al dueño antes (cambios en el servidor)
+
+1. Respaldo de la base (lectura y copia, OK previo).
+2. Despliegue del release (cambia `current` y reinicia `madypack.service`).
+3. Verificación de `ENTORNO`, `CONFIAR_PROXY` y `PROXIES_CONFIABLES` en `produccion.env` (lectura, sin valores).
+4. Si mady-hub no acepta export v2: DevOps o el hub lo cambian antes; no es un cambio del release.
+5. Decisiones del dueño que bloquean: GTM, Google Ads, `CONSENTIMIENTO_VERSION`, `ORIGEN_COTIZACIONES`,
+   retención, y si #104/#107/#108 entran en este release.
+
+Son **tres** pasos que cambian el servidor (respaldo, despliegue, y el ajuste de mady-hub si hace falta). El
+resto es lectura.
