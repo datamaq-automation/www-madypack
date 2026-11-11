@@ -56,14 +56,14 @@ arquitectura (capas, hosting, despliegue), datos personales y su retención, pri
 costos y planes, roles y permisos en GitHub o en servidores, secretos, producción, cambios en el servidor,
 todo lo que ve el público (textos, formulario, contenido) y los casos dudosos que no encajan en lo anterior.
 
-Sin pedido directo del dueño en mi sesión no hago push, no agrego remotos, no toco el VPS y no abro PRs.
+Push y PRs: solo con autorización directa del dueño en mi sesión. Con esa autorización hago push únicamente de ramas de feature (nunca `develop` ni `main`) y abro PRs hacia `develop` con `gh`. Sin esa autorización no hago push ni abro PRs. En ningún caso mergeo, borro ramas, fuerzo push, agrego remotos ni toco el VPS.
 Cada commit es atómico, en español, con el CI en verde antes de commitear.
 
 ## Ramas
 
 - `develop`: trabajo diario. El CI corre en cada push y PR.
-- `main`: producción futura. Hoy no tiene despliegue diseñado.
-- Ramas permanentes: `main` y `develop`. Cada feature: rama → PR (≤400 líneas cambiadas, adiciones más borrados; si no, PR apilados) → merge con autorización del dueño → la rama se borra (remoto y local). No activar «borrar rama al mergear» en este repo, porque `develop` es la cabeza de la promoción a `main`.
+- `main`: producción. Se despliega a mano desde la PC del dueño con `scripts/desplegar-produccion.sh`, no por CI.
+- Ramas permanentes: `main` y `develop`. Cada feature: rama desde `origin/develop` actualizado → PR hacia `develop` (≤400 líneas cambiadas, adiciones más borrados, tests incluidos; si no, PR apilados). El merge lo decide la orquestadora y se ejecuta por indicación suya (merge commit, uno por vez, con CI en verde y mergeable). Si el dueño exige su autorización en la terminal de esta sesión, se espera a tenerla (una vez por sesión) antes de mergear. **Las ramas NO se borran después del merge**, ni en remoto ni en local. No activar «borrar rama al mergear» en este repo, porque `develop` es la cabeza de la promoción a `main`.
 - Nunca crear un workflow que despliegue desde `main` sin una decisión explícita del dueño.
 - Los scripts de despliegue (`deploy/`) son borradores para DevOps: no se ejecutan en ningún servidor desde el repo.
 
