@@ -1,0 +1,17 @@
+"""Fuente de precios por defecto: no conoce ningún precio.
+
+Con esta fuente el valor de cada cotización queda null y el envío no cambia.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+from catalogo.valores import Cantidad, Combinacion
+
+
+class SinPrecios:
+    origen = "sin-precios"
+
+    def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
+        return None
