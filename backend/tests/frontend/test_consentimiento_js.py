@@ -21,7 +21,7 @@ import pytest
 RAIZ_REPO = Path(__file__).resolve().parents[3]
 JS = RAIZ_REPO / "frontend" / "assets" / "js" / "medicion"
 NODE = shutil.which("node") or "node"
-pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node no está instalado")
+pytestmark = pytest.mark.usefixtures("node_disponible")
 
 CONFIG_PRUEBA = {
     "ga4": "G-ZTLJP9L1W3",

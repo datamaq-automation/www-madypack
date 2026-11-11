@@ -54,7 +54,7 @@ def _correr(tmp_path: Path, casos: list[dict[str, Any]]) -> list[dict[str, Any]]
     return salida
 
 
-needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node no está instalado")
+needs_node = pytest.mark.usefixtures("node_disponible")
 
 
 @needs_node
