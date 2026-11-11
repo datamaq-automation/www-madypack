@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
+from catalogo.valores import Cantidad, Combinacion
 from cotizaciones.application.modelos import Mensaje, Registro
 from cotizaciones.application.puertos import ErrorDeEnvio
 
@@ -115,3 +118,17 @@ class RelojFijo:
 
 def hash_ip_de_prueba(ip: str) -> str:
     return "hash-" + ip
+
+
+class PreciosFalsos:
+    """Fuente de precios de prueba: un mapa combinación → precio. Registra las consultas."""
+
+    origen = "falso"
+
+    def __init__(self, precios: Mapping[Combinacion, Decimal]) -> None:
+        self._precios = dict(precios)
+        self.consultas: list[tuple[Combinacion, int]] = []
+
+    def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
+        self.consultas.append((combinacion, cantidad.unidades))
+        return self._precios.get(combinacion)

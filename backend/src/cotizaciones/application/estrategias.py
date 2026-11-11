@@ -1,0 +1,45 @@
+"""Estrategias de valor por canal (SPEC 09). Por ahora, solo el formulario."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Sequence
+from decimal import Decimal
+
+from catalogo.valores import Combinacion
+from cotizaciones.application.puertos import FuentePrecios
+from cotizaciones.domain.valor import LineaPedido, ValorEstimado, redondear_a_centena
+
+log = logging.getLogger(__name__)
+
+CANAL_FORMULARIO = "formulario"
+
+
+class EstrategiaFormulario:
+    """Valor del pedido: suma de cantidad por precio unitario.
+
+    Las líneas con cantidad cero no cuentan.
+
+    Si falta el precio de alguna línea, no inventa un valor: devuelve None y registra
+    qué combinaciones no tienen precio.
+    """
+
+    def estimar(
+        self, lineas: Sequence[LineaPedido], precios: FuentePrecios
+    ) -> ValorEstimado | None:
+        total = Decimal(0)
+        faltantes: list[Combinacion] = []
+        for linea in lineas:
+            if linea.cantidad.unidades == 0:
+                continue
+            precio = precios.precio_unitario(linea.combinacion, linea.cantidad)
+            if precio is None:
+                faltantes.append(linea.combinacion)
+                continue
+            total += precio * linea.cantidad.unidades
+        if faltantes:
+            log.warning("sin precio para %d línea(s): %s", len(faltantes), faltantes)
+            return None
+        return ValorEstimado(
+            monto=redondear_a_centena(total), canal=CANAL_FORMULARIO, origen=precios.origen
+        )
