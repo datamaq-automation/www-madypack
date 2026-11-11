@@ -87,7 +87,7 @@
      ===================================================================== -->
 <!-- Import map: medicion.js importa ./consentimiento.js sin versión; el mapa lo lleva a la versión del commit
      para que el navegador no reuse una copia vieja (la caché del borde dura 4 horas). -->
-<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__"}}</script>
+<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__","/assets/js/medicion/valor.js":"/assets/js/medicion/valor.js?v=__VERSION__"}}</script>
 <script src="assets/js/medicion-config.js?v=__VERSION__"></script>
 <script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
 
@@ -900,7 +900,7 @@
         var unidades = 0, tipos = lines().length;
         lines().forEach(function (l) { unidades += parseInt(qty(l).value, 10) || 0; });
         showSuccess();
-        mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web' });
+        mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web', id_transaccion: data.id_transaccion, valor_estimado: data.valor_estimado });
       })
       .catch(showFailure)
       .then(function () {
