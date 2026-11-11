@@ -19,6 +19,9 @@ from cotizaciones.adapters.api.ip_cliente import IpConfig, parsear_redes
 from cotizaciones.adapters.api.rutas import crear_router
 from cotizaciones.adapters.correo.smtp import CorreoSMTP
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from cotizaciones.adapters.precios.sin_precios import SinPrecios
+from cotizaciones.application.estimar_valor import EstimarValorConversion
+from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from cotizaciones.application.puertos import Correo, Reloj, RepositorioCotizaciones
 from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
@@ -90,6 +93,8 @@ def crear_app(
             consentimiento_version=ajustes.consentimiento_version,
             origen=ajustes.origen_cotizaciones,
         ),
+        # Sin lista de precios todavía: el valor queda null (SPEC 09, fase 1).
+        estimador=EstimarValorConversion({CANAL_FORMULARIO: EstrategiaFormulario()}, SinPrecios()),
     )
     app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")

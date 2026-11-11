@@ -428,3 +428,12 @@ def test_camino_sin_javascript_con_tiempo_cero_sigue_guardando(tmp_path: Path) -
     respuesta = _envio(cliente, {"t": "0"}, headers={"Accept": "text/html"}, follow_redirects=False)
     assert respuesta.status_code == 303
     assert len(_filas(ajustes)) == 1
+
+
+def test_cotizacion_por_defecto_guarda_valor_estimado_null(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, headers=JSON)
+    assert respuesta.status_code == 200
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        (valor,) = con.execute("SELECT valor_estimado FROM cotizaciones").fetchone()
+    assert valor is None
