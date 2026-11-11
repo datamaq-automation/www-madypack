@@ -41,17 +41,18 @@ El plan no pide cambiar ningún valor que no esté ya en las plantillas de `depl
 | `SMTP_CONTRASENA` | cargada | produccion.env | dueño (nunca por chat) |
 | `CONSENTIMIENTO_VERSION` | **bloqueante del dueño**: hoy `sin-definir` en la plantilla | produccion.env | dueño decide el texto y la versión |
 | `ORIGEN_COTIZACIONES` | `sin-marcar` (plantilla) o el valor que decida el dueño | produccion.env | **bloqueante del dueño** |
-| `RETENCION_COTIZACIONES_MESES` | `12` (valor de trabajo) | produccion.env | **bloqueante del dueño** (política pendiente) |
+| `RETENCION_COTIZACIONES_MESES` | sin definir en el servidor (usa el default `12`) | produccion.env | **pendiente del dueño**: no hay job de retención en producción. La política publicada ya dice 12 meses |
 | `INDEXABLE` | `true` | instalar.env | ya en la plantilla de producción |
 | `MADY_GA4` | `G-ZTLJP9L1W3` | instalar.env | ya activa; verificada por el dueño en Analytics (`G-MMGJ94QTB5` no es de madypack) |
 | `MADY_META_PIXEL` | `323105700566871` | instalar.env | ya activa (el `medicion-config.js` de 5b20fcf ya lo trae) |
 | `MADY_GOOGLE_ADS` | `AW-18011221976` | instalar.env | ya activa |
-| `MADY_ADS_CONVERSION` / `MADY_ADS_CONVERSION_FORMULARIO` | etiquetas de conversión de WhatsApp y del formulario | instalar.env | ya activas |
+| `MADY_ADS_CONVERSION` / `MADY_ADS_CONVERSION_FORMULARIO` | etiquetas de conversión de WhatsApp y del formulario | instalar.env | ya activas (DevOps, 11/11: definidas con valor, solo nombres verificados) |
 | `MADY_GTM` | **comentada a propósito** | instalar.env | no se activa: el contenedor `GTM-WGDHKRW8` ya carga una sola etiqueta Google (`AW-18011221976` y `GT-TQKCXB9B`). Activarla duplicaría la carga de Ads. Recomendación del equipo: dejarla apagada |
 | `MADY_CLARITY` | comentada | instalar.env | fuera de este release |
 | `MADY_RAMA` / `MADY_CONSOLA` | `main` / `0` | instalar.env | ya en la plantilla |
 
 Medición fuera de este release: Clarity y GTM (ver tabla). El dueño ya revisó el contenedor GTM-WGDHKRW8; no es bloqueante.
+La plantilla `deploy/instalar.env.produccion.ejemplo` refleja este estado: las cinco variables de medición con los IDs públicos (los mismos que sirve `medicion-config.js`), GTM y Clarity comentadas.
 
 ## 3. Esquema y datos
 
