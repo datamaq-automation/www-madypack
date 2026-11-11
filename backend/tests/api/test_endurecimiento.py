@@ -11,9 +11,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from catalogo.opciones import MEDIDAS
 from cotizaciones.adapters.api.endurecimiento import MAX_CUERPO_BYTES
 from cotizaciones.application.registrar_cotizacion import RegistrarCotizacion
-from cotizaciones.domain.catalogo import MEDIDAS
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import Ajustes
 from tests.application.fakes import RelojFijo

@@ -6,7 +6,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from cotizaciones.domain.catalogo import (
+from catalogo.opciones import (
     CANTIDAD_MAXIMA,
     LOGOS,
     MANIJAS,
