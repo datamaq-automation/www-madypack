@@ -1,0 +1,37 @@
+"""Valor estimado de una cotización (SPEC 09). Sin dependencias de framework.
+
+Los montos están en ARS y sin IVA. El valor se redondea a la centena.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+
+from catalogo.valores import Cantidad, Combinacion
+
+
+@dataclass(frozen=True, slots=True)
+class LineaPedido:
+    """Una línea del pedido: qué bolsa y cuántas unidades."""
+
+    combinacion: Combinacion
+    cantidad: Cantidad
+
+
+@dataclass(frozen=True, slots=True)
+class ValorEstimado:
+    """Valor estimado de una conversión: monto en ARS sin IVA, canal y origen del precio."""
+
+    monto: Decimal
+    canal: str
+    origen: str
+
+    def __post_init__(self) -> None:
+        if self.monto < 0:
+            raise ValueError(f"el monto no puede ser negativo: {self.monto}")
+
+
+def redondear_a_centena(monto: Decimal) -> Decimal:
+    """Redondea al múltiplo de 100 más cercano; en el medio, hacia arriba."""
+    return (monto / 100).quantize(Decimal(1), rounding=ROUND_HALF_UP) * 100
