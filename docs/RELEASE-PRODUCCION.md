@@ -52,7 +52,7 @@ El plan no pide cambiar ningún valor que no esté ya en las plantillas de `depl
 | `MADY_RAMA` / `MADY_CONSOLA` | `main` / `0` | instalar.env | ya en la plantilla |
 
 Medición fuera de este release: Clarity y GTM (ver tabla). El dueño ya revisó el contenedor GTM-WGDHKRW8; no es bloqueante.
-La plantilla `deploy/instalar.env.produccion.ejemplo` refleja este estado: las cinco variables de medición definidas con valor de ejemplo (los reales no van en el repo), GTM y Clarity comentadas, y la retención sin definir.
+La plantilla `deploy/instalar.env.produccion.ejemplo` refleja este estado: las cinco variables de medición con los IDs públicos (los mismos que sirve `medicion-config.js`), GTM y Clarity comentadas.
 
 ## 3. Esquema y datos
 

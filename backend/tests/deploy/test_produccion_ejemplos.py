@@ -153,22 +153,16 @@ def test_el_ejemplo_completo_pasa_toda_la_validacion_del_instalador(tmp_path: Pa
 
 
 def test_medicion_de_produccion_refleja_el_servidor() -> None:
-    """La plantilla refleja el servidor: las cinco de medición definidas (con valor de ejemplo), GTM
-    apagado y la retención sin definir. Los IDs reales no van en el repo."""
+    """La plantilla refleja el servidor: las cinco de medición con los IDs públicos y GTM y Clarity
+    comentadas (inactivas)."""
     efectivas = _efectivas(INSTALAR_ENV_PRODUCCION)
     asignadas = {
         linea.split("=", 1)[0]: linea.split("=", 1)[1] for linea in efectivas if "=" in linea
     }
-    for variable in (
-        "MADY_GA4",
-        "MADY_META_PIXEL",
-        "MADY_GOOGLE_ADS",
-        "MADY_ADS_CONVERSION",
-        "MADY_ADS_CONVERSION_FORMULARIO",
-    ):
-        assert asignadas.get(variable), variable
-    for variable in ("MADY_GTM", "MADY_CLARITY", "RETENCION_COTIZACIONES_MESES"):
+    assert asignadas["MADY_GA4"] == "G-ZTLJP9L1W3"
+    assert asignadas["MADY_META_PIXEL"] == "323105700566871"
+    assert asignadas["MADY_GOOGLE_ADS"] == "AW-18011221976"
+    assert asignadas["MADY_ADS_CONVERSION"] == "2OQxCKTHq5kcENjftYxD"
+    assert asignadas["MADY_ADS_CONVERSION_FORMULARIO"] == "oLqGCN21qJkcENjftYxD"
+    for variable in ("MADY_GTM", "MADY_CLARITY"):
         assert variable not in asignadas, variable
-    texto = INSTALAR_ENV_PRODUCCION.read_text(encoding="utf-8")
-    for real in ("G-ZTLJP9L1W3", "323105700566871", "AW-18011221976", "GTM-WGDHKRW8"):
-        assert real not in texto, real
