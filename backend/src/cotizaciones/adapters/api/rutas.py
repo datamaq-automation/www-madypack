@@ -29,6 +29,13 @@ def _respuesta_json(resultado: Resultado) -> JSONResponse:
     cuerpo: dict[str, Any] = {"ok": resultado.ok}
     if resultado.errores:
         cuerpo["errores"] = list(resultado.errores)
+    if resultado.ok:
+        # `valor_estimado`: ARS sin IVA, redondeado a la centena, o null sin precio (SPEC 09).
+        # `id_transaccion`: id de la cotización, para que la medición no cuente dos veces.
+        cuerpo["valor_estimado"] = (
+            None if resultado.valor_estimado is None else int(resultado.valor_estimado)
+        )
+        cuerpo["id_transaccion"] = resultado.id
     cabeceras = {}
     if resultado.retry_after_seg is not None:
         cabeceras["Retry-After"] = str(resultado.retry_after_seg)

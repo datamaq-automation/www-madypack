@@ -159,11 +159,15 @@ class RegistrarCotizacion:
                 return Resultado(ok=False, codigo=500, id=registro.id)
             if resultado_mail in ("deshabilitado", "en_curso"):
                 # "en_curso": otro proceso ya lo está enviando; no se manda dos veces.
-                return Resultado(ok=True, codigo=200, id=registro.id)
+                return Resultado(
+                    ok=True, codigo=200, id=registro.id, valor_estimado=registro.valor_estimado
+                )
             registro = replace(registro, estado_mail="enviado")
 
         self._enviar_confirmacion(registro)
-        return Resultado(ok=True, codigo=200, id=registro.id)
+        return Resultado(
+            ok=True, codigo=200, id=registro.id, valor_estimado=registro.valor_estimado
+        )
 
     def _estimar(self, cotizacion: Cotizacion) -> Decimal | None:
         """Valor estimado del pedido (SPEC 09). Es un extra: si la estimación falla, la

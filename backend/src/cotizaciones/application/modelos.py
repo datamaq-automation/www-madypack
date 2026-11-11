@@ -53,6 +53,8 @@ class Resultado:
     errores: tuple[str, ...] = field(default=())
     # Solo con 429: segundos hasta que la ventana libera un intento de esa IP (para Retry-After).
     retry_after_seg: int | None = None
+    # Al guardar: monto estimado en ARS sin IVA, o None si no hay precio (SPEC 09).
+    valor_estimado: Decimal | None = None
 
     @staticmethod
     def silencioso() -> Resultado:
