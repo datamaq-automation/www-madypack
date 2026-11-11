@@ -12,6 +12,7 @@ from collections.abc import Callable
 from contextlib import closing
 from dataclasses import asdict
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Final, Literal, cast
 
@@ -65,7 +66,7 @@ _COLUMNAS: Final = (
     "id, clave, creada_en, nombre, empresa, email, celular, cantidad, tamano, manija, papel, "
     "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
     "estado_mail, estado_confirmacion, ip_hash, origen, bolsas, "
-    "fuente, medio, campana, pagina_entrada, gclid"
+    "fuente, medio, campana, pagina_entrada, gclid, valor_estimado"
 )
 
 
@@ -174,6 +175,9 @@ class RepositorioSQLite:
             "campana": "TEXT NOT NULL DEFAULT ''",
             "pagina_entrada": "TEXT NOT NULL DEFAULT ''",
             "gclid": "TEXT NOT NULL DEFAULT ''",
+            # Monto estimado en ARS sin IVA, como texto decimal (sin float). NULL sin precio.
+            # Revertir es DROP COLUMN valor_estimado. No borra filas.
+            "valor_estimado": "TEXT",
         }
         for columna, tipo in nuevas.items():
             if columna not in existentes:
@@ -197,8 +201,9 @@ class RepositorioSQLite:
                 "INSERT INTO cotizaciones (clave, creada_en, nombre, empresa, email, celular, "
                 "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
                 "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
-                "ip_hash, origen, bolsas, fuente, medio, campana, pagina_entrada, gclid) "
-                "VALUES (" + ", ".join(["?"] * 25) + ") "
+                "ip_hash, origen, bolsas, fuente, medio, campana, pagina_entrada, gclid, "
+                "valor_estimado) "
+                "VALUES (" + ", ".join(["?"] * 26) + ") "
                 "ON CONFLICT (clave) DO NOTHING",
                 (
                     registro.clave,
@@ -228,6 +233,7 @@ class RepositorioSQLite:
                     registro.atribucion.campana,
                     registro.atribucion.pagina_entrada,
                     registro.atribucion.gclid,
+                    None if registro.valor_estimado is None else str(registro.valor_estimado),
                 ),
             )
             insertada = cursor.rowcount == 1
@@ -424,4 +430,5 @@ def _a_registro(fila: sqlite3.Row) -> Registro:
             pagina_entrada=fila["pagina_entrada"],
             gclid=fila["gclid"],
         ),
+        valor_estimado=None if fila["valor_estimado"] is None else Decimal(fila["valor_estimado"]),
     )
