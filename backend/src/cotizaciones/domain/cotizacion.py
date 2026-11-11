@@ -14,6 +14,8 @@ from catalogo.opciones import (
     MEDIDAS,
     PAPELES,
 )
+from catalogo.valores import Cantidad, Combinacion, Medida
+from cotizaciones.domain.valor import LineaPedido
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _LARGO_EMAIL = 160
@@ -51,6 +53,17 @@ class Cotizacion:
     @property
     def total(self) -> int:
         return sum(linea.cantidad for linea in self.bolsas)
+
+    def lineas_pedido(self) -> tuple[LineaPedido, ...]:
+        """Las bolsas como líneas del catálogo. Lanza ValueError si una bolsa no tiene todas sus
+        opciones: el formulario las deja optativas, y una combinación incompleta no tiene precio."""
+        return tuple(
+            LineaPedido(
+                Combinacion(linea.papel, linea.manija, Medida(linea.medida), linea.logo),
+                Cantidad(linea.cantidad),
+            )
+            for linea in self.bolsas
+        )
 
     def contenido(self) -> dict[str, object]:
         """Campos normalizados, en orden estable. Sirve para huellas y para plantillas."""
