@@ -29,10 +29,16 @@ def papel_comprado_g(formato: FormatoBolsa, ancho_bobina_cm: Decimal, calidad: D
 
 
 def costo_papel(
-    formato: FormatoBolsa, parametros: ParametrosDeCosteo, ancho_bobina_cm: Decimal | None = None
+    formato: FormatoBolsa,
+    parametros: ParametrosDeCosteo,
+    bolsas: int,
+    ancho_bobina_cm: Decimal | None = None,
 ) -> Decimal:
-    """Costo del papel por bolsa buena. Sin ancho de bobina explícito usa la solapa por defecto."""
+    """Costo del papel por bolsa buena de una tirada de `bolsas` (define Q).
+
+    Sin ancho de bobina explícito usa la solapa por defecto.
+    """
     if ancho_bobina_cm is None:
         ancho_bobina_cm = ancho_de_bobina_cm(formato, parametros.solapa_cm())
-    gramos = papel_comprado_g(formato, ancho_bobina_cm, parametros.calidad())
+    gramos = papel_comprado_g(formato, ancho_bobina_cm, parametros.calidad(bolsas))
     return gramos / _G_POR_KG * parametros.precio_del_kilo_de_papel(formato.color)

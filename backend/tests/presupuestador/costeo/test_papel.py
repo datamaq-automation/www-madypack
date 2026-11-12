@@ -16,14 +16,14 @@ from presupuestador.costeo.dominio.papel import (
 class ParametrosFalsos:
     """Números ficticios: no son precios ni calidad reales."""
 
-    def __init__(self, calidad: str = "0.5", solapa: str = "3") -> None:
-        self._calidad, self._solapa = Decimal(calidad), Decimal(solapa)
+    def __init__(self, solapa: str = "3") -> None:
+        self._solapa = Decimal(solapa)
 
     def precio_del_kilo_de_papel(self, color: str) -> Decimal:
         return {"marron": Decimal(10), "blanco": Decimal(20)}[color]
 
-    def calidad(self) -> Decimal:
-        return self._calidad
+    def calidad(self, bolsas: int) -> Decimal:
+        return Decimal("0.4") if bolsas < 5000 else Decimal("0.5")
 
     def solapa_cm(self) -> Decimal:
         return self._solapa
@@ -61,12 +61,21 @@ def test_calidad_invalida(q: str) -> None:
 
 def test_costo_con_bobina_explicita_y_precio_por_color() -> None:
     # 43,12 g / 0,5 = 86,24 g; a 10 por kilo (marrón) y 20 (blanco)
-    assert costo_papel(_formato(300, 100), ParametrosFalsos(), Decimal(88)) == Decimal("0.8624")
-    assert costo_papel(_formato(300, 100, "blanco"), ParametrosFalsos(), Decimal(88)) == Decimal(
-        "1.7248"
+    assert costo_papel(_formato(300, 100), ParametrosFalsos(), 5000, Decimal(88)) == Decimal(
+        "0.8624"
     )
+    assert costo_papel(
+        _formato(300, 100, "blanco"), ParametrosFalsos(), 5000, Decimal(88)
+    ) == Decimal("1.7248")
 
 
 def test_costo_sin_bobina_usa_la_solapa_por_defecto() -> None:
     # bobina = 60 + 24 + 3 = 87 -> 87 * 49 = 4263 cm² -> 42,63 g -> 85,26 g con Q 0,5
-    assert costo_papel(_formato(300, 100), ParametrosFalsos()) == Decimal("0.8526")
+    assert costo_papel(_formato(300, 100), ParametrosFalsos(), 5000) == Decimal("0.8526")
+
+
+def test_la_tirada_chica_tiene_peor_calidad_y_cuesta_mas_papel() -> None:
+    chica = costo_papel(_formato(300, 100), ParametrosFalsos(), 1000, Decimal(88))
+    # 43,12 g / 0,4 = 107,8 g a 10 por kilo
+    assert chica == Decimal("1.078")
+    assert chica > costo_papel(_formato(300, 100), ParametrosFalsos(), 5000, Decimal(88))

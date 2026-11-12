@@ -11,8 +11,11 @@ class ParametrosDeCosteo(Protocol):
         """Precio de un kilo de papel del color dado."""
         ...
 
-    def calidad(self) -> Decimal:
-        """Q: fracción de papel comprado que termina en bolsas buenas, entre 0 (excluido) y 1."""
+    def calidad(self, bolsas: int) -> Decimal:
+        """Q de una tirada de `bolsas` buenas: fracción de papel que termina en bolsas buenas.
+
+        Va de 0 (excluido) a 1 y depende de la tirada: las chicas pierden más papel.
+        """
         ...
 
     def solapa_cm(self) -> Decimal:
