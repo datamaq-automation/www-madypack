@@ -9,8 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from catalogo.opciones import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
 from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS
-from cotizaciones.domain.catalogo import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import Ajustes
 from tests.application.fakes import RelojFijo

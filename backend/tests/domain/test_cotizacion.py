@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from cotizaciones.domain.catalogo import MEDIDAS
+from catalogo.opciones import MEDIDAS
 from cotizaciones.domain.cotizacion import ErroresDeValidacion, LineaBolsa, validar_cotizacion
 
 BASE: dict[str, str] = {

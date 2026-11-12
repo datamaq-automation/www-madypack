@@ -8,12 +8,12 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from catalogo.opciones import MEDIDAS
 from cotizaciones.adapters.api.ip_cliente import (
     DESCONOCIDA,
     ip_del_cliente,
     parsear_redes,
 )
-from cotizaciones.domain.catalogo import MEDIDAS
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import Ajustes
 from tests.application.fakes import RelojFijo

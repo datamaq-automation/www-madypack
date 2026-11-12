@@ -1,0 +1,123 @@
+"""Test de arquitectura (SPEC 12): las dependencias apuntan hacia adentro.
+
+Reglas:
+- `catalogo` (núcleo compartido) importa solo la biblioteca estándar y a sí mismo.
+- `presupuestador/<contexto>/dominio` importa solo la biblioteca estándar, `catalogo` y
+  su propio `dominio`. Nada de otros contextos, otras capas ni frameworks.
+- `presupuestador/<contexto>/aplicacion` importa lo mismo, más su propia `aplicacion`.
+- `presupuestador/<contexto>/adaptadores` puede usar frameworks, pero no otros contextos.
+- Ningún contexto puede importar otros contextos del presupuestador, salvo por `catalogo`.
+- `cotizaciones` y `presupuestador` no se importan entre sí (solo se comparte `catalogo`).
+"""
+
+from __future__ import annotations
+
+import ast
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parents[2] / "src"
+
+
+def _imports(paquete: str) -> Iterator[tuple[str, str]]:
+    """Pares (módulo que importa, módulo importado) de todo el paquete."""
+    for archivo in sorted((SRC / paquete).rglob("*.py")):
+        partes = list(archivo.relative_to(SRC).with_suffix("").parts)
+        if partes[-1] == "__init__":
+            partes.pop()
+        origen = ".".join(partes)
+        arbol = ast.parse(archivo.read_text(encoding="utf-8"), filename=str(archivo))
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.Import):
+                for alias in nodo.names:
+                    yield origen, alias.name
+            elif isinstance(nodo, ast.ImportFrom) and nodo.module and nodo.level == 0:
+                yield origen, nodo.module
+
+
+CAPAS_PERMITIDAS = {
+    "dominio": {"dominio"},
+    "aplicacion": {"dominio", "aplicacion"},
+    "adaptadores": {"dominio", "aplicacion", "adaptadores"},
+}
+
+
+def infraccion(origen: str, destino: str) -> str | None:
+    """Motivo por el que `origen` no puede importar `destino`, o None si está permitido."""
+    top_origen = origen.split(".")[0]
+    top_destino = destino.split(".")[0]
+    if top_destino in sys.stdlib_module_names or top_destino == "catalogo":
+        return None
+    if top_origen == "catalogo":
+        return _no(origen, destino, "el núcleo solo importa biblioteca estándar")
+    if top_origen == "presupuestador":
+        return _infraccion_presupuestador(origen, destino)
+    if top_origen == "cotizaciones" and top_destino == "presupuestador":
+        return _no(origen, destino, "cotizaciones no conoce el presupuestador")
+    return None
+
+
+def _infraccion_presupuestador(origen: str, destino: str) -> str | None:
+    partes_o = origen.split(".")
+    if len(partes_o) < 3:
+        return None  # __init__ de la raíz o de un contexto: no importan nada
+    contexto, capa = partes_o[1], partes_o[2]
+    partes_d = destino.split(".")
+    if partes_d[0] == "cotizaciones":
+        return _no(origen, destino, "el presupuestador no conoce cotizaciones")
+    if partes_d[0] == "presupuestador":
+        if len(partes_d) < 3 or partes_d[1] != contexto:
+            return _no(origen, destino, "otro contexto del presupuestador")
+        if partes_d[2] not in CAPAS_PERMITIDAS.get(capa, {capa}):
+            return _no(origen, destino, f"la capa {capa} no importa la capa {partes_d[2]}")
+        return None
+    if capa in CAPAS_PERMITIDAS and capa != "adaptadores":
+        return _no(origen, destino, f"la capa {capa} no importa nada de afuera")
+    return None
+
+
+def _no(origen: str, destino: str, motivo: str = "no permitido") -> str:
+    return f"{origen} importa {destino}: {motivo}"
+
+
+def _violaciones(paquete: str) -> list[str]:
+    return [
+        motivo
+        for origen, destino in _imports(paquete)
+        if (motivo := infraccion(origen, destino)) is not None
+    ]
+
+
+def test_catalogo_solo_importa_biblioteca_estandar_y_a_si_mismo() -> None:
+    assert _violaciones("catalogo") == []
+
+
+def test_presupuestador_respeta_las_capas_y_los_contextos() -> None:
+    assert _violaciones("presupuestador") == []
+
+
+def test_cotizaciones_y_presupuestador_no_se_importan() -> None:
+    assert [v for v in _violaciones("cotizaciones") if "presupuestador" in v] == []
+
+
+def test_la_regla_detecta_las_infracciones() -> None:
+    # Autotest: la regla no puede quedar vacía por error.
+    assert infraccion("presupuestador.costeo.dominio.m", "fastapi") is not None
+    assert (
+        infraccion("presupuestador.costeo.aplicacion.m", "presupuestador.costeo.adaptadores.x")
+        is not None
+    )
+    assert (
+        infraccion("presupuestador.costeo.adaptadores.m", "presupuestador.precios.dominio")
+        is not None
+    )
+    assert infraccion("cotizaciones.domain.m", "presupuestador.costeo.dominio") is not None
+    assert infraccion("presupuestador.costeo.dominio.m", "cotizaciones.domain") is not None
+    assert infraccion("catalogo.valores", "dataclasses") is None
+    assert infraccion("catalogo.valores", "fastapi") is not None
+    assert infraccion("presupuestador.costeo.dominio.m", "catalogo.valores") is None
+    assert (
+        infraccion("presupuestador.costeo.aplicacion.m", "presupuestador.costeo.dominio.m") is None
+    )
+    assert infraccion("presupuestador.costeo.adaptadores.m", "fastapi") is None
