@@ -52,7 +52,7 @@ Todos son configurables por variable de entorno. Cambiarlos requiere confirmaci�
   y un reintento reenvía solo el mail. La clave es el encabezado `Idempotency-Key` (opcional, 8 a
   128 caracteres) o, si no viene, una huella del contenido dentro de una ventana de
   `IDEMPOTENCIA_VENTANA_SEG` segundos (600 por defecto).
-- **Con `MAIL_HABILITADO=false`** la cotización se guarda y la respuesta es `200 {"ok": true}`. El mail
+- **Con `MAIL_HABILITADO=false`** la cotización se guarda y la respuesta es `200` con `{"ok": true, …}` (§4.1). El mail
   queda `pendiente` y el log lo registra. No se trata como error.
 - **`CONFIAR_PROXY`**: detrás de Apache, se lee la IP real de `X-Forwarded-For` (el último valor, el
   que agrega el proxy). Sin esta opción la cabecera se ignora, para que nadie eluda el límite.
@@ -94,7 +94,7 @@ Estado del frontend: `frontend/index.html` envía a `/api/cotizaciones`.
 
 | Método | Ruta | Entrada | Salida |
 |---|---|---|---|
-| `POST` | `/api/cotizaciones` | `multipart/form-data` (campos de §3) | JSON `{"ok": bool}` (§4) |
+| `POST` | `/api/cotizaciones` | `multipart/form-data` (campos de §3) | JSON `{"ok", "valor_estimado", "id_transaccion"}` en éxito (§4.1) |
 | `GET` | `/api/cotizaciones` | — | `303` a `/index.html#cotizar` |
 
 `/api/cotizaciones` es el único endpoint del formulario. La ruta `/enviar.php` (alias de compatibilidad
@@ -149,16 +149,23 @@ Notas de comportamiento actual:
 
 | Caso | HTTP | Cuerpo |
 |---|---|---|
-| Enviado (mail a MadyPack OK) | 200 | `{"ok": true}` |
+| Enviado (mail a MadyPack OK) | 200 | `{"ok": true, "valor_estimado": 200000, "id_transaccion": 123}` (ver abajo) |
 | Validación fallida | 422 | `{"ok": false}` |
 | Límite por hora superado | 429 | `{"ok": false}` |
 | Falló el envío del mail a MadyPack | 500 | `{"ok": false}` |
-| Honeypot o envío demasiado rápido (robot) | 200 | `{"ok": true}` (silencioso) |
+| Honeypot o envío demasiado rápido (robot) | 200 | `{"ok": true, "valor_estimado": null, "id_transaccion": null}` (silencioso) |
+
+Campos del caso de éxito (SPEC 09):
+
+- `valor_estimado`: monto estimado en ARS, sin IVA, como número entero. Se redondea a la centena. Es `null` si no hay precio para alguna bolsa. Hoy la fuente de precios es `SinPrecios`, así que siempre es `null` hasta que exista una lista de precios.
+- `id_transaccion`: id de la cotización guardada, para que la medición no cuente dos veces. Es `null` en la respuesta silenciosa a un robot.
+- Los errores (`422`, `429`, `500`) responden solo `{"ok": false}`, o `{"ok": false, "errores": [...]}` en la validación. No traen los campos de éxito.
+- El camino sin JavaScript (§4.2) no cambia: sigue con el redireccionamiento `303`.
 
 Qué hace el JS con cada caso (`index.html` ~l. 647–670):
 
 - `r.json()` falla o no es JSON → se trata como `{ok: false}`.
-- `ok: true` → pantalla "¡Gracias por contactarte!" con el mensaje de éxito.
+- `ok: true` → pantalla "¡Gracias por contactarte!" con el mensaje de éxito. La medición (`medicion.js`) registra la conversión con `id_transaccion` y, si `valor_estimado` no es `null`, con `value` y `currency: "ARS"`. Solo si el visitante dio su consentimiento.
 - `ok: false`, o error de red → mensaje "No pudimos enviar tu solicitud…" con enlace a WhatsApp.
 - El JS **no lee** los errores por campo del servidor. Las validaciones de campo ya se muestran en el
   cliente. El backend puede devolver `"errores": ["email", ...]` como dato extra sin romper nada.

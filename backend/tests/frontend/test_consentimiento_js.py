@@ -21,7 +21,7 @@ import pytest
 RAIZ_REPO = Path(__file__).resolve().parents[3]
 JS = RAIZ_REPO / "frontend" / "assets" / "js" / "medicion"
 NODE = shutil.which("node") or "node"
-pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node no está instalado")
+pytestmark = pytest.mark.usefixtures("node_disponible")
 
 CONFIG_PRUEBA = {
     "ga4": "G-ZTLJP9L1W3",
@@ -78,7 +78,7 @@ writeFileSync(process.argv[3], JSON.stringify(resultado));
 def _preparar(tmp_path: Path) -> Path:
     carpeta = Path(tempfile.mkdtemp(dir=tmp_path, prefix="js-"))
     (carpeta / "package.json").write_text('{"type": "module"}', encoding="utf-8")
-    for archivo in ("consentimiento.js", "medicion.js"):
+    for archivo in ("consentimiento.js", "medicion.js", "valor.js"):
         shutil.copy(JS / archivo, carpeta / archivo)
     return carpeta
 

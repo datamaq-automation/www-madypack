@@ -27,7 +27,8 @@ def test_import_map_lleva_consentimiento_a_la_version_del_commit() -> None:
     assert bloque, "falta el import map de consentimiento.js"
     mapa = json.loads(bloque.group(1))["imports"]
     ruta = "/assets/js/medicion/consentimiento.js"
-    assert mapa == {ruta: ruta + "?v=__VERSION__"}
+    ruta_valor = "/assets/js/medicion/valor.js"
+    assert mapa == {ruta: ruta + "?v=__VERSION__", ruta_valor: ruta_valor + "?v=__VERSION__"}
 
 
 def test_import_map_va_antes_de_los_modulos() -> None:
