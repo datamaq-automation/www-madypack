@@ -49,3 +49,15 @@ class ParametrosDeManoDeObra(Protocol):
     def horas_de_preparacion(self, maquina: str) -> Decimal:
         """Horas de preparación de una tirada (cambio de medida o papel)."""
         ...
+
+
+class ParametrosDePegamento(Protocol):
+    """Pegamento por aplicación (SPEC 11): solapa y fondo; la manija se modela aparte."""
+
+    def cobertura_g_m2(self, aplicacion: str) -> Decimal:
+        """Gramos de pegamento por m² de la zona encolada (a medir; hoy es una hipótesis)."""
+        ...
+
+    def precio_del_kilo_de_pegamento(self, aplicacion: str) -> Decimal:
+        """Precio de un kilo del pegamento de esa aplicación."""
+        ...
