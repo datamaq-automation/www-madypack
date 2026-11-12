@@ -21,13 +21,20 @@ import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Literal
 
+from cotizaciones.application.estimar_valor import EstimarValorConversion
+from cotizaciones.application.estrategias import CANAL_FORMULARIO
 from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
 from cotizaciones.application.modelos import Registro, Resultado
 from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
 from cotizaciones.domain.atribucion import atribucion_desde
-from cotizaciones.domain.cotizacion import ErroresDeValidacion, validar_cotizacion
+from cotizaciones.domain.cotizacion import (
+    Cotizacion,
+    ErroresDeValidacion,
+    validar_cotizacion,
+)
 from cotizaciones.domain.limite_ip import clave_de_limite
 
 log = logging.getLogger("cotizaciones")
@@ -93,12 +100,16 @@ class RegistrarCotizacion:
         reloj: Reloj,
         hash_ip: Callable[[str], str],
         politica: Politica,
+        *,
+        estimador: EstimarValorConversion | None = None,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
         self._reloj = reloj
         self._hash_ip = hash_ip
         self._politica = politica
+        # Sin estimador, la cotización se guarda sin valor. El cableado de producción lo pone.
+        self._estimador = estimador
 
     def ejecutar(self, entrada: Entrada) -> Resultado:
         p = self._politica
@@ -125,8 +136,10 @@ class RegistrarCotizacion:
         except ErroresDeValidacion as exc:
             return Resultado(ok=False, codigo=422, errores=tuple(exc.campos))
 
+        valor = self._estimar(cotizacion)
         nuevo = Registro(
             cotizacion=cotizacion,
+            valor_estimado=valor,
             clave=self._clave(entrada, cotizacion.contenido(), ahora),
             creada_en=ahora,
             consentimiento_at=ahora,
@@ -151,6 +164,18 @@ class RegistrarCotizacion:
 
         self._enviar_confirmacion(registro)
         return Resultado(ok=True, codigo=200, id=registro.id)
+
+    def _estimar(self, cotizacion: Cotizacion) -> Decimal | None:
+        """Valor estimado del pedido (SPEC 09). Es un extra: si la estimación falla, la
+        cotización se guarda igual, sin valor, y el envío no cambia. El log no lleva datos."""
+        if self._estimador is None:
+            return None
+        try:
+            valor = self._estimador.ejecutar(CANAL_FORMULARIO, cotizacion.lineas_pedido())
+        except Exception as exc:
+            log.warning("no se pudo estimar el valor: %s", type(exc).__name__)
+            return None
+        return None if valor is None else valor.monto
 
     def _enviar_madypack(
         self, registro: Registro

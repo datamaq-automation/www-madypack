@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import Decimal
 from typing import Literal
 
 from cotizaciones.domain.atribucion import Atribucion
@@ -28,6 +29,8 @@ class Registro:
     estado_confirmacion: EstadoConfirmacion = "pendiente"
     origen: str = "sin-marcar"
     atribucion: Atribucion = field(default_factory=Atribucion)
+    # Monto en ARS sin IVA. None si no hay precio para el pedido (SPEC 09).
+    valor_estimado: Decimal | None = None
     id: int | None = None
 
 
