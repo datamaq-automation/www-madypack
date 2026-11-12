@@ -22,6 +22,10 @@ class ParametrosDeCosteo(Protocol):
         """Solapa por defecto para presupuestar (2 a 4 cm)."""
         ...
 
+    def ancho_maximo_de_bobina_cm(self) -> Decimal:
+        """Ancho de bobina máximo que admite la máquina."""
+        ...
+
 
 class ParametrosDeManoDeObra(Protocol):
     """Parámetros de una máquina para la mano de obra por bolsa (SPEC 11, OEE)."""
@@ -61,3 +65,9 @@ class ParametrosDePegamento(Protocol):
     def precio_del_kilo_de_pegamento(self, aplicacion: str) -> Decimal:
         """Precio de un kilo del pegamento de esa aplicación."""
         ...
+
+
+class ParametrosDelCosteador(
+    ParametrosDeCosteo, ParametrosDeManoDeObra, ParametrosDePegamento, Protocol
+):
+    """Todo lo que necesita el Costeador; un adaptador de configuración lo implementa entero."""

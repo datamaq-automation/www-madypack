@@ -25,6 +25,9 @@ class ParametrosFalsos:
     def calidad(self, bolsas: int) -> Decimal:
         return Decimal("0.4") if bolsas < 5000 else Decimal("0.5")
 
+    def ancho_maximo_de_bobina_cm(self) -> Decimal:
+        return Decimal(104)
+
     def solapa_cm(self) -> Decimal:
         return self._solapa
 
