@@ -21,3 +21,31 @@ class ParametrosDeCosteo(Protocol):
     def solapa_cm(self) -> Decimal:
         """Solapa por defecto para presupuestar (2 a 4 cm)."""
         ...
+
+
+class ParametrosDeManoDeObra(Protocol):
+    """Parámetros de una máquina para la mano de obra por bolsa (SPEC 11, OEE)."""
+
+    def costo_hora_variable(self, maquina: str) -> Decimal:
+        """Costo de la hora de operación que varía con la producción (la electricidad no entra)."""
+        ...
+
+    def costo_hora_fijo(self, maquina: str) -> Decimal:
+        """Costo de la hora de operación que no varía con la producción."""
+        ...
+
+    def velocidad_ideal_por_hora(self, maquina: str) -> Decimal:
+        """Bolsas por hora a toda máquina."""
+        ...
+
+    def disponibilidad(self, maquina: str) -> Decimal:
+        """A: tiempo que produce sobre el planificado, entre 0 (excluido) y 1."""
+        ...
+
+    def performance(self, maquina: str) -> Decimal:
+        """P: velocidad real sobre la ideal, entre 0 (excluido) y 1."""
+        ...
+
+    def horas_de_preparacion(self, maquina: str) -> Decimal:
+        """Horas de preparación de una tirada (cambio de medida o papel)."""
+        ...
