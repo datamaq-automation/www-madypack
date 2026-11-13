@@ -233,7 +233,7 @@ máquina exige copiar la privada de forma segura: decisión del dueño.
 **Estado del servidor (preparado por DevOps con OK del dueño, 05/11/2026).** Cuenta `deploy-madypack`, bloque
 `Match User` en `sshd`, `madypack-install` y `deploy-madypack-ssh-wrapper` en `/usr/local/sbin`, `/etc/madypack/instalar.env`,
 sudoers acotado al instalador y `authorized_keys`. La contraseña SMTP está cargada en `/etc/madypack/produccion.env`
-(root:madypack 640; la cargó el dueño por ssh, sin pasarla por el chat) y el envío real se probó con `probar-correo`.
+(root:root 0600; la cargó el dueño por ssh, sin pasarla por el chat) y el envío real se probó con `probar-correo`.
 `madypack.service` está habilitado: **el instalador solo hace `restart`**, que lo arranca pero no lo habilita, así que en
 una primera instalación (o en otro servidor) DevOps tiene que correr `systemctl enable madypack.service` una vez; si no,
 tras un reinicio del VPS el sitio quedaría caído.
@@ -464,7 +464,7 @@ systemctl start madypack.service
 curl -s http://127.0.0.1:8001/api/salud
 ```
 Después hay que revisar si quedaron mails pendientes: el comando `cotizaciones.infrastructure.reenviar_pendientes` sin `--confirmar`
-solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`). La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
+solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`, root:root 0600: se carga como root y se pasa a la cuenta `madypack` con `sudo -E`, o con `systemd-run` como en la prueba en seco del export; **no verificado en el servidor real: DevOps lo confirma**). La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
 
 **Si se perdieron la base y los respaldos de este servidor y solo queda la copia cifrada** (la de `vps-datamaq`): en la PC del dueño se descifra con la clave privada, se verifica con el mismo comando del paso 1 y se copia al servidor como `$R`; después se sigue desde el paso 2. Descifrado probado en local (cifra, descifra y la base queda íntegra); no se probó en el servidor.
 ```bash
@@ -483,7 +483,7 @@ age -d -i ~/.config/madypack/respaldo-age.txt -o madypack-AAAAMMDD-HHMMSS.db mad
 | Workers | `2` |
 | Carpeta de releases | `/opt/apache/staging-madypack` (`releases/<commit>`; `current` apunta al último desplegado por el CI) |
 | Base SQLite | `/var/lib/madypack-staging/madypack.db` (StateDirectory) |
-| Archivo de entorno del servicio | `/etc/madypack-staging/staging.env` (root:madypack-staging 0640) |
+| Archivo de entorno del servicio | `/etc/madypack-staging/staging.env` (root:root 0600: systemd lee el `EnvironmentFile` como root antes de arrancar el servicio; el usuario de la aplicación no necesita leerlo) |
 | Cuenta de despliegue | `deploy-madypack-staging`, sin shell, home `/var/lib/deploy-madypack-staging` |
 | Incoming | `/var/lib/deploy-madypack-staging/incoming` |
 | Wrapper SSH (forced command) | `/usr/local/sbin/deploy-madypack-staging-ssh-wrapper` (copia de `deploy/wrapper-ssh.sh`) |
@@ -502,7 +502,7 @@ age -d -i ~/.config/madypack/respaldo-age.txt -o madypack-AAAAMMDD-HHMMSS.db mad
 | Servicio | `madypack.service`, `enabled` y activo; 2 workers de uvicorn en `127.0.0.1:8001` |
 | Usuario del servicio | `madypack` |
 | Carpeta de releases | `/opt/apache/madypack` (`releases/<commit>`, `current` atómico, venv en `/opt/apache/madypack/venv`) |
-| Archivo de entorno | `/etc/madypack/produccion.env` (root:madypack 0640; `ENTORNO=prod`, correo habilitado, SMTP por `vps-5455262-x.dattaweb.com:587` con STARTTLS) |
+| Archivo de entorno | `/etc/madypack/produccion.env` (root:root 0600: systemd lee el `EnvironmentFile` como root antes de arrancar el servicio; el usuario de la aplicación no necesita leerlo; `ENTORNO=prod`, correo habilitado, SMTP por `vps-5455262-x.dattaweb.com:587` con STARTTLS) |
 | Redirecciones de WordPress | `/opt/apache/conf/redirecciones-madypack.conf` (copia de `deploy/redirecciones-apache.conf.ejemplo`, incluida con `Include` desde el vhost) |
 | Vhost | `/opt/apache/conf/vhosts/madypack.com.ar.conf`, **administrado por Ferozo**: no tocar ese dominio desde el panel (puede sobrescribirlo). Plantilla: `deploy/vhost-produccion.conf.ejemplo` |
 | Vhost de ensayo | `prueba-corte.madypack.com.ar` (solo localhost, hacia el 8001) |
@@ -611,8 +611,10 @@ Validar antes de instalar con `visudo -cf <archivo>`. Solo permite el instalador
 **Archivos de configuración** (root:root):
 
 - `/etc/madypack-staging/instalar.env` (0644), a partir de `instalar.env.ejemplo`.
-- `/etc/madypack-staging/staging.env` (root:madypack-staging 0640), a partir de `staging.env.ejemplo`.
-  Ahí van `SECRETO_IP` y `SMTP_CONTRASENA`. Nunca en el repo ni en el chat.
+- `/etc/madypack-staging/staging.env` (root:root 0600), a partir de `staging.env.ejemplo`.
+  Ahí van `SECRETO_IP` y `SMTP_CONTRASENA`. Nunca en el repo ni en el chat. Con 0600, systemd lo lee como root antes
+  de arrancar el servicio y el usuario `madypack-staging` no necesita leerlo (ni debe poder: así un fallo de la app no
+  expone los secretos). Lo mismo rige para `/etc/madypack/produccion.env`.
 
 **Dependencias del servidor:** `python3.12`, `curl`, `flock` (util-linux), `sha256sum`, `tar`, `sudo`, `timeout`
 (coreutils), `systemctl`.
@@ -781,9 +783,12 @@ systemctl list-timers 'madypack-export-cotizaciones*'
 ```
 install -d -o madypack -g madypack -m 750 /var/tmp/export-prueba
 # Carga el mismo archivo que la unidad (sin imprimirlo), para tener la misma configuración de producción.
-sudo -u madypack bash -c 'set -a; . /etc/madypack/produccion.env; set +a; \
-  EXPORT_COTIZACIONES_RUTA=/var/tmp/export-prueba PYTHONPATH=/opt/apache/madypack/current/backend/src \
-  exec /opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.exportar_cotizaciones --ayer'
+# El archivo es root:root 0600: lo lee root (en un subshell, que no deja nada cargado en la sesión) y
+# `sudo -E` pasa ese entorno a la cuenta madypack, que no puede leer el archivo.
+( set -a; . /etc/madypack/produccion.env; set +a; \
+  exec sudo -E -u madypack env EXPORT_COTIZACIONES_RUTA=/var/tmp/export-prueba \
+    PYTHONPATH=/opt/apache/madypack/current/backend/src \
+    /opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.exportar_cotizaciones --ayer )
 ls -l /var/tmp/export-prueba && cat /var/tmp/export-prueba/*.json
 rm -r /var/tmp/export-prueba
 ```
