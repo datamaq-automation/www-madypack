@@ -181,6 +181,26 @@ especial para `error=1`). Ver P7.
 
 El PHP redirige con `303` a `index.html#cotizar`. En FastAPI: `405`.
 
+### 4.4 `GET /api/resenas` (reseñas de Google)
+
+Alimenta la sección de opiniones (`docs/para-el-backend.md` §5). Siempre responde `200` con este formato; sin
+datos, `promedio: null`, `total: 0`, `url: ""` y `resenas: []`, y el front se queda con el enlace a Google.
+
+```json
+{"promedio": 4.8, "total": 37, "url": "https://maps.google.com/?cid=...",
+ "resenas": [{"autor": "María G.", "estrellas": 5, "texto": "…", "fecha": "hace 2 semanas"}]}
+```
+
+- Fuente: Places API (New) desde el servidor, detrás del puerto `FuenteResenas`
+  (`adapters/resenas/google_places.py`). Pide solo `rating,userRatingCount,googleMapsUri,reviews`.
+- Hasta 3 reseñas, texto plano (espacios normalizados, `texto` hasta 600 caracteres), sin foto ni otros datos.
+- Caché en memoria de 6 h; ante un error se conserva la última respuesta buena (reintento a los 5 min).
+- `GOOGLE_PLACES_API_KEY` (secreta, en la cabecera `X-Goog-Api-Key`, nunca en la URL ni en logs) y
+  `GOOGLE_PLACE_ID` van juntas; sin ellas, lista vacía. Timeout `GOOGLE_PLACES_TIMEOUT_SEG` (3 s).
+- Costo: pedir `reviews` activa el SKU Place Details Enterprise + Atmosphere. Con la caché son como mucho 4
+  llamadas por día. Estimación sin cifra verificada: el dueño confirma el SKU y fija un tope de cuota en Google Cloud.
+- La sección `#opiniones` sigue `hidden` hasta que la clave esté cargada y se pruebe en staging.
+
 ## 5. Antispam
 
 1. **Honeypot `web`**: el campo está oculto (`aria-hidden`, `tabindex=-1`, fuera de la vista). Si viene

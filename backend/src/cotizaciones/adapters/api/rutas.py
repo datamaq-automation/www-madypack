@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 import re
+from dataclasses import asdict
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request
@@ -15,8 +17,11 @@ from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
 from cotizaciones.application.mensajes import url_whatsapp
 from cotizaciones.application.modelos import Resultado
+from cotizaciones.application.puertos import FuenteResenas
 from cotizaciones.application.registrar_cotizacion import Entrada, RegistrarCotizacion
+from cotizaciones.domain.resenas import Resenas
 
+log = logging.getLogger("cotizaciones")
 _CLAVE_IDEMPOTENCIA = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
 _PAGINA = "/index.html"
 
@@ -95,13 +100,33 @@ async def _recibir_cotizacion(
     return _respuesta_sin_js(resultado)
 
 
-def crear_router(caso: RegistrarCotizacion, ip_config: IpConfig, commit: str) -> APIRouter:
+def crear_router(
+    caso: RegistrarCotizacion,
+    ip_config: IpConfig,
+    commit: str,
+    resenas: FuenteResenas | None = None,
+) -> APIRouter:
     router = APIRouter(prefix="/api")
 
     @router.get("/salud")
     def salud() -> dict[str, str]:
         # Solo lo necesario para verificar un despliegue: sin rutas ni versiones de librerías.
         return {"estado": "ok", "commit": commit}
+
+    @router.get("/resenas")
+    def resenas_de_google() -> dict[str, object]:
+        """Reseñas para la sección de opiniones. Sin fuente o ante cualquier error: lista vacía."""
+        try:
+            datos = resenas.obtener() if resenas is not None else Resenas.vacia()
+        except Exception:
+            log.exception("no se pudieron obtener las reseñas")
+            datos = Resenas.vacia()
+        return {
+            "promedio": datos.promedio,
+            "total": datos.total,
+            "url": datos.url,
+            "resenas": [asdict(r) for r in datos.resenas],
+        }
 
     @router.get("/medidas")
     def medidas() -> dict[str, object]:

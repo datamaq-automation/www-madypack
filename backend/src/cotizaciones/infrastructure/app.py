@@ -22,9 +22,20 @@ from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.adapters.precios.correspondencia import cargar_correspondencia
 from cotizaciones.adapters.precios.precios_xubio import ClienteXubioHttp, PreciosXubio
 from cotizaciones.adapters.precios.sin_precios import SinPrecios
+from cotizaciones.adapters.resenas.google_places import (
+    ClientePlacesHttp,
+    ResenasGooglePlaces,
+    SinResenas,
+)
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from cotizaciones.application.puertos import Correo, FuentePrecios, Reloj, RepositorioCotizaciones
+from cotizaciones.application.puertos import (
+    Correo,
+    FuentePrecios,
+    FuenteResenas,
+    Reloj,
+    RepositorioCotizaciones,
+)
 from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
 from cotizaciones.infrastructure.reloj import RelojSistema
@@ -83,6 +94,25 @@ def construir_fuente_precios(ajustes: Ajustes) -> FuentePrecios:
     return PreciosXubio(cliente, correspondencia)
 
 
+def construir_fuente_resenas(ajustes: Ajustes) -> FuenteResenas:
+    """Google Places si hay clave y lugar; si no, o si el lugar no sirve, SinResenas.
+
+    Nunca impide arrancar: sin reseñas el front sigue sin la sección.
+    """
+    if not ajustes.google_place_id:
+        return SinResenas()
+    try:
+        cliente = ClientePlacesHttp(
+            ajustes.google_places_api_key.get_secret_value(),
+            ajustes.google_place_id,
+            timeout=ajustes.google_places_timeout_seg,
+        )
+    except ValueError:
+        log.error("GOOGLE_PLACE_ID inválido: se usa SinResenas")
+        return SinResenas()
+    return ResenasGooglePlaces(cliente)
+
+
 async def _error_interno(request: Request, exc: Exception) -> Response:
     """Error no previsto: el cliente recibe solo {"ok": false}. La traza va al log del servidor."""
     log.exception("error interno en %s", request.url.path)
@@ -125,7 +155,14 @@ def crear_app(
         confiar_proxy=ajustes.confiar_proxy,
         proxies=parsear_redes(ajustes.proxies_confiables),
     )
-    app.include_router(crear_router(caso, ip_config=ip_config, commit=commit))
+    app.include_router(
+        crear_router(
+            caso,
+            ip_config=ip_config,
+            commit=commit,
+            resenas=construir_fuente_resenas(ajustes),
+        )
+    )
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
