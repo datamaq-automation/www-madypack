@@ -205,6 +205,24 @@ datos, `promedio: null`, `total: 0`, `url: ""` y `resenas: []`, y el front se qu
   llamadas por día. Estimación sin cifra verificada: el dueño confirma el SKU y fija un tope de cuota en Google Cloud.
 - La sección `#opiniones` sigue `hidden` hasta que la clave esté cargada y se pruebe en staging.
 
+### 4.5 Verificación anti-robots (Cloudflare Turnstile)
+
+Opcional y apagada por defecto. Solo rige si el servidor tiene `TURNSTILE_SECRET`; sin él, el campo
+`cf-turnstile-response` se ignora y **todo funciona como antes** (no se exige token y el tope por hora no baja).
+Con `TURNSTILE_SECRET`:
+
+- El widget agrega al formulario el campo `cf-turnstile-response`. Después del honeypot, el tiempo mínimo y la
+  validación, el backend lo verifica contra `https://challenges.cloudflare.com/turnstile/v0/siteverify`
+  (timeout `TURNSTILE_TIMEOUT_SEG`, 3 s; se envía la IP del cliente).
+- Token presente y rechazado: `422` con `errores: ["verificacion"]`, sin guardar ni mandar mail.
+- Cloudflare no responde (timeout, red, 5xx, respuesta ilegible o error de configuración): **se deja pasar** el
+  envío y se cuenta como `verificacion_no_disponible`, aparte de los rechazos.
+- Sin token (sin JavaScript): se acepta, pero con un tope más bajo, `LIMITE_ENVIOS_HORA_SIN_VERIFICACION`
+  (2 por hora por IP; nunca más que `LIMITE_ENVIOS_HORA`). Siguen rigiendo el honeypot, el tiempo mínimo, el mínimo
+  de 1.000 y el límite normal.
+- Un token sirve una sola vez: el frontend reinicia el widget después de cada intento.
+- La clave secreta no se escribe en ningún log ni respuesta. Orden de activación: `docs/activacion-turnstile.md`.
+
 ## 5. Antispam
 
 1. **Honeypot `web`**: el campo está oculto (`aria-hidden`, `tabindex=-1`, fuera de la vista). Si viene

@@ -7,23 +7,23 @@ ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `version` | entero | Versión del esquema. Hoy `5`. Si cambia, cambia este número. |
+| `version` | entero | Versión del esquema. Hoy `6`. Si cambia, cambia este número. |
 | `fecha` | texto `AAAA-MM-DD` | Día de negocio (Argentina, UTC-3) al que corresponde el conteo. |
 | `total` | entero | Cantidad de cotizaciones de ese día. Es la suma de `por_estado` y también la de `por_canal`. |
 | `por_estado` | objeto | Cantidad por estado del mail (`estado_mail`). Siempre trae `pendiente` y `enviado`, aunque valgan 0. Si aparece otro estado, se suma con su nombre. |
 | `por_canal` | objeto | **Desde v2.** Cantidad por canal de origen: `google_ads`, `meta`, `ia`, `organico`, `directo` y `otro`. Siempre trae las seis claves, aunque valgan 0. Su suma es `total`. Sin datos personales. Regla en `backend/src/cotizaciones/domain/canales.py`. |
 | `valor_estimado_total` | entero | **Nuevo en v3.** Suma, en ARS sin IVA, del `valor_estimado` de las cotizaciones del día que lo tienen (SPEC 09). `0` si ninguna lo tiene. |
 | `cotizaciones_sin_valor` | entero | **Nuevo en v3.** Cuántas cotizaciones del día quedaron con `valor_estimado` en null (sin precio, o anteriores a la función). Con `valor_estimado_total`, permite saber qué parte del día está valorizada. |
-| `rechazos_robots` | objeto | **Nuevo en v4.** Envíos descartados ese día por el antirrobots, por motivo: `honeypot` (campo trampa lleno), `rapido` (tiempo de relleno menor al mínimo, o ausente con JavaScript) y `limite` (429 por exceso de envíos por hora desde una misma IP) y, **desde v5**, `minimo` (pedido válido pero con total menor a 1.000 unidades, 422). En v4 trae solo los tres primeros. Siempre trae todos los motivos de su versión, aunque valgan `0`. Un lector tolerante ignora los motivos que no conoce. Solo conteos: sin IP, hash ni contenido. |
+| `rechazos_robots` | objeto | **Nuevo en v4.** Envíos descartados ese día por el antirrobots, por motivo: `honeypot` (campo trampa lleno), `rapido` (tiempo de relleno menor al mínimo, o ausente con JavaScript) y `limite` (429 por exceso de envíos por hora desde una misma IP) y, **desde v5**, `minimo` (pedido válido pero con total menor a 1.000 unidades, 422). **Desde v6**, `verificacion` (token de Turnstile rechazado, 422) y `verificacion_no_disponible` (Cloudflare no respondió: el envío **no** se rechaza, se deja pasar y solo se cuenta; no es un rechazo, sirve para ver si el servicio falla). En v4 trae solo los tres primeros y en v5 los cuatro primeros. Siempre trae todos los motivos de su versión, aunque valgan `0`. Un lector tolerante ignora los motivos que no conoce. Solo conteos: sin IP, hash ni contenido. |
 
-Compatibilidad: la v5 solo agrega el motivo `minimo` dentro de `rechazos_robots`; la v4 sigue valiendo como está descrita arriba. La v4 solo agrega `rechazos_robots` a la v3; la v3 solo agrega los dos campos; los de la v2 no cambian de nombre ni de significado. Un lector de v2 que ignore campos desconocidos sigue funcionando; para distinguirla, mirar `version`. Los archivos ya escritos como v2 (o v1) no se reescriben solos.
+Compatibilidad: la v6 solo agrega los motivos `verificacion` y `verificacion_no_disponible` dentro de `rechazos_robots`; la v5 solo agrega el motivo `minimo` dentro de `rechazos_robots`; la v4 sigue valiendo como está descrita arriba. La v4 solo agrega `rechazos_robots` a la v3; la v3 solo agrega los dos campos; los de la v2 no cambian de nombre ni de significado. Un lector de v2 que ignore campos desconocidos sigue funcionando; para distinguirla, mirar `version`. Los archivos ya escritos como v2 (o v1) no se reescriben solos.
 
 Ejemplo:
 
 ```json
 {
   "cotizaciones_sin_valor": 1,
-  "rechazos_robots": {"honeypot": 3, "limite": 1, "minimo": 2, "rapido": 5},
+  "rechazos_robots": {"honeypot": 3, "limite": 1, "minimo": 2, "rapido": 5, "verificacion": 0, "verificacion_no_disponible": 0},
   "fecha": "2026-10-22",
   "por_canal": {
     "google_ads": 0,
@@ -39,7 +39,7 @@ Ejemplo:
   },
   "total": 3,
   "valor_estimado_total": 155000,
-  "version": 5
+  "version": 6
 }
 ```
 

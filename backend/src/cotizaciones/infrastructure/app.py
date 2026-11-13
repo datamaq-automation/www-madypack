@@ -27,6 +27,7 @@ from cotizaciones.adapters.resenas.google_places import (
     ResenasGooglePlaces,
     SinResenas,
 )
+from cotizaciones.adapters.verificacion.turnstile import VerificadorTurnstile
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from cotizaciones.application.puertos import (
@@ -35,6 +36,7 @@ from cotizaciones.application.puertos import (
     FuenteResenas,
     Reloj,
     RepositorioCotizaciones,
+    VerificadorHumano,
 )
 from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
@@ -113,6 +115,14 @@ def construir_fuente_resenas(ajustes: Ajustes) -> FuenteResenas:
     return ResenasGooglePlaces(cliente)
 
 
+def construir_verificador(ajustes: Ajustes) -> VerificadorHumano | None:
+    """Turnstile si hay TURNSTILE_SECRET; sin él, None y el token no se exige."""
+    secreto = ajustes.turnstile_secret.get_secret_value()
+    if not secreto:
+        return None
+    return VerificadorTurnstile(secreto, timeout=ajustes.turnstile_timeout_seg)
+
+
 async def _error_interno(request: Request, exc: Exception) -> Response:
     """Error no previsto: el cliente recibe solo {"ok": false}. La traza va al log del servidor."""
     log.exception("error interno en %s", request.url.path)
@@ -144,10 +154,12 @@ def crear_app(
             respuestas=ajustes.mail_respuestas,
             consentimiento_version=ajustes.consentimiento_version,
             origen=ajustes.origen_cotizaciones,
+            limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
         ),
         estimador=EstimarValorConversion(
             {CANAL_FORMULARIO: EstrategiaFormulario()}, construir_fuente_precios(ajustes)
         ),
+        verificador=construir_verificador(ajustes),
     )
     app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
