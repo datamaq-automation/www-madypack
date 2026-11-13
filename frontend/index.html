@@ -842,6 +842,8 @@
   list.addEventListener('input', function (e) {
     if (e.target.type !== 'number') return;
     updateTotal();
+    /* Si el aviso de pedido mínimo estaba visible y ya se llegó a 1.000, se borra */
+    if (/pedido mínimo/.test(status.textContent) && !/is-low/.test(totalBox.className)) { status.textContent = ''; status.className = 'mp-form__status'; }
     if (e.target.getAttribute('aria-invalid')) showError(e.target, fieldError(e.target));
   });
   list.addEventListener('focusout', function (e) {
@@ -888,6 +890,19 @@
       if (msg && !first) first = input;
     });
     if (first) { first.focus(); return; }
+
+    /* Pedido mínimo: 1.000 unidades en total. No se puede enviar por debajo (regla de MadyPack). */
+    var total = 0;
+    lines().forEach(function (l) { total += parseInt(qty(l).value, 10) || 0; });
+    if (total < MIN_TOTAL) {
+      updateTotal();
+      status.className = 'mp-form__status mp-form__status--error';
+      status.innerHTML = 'El pedido mínimo es de 1.000 unidades en total (ahora suma ' + fmt(total) + '). ' +
+        'Para pedidos más chicos, escribinos por ' +
+        '<a href="' + document.querySelector('.js-whatsapp').href + '" target="_blank" rel="noopener">WhatsApp</a>.';
+      qty(lines()[0]).focus();
+      return;
+    }
 
     started.value = String(Date.now() - startTime);   // tiempo que tardó en completarlo (antispam)
     submitBtn.setAttribute('aria-busy', 'true'); submitBtn.disabled = true;
