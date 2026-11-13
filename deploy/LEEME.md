@@ -464,7 +464,7 @@ systemctl start madypack.service
 curl -s http://127.0.0.1:8001/api/salud
 ```
 Después hay que revisar si quedaron mails pendientes: el comando `cotizaciones.infrastructure.reenviar_pendientes` sin `--confirmar`
-solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`, root:root 0600: se carga como root y se pasa a la cuenta `madypack` con `sudo -E`, como en la prueba en seco del export). La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
+solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`, root:root 0600: se carga como root y se pasa a la cuenta `madypack` con `sudo -E`, o con `systemd-run` como en la prueba en seco del export; **no verificado en el servidor real: DevOps lo confirma**). La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
 
 **Si se perdieron la base y los respaldos de este servidor y solo queda la copia cifrada** (la de `vps-datamaq`): en la PC del dueño se descifra con la clave privada, se verifica con el mismo comando del paso 1 y se copia al servidor como `$R`; después se sigue desde el paso 2. Descifrado probado en local (cifra, descifra y la base queda íntegra); no se probó en el servidor.
 ```bash
