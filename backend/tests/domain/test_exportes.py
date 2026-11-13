@@ -25,6 +25,7 @@ def test_export_vacio_tiene_la_estructura_completa() -> None:
         "por_canal": {canal: 0 for canal in CANALES},
         "valor_estimado_total": 0,
         "cotizaciones_sin_valor": 0,
+        "rechazos_robots": {"honeypot": 0, "rapido": 0, "limite": 0},
     }
 
 
@@ -78,7 +79,7 @@ def test_por_canal_tiene_las_seis_claves_y_suma_el_total() -> None:
         date(2026, 10, 22),
         [("enviado", "google_ads"), ("pendiente", "meta"), ("enviado", "directo")],
     )
-    assert datos["version"] == 3 == VERSION_ESQUEMA
+    assert datos["version"] == 4 == VERSION_ESQUEMA
     por_canal = cast(dict[str, int], datos["por_canal"])
     assert set(por_canal) == set(CANALES)
     assert por_canal["google_ads"] == 1 and por_canal["meta"] == 1 and por_canal["directo"] == 1
@@ -109,3 +110,13 @@ def test_sin_ningun_valor_el_total_es_cero_y_todas_quedan_sin_valor() -> None:
     datos = construir_export(date(2026, 10, 22), [("enviado", "directo"), ("enviado", "meta")])
     assert datos["valor_estimado_total"] == 0
     assert datos["cotizaciones_sin_valor"] == 2
+
+
+def test_rechazos_aparecen_por_motivo_y_los_ausentes_valen_cero() -> None:
+    datos = construir_export(date(2026, 10, 22), [], {"honeypot": 4, "limite": 2})
+    assert datos["rechazos_robots"] == {"honeypot": 4, "rapido": 0, "limite": 2}
+
+
+def test_motivo_de_rechazo_desconocido_falla() -> None:
+    with pytest.raises(ValueError):
+        construir_export(date(2026, 10, 22), [], {"ip_1.2.3.4": 1})

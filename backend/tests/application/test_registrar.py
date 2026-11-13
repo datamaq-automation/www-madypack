@@ -440,3 +440,24 @@ def test_repeticion_con_fila_pendiente_no_envia_con_flag_apagado() -> None:
 
 def test_repeticion_con_fila_pendiente_sigue_enviando_con_flag_encendido() -> None:
     assert _repeticion_con_fila_pendiente(mail_confirmacion_despues=True) == 1
+
+
+def test_cada_rechazo_de_robot_se_cuenta_por_motivo_sin_datos_personales() -> None:
+    caso, repo, _, _ = _caso()
+    caso.ejecutar(_entrada(web="robot"))
+    caso.ejecutar(_entrada(tiempo=500))
+    caso.ejecutar(_entrada(tiempo=500))
+    assert repo.rechazos == {"honeypot": 1, "rapido": 2}
+
+
+def test_el_limite_por_hora_cuenta_cada_429() -> None:
+    caso, repo, _, _ = _caso()
+    resultados = [caso.ejecutar(_entrada()) for _ in range(7)]
+    assert [r.codigo for r in resultados].count(429) == 2
+    assert repo.rechazos == {"limite": 2}
+
+
+def test_un_envio_valido_no_cuenta_como_rechazo() -> None:
+    caso, repo, _, _ = _caso()
+    assert caso.ejecutar(_entrada()).ok
+    assert repo.rechazos == {}

@@ -77,10 +77,11 @@ def test_escribe_un_archivo_por_fecha_con_el_conteo(base: Path, tmp_path: Path) 
     ruta, datos = exportar(base, tmp_path / "salida", DIA)
     assert ruta == tmp_path / "salida" / "2026-10-22.json"
     assert datos == {
-        "version": 3,
+        "version": 4,
         "fecha": "2026-10-22",
         "valor_estimado_total": 155000,
         "cotizaciones_sin_valor": 1,
+        "rechazos_robots": {"honeypot": 0, "rapido": 0, "limite": 0},
         "total": 3,
         "por_estado": {"enviado": 2, "pendiente": 1},
         "por_canal": {"google_ads": 0, "meta": 0, "ia": 0, "organico": 0, "directo": 3, "otro": 0},
@@ -125,6 +126,7 @@ def test_el_archivo_no_tiene_datos_personales(base: Path, tmp_path: Path) -> Non
         "por_canal",
         "valor_estimado_total",
         "cotizaciones_sin_valor",
+        "rechazos_robots",
     }
 
 
@@ -132,9 +134,10 @@ def test_dia_sin_cotizaciones_da_estructura_vacia(base: Path, tmp_path: Path) ->
     ruta, datos = exportar(base, tmp_path / "salida", date(2026, 1, 1))
     assert ruta.name == "2026-01-01.json"
     assert datos == {
-        "version": 3,
+        "version": 4,
         "valor_estimado_total": 0,
         "cotizaciones_sin_valor": 0,
+        "rechazos_robots": {"honeypot": 0, "rapido": 0, "limite": 0},
         "fecha": "2026-01-01",
         "total": 0,
         "por_estado": {"enviado": 0, "pendiente": 0},

@@ -19,6 +19,7 @@ from typing import Final, Literal, cast
 from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Registro
 from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
+from cotizaciones.domain.exportes import dia_de_negocio
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS cotizaciones (
@@ -60,6 +61,12 @@ CREATE TABLE IF NOT EXISTS intentos (
     marca   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS intentos_ip_marca ON intentos (ip_hash, marca);
+CREATE TABLE IF NOT EXISTS rechazos (
+    dia      TEXT    NOT NULL,
+    motivo   TEXT    NOT NULL,
+    cantidad INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (dia, motivo)
+);
 """
 
 _COLUMNAS: Final = (
@@ -333,6 +340,16 @@ class RepositorioSQLite:
                 (email, _iso(desde)),
             ).fetchone()
         return int(fila["n"])
+
+    @_con_reintento_si_bloqueada
+    def contar_rechazo(self, motivo: str, momento: datetime) -> None:
+        dia = dia_de_negocio(momento).isoformat()
+        with closing(self._conectar()) as con, con:
+            con.execute(
+                "INSERT INTO rechazos (dia, motivo, cantidad) VALUES (?, ?, 1) "
+                "ON CONFLICT (dia, motivo) DO UPDATE SET cantidad = cantidad + 1",
+                (dia, motivo),
+            )
 
     def primera_marca_en_ventana(self, ip_hash: str, desde: datetime) -> int | None:
         with closing(self._conectar()) as con:
