@@ -9,6 +9,7 @@ from typing import Protocol
 
 from catalogo.valores import Cantidad, Combinacion
 from cotizaciones.application.modelos import Mensaje, Registro, TipoEnvio
+from cotizaciones.domain.resenas import Resenas
 from cotizaciones.domain.valor import LineaPedido, ValorEstimado
 
 
@@ -92,4 +93,10 @@ class EstrategiaValor(Protocol):
         self, lineas: Sequence[LineaPedido], precios: FuentePrecios
     ) -> ValorEstimado | None:
         """None si no se puede estimar (por ejemplo, falta el precio de una línea)."""
+        ...
+
+
+class FuenteResenas(Protocol):
+    def obtener(self) -> Resenas:
+        """Reseñas públicas para la web. Nunca lanza: sin datos devuelve `Resenas.vacia()`."""
         ...
