@@ -16,7 +16,15 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[3]
 DESPLEGAR = RAIZ / "scripts" / "desplegar-staging.sh"
-COMMIT = "a" * 40
+COMMIT = subprocess.run(
+    ["git", "rev-parse", "HEAD"], cwd=RAIZ, capture_output=True, text=True, check=True
+).stdout.strip()
+# El instalador del servidor tiene que ser el de este commit (Issue #68).
+SHA_INSTALADOR = hashlib.sha256(
+    subprocess.run(
+        ["git", "show", f"{COMMIT}:deploy/instalar.sh"], cwd=RAIZ, capture_output=True, check=True
+    ).stdout
+).hexdigest()
 HOST = "fake.test"
 
 SSH_QUE_REGISTRA = """#!/bin/bash
@@ -69,6 +77,7 @@ def _correr(e: dict[str, Path], *extra: str) -> subprocess.CompletedProcess[str]
             HOST,
             "--puerto",
             "22",
+            *(() if "--sha256-instalador" in extra else ("--sha256-instalador", SHA_INSTALADOR)),
             *extra,
         ],
         capture_output=True,
@@ -132,3 +141,41 @@ def test_cuenta_sin_valor_se_rechaza(entorno: dict[str, Path]) -> None:
 def test_la_llave_no_aparece_en_la_salida(entorno: dict[str, Path]) -> None:
     resultado = _correr(entorno, "--cuenta", "deploy-madypack")
     assert "LLAVE FALSA" not in resultado.stdout + resultado.stderr
+
+
+def test_sin_sha256_del_instalador_no_se_envia(entorno: dict[str, Path]) -> None:
+    resultado = subprocess.run(
+        [
+            str(DESPLEGAR),
+            str(entorno["paquete"]),
+            "--llave",
+            str(entorno["llave"]),
+            "--known-hosts",
+            str(entorno["known"]),
+            "--host",
+            HOST,
+            "--puerto",
+            "22",
+        ],
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": f"{entorno['bin']}:{os.environ['PATH']}"},
+        timeout=60,
+        check=False,
+    )
+    assert resultado.returncode == 2
+    assert "--sha256-instalador" in resultado.stderr
+    assert not entorno["registro"].exists(), "ssh no debería haberse invocado"
+
+
+def test_instalador_distinto_al_del_commit_no_se_envia(entorno: dict[str, Path]) -> None:
+    resultado = _correr(entorno, "--sha256-instalador", "0" * 64)
+    assert resultado.returncode == 2
+    assert "no es el de" in resultado.stderr
+    assert not entorno["registro"].exists(), "ssh no debería haberse invocado"
+
+
+def test_sha256_del_instalador_mal_formado_no_se_envia(entorno: dict[str, Path]) -> None:
+    resultado = _correr(entorno, "--sha256-instalador", "ABC")
+    assert resultado.returncode == 2
+    assert not entorno["registro"].exists()
