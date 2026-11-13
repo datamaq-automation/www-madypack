@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -9,8 +10,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from catalogo.opciones import MEDIDAS
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.domain.catalogo import MEDIDAS
+from cotizaciones.infrastructure import app as composicion
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import Ajustes
 from tests.application.fakes import CorreoEnMemoria, RelojFijo
@@ -86,7 +88,7 @@ def test_envio_valido_responde_ok_y_guarda(tmp_path: Path) -> None:
     cliente, _, ajustes = _cliente(tmp_path)
     respuesta = _envio(cliente, headers=JSON)
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"ok": True}
+    assert respuesta.json()["ok"] is True
     assert len(_filas(ajustes)) == 1
 
 
@@ -133,14 +135,14 @@ def test_validacion_responde_422_con_campos(tmp_path: Path) -> None:
 def test_honeypot_responde_ok_sin_guardar(tmp_path: Path) -> None:
     cliente, _, ajustes = _cliente(tmp_path)
     respuesta = _envio(cliente, {"web": "algo"}, headers=JSON)
-    assert respuesta.status_code == 200 and respuesta.json() == {"ok": True}
+    assert respuesta.status_code == 200 and respuesta.json()["ok"] is True
     assert _filas(ajustes) == []
 
 
 def test_envio_demasiado_rapido_responde_ok_sin_guardar(tmp_path: Path) -> None:
     cliente, _, ajustes = _cliente(tmp_path)
     respuesta = _envio(cliente, {"t": "400"}, headers=JSON)
-    assert respuesta.json() == {"ok": True}
+    assert respuesta.json()["ok"] is True
     assert _filas(ajustes) == []
 
 
@@ -230,14 +232,14 @@ def test_fallo_del_mail_responde_500_y_el_reintento_envia_sin_duplicar(tmp_path:
     correo = CorreoEnMemoria()
     sano = _cliente(tmp_path, ajustes=ajustes, correo=correo)[0]
     segundo = _envio(sano, headers=cabeceras)
-    assert segundo.status_code == 200 and segundo.json() == {"ok": True}
+    assert segundo.status_code == 200 and segundo.json()["ok"] is True
     assert len(_filas(ajustes)) == 1
     assert len(correo.enviados) == 2
 
 
 def test_mail_deshabilitado_responde_ok_y_queda_pendiente(tmp_path: Path) -> None:
     cliente, _, ajustes = _cliente(tmp_path)
-    assert _envio(cliente, headers=JSON).json() == {"ok": True}
+    assert _envio(cliente, headers=JSON).json()["ok"] is True
     estado_mail = _filas(ajustes)[0][16]
     assert estado_mail == "pendiente"
 
@@ -404,14 +406,14 @@ def test_sin_sec_fetch_site_se_acepta(tmp_path: Path) -> None:
 def test_camino_con_javascript_sin_tiempo_no_guarda(tmp_path: Path) -> None:
     cliente, _, ajustes = _cliente(tmp_path)
     respuesta = _envio(cliente, {"t": ""}, headers=JSON)
-    assert respuesta.json() == {"ok": True}
+    assert respuesta.json()["ok"] is True
     assert _filas(ajustes) == []
 
 
 def test_camino_con_javascript_con_tiempo_cero_no_guarda(tmp_path: Path) -> None:
     cliente, _, ajustes = _cliente(tmp_path)
     respuesta = _envio(cliente, {"t": "0"}, headers=JSON)
-    assert respuesta.json() == {"ok": True}
+    assert respuesta.json()["ok"] is True
     assert _filas(ajustes) == []
 
 
@@ -428,3 +430,50 @@ def test_camino_sin_javascript_con_tiempo_cero_sigue_guardando(tmp_path: Path) -
     respuesta = _envio(cliente, {"t": "0"}, headers={"Accept": "text/html"}, follow_redirects=False)
     assert respuesta.status_code == 303
     assert len(_filas(ajustes)) == 1
+
+
+def test_cotizacion_por_defecto_guarda_valor_estimado_null(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, headers=JSON)
+    assert respuesta.status_code == 200
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        (valor,) = con.execute("SELECT valor_estimado FROM cotizaciones").fetchone()
+    assert valor is None
+
+
+def _id_guardado(ajustes: Ajustes) -> int:
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        (id_,) = con.execute("SELECT id FROM cotizaciones").fetchone()
+    return int(id_)
+
+
+def test_respuesta_del_post_trae_valor_null_e_id_sin_precio(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, headers=JSON)
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {
+        "ok": True,
+        "valor_estimado": None,
+        "id_transaccion": _id_guardado(ajustes),
+    }
+
+
+def test_respuesta_del_post_trae_el_valor_en_pesos_con_precio(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class PreciosFijos:
+        origen = "fijo"
+
+        def precio_unitario(self, combinacion: object, cantidad: object) -> Decimal:
+            return Decimal("100")
+
+    monkeypatch.setattr(composicion, "SinPrecios", PreciosFijos)
+    cliente, _, ajustes = _cliente(tmp_path)
+    cuerpo = _envio(cliente, headers=JSON).json()
+    # 2000 unidades a 100 cada una: 200000, ya múltiplo de 100. Número entero en el JSON.
+    assert cuerpo == {
+        "ok": True,
+        "valor_estimado": 200000,
+        "id_transaccion": _id_guardado(ajustes),
+    }
+    assert isinstance(cuerpo["valor_estimado"], int)

@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
+from decimal import Decimal
 from typing import Protocol
 
+from catalogo.valores import Cantidad, Combinacion
 from cotizaciones.application.modelos import Mensaje, Registro, TipoEnvio
+from cotizaciones.domain.valor import LineaPedido, ValorEstimado
 
 
 class ErrorDeEnvio(Exception):
@@ -63,4 +67,24 @@ class Correo(Protocol):
 class Reloj(Protocol):
     def ahora(self) -> datetime:
         """Momento actual con zona horaria UTC."""
+        ...
+
+
+class FuentePrecios(Protocol):
+    """De dónde sale el precio de una bolsa. `origen` identifica la fuente en el valor estimado."""
+
+    origen: str
+
+    def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
+        """Precio sin IVA en ARS, o None si esa combinación no tiene precio."""
+        ...
+
+
+class EstrategiaValor(Protocol):
+    """Cómo se estima el valor de un canal. Una estrategia por canal."""
+
+    def estimar(
+        self, lineas: Sequence[LineaPedido], precios: FuentePrecios
+    ) -> ValorEstimado | None:
+        """None si no se puede estimar (por ejemplo, falta el precio de una línea)."""
         ...

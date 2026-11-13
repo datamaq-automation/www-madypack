@@ -13,6 +13,7 @@ import {
   pruebaForzada,
   valorDelBoton,
 } from './consentimiento.js';
+import { camposDeConversion, datosDePedido } from './valor.js';
 
 const EVENTOS = {
   pedido: { ga: 'generate_lead', meta: 'Lead', ads: 'formulario' },
@@ -147,10 +148,13 @@ function iniciar() {
     if (!cargado || !EVENTOS[nombre]) return;
     try {
       datos = datos || {};
+      /* Pedido: transaction_id siempre; value y currency solo si el servidor dio un valor (SPEC 09). */
+      if (nombre === 'pedido') datos = datosDePedido(datos);
       if (window.gtag && cfg.ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
       if (window.fbq && cfg.pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
       const etiqueta = EVENTOS[nombre].ads && cfg.adsConversion && cfg.adsConversion[EVENTOS[nombre].ads];
-      if (window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', { send_to: cfg.ads + '/' + etiqueta });
+      const extra = nombre === 'pedido' ? camposDeConversion(datos) : {};
+      if (window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', Object.assign({ send_to: cfg.ads + '/' + etiqueta }, extra));
     } catch (error) {
       if (forzado) console.warn('[medicion] no se pudo registrar', nombre, error);
     }

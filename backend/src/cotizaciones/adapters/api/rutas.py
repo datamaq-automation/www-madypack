@@ -10,12 +10,12 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
+from catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
 from cotizaciones.application.mensajes import url_whatsapp
 from cotizaciones.application.modelos import Resultado
 from cotizaciones.application.registrar_cotizacion import Entrada, RegistrarCotizacion
-from cotizaciones.domain.catalogo import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 _CLAVE_IDEMPOTENCIA = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
 _PAGINA = "/index.html"
@@ -29,6 +29,13 @@ def _respuesta_json(resultado: Resultado) -> JSONResponse:
     cuerpo: dict[str, Any] = {"ok": resultado.ok}
     if resultado.errores:
         cuerpo["errores"] = list(resultado.errores)
+    if resultado.ok:
+        # `valor_estimado`: ARS sin IVA, redondeado a la centena, o null sin precio (SPEC 09).
+        # `id_transaccion`: id de la cotización, para que la medición no cuente dos veces.
+        cuerpo["valor_estimado"] = (
+            None if resultado.valor_estimado is None else int(resultado.valor_estimado)
+        )
+        cuerpo["id_transaccion"] = resultado.id
     cabeceras = {}
     if resultado.retry_after_seg is not None:
         cabeceras["Retry-After"] = str(resultado.retry_after_seg)

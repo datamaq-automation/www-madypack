@@ -152,7 +152,9 @@ def test_el_ejemplo_completo_pasa_toda_la_validacion_del_instalador(tmp_path: Pa
     assert f"no hay release {COMMIT}" in resultado.stderr, resultado.stderr
 
 
-def test_medicion_de_produccion_trae_los_ids_confirmados_y_deja_ads_y_clarity_inactivos() -> None:
+def test_medicion_de_produccion_refleja_el_servidor() -> None:
+    """La plantilla refleja el servidor: las cinco de medición con los IDs públicos y GTM y Clarity
+    comentadas (inactivas)."""
     efectivas = _efectivas(INSTALAR_ENV_PRODUCCION)
     asignadas = {
         linea.split("=", 1)[0]: linea.split("=", 1)[1] for linea in efectivas if "=" in linea
@@ -160,7 +162,7 @@ def test_medicion_de_produccion_trae_los_ids_confirmados_y_deja_ads_y_clarity_in
     assert asignadas["MADY_GA4"] == "G-ZTLJP9L1W3"
     assert asignadas["MADY_META_PIXEL"] == "323105700566871"
     assert asignadas["MADY_GOOGLE_ADS"] == "AW-18011221976"
-    assert asignadas["MADY_GTM"] == "GTM-WGDHKRW8"
-    # Etiquetas de conversión y Clarity inactivas: falta confirmar la etiqueta; Clarity no entra.
-    for variable in ("MADY_ADS_CONVERSION", "MADY_CLARITY"):
+    assert asignadas["MADY_ADS_CONVERSION"] == "2OQxCKTHq5kcENjftYxD"
+    assert asignadas["MADY_ADS_CONVERSION_FORMULARIO"] == "oLqGCN21qJkcENjftYxD"
+    for variable in ("MADY_GTM", "MADY_CLARITY"):
         assert variable not in asignadas, variable
