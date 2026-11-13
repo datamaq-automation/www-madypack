@@ -1,8 +1,8 @@
 """Caracterización del JavaScript en línea de index.html (Issue #76, PR 1 del plan de migración).
 
 No prueba comportamiento del navegador: fija los datos que hoy están duplicados entre el script
-en línea, `cotizacion/dominio.js` y el catálogo del backend, y la forma del evento "pedido". Si un PR
-de la migración rompe alguna igualdad, falla acá.
+en línea, `cotizacion/dominio.js` y el catálogo del backend, y la forma del evento "pedido".
+Si un PR de la migración rompe alguna igualdad, falla acá.
 """
 
 from __future__ import annotations
