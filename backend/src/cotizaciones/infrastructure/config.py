@@ -44,6 +44,11 @@ class Ajustes(BaseSettings):
     smtp_contrasena: SecretStr = SecretStr("")
     smtp_starttls: bool = True
 
+    # Precios desde xubio-api (SPEC 09). Sin URL y token: SinPrecios, y el valor queda null.
+    xubio_api_url: str = ""
+    xubio_api_token: SecretStr = SecretStr("")
+    xubio_api_timeout_seg: float = Field(default=2.0, gt=0, le=10)
+
     consentimiento_version: str = "sin-definir"
     origen_cotizaciones: str = "sin-marcar"
     # Commit desplegado. Lo fija run/deploy; si falta se lee el archivo VERSION de la raíz.
@@ -78,6 +83,10 @@ class Ajustes(BaseSettings):
     def _validar_coherencia(self) -> Ajustes:
         if self.entorno == "prod" and not self.secreto_ip.get_secret_value():
             raise ValueError("SECRETO_IP es obligatorio en ENTORNO=prod")
+        if bool(self.xubio_api_url) != bool(self.xubio_api_token.get_secret_value()):
+            raise ValueError(
+                "XUBIO_API_URL y XUBIO_API_TOKEN van juntas: definir las dos o ninguna"
+            )
         if self.mail_habilitado:
             faltan = [
                 nombre
