@@ -12,7 +12,7 @@ un tope más bajo; el texto de privacidad se aprueba antes de activar en producc
 | sin `TURNSTILE_SECRET` | sin widget (hoy) | Todo como hoy. No se exige token ni baja el tope por hora. |
 | sin `TURNSTILE_SECRET` | con widget | El token se ignora. Todo como hoy. |
 | con `TURNSTILE_SECRET` | con widget | Token verificado con Cloudflare; inválido → 422 `verificacion`. |
-| con `TURNSTILE_SECRET` | sin widget | **Todo envío sin token queda con el tope de 2 por hora por IP** (no da 422). Es la razón del orden de abajo. |
+| con `TURNSTILE_SECRET` | sin widget | **Todo envío sin token queda con el tope de 2 por hora por IP** (no da 422). Ese tope cuenta solo los envíos sin token (un envío con token no lo gasta); el límite normal de 5 sigue contando todos. Es la razón del orden de abajo. |
 
 Por eso el orden es: primero el widget en la página, después el secreto en el servidor.
 
@@ -27,7 +27,7 @@ Por eso el orden es: primero el widget en la página, después el secreto en el 
    `1x0000000000000000000000000000000AA` (acepta), `2x0000000000000000000000000000000AA` (rechaza),
    `3x0000000000000000000000000000000AA` (token ya usado). El instalador acepta `0x`, `1x`, `2x` y `3x`.
 3. **Probar en staging:** envío con widget (200), con token falso y secreta `2x…` (422 `verificacion`), sin token
-   (tope de 2 por hora y 429 al tercero) y con el secreto vacío (todo como antes). Mirar el export: `rechazos_robots`.
+   (200, 200 y 429 al tercero; un envío con token antes no gasta ese tope) y con el secreto vacío (todo como antes). Mirar el export: `rechazos_robots`.
 4. **Texto de privacidad.** #133 agrega a la política una frase sobre Turnstile. **Debe estar aprobado por el dueño
    antes de activar el widget en producción** (ver el resumen de abajo). #133 no se mergea hasta entonces.
 5. **Producción.** Primero merge de #133 y despliegue con `MADY_TURNSTILE_SITEKEY` real (widget visible). Recién

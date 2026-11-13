@@ -50,6 +50,8 @@ log = logging.getLogger("cotizaciones")
 
 # Un reclamo de envío vence si el proceso que lo tomó cae: después otro puede tomarlo.
 LEASE_ENVIO = timedelta(minutes=5)
+# Sufijo de la clave del contador de intentos sin token (Turnstile): separado del contador normal.
+CLAVE_SIN_TOKEN = ":sin-token"
 # Ventana del límite de intentos por IP. Retry-After se calcula con el mismo valor.
 VENTANA_LIMITE = timedelta(hours=1)
 
@@ -89,7 +91,7 @@ class Politica:
     consentimiento_version: str
     origen: str = "sin-marcar"
     # Tope por hora para quien no manda el token de verificación (sin JavaScript). Solo rige si hay
-    # verificador; el tope efectivo es el menor entre este y `limite_por_hora`.
+    # verificador. Cuenta solo los intentos sin token; el límite normal sigue contando todos.
     limite_por_hora_sin_verificacion: int = 2
 
 
@@ -141,18 +143,16 @@ class RegistrarCotizacion:
         ip_hash = self._hash_ip(clave_de_limite(entrada.ip))
         desde = ahora - VENTANA_LIMITE
         token = entrada.token_verificacion.strip()
-        limite = p.limite_por_hora
-        if self._verificador is not None and not token:
-            # Sin token (sin JavaScript): se acepta, pero con un tope más bajo.
-            limite = min(limite, p.limite_por_hora_sin_verificacion)
-        intentos = self._repo.registrar_intento_y_contar(ip_hash, ahora, desde)
-        if intentos > limite:
-            log.warning("límite por hora superado")
-            self._contar("limite", ahora)
-            primera = self._repo.primera_marca_en_ventana(ip_hash, desde)
-            return Resultado(
-                ok=False, codigo=429, retry_after_seg=_segundos_hasta_liberar(primera, ahora)
+        # Límite normal: cuenta todos los intentos de la IP (con token, sin token y rechazados).
+        bloqueo = self._pasa_el_limite(ip_hash, p.limite_por_hora, ahora, desde)
+        if bloqueo is None and self._verificador is not None and not token:
+            # Sin token (sin JavaScript): se acepta, pero con un tope más bajo que cuenta SOLO los
+            # intentos sin token, en una clave aparte. Un envío con token no lo consume.
+            bloqueo = self._pasa_el_limite(
+                ip_hash + CLAVE_SIN_TOKEN, p.limite_por_hora_sin_verificacion, ahora, desde
             )
+        if bloqueo is not None:
+            return bloqueo
 
         try:
             cotizacion = validar_cotizacion(entrada.datos)
@@ -202,6 +202,19 @@ class RegistrarCotizacion:
         self._enviar_confirmacion(registro)
         return Resultado(
             ok=True, codigo=200, id=registro.id, valor_estimado=registro.valor_estimado
+        )
+
+    def _pasa_el_limite(
+        self, clave: str, limite: int, ahora: datetime, desde: datetime
+    ) -> Resultado | None:
+        """Registra el intento bajo `clave`. None si cabe en el límite; si no, el 429 contado."""
+        if self._repo.registrar_intento_y_contar(clave, ahora, desde) <= limite:
+            return None
+        log.warning("límite por hora superado")
+        self._contar("limite", ahora)
+        primera = self._repo.primera_marca_en_ventana(clave, desde)
+        return Resultado(
+            ok=False, codigo=429, retry_after_seg=_segundos_hasta_liberar(primera, ahora)
         )
 
     def _contar(self, motivo: str, ahora: datetime) -> None:
