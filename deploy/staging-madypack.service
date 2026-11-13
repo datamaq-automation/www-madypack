@@ -11,7 +11,7 @@ User=madypack-staging
 Group=madypack-staging
 WorkingDirectory=/opt/apache/staging-madypack/current/backend
 Environment=PYTHONPATH=/opt/apache/staging-madypack/current/backend/src
-# Configuración y secretos: fuera del release y del repo (root:madypack-staging 0640).
+# Configuración y secretos: fuera del release y del repo (root:root 0600; systemd lo lee como root, el usuario del servicio no lo necesita).
 EnvironmentFile=/etc/madypack-staging/staging.env
 # Solo loopback: Apache reenvía /api/ (Cloudflare + remoteip + X-Forwarded-For, ver el vhost).
 # Dos workers: el límite por hora y la idempotencia viven en SQLite (atómicos entre procesos).
