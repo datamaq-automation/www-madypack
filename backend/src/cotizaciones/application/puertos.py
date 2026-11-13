@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
-from typing import Protocol
+from typing import Literal, Protocol
 
 from catalogo.valores import Cantidad, Combinacion
 from cotizaciones.application.modelos import Mensaje, Registro, TipoEnvio
@@ -99,4 +99,11 @@ class EstrategiaValor(Protocol):
 class FuenteResenas(Protocol):
     def obtener(self) -> Resenas:
         """Reseñas públicas para la web. Nunca lanza: sin datos devuelve `Resenas.vacia()`."""
+        ...
+
+
+class VerificadorHumano(Protocol):
+    def verificar(self, token: str, ip: str) -> Literal["valido", "invalido", "no_disponible"]:
+        """Comprueba que quien envía el formulario es una persona. Nunca lanza.
+        "no_disponible": no se pudo decidir (el servicio externo no respondió)."""
         ...
