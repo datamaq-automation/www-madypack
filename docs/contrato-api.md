@@ -35,7 +35,7 @@ Todos son configurables por variable de entorno. Cambiarlos requiere confirmaci�
 | Pregunta | Supuesto implementado | Configuración |
 |---|---|---|
 | P1, P3 Precios y catálogo | Sin precios. El catálogo de medidas, manijas, papeles y logos vive una sola vez en el backend y se valida contra él. Se expone en `GET /api/medidas`. El HTML no cambia todavía. | `domain/catalogo.py` |
-| P2 Cantidad | Obligatoria, mínimo 1.000 y máximo 10.000.000. | `domain/cotizacion.py` |
+| P2 Cantidad | Obligatoria; cada línea entre 1 y 10.000.000 y el **total del pedido, mínimo 1.000 unidades, sin excepciones** (decisión del dueño, 13/11/2026). | `domain/cotizacion.py` |
 | P6 Almacenamiento | SQLite es la base de clientes. El CSV de hoy no se mantiene. Exportación a planilla: pendiente. | `RUTA_BASE_DATOS` |
 | P7 Camino sin JavaScript | Se mantiene: un POST sin `Accept: application/json` responde `303` a `/index.html?enviado=1#cotizar` o `?error=1#cotizar`. | `adapters/api/rutas.py` |
 | P8 Valores fuera de lista | Responden `422` con el campo en `errores`. | `domain/cotizacion.py` |
@@ -136,9 +136,13 @@ Notas de comportamiento actual:
 
 - Un valor fuera de la lista en `bolsas[i][papel|manija|medida|logo]` responde 422 con el campo. Es más
   estricto que el PHP anterior, que lo vaciaba y seguía: el formulario solo manda valores del catálogo.
-- **El mínimo de 1.000 unidades es sobre el total del pedido y es informativo:** el frontend muestra un
-  aviso y no bloquea el envío, así que el backend acepta totales menores
-  (`docs/para-el-backend.md`, sección 2). Si respondiera 422, el cliente vería un error de envío.
+- **El mínimo de 1.000 unidades es sobre el total del pedido (suma de las líneas) y es obligatorio, sin
+  excepciones** (decisión del dueño, 13/11/2026; antes era informativo). Un total menor responde `422` con
+  `errores: ["minimo"]`, sin guardar nada ni mandar mail; 1.000 exactos se acepta. El código `minimo` no es un
+  campo del formulario: el frontend puede mostrar "El pedido mínimo es de 1.000 unidades en total" y remitir al
+  WhatsApp. El JS del formulario ya impide enviar por debajo del mínimo, así que el 422 llega solo con un POST
+  directo o sin JavaScript (que vuelve a `?error=1`). Si hay errores en las líneas (`bolsas[i][...]`), se
+  informan esos y no `minimo`. Cada rechazo se cuenta en `rechazos_robots.minimo` del export (v5).
 - Las cantidades se muestran con separador de miles: `1000` → `1.000`.
 - Los saltos de línea de `mensaje` se preservan; en el resto de los campos se reemplazan por espacio
   (evita inyección de cabeceras en el asunto del mail).
@@ -377,7 +381,7 @@ Lo que el frontend asume y no está en el repo. No se inventan respuestas.
 | Precios | No aparecen en el HTML. El título dice "a precio de fábrica". | **P1.** ¿Se van a mostrar precios? ¿De dónde salen (planilla, ERP, a mano)? |
 | Catálogo de productos (3 tarjetas) | HTML fijo; `data-papel` y `data-manija` precargan el formulario. | **P3.** ¿Cambia seguido? ¿Quién lo edita y dónde está la fuente de verdad? |
 | Medidas (`tamano`) | Duplicadas en el HTML y en el PHP. | **P3b.** ¿La lista se mantiene en un solo lugar (por ejemplo, un endpoint `/api/opciones`)? |
-| Pedido mínimo 1.000 unidades | Duplicado en el HTML (`min`), el JS, el PHP y el texto. | **P2.** ¿Es fijo? ¿Es obligatorio o solo orientativo? |
+| Pedido mínimo 1.000 unidades | Duplicado en el HTML (`min`), el JS, el PHP y el texto. | **P2 — resuelta por el dueño el 13/11/2026:** es fijo y obligatorio; el backend lo exige (422 `minimo`). |
 | Reseñas de Google | No están. `LEEME.md` describe una opción con Google Places. | **P4.** ¿Se quieren? Requiere cuenta de Google Cloud con facturación y una clave de API. |
 | Mapa de Google (iframe) | Embebido en `index.html`. Google recibe datos del visitante. | **P4b.** ¿Se mantiene? Queda reflejado en la política de privacidad. |
 | WhatsApp, dirección, teléfono, mail | Hardcodeados en varios lugares del HTML y del PHP. | **P13.** ¿Se centralizan en configuración? |
@@ -388,7 +392,7 @@ Lo que el frontend asume y no está en el repo. No se inventan respuestas.
 ## 11. Preguntas abiertas (resumen)
 
 - **P1.** ¿Se van a mostrar precios? ¿Fuente de datos?
-- **P2.** ¿`cantidad` es obligatoria? ¿El mínimo de 1.000 es fijo?
+- **P2 (resuelta, 13/11/2026).** `cantidad` es obligatoria y el mínimo de 1.000 sobre el total es fijo, sin excepciones.
 - **P3.** Catálogo y medidas: ¿fuente de verdad y frecuencia de cambios?
 - **P4.** ¿Reseñas de Google y mapa: se mantienen?
 - **P5.** Correo: ¿`mail()` del hosting o SMTP / API? ¿Qué casilla?

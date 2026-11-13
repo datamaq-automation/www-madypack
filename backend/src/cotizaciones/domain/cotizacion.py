@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from catalogo.opciones import (
     CANTIDAD_MAXIMA,
+    CANTIDAD_MINIMA,
     LOGOS,
     MANIJAS,
     MAX_BOLSAS,
@@ -165,6 +166,11 @@ def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
     bolsas = _bolsas(datos, errores)
     if not bolsas and not any(e.startswith("bolsas[") for e in errores):
         errores.append("pedido")
+    elif not any(e.startswith("bolsas[") for e in errores) and (
+        sum(linea.cantidad for linea in bolsas) < CANTIDAD_MINIMA
+    ):
+        # Regla de MadyPack, sin excepciones: el mínimo es sobre el total de las líneas.
+        errores.append("minimo")
 
     comentarios = _bloque(datos.get("mensaje", ""), 1000)
     acepta = datos.get("novedades", "") == "Sí"

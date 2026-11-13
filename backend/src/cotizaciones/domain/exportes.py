@@ -13,11 +13,12 @@ from typing import Final
 
 from cotizaciones.domain.canales import CANALES
 
-VERSION_ESQUEMA: Final = 4
+VERSION_ESQUEMA: Final = 5
 
-# Motivos de rechazo de un envío de robot (v4). Siempre aparecen en el archivo, aunque valgan 0.
+# Motivos de rechazo de un envío (v4; `minimo` desde v5). Siempre aparecen en el archivo, aunque
+# valgan 0.
 # Sin datos personales: solo cuántos, por día y motivo.
-MOTIVOS_RECHAZO: Final[tuple[str, ...]] = ("honeypot", "rapido", "limite")
+MOTIVOS_RECHAZO: Final[tuple[str, ...]] = ("honeypot", "rapido", "limite", "minimo")
 
 # Estados del mail (estado_mail). Siempre aparecen en el archivo, aunque su conteo sea 0.
 ESTADOS_MAIL: Final[tuple[str, ...]] = ("pendiente", "enviado")
