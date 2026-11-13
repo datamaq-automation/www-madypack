@@ -461,3 +461,28 @@ def test_un_envio_valido_no_cuenta_como_rechazo() -> None:
     caso, repo, _, _ = _caso()
     assert caso.ejecutar(_entrada()).ok
     assert repo.rechazos == {}
+
+
+def _con_cantidad(cantidad: str) -> Entrada:
+    base = _entrada()
+    return Entrada(
+        datos={**DATOS, "bolsas[0][cantidad]": cantidad},
+        ip=base.ip,
+        tiempo_relleno_ms=base.tiempo_relleno_ms,
+    )
+
+
+def test_total_menor_al_minimo_responde_422_sin_guardar_ni_mandar_mail_y_se_cuenta() -> None:
+    caso, repo, correo, _ = _caso()
+    resultado = caso.ejecutar(_con_cantidad("999"))
+    assert resultado.ok is False and resultado.codigo == 422
+    assert resultado.errores == ("minimo",)
+    assert repo.registros == {}
+    assert correo is not None and correo.enviados == []
+    assert repo.rechazos == {"minimo": 1}
+
+
+def test_total_de_mil_se_acepta_y_no_cuenta_rechazo() -> None:
+    caso, repo, _, _ = _caso()
+    assert caso.ejecutar(_con_cantidad("1000")).ok
+    assert repo.rechazos == {}

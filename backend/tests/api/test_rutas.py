@@ -337,14 +337,6 @@ def test_formulario_con_las_diez_bolsas_entra_en_el_limite_de_campos(tmp_path: P
     assert len(_filas(ajustes)) == 1
 
 
-def test_total_menor_al_minimo_se_acepta(tmp_path: Path) -> None:
-    """El frontend solo avisa: rechazarlo mostraría un error de envío al cliente."""
-    cliente, _, ajustes = _cliente(tmp_path)
-    respuesta = _envio(cliente, {"bolsas[0][cantidad]": "50"}, headers=JSON)
-    assert respuesta.status_code == 200
-    assert len(_filas(ajustes)) == 1
-
-
 def test_cotizacion_guarda_el_origen_de_la_visita(tmp_path: Path) -> None:
     cliente, _, ajustes = _cliente(tmp_path)
     respuesta = _envio(
@@ -477,3 +469,46 @@ def test_respuesta_del_post_trae_el_valor_en_pesos_con_precio(
         "id_transaccion": _id_guardado(ajustes),
     }
     assert isinstance(cuerpo["valor_estimado"], int)
+
+
+def test_pedido_menor_a_mil_responde_422_y_no_deja_registro(tmp_path: Path) -> None:
+    correo = CorreoEnMemoria()
+    cliente, _, ajustes = _cliente(tmp_path, correo=correo)
+    respuesta = _envio(cliente, {"bolsas[0][cantidad]": "999"}, headers=JSON)
+    assert respuesta.status_code == 422
+    assert respuesta.json() == {"ok": False, "errores": ["minimo"]}
+    assert _filas(ajustes) == [] and correo.enviados == []
+
+
+def test_pedido_de_exactamente_mil_se_acepta(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    respuesta = _envio(cliente, {"bolsas[0][cantidad]": "1000"}, headers=JSON)
+    assert respuesta.status_code == 200 and len(_filas(ajustes)) == 1
+
+
+def test_varias_lineas_que_suman_mil_se_aceptan(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    campos = {"bolsas[0][cantidad]": "400", "bolsas[1][cantidad]": "600"}
+    assert _envio(cliente, campos, headers=JSON).status_code == 200
+    assert len(_filas(ajustes)) == 1
+
+
+def test_post_directo_sin_js_menor_a_mil_redirige_con_error_y_no_guarda(tmp_path: Path) -> None:
+    correo = CorreoEnMemoria()
+    cliente, _, ajustes = _cliente(tmp_path, correo=correo)
+    respuesta = _envio(
+        cliente,
+        {"bolsas[0][cantidad]": "10"},
+        headers={"Accept": "text/html"},
+        follow_redirects=False,
+    )
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/index.html?error=1#cotizar"
+    assert _filas(ajustes) == [] and correo.enviados == []
+
+
+def test_el_rechazo_por_minimo_se_cuenta_sin_datos_personales(tmp_path: Path) -> None:
+    cliente, _, ajustes = _cliente(tmp_path)
+    _envio(cliente, {"bolsas[0][cantidad]": "5"}, headers=JSON)
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        assert con.execute("SELECT motivo, cantidad FROM rechazos").fetchall() == [("minimo", 1)]

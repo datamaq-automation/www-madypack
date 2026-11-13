@@ -135,6 +135,8 @@ class RegistrarCotizacion:
         try:
             cotizacion = validar_cotizacion(entrada.datos)
         except ErroresDeValidacion as exc:
+            if "minimo" in exc.campos:
+                self._contar("minimo", ahora)
             return Resultado(ok=False, codigo=422, errores=tuple(exc.campos))
 
         valor = self._estimar(cotizacion)

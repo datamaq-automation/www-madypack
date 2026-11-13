@@ -49,4 +49,4 @@ def test_base_anterior_sin_la_tabla_no_falla(tmp_path: Path) -> None:
 def test_el_export_incluye_los_rechazos_del_dia(repo: RepositorioSQLite, tmp_path: Path) -> None:
     repo.contar_rechazo("rapido", NOCHE)
     _, datos = exportar(tmp_path / "t.db", tmp_path / "salida", date(2026, 10, 22))
-    assert datos["rechazos_robots"] == {"honeypot": 0, "rapido": 1, "limite": 0}
+    assert datos["rechazos_robots"] == {"honeypot": 0, "rapido": 1, "limite": 0, "minimo": 0}

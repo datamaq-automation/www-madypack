@@ -33,7 +33,7 @@ La carpeta `frontend/` del repo (rama `main`) es la **versión final y única de
 
 - `i` va de 0 a 9, una por cada tipo de bolsa del pedido.
 - Ya no existen `Kraft`, `Blanco` ni `Mixto`. Esto afecta al dominio y a `/api/medidas`.
-- **El mínimo de 1.000 unidades es sobre el total del pedido**, no por línea. El front muestra un aviso y no bloquea el envío.
+- **El mínimo de 1.000 unidades es sobre el total del pedido**, no por línea. El front no deja enviar por debajo y el backend lo rechaza con 422 `minimo` (decisión del dueño, 13/11/2026).
 - Respuesta: con `Accept: application/json`, `{"ok": true}` o `{"ok": false}`. Sin JavaScript, redirect 303 a `/index.html?enviado=1#cotizar` o `?error=1#cotizar`, como ya está implementado.
 - El `action` del `<form id="mp-form">` es `/api/cotizaciones` (antes era `enviar.php`).
 - **Correo (decisión del cliente: todo se maneja desde contacto@madypack.com.ar):**
