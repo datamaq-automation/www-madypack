@@ -48,6 +48,10 @@ class Ajustes(BaseSettings):
     xubio_api_url: str = ""
     xubio_api_token: SecretStr = SecretStr("")
     xubio_api_timeout_seg: float = Field(default=2.0, gt=0, le=10)
+    # Reseñas de Google (Places API New). Sin clave y lugar, /api/resenas devuelve la lista vacía.
+    google_places_api_key: SecretStr = SecretStr("")
+    google_place_id: str = ""
+    google_places_timeout_seg: float = Field(default=3.0, gt=0, le=10)
 
     consentimiento_version: str = "sin-definir"
     origen_cotizaciones: str = "sin-marcar"
@@ -86,6 +90,10 @@ class Ajustes(BaseSettings):
         if bool(self.xubio_api_url) != bool(self.xubio_api_token.get_secret_value()):
             raise ValueError(
                 "XUBIO_API_URL y XUBIO_API_TOKEN van juntas: definir las dos o ninguna"
+            )
+        if bool(self.google_place_id) != bool(self.google_places_api_key.get_secret_value()):
+            raise ValueError(
+                "GOOGLE_PLACES_API_KEY y GOOGLE_PLACE_ID van juntas: definir las dos o ninguna"
             )
         if self.mail_habilitado:
             faltan = [
