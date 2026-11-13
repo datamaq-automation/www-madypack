@@ -464,7 +464,7 @@ systemctl start madypack.service
 curl -s http://127.0.0.1:8001/api/salud
 ```
 Después hay que revisar si quedaron mails pendientes: el comando `cotizaciones.infrastructure.reenviar_pendientes` sin `--confirmar`
-solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`, root:root 0600: se carga como root y se pasa a la cuenta `madypack` con `sudo -E`, o con `systemd-run` como en la prueba en seco del export; **no verificado en el servidor real: DevOps lo confirma**). La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
+solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`, root:root 0600). Con ese archivo en 0600 se corre con `systemd-run --quiet --pipe --wait --collect -p User=madypack -p Group=madypack -p EnvironmentFile=/etc/madypack/produccion.env /opt/apache/madypack/venv/bin/python -m …` (igual que la prueba en seco del export; confirmado por DevOps). No cargar el archivo con `. archivo` en un shell: lo ejecuta como código. La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
 
 **Si se perdieron la base y los respaldos de este servidor y solo queda la copia cifrada** (la de `vps-datamaq`): en la PC del dueño se descifra con la clave privada, se verifica con el mismo comando del paso 1 y se copia al servidor como `$R`; después se sigue desde el paso 2. Descifrado probado en local (cifra, descifra y la base queda íntegra); no se probó en el servidor.
 ```bash
@@ -782,13 +782,13 @@ systemctl list-timers 'madypack-export-cotizaciones*'
 
 ```
 install -d -o madypack -g madypack -m 750 /var/tmp/export-prueba
-# Carga el mismo archivo que la unidad (sin imprimirlo), para tener la misma configuración de producción.
-# El archivo es root:root 0600: lo lee root (en un subshell, que no deja nada cargado en la sesión) y
-# `sudo -E` pasa ese entorno a la cuenta madypack, que no puede leer el archivo.
-( set -a; . /etc/madypack/produccion.env; set +a; \
-  exec sudo -E -u madypack env EXPORT_COTIZACIONES_RUTA=/var/tmp/export-prueba \
-    PYTHONPATH=/opt/apache/madypack/current/backend/src \
-    /opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.exportar_cotizaciones --ayer )
+# El archivo es root:root 0600. systemd lo lee igual que la unidad (como root, sin ejecutarlo como shell ni
+# imprimirlo) y corre el comando con la cuenta de la unidad, que no puede leerlo. Confirmado por DevOps.
+systemd-run --quiet --pipe --wait --collect -p User=madypack -p Group=madypack \
+  -p SupplementaryGroups=madypack-exportes -p EnvironmentFile=/etc/madypack/produccion.env \
+  -p Environment=EXPORT_COTIZACIONES_RUTA=/var/tmp/export-prueba \
+  -p Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src \
+  /opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.exportar_cotizaciones --ayer
 ls -l /var/tmp/export-prueba && cat /var/tmp/export-prueba/*.json
 rm -r /var/tmp/export-prueba
 ```
