@@ -52,6 +52,11 @@ class Ajustes(BaseSettings):
     google_places_api_key: SecretStr = SecretStr("")
     google_place_id: str = ""
     google_places_timeout_seg: float = Field(default=3.0, gt=0, le=10)
+    # Verificación anti-robots con Cloudflare Turnstile. Sin secreto, no se exige el token.
+    turnstile_secret: SecretStr = SecretStr("")
+    turnstile_timeout_seg: float = Field(default=3.0, gt=0, le=10)
+    # Tope por hora y por IP de quien envía sin token (sin JavaScript), con Turnstile activo.
+    limite_envios_hora_sin_verificacion: int = Field(default=2, ge=1)
 
     consentimiento_version: str = "sin-definir"
     origen_cotizaciones: str = "sin-marcar"

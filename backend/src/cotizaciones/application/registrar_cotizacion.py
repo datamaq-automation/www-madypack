@@ -4,6 +4,9 @@ Orden (igual que el formulario PHP anterior):
   1. honeypot y tiempo mínimo -> respuesta silenciosa, no se guarda nada;
   2. límite de envíos por hora -> 429;
   3. validación -> 422 con los campos inválidos;
+  3b. verificación anti-robots (Turnstile, solo con token y verificador): inválida -> 422
+     `verificacion`; si el servicio no responde, se deja pasar y se cuenta aparte. Sin token
+     (sin JavaScript) rige un tope por hora más bajo;
   4. guardar (idempotente por clave) -> si la clave ya existe, no se duplica;
   5. mail a MadyPack; si falla -> 500, la cotización queda guardada como "pendiente";
   6. confirmación al cliente (no cambia la respuesta si falla).
@@ -28,7 +31,13 @@ from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO
 from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
 from cotizaciones.application.modelos import Registro, Resultado
-from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
+from cotizaciones.application.puertos import (
+    Correo,
+    ErrorDeEnvio,
+    Reloj,
+    RepositorioCotizaciones,
+    VerificadorHumano,
+)
 from cotizaciones.domain.atribucion import atribucion_desde
 from cotizaciones.domain.cotizacion import (
     Cotizacion,
@@ -79,6 +88,9 @@ class Politica:
     respuestas: str
     consentimiento_version: str
     origen: str = "sin-marcar"
+    # Tope por hora para quien no manda el token de verificación (sin JavaScript). Solo rige si hay
+    # verificador; el tope efectivo es el menor entre este y `limite_por_hora`.
+    limite_por_hora_sin_verificacion: int = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +102,8 @@ class Entrada:
     # True en el camino con JavaScript: ahí el navegador siempre manda el tiempo. Un tiempo 0 o
     # ausente es un bot. En el camino sin JavaScript no se exige: el campo viene vacío.
     exige_tiempo: bool = False
+    # Respuesta del widget de Turnstile (`cf-turnstile-response`). Vacía si no hubo widget.
+    token_verificacion: str = ""
 
 
 class RegistrarCotizacion:
@@ -102,6 +116,7 @@ class RegistrarCotizacion:
         politica: Politica,
         *,
         estimador: EstimarValorConversion | None = None,
+        verificador: VerificadorHumano | None = None,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
@@ -110,6 +125,8 @@ class RegistrarCotizacion:
         self._politica = politica
         # Sin estimador, la cotización se guarda sin valor. El cableado de producción lo pone.
         self._estimador = estimador
+        # Sin verificador (sin TURNSTILE_SECRET) no se exige el token: todo sigue como antes.
+        self._verificador = verificador
 
     def ejecutar(self, entrada: Entrada) -> Resultado:
         p = self._politica
@@ -123,8 +140,13 @@ class RegistrarCotizacion:
 
         ip_hash = self._hash_ip(clave_de_limite(entrada.ip))
         desde = ahora - VENTANA_LIMITE
+        token = entrada.token_verificacion.strip()
+        limite = p.limite_por_hora
+        if self._verificador is not None and not token:
+            # Sin token (sin JavaScript): se acepta, pero con un tope más bajo.
+            limite = min(limite, p.limite_por_hora_sin_verificacion)
         intentos = self._repo.registrar_intento_y_contar(ip_hash, ahora, desde)
-        if intentos > p.limite_por_hora:
+        if intentos > limite:
             log.warning("límite por hora superado")
             self._contar("limite", ahora)
             primera = self._repo.primera_marca_en_ventana(ip_hash, desde)
@@ -138,6 +160,16 @@ class RegistrarCotizacion:
             if "minimo" in exc.campos:
                 self._contar("minimo", ahora)
             return Resultado(ok=False, codigo=422, errores=tuple(exc.campos))
+
+        if self._verificador is not None and token:
+            veredicto = self._verificador.verificar(token, entrada.ip)
+            if veredicto == "invalido":
+                self._contar("verificacion", ahora)
+                return Resultado(ok=False, codigo=422, errores=("verificacion",))
+            if veredicto == "no_disponible":
+                # Cloudflare no respondió: se deja pasar el envío (una cotización perdida cuesta
+                # más que un robot) y se cuenta aparte, para ver si el servicio falla.
+                self._contar("verificacion_no_disponible", ahora)
 
         valor = self._estimar(cotizacion)
         nuevo = Registro(
