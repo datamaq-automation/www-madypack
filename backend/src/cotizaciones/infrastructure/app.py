@@ -19,10 +19,12 @@ from cotizaciones.adapters.api.ip_cliente import IpConfig, parsear_redes
 from cotizaciones.adapters.api.rutas import crear_router
 from cotizaciones.adapters.correo.smtp import CorreoSMTP
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from cotizaciones.adapters.precios.correspondencia import cargar_correspondencia
+from cotizaciones.adapters.precios.precios_xubio import ClienteXubioHttp, PreciosXubio
 from cotizaciones.adapters.precios.sin_precios import SinPrecios
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from cotizaciones.application.puertos import Correo, Reloj, RepositorioCotizaciones
+from cotizaciones.application.puertos import Correo, FuentePrecios, Reloj, RepositorioCotizaciones
 from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
 from cotizaciones.infrastructure.reloj import RelojSistema
@@ -61,6 +63,26 @@ def construir_correo(ajustes: Ajustes) -> Correo | None:
     )
 
 
+def construir_fuente_precios(ajustes: Ajustes) -> FuentePrecios:
+    """PreciosXubio si hay URL y token; si no, o si la correspondencia no sirve, SinPrecios.
+
+    Nunca impide arrancar: sin fuente de precios el valor queda null y el formulario sigue igual.
+    """
+    if not ajustes.xubio_api_url:
+        return SinPrecios()
+    try:
+        correspondencia = cargar_correspondencia()
+    except (OSError, ValueError):
+        log.exception("correspondencia de precios inválida: se usa SinPrecios")
+        return SinPrecios()
+    cliente = ClienteXubioHttp(
+        ajustes.xubio_api_url,
+        ajustes.xubio_api_token.get_secret_value(),
+        timeout=ajustes.xubio_api_timeout_seg,
+    )
+    return PreciosXubio(cliente, correspondencia)
+
+
 async def _error_interno(request: Request, exc: Exception) -> Response:
     """Error no previsto: el cliente recibe solo {"ok": false}. La traza va al log del servidor."""
     log.exception("error interno en %s", request.url.path)
@@ -93,8 +115,9 @@ def crear_app(
             consentimiento_version=ajustes.consentimiento_version,
             origen=ajustes.origen_cotizaciones,
         ),
-        # Sin lista de precios todavía: el valor queda null (SPEC 09, fase 1).
-        estimador=EstimarValorConversion({CANAL_FORMULARIO: EstrategiaFormulario()}, SinPrecios()),
+        estimador=EstimarValorConversion(
+            {CANAL_FORMULARIO: EstrategiaFormulario()}, construir_fuente_precios(ajustes)
+        ),
     )
     app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
