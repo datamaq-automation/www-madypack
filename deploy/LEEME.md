@@ -30,7 +30,8 @@ y el instalador verifica el SHA del paquete que recibe, así que no hay problema
 ni los guarda, y no imprime la llave. La llave debe ser de permisos 600.
 
 **Paso obligatorio antes de enviar: el instalador del servidor tiene que ser el de este commit.** `desplegar-staging.sh`
-no tiene esa compuerta: se corre a mano. DevOps informa el SHA256 del instalador instalado (solo lectura, con
+exige `--sha256-instalador` y corre `verificar-instalador.sh` solo (Issue #68); sin el valor o con uno que no coincide,
+no envía nada. DevOps informa el SHA256 del instalador instalado (solo lectura, con
 `sha256sum /usr/local/sbin/madypack-staging-install`) y se verifica contra `deploy/instalar.sh` del commit:
 
 ```bash
@@ -43,7 +44,7 @@ Si no coincide (o el archivo no existe), DevOps copia `deploy/instalar.sh` del c
 ```bash
 scripts/desplegar-staging.sh salida-despliegue/madypack-backend-<commit>.tar.gz \
   --llave RUTA_DE_LA_LLAVE --known-hosts RUTA_DEL_KNOWN_HOSTS \
-  --host HOST_DE_STAGING --puerto PUERTO_SSH
+  --host HOST_DE_STAGING --puerto PUERTO_SSH --sha256-instalador <SHA256_DEL_SERVIDOR>
 ```
 
 El script verifica el SHA256 antes de enviar. Muestra solo la salida del instalador y su código de salida
