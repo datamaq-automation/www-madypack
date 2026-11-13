@@ -85,6 +85,24 @@ def leer_creaciones(ruta_db: Path) -> list[tuple[str, str, str, str, str, Decima
         con.close()
 
 
+def leer_rechazos(ruta_db: Path, fecha: date) -> dict[str, int]:
+    """Envíos descartados ese día de negocio, por motivo. Solo lectura. Una base anterior, sin la
+    tabla `rechazos`, no tiene conteo: vacío (todos en 0)."""
+    con = sqlite3.connect(f"{ruta_db.as_uri()}?mode=ro", uri=True)
+    try:
+        hay = con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'rechazos'"
+        ).fetchone()
+        if hay is None:
+            return {}
+        filas = con.execute(
+            "SELECT motivo, cantidad FROM rechazos WHERE dia = ?", (fecha.isoformat(),)
+        )
+        return {str(motivo): int(cantidad) for motivo, cantidad in filas.fetchall()}
+    finally:
+        con.close()
+
+
 MODO_ARCHIVO: Final = 0o640
 
 
@@ -130,7 +148,7 @@ def exportar(
         for creada, estado, fuente, medio, gclid, valor in leer_creaciones(ruta_db)
         if dia_de_negocio(datetime.fromisoformat(creada)) == fecha
     ]
-    datos = construir_export(fecha, filas)
+    datos = construir_export(fecha, filas, leer_rechazos(ruta_db, fecha))
     ruta = directorio / nombre_del_dia(fecha)
     escribir_atomico(
         ruta, json.dumps(datos, ensure_ascii=False, indent=2, sort_keys=True) + "\n", gid

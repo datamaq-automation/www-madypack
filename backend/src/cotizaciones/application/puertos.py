@@ -53,6 +53,11 @@ class RepositorioCotizaciones(Protocol):
         """Cotizaciones con ese email (sin distinguir mayúsculas) creadas desde `desde`."""
         ...
 
+    def contar_rechazo(self, motivo: str, momento: datetime) -> None:
+        """Suma 1 al contador del día de negocio de `momento` para ese motivo. Solo cuenta: no
+        guarda IP, hash ni contenido."""
+        ...
+
     def primera_marca_en_ventana(self, ip_hash: str, desde: datetime) -> int | None:
         """Marca (epoch en segundos) del intento más antiguo de esa IP desde `desde`, o None."""
         ...

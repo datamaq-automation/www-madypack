@@ -113,19 +113,20 @@ class RegistrarCotizacion:
 
     def ejecutar(self, entrada: Entrada) -> Resultado:
         p = self._politica
-        if entrada.datos.get("web", "").strip():
-            return Resultado.silencioso()
-        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
-            return Resultado.silencioso()
-        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
-            return Resultado.silencioso()
-
         ahora = self._reloj.ahora()
+        if entrada.datos.get("web", "").strip():
+            return self._rechazar("honeypot", ahora)
+        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
+            return self._rechazar("rapido", ahora)
+        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
+            return self._rechazar("rapido", ahora)
+
         ip_hash = self._hash_ip(clave_de_limite(entrada.ip))
         desde = ahora - VENTANA_LIMITE
         intentos = self._repo.registrar_intento_y_contar(ip_hash, ahora, desde)
         if intentos > p.limite_por_hora:
             log.warning("límite por hora superado")
+            self._contar("limite", ahora)
             primera = self._repo.primera_marca_en_ventana(ip_hash, desde)
             return Resultado(
                 ok=False, codigo=429, retry_after_seg=_segundos_hasta_liberar(primera, ahora)
@@ -168,6 +169,19 @@ class RegistrarCotizacion:
         return Resultado(
             ok=True, codigo=200, id=registro.id, valor_estimado=registro.valor_estimado
         )
+
+    def _contar(self, motivo: str, ahora: datetime) -> None:
+        """Cuenta un envío rechazado (solo el motivo y el día). Es un extra: si falla, el envío se
+        responde igual y el log no lleva datos."""
+        try:
+            self._repo.contar_rechazo(motivo, ahora)
+        except Exception as exc:
+            log.warning("no se pudo contar el rechazo: %s", type(exc).__name__)
+
+    def _rechazar(self, motivo: str, ahora: datetime) -> Resultado:
+        """Robot detectado: se cuenta y se agradece igual, sin guardar ni enviar nada."""
+        self._contar(motivo, ahora)
+        return Resultado.silencioso()
 
     def _estimar(self, cotizacion: Cotizacion) -> Decimal | None:
         """Valor estimado del pedido (SPEC 09). Es un extra: si la estimación falla, la
