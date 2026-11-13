@@ -91,6 +91,34 @@ def test_sin_token_se_acepta_pero_con_tope_mas_bajo_de_dos_por_hora() -> None:
     assert repo.rechazos == {"limite": 1}
 
 
+def test_el_tope_sin_token_solo_cuenta_los_envios_sin_token() -> None:
+    """Dos envíos con token no gastan el tope sin token: después hay 200, 200 y recién el 429."""
+    caso, _, _ = _caso(VerificadorFalso(), limite_por_hora=5)
+    assert [caso.ejecutar(_entrada("tok")).codigo for _ in range(2)] == [200, 200]
+    assert [caso.ejecutar(_entrada("")).codigo for _ in range(3)] == [200, 200, 429]
+
+
+def test_un_envio_sin_token_bloqueado_no_impide_los_que_traen_token() -> None:
+    caso, _, _ = _caso(VerificadorFalso(), limite_por_hora=5)
+    assert [caso.ejecutar(_entrada("")).codigo for _ in range(3)] == [200, 200, 429]
+    assert caso.ejecutar(_entrada("tok")).codigo == 200  # 4.º intento de la hora: cabe en el normal
+
+
+def test_el_limite_normal_sigue_contando_todos_los_intentos() -> None:
+    caso, _, _ = _caso(VerificadorFalso(), limite_por_hora=5)
+    codigos = [caso.ejecutar(_entrada("")).codigo for _ in range(2)]
+    codigos += [caso.ejecutar(_entrada("tok")).codigo for _ in range(4)]
+    assert codigos == [200, 200, 200, 200, 200, 429]
+
+
+def test_el_429_sin_token_informa_cuando_se_libera_un_lugar() -> None:
+    caso, _, _ = _caso(VerificadorFalso(), limite_por_hora=5)
+    for _ in range(2):
+        caso.ejecutar(_entrada(""))
+    resultado = caso.ejecutar(_entrada(""))
+    assert resultado.codigo == 429 and resultado.retry_after_seg == 3600
+
+
 def test_con_token_rige_el_limite_normal() -> None:
     caso, _, _ = _caso(VerificadorFalso(), limite_por_hora=5)
     assert [caso.ejecutar(_entrada("tok")).codigo for _ in range(6)] == [200] * 5 + [429]

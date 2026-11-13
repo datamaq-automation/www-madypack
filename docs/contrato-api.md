@@ -218,8 +218,9 @@ Con `TURNSTILE_SECRET`:
 - Cloudflare no responde (timeout, red, 5xx, respuesta ilegible o error de configuración): **se deja pasar** el
   envío y se cuenta como `verificacion_no_disponible`, aparte de los rechazos.
 - Sin token (sin JavaScript): se acepta, pero con un tope más bajo, `LIMITE_ENVIOS_HORA_SIN_VERIFICACION`
-  (2 por hora por IP; nunca más que `LIMITE_ENVIOS_HORA`). Siguen rigiendo el honeypot, el tiempo mínimo, el mínimo
-  de 1.000 y el límite normal.
+  (2 por hora por IP) que cuenta **solo los envíos sin token**, en un contador aparte: un envío con token no lo
+  consume. El límite normal (`LIMITE_ENVIOS_HORA`, 5) sigue contando todos los intentos de la IP, con y sin token.
+  Siguen rigiendo el honeypot, el tiempo mínimo y el mínimo de 1.000.
 - Un token sirve una sola vez: el frontend reinicia el widget después de cada intento.
 - La clave secreta no se escribe en ningún log ni respuesta. Orden de activación: `docs/activacion-turnstile.md`.
 
