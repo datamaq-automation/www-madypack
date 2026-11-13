@@ -3,20 +3,25 @@
 Archivo JSON con el conteo diario de cotizaciones, para que mady-hub lo lea. No contiene datos personales:
 ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 
-## Esquema (versión 2)
+## Esquema (versión 3)
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `version` | entero | Versión del esquema. Hoy `2`. Si cambia, cambia este número. |
+| `version` | entero | Versión del esquema. Hoy `3`. Si cambia, cambia este número. |
 | `fecha` | texto `AAAA-MM-DD` | Día de negocio (Argentina, UTC-3) al que corresponde el conteo. |
 | `total` | entero | Cantidad de cotizaciones de ese día. Es la suma de `por_estado` y también la de `por_canal`. |
 | `por_estado` | objeto | Cantidad por estado del mail (`estado_mail`). Siempre trae `pendiente` y `enviado`, aunque valgan 0. Si aparece otro estado, se suma con su nombre. |
-| `por_canal` | objeto | **Nuevo en v2.** Cantidad por canal de origen: `google_ads`, `meta`, `ia`, `organico`, `directo` y `otro`. Siempre trae las seis claves, aunque valgan 0. Su suma es `total`. Sin datos personales. Regla en `backend/src/cotizaciones/domain/canales.py`. |
+| `por_canal` | objeto | **Desde v2.** Cantidad por canal de origen: `google_ads`, `meta`, `ia`, `organico`, `directo` y `otro`. Siempre trae las seis claves, aunque valgan 0. Su suma es `total`. Sin datos personales. Regla en `backend/src/cotizaciones/domain/canales.py`. |
+| `valor_estimado_total` | entero | **Nuevo en v3.** Suma, en ARS sin IVA, del `valor_estimado` de las cotizaciones del día que lo tienen (SPEC 09). `0` si ninguna lo tiene. |
+| `cotizaciones_sin_valor` | entero | **Nuevo en v3.** Cuántas cotizaciones del día quedaron con `valor_estimado` en null (sin precio, o anteriores a la función). Con `valor_estimado_total`, permite saber qué parte del día está valorizada. |
+
+Compatibilidad: la v3 solo agrega los dos campos; los de la v2 no cambian de nombre ni de significado. Un lector de v2 que ignore campos desconocidos sigue funcionando; para distinguirla, mirar `version`. Los archivos ya escritos como v2 (o v1) no se reescriben solos.
 
 Ejemplo:
 
 ```json
 {
+  "cotizaciones_sin_valor": 1,
   "fecha": "2026-10-22",
   "por_canal": {
     "google_ads": 0,
@@ -31,7 +36,8 @@ Ejemplo:
     "pendiente": 1
   },
   "total": 3,
-  "version": 2
+  "valor_estimado_total": 155000,
+  "version": 3
 }
 ```
 
