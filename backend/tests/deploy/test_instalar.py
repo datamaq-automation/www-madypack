@@ -392,10 +392,15 @@ def _config(e: Entorno, modo: int) -> Path:
 
 
 def test_config_de_otro_dueno_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
-    # Sin MADY_UID_CONFIG el dueño esperado es root: un archivo de otra cuenta se rechaza.
+    # El archivo lo crea esta prueba con el uid de quien corre (root en CI o en el VPS). El dueño
+    # esperado se fija a otro uid, así la prueba vale igual como root y como usuario normal: sin
+    # MADY_UID_CONFIG el dueño esperado es root, y como root el archivo no se rechazaría.
     _paquete(entorno, A)
     config = _config(entorno, 0o644)
-    resultado = _instalar(entorno, A, systemctl, MADY_CONFIG=str(config))
+    otro_dueno = str(os.getuid() + 1)
+    resultado = _instalar(
+        entorno, A, systemctl, MADY_CONFIG=str(config), MADY_UID_CONFIG=otro_dueno
+    )
     assert resultado.returncode == 1
     assert "dueño esperado" in resultado.stderr
     assert _activo(entorno) is None
