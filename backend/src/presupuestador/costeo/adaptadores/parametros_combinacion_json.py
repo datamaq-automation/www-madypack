@@ -38,7 +38,7 @@ class ParametrosDeCombinacionJson:
             return None
         try:
             return Decimal(str(valor))
-        except InvalidOperation as error:
+        except InvalidOperation:
             raise ValueError(f"'catalogo.{clave}' no es un número") from None
 
     def gramaje(self, papel: str) -> int:
