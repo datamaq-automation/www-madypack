@@ -546,6 +546,8 @@ button, input, select, textarea { font: inherit; }
 .mp-privacy { padding-left: 18px; font-size: 10px; line-height: 14px; color: var(--color-brand-light); }
 .mp-privacy a { color: var(--neutral-white); text-decoration: underline; }
 .mp-form__footer { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; width: 100%; }
+.mp-verificacion { min-height: 65px; }   /* lugar reservado para el widget (300 x 65), así no salta la página */
+.mp-verificacion[hidden] { display: none; }
 .mp-form__status { width: 100%; font-size: 14px; line-height: 20px; color: var(--neutral-white); }
 .mp-form__status:empty { display: none; }
 .mp-form__status--error {

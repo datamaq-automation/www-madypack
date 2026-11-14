@@ -89,6 +89,8 @@
      para que el navegador no reuse una copia vieja (la caché del borde dura 4 horas). -->
 <script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__","/assets/js/medicion/valor.js":"/assets/js/medicion/valor.js?v=__VERSION__","/assets/js/cotizacion/dominio.js":"/assets/js/cotizacion/dominio.js?v=__VERSION__","/assets/js/cotizacion/lineas.js":"/assets/js/cotizacion/lineas.js?v=__VERSION__"}}</script>
 <script src="assets/js/medicion-config.js?v=__VERSION__"></script>
+<!-- Formulario: clave pública de la verificación anti-robots (Cloudflare Turnstile), inyectada al instalar -->
+<script src="assets/js/formulario-config.js?v=__VERSION__"></script>
 <script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
 
 <!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
@@ -496,6 +498,8 @@
         </div>
 
         <div class="mp-form__footer">
+          <!-- Verificación anti-robots (Cloudflare Turnstile): solo aparece si hay clave configurada -->
+          <div class="mp-verificacion" id="mp-verificacion" hidden></div>
           <p class="mp-form__status" id="mp-form-status" role="alert"></p>
           <button class="mp-btn mp-btn--primary" type="submit">Enviar para cotizar</button>
         </div>
@@ -773,6 +777,38 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
     foco.querySelector('select').focus();   // el foco no se pierde
   });
 
+  /* --- Verificación anti-robots (Cloudflare Turnstile) -------------------
+     Solo se activa si formulario-config.js trae una clave pública. El widget agrega al formulario el
+     campo cf-turnstile-response, que el backend valida con la clave secreta. Cada respuesta sirve
+     para un solo envío: después de cada intento se reinicia. */
+  var verificacion = (function () {
+    var clave = (window.MP_FORMULARIO || {}).turnstileSitekey || '';
+    if (!/^[0-9]x[A-Za-z0-9_-]{10,}$/.test(clave)) return null;   // 0x… real; 1x/2x/3x… claves de prueba
+    var caja = document.getElementById('mp-verificacion');
+    var widget = null;
+    caja.hidden = false;
+    window.mpTurnstileListo = function () {
+      var tema = document.documentElement.getAttribute('data-theme');
+      widget = window.turnstile.render(caja, {
+        sitekey: clave,
+        language: 'es',
+        theme: tema === 'dark' || tema === 'light' ? tema : 'auto',
+        'response-field-name': 'cf-turnstile-response',
+        callback: function () {
+          if (/robot/.test(status.textContent)) { status.textContent = ''; status.className = 'mp-form__status'; }
+        }
+      });
+    };
+    var script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=mpTurnstileListo&render=explicit';
+    script.async = true;
+    document.head.appendChild(script);
+    return {
+      lista: function () { return widget !== null && Boolean(window.turnstile && window.turnstile.getResponse(widget)); },
+      reiniciar: function () { if (widget !== null && window.turnstile) window.turnstile.reset(widget); }
+    };
+  })();
+
   /* --- Validación ------------------------------------------------------- */
   var MESSAGES = {
     nombre: { valueMissing: 'Ingresá tu nombre y apellido.' },
@@ -863,6 +899,13 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
       return;
     }
 
+    if (verificacion && !verificacion.lista()) {
+      status.className = 'mp-form__status mp-form__status--error';
+      status.textContent = 'Confirmá que no sos un robot: tocá la casilla de verificación, arriba del botón.';
+      document.getElementById('mp-verificacion').scrollIntoView({ block: 'center' });
+      return;
+    }
+
     started.value = String(Date.now() - startTime);   // tiempo que tardó en completarlo (antispam)
     submitBtn.setAttribute('aria-busy', 'true'); submitBtn.disabled = true;
     submitBtn.textContent = 'Enviando…';
@@ -878,6 +921,7 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
       })
       .catch(showFailure)
       .then(function () {
+        if (verificacion) verificacion.reiniciar();   // la respuesta de la verificación sirve para un solo envío
         submitBtn.removeAttribute('aria-busy'); submitBtn.disabled = false;
         submitBtn.textContent = 'Enviar para cotizar';
       });
