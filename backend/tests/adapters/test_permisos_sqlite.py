@@ -35,6 +35,8 @@ def test_wal_y_shm_preexistentes_tambien_se_corrigen(tmp_path: Path) -> None:
     repo = RepositorioSQLite(ruta)
     # Una conexión abierta con escrituras mantiene vivos -wal y -shm, como en una base en uso.
     abierta = repo._conectar()
+    # Una lectura mantiene vivos -wal y -shm aunque el recolector de basura cierre otras conexiones.
+    abierta.execute("SELECT count(*) FROM sqlite_master").fetchone()
     try:
         repo.registrar_intento_y_contar("h", _ahora(), _ahora())
         extras = (ruta.with_name(ruta.name + "-wal"), ruta.with_name(ruta.name + "-shm"))

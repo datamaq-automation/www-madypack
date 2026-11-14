@@ -34,7 +34,7 @@ class ParametrosDeCombinacionJson:
     @staticmethod
     def _opcional(seccion: dict[str, Any], clave: str) -> Decimal | None:
         valor = seccion.get(clave)
-        if valor is None:
+        if valor is None or valor == "PENDIENTE":
             return None
         try:
             return Decimal(str(valor))

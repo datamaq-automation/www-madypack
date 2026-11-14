@@ -3,6 +3,11 @@ datos/
 cgi-bin/
 *.csv
 
+# Parámetros reales de costos y márgenes (nunca versionar; ver docs/parametros-costos.md)
+parametros-costos*.yaml
+parametros-costos*.yml
+!parametros-costos.ejemplo.yaml
+
 # Secretos y configuración local
 .env
 .env.*

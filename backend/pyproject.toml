@@ -18,6 +18,11 @@ strict = true
 mypy_path = "src"
 files = ["src", "tests"]
 
+# PyYAML no trae tipos; se evita sumar types-PyYAML como otra dependencia.
+[[tool.mypy.overrides]]
+module = "yaml"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
