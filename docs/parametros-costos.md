@@ -35,6 +35,8 @@ Ver el ejemplo. Secciones: `solapa_cm`, `ancho_maximo_de_bobina_cm`, `precio_del
 Los costos de manija y logo pueden quedar `null`/`PENDIENTE` mientras no se midan: esas combinaciones quedan sin precio.
 
 ## Precios por costo + margen
+- **Pendiente de confirmación del dueño:** que el margen se aplique sobre el **costo variable** (opción B, recomendación
+  técnica). Está implementado así; si el dueño prefiere otra base (costo estándar), cambia la política.
 - **Fórmula:** precio = costo variable × (1 + margen), sin IVA, en pesos con centavos. El costo variable es papel + pegamento
   + mano de obra variable + manija + logo (SPEC 11). `precios.margen` es una fracción (0.30 = 30 %).
 - **Fuente:** `PreciosCostoMasMargen` implementa el puerto `FuentePrecios`. Con una cotización usa la cantidad real de la
