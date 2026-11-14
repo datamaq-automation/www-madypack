@@ -54,6 +54,8 @@ Si aparece el aviso rojo "No pudimos enviar tu solicitud", el hosting no está m
 
 **Requisito:** hosting con PHP 7.4 o superior. Casi todos los planes compartidos lo tienen. Si el hosting es solo de archivos estáticos (sin PHP), el formulario no puede mandar mails por sí mismo y hay que usar un servicio externo de formularios.
 
+**Verificación anti-robots:** arriba del botón de envío aparece la casilla de Cloudflare Turnstile ("Verificá que sos un ser humano"). Sin tildarla no se puede enviar. Solo aparece si en el servidor está cargada la clave pública (`MADY_TURNSTILE_SITEKEY`); el backend valida cada envío con la clave secreta.
+
 ## 4. Base de datos de clientes
 
 Cada envío se suma como una fila en `datos/cotizaciones.csv` (fecha, nombre, empresa, email, celular, pedido, total de unidades, comentarios, si acepta promociones, y si salieron bien el mail a MadyPack y la confirmación al cliente). En la columna "Pedido" cada tipo de bolsa va en un renglón, por ejemplo: `1) Kraft marrón · Sin manija · 12 x 8 x 19 cm · Sin logo · 50 u.`

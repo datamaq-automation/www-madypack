@@ -36,6 +36,9 @@ const casos = {
   resumen: d.resumenPedido(['2000', '500']),
   maximo: d.MAX_LINEAS,
   minimo: d.MINIMO_TOTAL,
+  alcanza_bajo: d.alcanzaMinimo(['400', '599']),
+  alcanza_justo: d.alcanzaMinimo(['600', '400']),
+  alcanza_vacio: d.alcanzaMinimo(['', 'x']),
 };
 console.log(JSON.stringify(casos));
 """
@@ -83,3 +86,10 @@ def test_el_evento_no_lleva_datos_personales(tmp_path: Path) -> None:
     }
     assert casos["maximo"] == 10
     assert casos["minimo"] == 1000
+
+
+def test_el_pedido_solo_alcanza_el_minimo_con_1000_unidades_en_total(tmp_path: Path) -> None:
+    casos = _ejecutar(tmp_path)
+    assert casos["alcanza_bajo"] is False
+    assert casos["alcanza_justo"] is True
+    assert casos["alcanza_vacio"] is False

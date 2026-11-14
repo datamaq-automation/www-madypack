@@ -6,13 +6,26 @@ correos, teléfonos, direcciones ni contenido del pedido.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Final
 
 from cotizaciones.domain.canales import CANALES
 
-VERSION_ESQUEMA: Final = 2
+VERSION_ESQUEMA: Final = 6
+
+# Motivos de rechazo de un envío (v4; `minimo` desde v5, `verificacion*` desde v6). Siempre
+# aparecen en el archivo, aunque valgan 0.
+# Sin datos personales: solo cuántos, por día y motivo.
+MOTIVOS_RECHAZO: Final[tuple[str, ...]] = (
+    "honeypot",
+    "rapido",
+    "limite",
+    "minimo",
+    "verificacion",
+    "verificacion_no_disponible",
+)
 
 # Estados del mail (estado_mail). Siempre aparecen en el archivo, aunque su conteo sea 0.
 ESTADOS_MAIL: Final[tuple[str, ...]] = ("pendiente", "enviado")
@@ -27,16 +40,36 @@ def dia_de_negocio(creada_en: datetime) -> date:
     return creada_en.astimezone(ZONA_NEGOCIO).date()
 
 
-def construir_export(fecha: date, filas: Iterable[tuple[str, str]]) -> dict[str, object]:
-    """Arma el agregado de un día. `filas` trae (estado_mail, canal) por cada cotización de ese día.
-    Los canales siempre aparecen (aunque valgan 0) y su suma es el total."""
+Fila = tuple[str, str] | tuple[str, str, Decimal | None]
+
+
+def construir_export(
+    fecha: date, filas: Iterable[Fila], rechazos: Mapping[str, int] | None = None
+) -> dict[str, object]:
+    """Arma el agregado de un día. `filas` trae (estado_mail, canal[, valor_estimado]) por cada
+    cotización de ese día. Los canales siempre aparecen (aunque valgan 0) y su suma es el total.
+    Sin tercer elemento, o con None, la cotización cuenta como sin valor (v3). `rechazos` trae los
+    envíos descartados por motivo (v4); un motivo ausente vale 0 y uno desconocido es un error."""
     por_estado: dict[str, int] = {estado: 0 for estado in ESTADOS_MAIL}
     por_canal: dict[str, int] = {canal: 0 for canal in CANALES}
-    for estado, canal in filas:
+    valor_total = Decimal(0)
+    sin_valor = 0
+    for fila in filas:
+        estado, canal = fila[0], fila[1]
+        valor = fila[2] if len(fila) > 2 else None
+        if valor is None:
+            sin_valor += 1
+        else:
+            valor_total += valor
         if canal not in por_canal:
             raise ValueError(f"canal desconocido: {canal!r}")
         por_estado[estado] = por_estado.get(estado, 0) + 1
         por_canal[canal] += 1
+    rechazados = {motivo: 0 for motivo in MOTIVOS_RECHAZO}
+    for motivo, cantidad in (rechazos or {}).items():
+        if motivo not in rechazados:
+            raise ValueError(f"motivo de rechazo desconocido: {motivo!r}")
+        rechazados[motivo] = cantidad
     total = sum(por_estado.values())
     if sum(por_canal.values()) != total:
         raise ValueError("el conteo por canal no coincide con el total")
@@ -46,6 +79,9 @@ def construir_export(fecha: date, filas: Iterable[tuple[str, str]]) -> dict[str,
         "total": total,
         "por_estado": dict(sorted(por_estado.items())),
         "por_canal": {canal: por_canal[canal] for canal in CANALES},
+        "valor_estimado_total": int(valor_total),
+        "cotizaciones_sin_valor": sin_valor,
+        "rechazos_robots": rechazados,
     }
 
 

@@ -87,8 +87,10 @@
      ===================================================================== -->
 <!-- Import map: medicion.js importa ./consentimiento.js sin versión; el mapa lo lleva a la versión del commit
      para que el navegador no reuse una copia vieja (la caché del borde dura 4 horas). -->
-<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__","/assets/js/medicion/valor.js":"/assets/js/medicion/valor.js?v=__VERSION__"}}</script>
+<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__","/assets/js/medicion/valor.js":"/assets/js/medicion/valor.js?v=__VERSION__","/assets/js/cotizacion/dominio.js":"/assets/js/cotizacion/dominio.js?v=__VERSION__","/assets/js/cotizacion/lineas.js":"/assets/js/cotizacion/lineas.js?v=__VERSION__"}}</script>
 <script src="assets/js/medicion-config.js?v=__VERSION__"></script>
+<!-- Formulario: clave pública de la verificación anti-robots (Cloudflare Turnstile), inyectada al instalar -->
+<script src="assets/js/formulario-config.js?v=__VERSION__"></script>
 <script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
 
 <!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
@@ -496,6 +498,8 @@
         </div>
 
         <div class="mp-form__footer">
+          <!-- Verificación anti-robots (Cloudflare Turnstile): solo aparece si hay clave configurada -->
+          <div class="mp-verificacion" id="mp-verificacion" hidden></div>
           <p class="mp-form__status" id="mp-form-status" role="alert"></p>
           <button class="mp-btn mp-btn--primary" type="submit">Enviar para cotizar</button>
         </div>
@@ -604,7 +608,8 @@
 </section>
 
 
-<script>
+<script type="module">
+import { crearLineas } from "/assets/js/cotizacion/lineas.js";
 (function () {
   var root = document.documentElement;
 
@@ -742,43 +747,17 @@
     });
   })();
 
-  /* --- Líneas del pedido: una por cada tipo de bolsa --------------------- */
-  var MAX_LINES = 10, MIN_TOTAL = 1000;
+  /* --- Líneas del pedido: una por cada tipo de bolsa (adaptador: cotizacion/lineas.js) --- */
+  var MIN_TOTAL = 1000;
   var list = document.getElementById('mp-order-list');
   var addBtn = document.getElementById('mp-add-line');
   var totalBox = document.getElementById('mp-order-total');
-  var template = list.querySelector('.mp-line').cloneNode(true);   // molde limpio
-  var FIELDS = ['papel', 'manija', 'medida', 'logo', 'cantidad'];
-
-  function lines() { return Array.prototype.slice.call(list.querySelectorAll('.mp-line')); }
-  function qty(line) { return line.querySelector('input[type="number"]'); }
+  var lineas = crearLineas({ lista: list, botonAgregar: addBtn, molde: list.querySelector('.mp-line'), alRenumerar: function () { updateTotal(); } });
   function fmt(n) { return n.toLocaleString('es-AR'); }
-
-  /* Renumera títulos, names, ids y etiquetas después de agregar o quitar */
-  function renumber() {
-    var all = lines();
-    all.forEach(function (line, i) {
-      line.querySelector('.mp-line__title').textContent = 'Bolsa ' + (i + 1);
-      FIELDS.forEach(function (f) {
-        var el = line.querySelector('[name$="[' + f + ']"]');
-        el.name = 'bolsas[' + i + '][' + f + ']';
-        el.id = 'mp-l' + i + '-' + f;
-        el.previousElementSibling.htmlFor = el.id;
-      });
-      var q = qty(line), err = line.querySelector('.mp-field__error');
-      err.id = q.id + '-error';
-      q.setAttribute('aria-describedby', err.id);
-      var rm = line.querySelector('.mp-line__remove');
-      rm.hidden = all.length === 1;
-      rm.querySelector('.mp-sr-only').textContent = 'bolsa ' + (i + 1);
-    });
-    addBtn.hidden = all.length >= MAX_LINES;
-    updateTotal();
-  }
 
   function updateTotal() {
     var total = 0, filled = 0;
-    lines().forEach(function (l) { var n = parseInt(qty(l).value, 10); if (n > 0) { total += n; filled++; } });
+    lineas.todas().forEach(function (l) { var n = parseInt(lineas.cantidad(l).value, 10); if (n > 0) { total += n; filled++; } });
     if (!filled) { totalBox.textContent = ''; totalBox.className = 'mp-order__total'; return; }
     var txt = 'Total: ' + fmt(total) + ' unidades';
     if (total < MIN_TOTAL) txt += '. El pedido mínimo es de 1.000 unidades en total.';
@@ -786,32 +765,49 @@
     totalBox.className = 'mp-order__total' + (total < MIN_TOTAL ? ' is-low' : '');
   }
 
-  function addLine() {
-    if (lines().length >= MAX_LINES) return null;
-    var line = template.cloneNode(true);
-    list.appendChild(line);
-    renumber();
-    return line;
-  }
-
-  function lineIsEmpty(line) {
-    return FIELDS.every(function (f) { return !line.querySelector('[name$="[' + f + ']"]').value; });
-  }
-
   addBtn.addEventListener('click', function () {
-    var line = addLine();
+    var line = lineas.agregar();
     if (line) line.querySelector('select').focus();
   });
 
   list.addEventListener('click', function (e) {
     var rm = e.target.closest('.mp-line__remove');
     if (!rm) return;
-    var line = rm.closest('.mp-line'), all = lines(), i = all.indexOf(line);
-    line.remove();
-    renumber();
-    var rest = lines();
-    (rest[Math.min(i, rest.length - 1)].querySelector('select')).focus();   // el foco no se pierde
+    var foco = lineas.quitar(rm.closest('.mp-line'));
+    foco.querySelector('select').focus();   // el foco no se pierde
   });
+
+  /* --- Verificación anti-robots (Cloudflare Turnstile) -------------------
+     Solo se activa si formulario-config.js trae una clave pública. El widget agrega al formulario el
+     campo cf-turnstile-response, que el backend valida con la clave secreta. Cada respuesta sirve
+     para un solo envío: después de cada intento se reinicia. */
+  var verificacion = (function () {
+    var clave = (window.MP_FORMULARIO || {}).turnstileSitekey || '';
+    if (!/^[0-9]x[A-Za-z0-9_-]{10,}$/.test(clave)) return null;   // 0x… real; 1x/2x/3x… claves de prueba
+    var caja = document.getElementById('mp-verificacion');
+    var widget = null;
+    caja.hidden = false;
+    window.mpTurnstileListo = function () {
+      var tema = document.documentElement.getAttribute('data-theme');
+      widget = window.turnstile.render(caja, {
+        sitekey: clave,
+        language: 'es',
+        theme: tema === 'dark' || tema === 'light' ? tema : 'auto',
+        'response-field-name': 'cf-turnstile-response',
+        callback: function () {
+          if (/robot/.test(status.textContent)) { status.textContent = ''; status.className = 'mp-form__status'; }
+        }
+      });
+    };
+    var script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=mpTurnstileListo&render=explicit';
+    script.async = true;
+    document.head.appendChild(script);
+    return {
+      lista: function () { return widget !== null && Boolean(window.turnstile && window.turnstile.getResponse(widget)); },
+      reiniciar: function () { if (widget !== null && window.turnstile) window.turnstile.reset(widget); }
+    };
+  })();
 
   /* --- Validación ------------------------------------------------------- */
   var MESSAGES = {
@@ -842,6 +838,8 @@
   list.addEventListener('input', function (e) {
     if (e.target.type !== 'number') return;
     updateTotal();
+    /* Si el aviso de pedido mínimo estaba visible y ya se llegó a 1.000, se borra */
+    if (/pedido mínimo/.test(status.textContent) && !/is-low/.test(totalBox.className)) { status.textContent = ''; status.className = 'mp-form__status'; }
     if (e.target.getAttribute('aria-invalid')) showError(e.target, fieldError(e.target));
   });
   list.addEventListener('focusout', function (e) {
@@ -851,7 +849,7 @@
   /* --- Las cards del catálogo cargan ese tipo de bolsa en el pedido ------- */
   document.querySelectorAll('.mp-card').forEach(function (card) {
     card.addEventListener('click', function () {
-      var line = lines().filter(lineIsEmpty)[0] || addLine() || lines()[lines().length - 1];
+      var line = lineas.todas().filter(lineas.vacia)[0] || lineas.agregar() || lineas.todas()[lineas.todas().length - 1];
       ['papel', 'manija', 'logo'].forEach(function (f) {
         if (card.dataset[f]) line.querySelector('[name$="[' + f + ']"]').value = card.dataset[f];
       });
@@ -879,15 +877,34 @@
     var first = null;
     var inputs = ['mp-nombre', 'mp-email', 'mp-celular'].map(function (id) { return document.getElementById(id); });
     /* Las líneas que quedaron totalmente vacías se descartan; en las demás, la cantidad es obligatoria */
-    lines().forEach(function (l) { if (lineIsEmpty(l) && lines().length > 1) l.remove(); });
-    renumber();
-    lines().forEach(function (l) { inputs.push(qty(l)); });
+    lineas.descartarVacias();
+    lineas.todas().forEach(function (l) { inputs.push(lineas.cantidad(l)); });
     inputs.forEach(function (input) {
       var msg = fieldError(input);
       showError(input, msg);
       if (msg && !first) first = input;
     });
     if (first) { first.focus(); return; }
+
+    /* Pedido mínimo: 1.000 unidades en total. No se puede enviar por debajo (regla de MadyPack). */
+    var total = 0;
+    lineas.todas().forEach(function (l) { total += parseInt(lineas.cantidad(l).value, 10) || 0; });
+    if (total < MIN_TOTAL) {
+      updateTotal();
+      status.className = 'mp-form__status mp-form__status--error';
+      status.innerHTML = 'El pedido mínimo es de 1.000 unidades en total (ahora suma ' + fmt(total) + '). ' +
+        'Para pedidos más chicos, escribinos por ' +
+        '<a href="' + document.querySelector('.js-whatsapp').href + '" target="_blank" rel="noopener">WhatsApp</a>.';
+      lineas.cantidad(lineas.todas()[0]).focus();
+      return;
+    }
+
+    if (verificacion && !verificacion.lista()) {
+      status.className = 'mp-form__status mp-form__status--error';
+      status.textContent = 'Confirmá que no sos un robot: tocá la casilla de verificación, arriba del botón.';
+      document.getElementById('mp-verificacion').scrollIntoView({ block: 'center' });
+      return;
+    }
 
     started.value = String(Date.now() - startTime);   // tiempo que tardó en completarlo (antispam)
     submitBtn.setAttribute('aria-busy', 'true'); submitBtn.disabled = true;
@@ -897,13 +914,14 @@
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
       .then(function (data) {
         if (!(data && data.ok)) return showFailure();
-        var unidades = 0, tipos = lines().length;
-        lines().forEach(function (l) { unidades += parseInt(qty(l).value, 10) || 0; });
+        var unidades = 0, tipos = lineas.todas().length;
+        lineas.todas().forEach(function (l) { unidades += parseInt(lineas.cantidad(l).value, 10) || 0; });
         showSuccess();
         mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web', id_transaccion: data.id_transaccion, valor_estimado: data.valor_estimado });
       })
       .catch(showFailure)
       .then(function () {
+        if (verificacion) verificacion.reiniciar();   // la respuesta de la verificación sirve para un solo envío
         submitBtn.removeAttribute('aria-busy'); submitBtn.disabled = false;
         submitBtn.textContent = 'Enviar para cotizar';
       });
@@ -911,8 +929,7 @@
 
   document.getElementById('mp-new-quote').addEventListener('click', function () {
     form.reset();
-    lines().slice(1).forEach(function (l) { l.remove(); });   // vuelve a una sola línea
-    renumber();
+    lineas.dejarUna();   // vuelve a una sola línea
     startTime = Date.now();
     form.querySelectorAll('[aria-invalid]').forEach(function (i) { showError(i, ''); });
     success.hidden = true;

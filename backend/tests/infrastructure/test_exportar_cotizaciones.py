@@ -7,6 +7,7 @@ import re
 import sqlite3
 from dataclasses import replace
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import cast
 
@@ -30,7 +31,9 @@ OTRO_DIA = date(2026, 10, 23)
 PATRON_NOMBRE = re.compile(r"^\d{4}-\d{2}-\d{2}\.json$")
 
 
-def _cotizacion(clave: str, creada_en: datetime, estado: str) -> Registro:
+def _cotizacion(
+    clave: str, creada_en: datetime, estado: str, valor: Decimal | None = None
+) -> Registro:
     cot = Cotizacion(
         nombre="Ana Ficticia",
         empresa="Empresa Ficticia SA",
@@ -48,6 +51,7 @@ def _cotizacion(clave: str, creada_en: datetime, estado: str) -> Registro:
         consentimiento_version="v1",
         ip_hash="hash-ficticio",
         estado_mail=estado,  # type: ignore[arg-type]
+        valor_estimado=valor,
     )
 
 
@@ -56,8 +60,12 @@ def base(tmp_path: Path) -> Path:
     ruta = tmp_path / "datos" / "madypack.db"
     repo = RepositorioSQLite(ruta)
     # Día de negocio 2026-10-22 (Argentina, UTC-3): entre 03:00 UTC del 22 y 03:00 UTC del 23.
-    repo.guardar_si_nueva(_cotizacion("a", datetime(2026, 10, 22, 15, 0, tzinfo=UTC), "enviado"))
-    repo.guardar_si_nueva(_cotizacion("b", datetime(2026, 10, 22, 16, 0, tzinfo=UTC), "pendiente"))
+    repo.guardar_si_nueva(
+        _cotizacion("a", datetime(2026, 10, 22, 15, 0, tzinfo=UTC), "enviado", Decimal(125000))
+    )
+    repo.guardar_si_nueva(
+        _cotizacion("b", datetime(2026, 10, 22, 16, 0, tzinfo=UTC), "pendiente", Decimal(30000))
+    )
     # 02:30 UTC del 23 = 23:30 del 22 en Argentina: cuenta para el 22.
     repo.guardar_si_nueva(_cotizacion("c", datetime(2026, 10, 23, 2, 30, tzinfo=UTC), "enviado"))
     # 03:00 UTC del 23 = 00:00 del 23 en Argentina: cuenta para el 23.
@@ -69,8 +77,18 @@ def test_escribe_un_archivo_por_fecha_con_el_conteo(base: Path, tmp_path: Path) 
     ruta, datos = exportar(base, tmp_path / "salida", DIA)
     assert ruta == tmp_path / "salida" / "2026-10-22.json"
     assert datos == {
-        "version": 2,
+        "version": 6,
         "fecha": "2026-10-22",
+        "valor_estimado_total": 155000,
+        "cotizaciones_sin_valor": 1,
+        "rechazos_robots": {
+            "honeypot": 0,
+            "rapido": 0,
+            "limite": 0,
+            "minimo": 0,
+            "verificacion": 0,
+            "verificacion_no_disponible": 0,
+        },
         "total": 3,
         "por_estado": {"enviado": 2, "pendiente": 1},
         "por_canal": {"google_ads": 0, "meta": 0, "ia": 0, "organico": 0, "directo": 3, "otro": 0},
@@ -107,14 +125,33 @@ def test_el_archivo_no_tiene_datos_personales(base: Path, tmp_path: Path) -> Non
     texto = ruta.read_text(encoding="utf-8")
     for dato in ("Ana Ficticia", "ana@ejemplo.test", "5555-0000", "calle ficticia", "Pilar"):
         assert dato not in texto
-    assert set(json.loads(texto)) == {"version", "fecha", "total", "por_estado", "por_canal"}
+    assert set(json.loads(texto)) == {
+        "version",
+        "fecha",
+        "total",
+        "por_estado",
+        "por_canal",
+        "valor_estimado_total",
+        "cotizaciones_sin_valor",
+        "rechazos_robots",
+    }
 
 
 def test_dia_sin_cotizaciones_da_estructura_vacia(base: Path, tmp_path: Path) -> None:
     ruta, datos = exportar(base, tmp_path / "salida", date(2026, 1, 1))
     assert ruta.name == "2026-01-01.json"
     assert datos == {
-        "version": 2,
+        "version": 6,
+        "valor_estimado_total": 0,
+        "cotizaciones_sin_valor": 0,
+        "rechazos_robots": {
+            "honeypot": 0,
+            "rapido": 0,
+            "limite": 0,
+            "minimo": 0,
+            "verificacion": 0,
+            "verificacion_no_disponible": 0,
+        },
         "fecha": "2026-01-01",
         "total": 0,
         "por_estado": {"enviado": 0, "pendiente": 0},
@@ -306,3 +343,19 @@ def test_el_export_cuenta_cada_cotizacion_en_su_canal(tmp_path: Path) -> None:
     por_canal = cast(dict[str, int], datos["por_canal"])
     assert por_canal["meta"] == 1 and por_canal["google_ads"] == 1 and por_canal["ia"] == 1
     assert datos["total"] == 3 and sum(por_canal.values()) == 3
+
+
+def test_base_anterior_sin_columna_de_valor_cuenta_todo_como_sin_valor(tmp_path: Path) -> None:
+    ruta = tmp_path / "vieja.db"
+    con = sqlite3.connect(ruta)
+    con.execute("CREATE TABLE cotizaciones (creada_en TEXT, estado_mail TEXT)")
+    con.execute(
+        "INSERT INTO cotizaciones VALUES ('2026-10-22T15:00:00+00:00', 'enviado'), "
+        "('2026-10-22T16:00:00+00:00', 'pendiente')"
+    )
+    con.commit()
+    con.close()
+    _, datos = exportar(ruta, tmp_path / "salida", DIA)
+    assert datos["total"] == 2
+    assert datos["valor_estimado_total"] == 0
+    assert datos["cotizaciones_sin_valor"] == 2

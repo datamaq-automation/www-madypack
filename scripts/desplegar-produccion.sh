@@ -137,7 +137,7 @@ fi
 
 set +e
 "$AQUI/desplegar-staging.sh" "$paquete" --cuenta deploy-madypack \
-  --llave "$llave" --known-hosts "$known_hosts" --host "$host" --puerto "$puerto"
+  --sha256-instalador "$sha_instalador" --llave "$llave" --known-hosts "$known_hosts" --host "$host" --puerto "$puerto"
 codigo=$?
 set -e
 

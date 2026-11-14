@@ -392,10 +392,15 @@ def _config(e: Entorno, modo: int) -> Path:
 
 
 def test_config_de_otro_dueno_se_rechaza(entorno: Entorno, systemctl: Path) -> None:
-    # Sin MADY_UID_CONFIG el dueño esperado es root: un archivo de otra cuenta se rechaza.
+    # El archivo lo crea esta prueba con el uid de quien corre (root en CI o en el VPS). El dueño
+    # esperado se fija a otro uid, así la prueba vale igual como root y como usuario normal: sin
+    # MADY_UID_CONFIG el dueño esperado es root, y como root el archivo no se rechazaría.
     _paquete(entorno, A)
     config = _config(entorno, 0o644)
-    resultado = _instalar(entorno, A, systemctl, MADY_CONFIG=str(config))
+    otro_dueno = str(os.getuid() + 1)
+    resultado = _instalar(
+        entorno, A, systemctl, MADY_CONFIG=str(config), MADY_UID_CONFIG=otro_dueno
+    )
     assert resultado.returncode == 1
     assert "dueño esperado" in resultado.stderr
     assert _activo(entorno) is None
@@ -883,4 +888,70 @@ def test_consola_despliegue_validacion_falla_antes_de_activar(
     resultado = _instalar(entorno, A, systemctl, **{variable: valor_invalido})
     assert resultado.returncode == 1
     assert mensaje_esperado in resultado.stderr
+    assert _activo(entorno) is None
+
+
+# --- Turnstile: clave pública en formulario-config.js (inerte sin la variable ni el archivo) ---
+CONFIG_FORMULARIO_FICTICIA = (
+    b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__'\n};\n"
+)
+_RUTA_FORMULARIO = "frontend/assets/js/formulario-config.js"
+
+
+def _formulario(e: Entorno) -> str:
+    ruta = _frontend_del_release(e, A) / "assets" / "js" / "formulario-config.js"
+    return ruta.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "clave", ["0x4AAAAAAAbcdefghij", "1x00000000000000000000AA", "3x_-AAAAAAAAAAAA"]
+)
+def test_sitekey_valida_reemplaza_el_marcador(
+    entorno: Entorno, systemctl: Path, clave: str
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_FORMULARIO_FICTICIA})
+    resultado = _instalar(entorno, A, systemctl, MADY_TURNSTILE_SITEKEY=clave)
+    assert resultado.returncode == 0, resultado.stderr
+    cfg = _formulario(entorno)
+    assert f"turnstileSitekey: '{clave}'" in cfg and "__TURNSTILE_SITEKEY__" not in cfg
+
+
+def test_sin_sitekey_el_marcador_queda_y_el_frontend_no_carga_nada(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_FORMULARIO_FICTICIA})
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    assert "turnstileSitekey: '__TURNSTILE_SITEKEY__'" in _formulario(entorno)
+
+
+def test_sitekey_con_paquete_sin_el_archivo_no_hace_nada_ni_falla(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    """No depende de que #133 (que trae formulario-config.js) esté mergeado."""
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, MADY_TURNSTILE_SITEKEY="1x00000000000000000000AA")
+    assert resultado.returncode == 0, resultado.stderr
+    ruta = _frontend_del_release(entorno, A) / "assets" / "js" / "formulario-config.js"
+    assert not ruta.exists()
+
+
+@pytest.mark.parametrize(
+    "valor",
+    [
+        "4x00000000000000000000AA",
+        "0xcorta",
+        "x0AAAAAAAAAAAAAA",
+        "0x con espacios aaaaaa",
+        "0xAAAAAAAAAA/&;a",
+        "sitekey",
+    ],
+)
+def test_sitekey_invalida_aborta_sin_activar_nada(
+    entorno: Entorno, systemctl: Path, valor: str
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_FORMULARIO_FICTICIA})
+    resultado = _instalar(entorno, A, systemctl, MADY_TURNSTILE_SITEKEY=valor)
+    assert resultado.returncode == 1
+    assert "MADY_TURNSTILE_SITEKEY debe tener formato" in resultado.stderr
     assert _activo(entorno) is None

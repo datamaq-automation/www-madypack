@@ -28,7 +28,14 @@ def test_import_map_lleva_consentimiento_a_la_version_del_commit() -> None:
     mapa = json.loads(bloque.group(1))["imports"]
     ruta = "/assets/js/medicion/consentimiento.js"
     ruta_valor = "/assets/js/medicion/valor.js"
-    assert mapa == {ruta: ruta + "?v=__VERSION__", ruta_valor: ruta_valor + "?v=__VERSION__"}
+    ruta_dominio = "/assets/js/cotizacion/dominio.js"
+    ruta_lineas = "/assets/js/cotizacion/lineas.js"
+    assert mapa == {
+        ruta: ruta + "?v=__VERSION__",
+        ruta_valor: ruta_valor + "?v=__VERSION__",
+        ruta_dominio: ruta_dominio + "?v=__VERSION__",
+        ruta_lineas: ruta_lineas + "?v=__VERSION__",
+    }
 
 
 def test_import_map_va_antes_de_los_modulos() -> None:

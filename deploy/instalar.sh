@@ -129,6 +129,11 @@ fi
 if [ -n "${MADY_GTM:-}" ] && ! [[ "$MADY_GTM" =~ ^GTM-[A-Z0-9]+$ ]]; then
   die "MADY_GTM debe tener formato GTM-[A-Z0-9]+"
 fi
+# Clave PÚBLICA (site key) del widget de Cloudflare Turnstile. Opcional. Claves reales 0x…; las de
+# prueba de Cloudflare empiezan con 1x, 2x o 3x. La clave secreta NO va acá: vive en el backend.
+if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && ! [[ "$MADY_TURNSTILE_SITEKEY" =~ ^[0-3]x[A-Za-z0-9_-]{10,}$ ]]; then
+  die "MADY_TURNSTILE_SITEKEY debe tener formato [0-3]x[A-Za-z0-9_-]{10,}"
+fi
 
 # Validación de parámetros de consola de despliegue
 MADY_RAMA="${MADY_RAMA:-develop}"
@@ -299,6 +304,13 @@ if [ -f "$cfg_medicion" ]; then
     -e "s/__META_PIXEL__/${MADY_META_PIXEL:-}/g" \
     -e "s/__GTM__/${MADY_GTM:-}/g" \
     "$cfg_medicion" || die "no se pudo configurar la medición en $cfg_medicion"
+fi
+# --- Turnstile: la clave pública reemplaza el marcador, si el paquete lo trae. Sin valor, el marcador
+# queda y el frontend no carga nada de Cloudflare. Sin el archivo, no hace nada.
+cfg_formulario="$tmp/frontend/assets/js/formulario-config.js"
+if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && [ -f "$cfg_formulario" ]; then
+  sed -i "s/__TURNSTILE_SITEKEY__/${MADY_TURNSTILE_SITEKEY}/g" "$cfg_formulario" \
+    || die "no se pudo configurar Turnstile en $cfg_formulario"
 fi
 destino="$RELEASES/$commit"
 if [ -d "$destino" ] && diff -rq "$tmp" "$destino" >/dev/null 2>&1; then

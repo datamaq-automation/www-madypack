@@ -32,7 +32,13 @@ const cantidades = ['2000', '500'];
 const pedido = { url: '/api/cotizaciones', cuerpo: null, cantidades, medicion };
 const enviar = (cliente) => enviarPedido({ ...pedido, cliente });
 
+const conValor = { enviar: async () => ({ ok: true, id_transaccion: 42, valor_estimado: 125000 }) };
+const sinPrecio = { enviar: async () => ({ ok: true, id_transaccion: 43, valor_estimado: null }) };
+
 const resultados = {};
+resultados.con_valor = await enviar(conValor);
+resultados.sin_precio = await enviar(sinPrecio);
+llamadas.length = 0;
 resultados.ok = await enviar(clienteOk);
 resultados.llamadas_ok = llamadas.slice();
 llamadas.length = 0;
@@ -73,6 +79,20 @@ def test_pedido_exitoso_registra_solo_el_resumen(tmp_path: Path) -> None:
     assert casos["llamadas_ok"] == [
         ["pedido", {"tipos_de_bolsa": 2, "unidades": 2500, "content_name": "Cotización web"}]
     ]
+
+
+def test_el_resumen_lleva_id_transaccion_y_valor_estimado_si_el_servidor_los_da(
+    tmp_path: Path,
+) -> None:
+    casos = _ejecutar(tmp_path)
+    assert casos["con_valor"]["resumen"]["id_transaccion"] == 42
+    assert casos["con_valor"]["resumen"]["valor_estimado"] == 125000
+
+
+def test_sin_precio_lleva_el_id_pero_no_el_valor(tmp_path: Path) -> None:
+    resumen = _ejecutar(tmp_path)["sin_precio"]["resumen"]
+    assert resumen["id_transaccion"] == 43
+    assert "valor_estimado" not in resumen
 
 
 def test_pedido_rechazado_no_registra_nada(tmp_path: Path) -> None:

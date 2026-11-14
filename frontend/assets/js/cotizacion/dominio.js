@@ -29,6 +29,11 @@ export function textoTotal(cantidades, formatear) {
   return { texto, bajo };
 }
 
+/* El pedido se puede enviar solo si suma al menos el mínimo (regla de MadyPack: no hay excepciones). */
+export function alcanzaMinimo(cantidades) {
+  return totalUnidades(cantidades) >= MINIMO_TOTAL;
+}
+
 /* El celular es opcional; si se completa, debe tener al menos 8 dígitos. */
 export function celularValido(valor) {
   const texto = String(valor || '').trim();
