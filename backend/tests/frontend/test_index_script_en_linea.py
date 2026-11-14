@@ -20,7 +20,7 @@ DOMINIO = (RAIZ / "frontend" / "assets" / "js" / "cotizacion" / "dominio.js").re
 
 
 def _scripts_en_linea() -> list[str]:
-    abiertos = re.findall(r"<script>(.*?)</script>", INDEX, flags=re.S)
+    abiertos = re.findall(r'<script(?: type="module")?>(.*?)</script>', INDEX, flags=re.S)
     return [s for s in abiertos if s.strip()]
 
 
@@ -35,13 +35,14 @@ def test_hay_dos_scripts_en_linea_el_del_tema_y_el_principal() -> None:
 
 def test_limites_del_pedido_en_linea_igualan_a_dominio_y_catalogo() -> None:
     principal = _scripts_en_linea()[1]
-    en_linea = re.search(r"MAX_LINES = (\d+), MIN_TOTAL = (\d+)", principal)
+    en_linea = re.search(r"MIN_TOTAL = (\d+)", principal)
     assert en_linea is not None
-    maximo, minimo = int(en_linea.group(1)), int(en_linea.group(2))
+    minimo = int(en_linea.group(1))
+    # El máximo de líneas ya no está en el script en línea: lo toma lineas.js desde dominio.js.
     dominio_max = re.search(r"MAX_LINEAS = (\d+)", DOMINIO)
     dominio_min = re.search(r"MINIMO_TOTAL = (\d+)", DOMINIO)
     assert dominio_max is not None and dominio_min is not None
-    assert maximo == int(dominio_max.group(1)) == MAX_BOLSAS
+    assert int(dominio_max.group(1)) == MAX_BOLSAS
     assert minimo == int(dominio_min.group(1)) == CANTIDAD_MINIMA
 
 
