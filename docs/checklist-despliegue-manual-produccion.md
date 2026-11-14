@@ -19,6 +19,13 @@ conviene tratarlo como un release grande. Complementa `docs/RELEASE-PRODUCCION.m
    (#156), `XUBIO_API_URL` / `XUBIO_API_TOKEN` (valor estimado), clave de reseñas. Comprobar que **no** estén cargadas
    por error (el orden de Turnstile importa: `docs/activacion-turnstile.md`). Mirar plantillas `deploy/*.ejemplo` por
    variables nuevas desde el 08/11.
+   **Dependencia nueva (PyYAML 6.0.3, costeo/precios, si #161 está en el release):** el instalador, cuando cambian los
+   requisitos, corre `pip install --only-binary=:all: --require-hashes` contra PyPI (`deploy/instalar.sh`): el servidor
+   necesita salida a PyPI, como ya la usó para las demás; no hace falta llevar el wheel a mano. Confirmar esa salida antes
+   (DevOps, solo lectura). El sitio **no importa** el costeo ni PyYAML: sin `PARAMETROS_COSTOS_RUTA` (ni el archivo
+   `/etc/madypack/parametros-costos.yaml`, 0600) la web y el formulario arrancan y funcionan igual; solo el generador de la
+   lista de precios queda inactivo y falla con un mensaje claro. El YAML debe existir antes de usar el generador, no antes
+   de desplegar.
 6. **Respaldo.** Una copia reciente de la base de cotizaciones, con fecha, y confirmar que el timer de respaldo corre
    (`docs/estado-respaldo.md`). Nada de esto se imprime ni se copia fuera del servidor.
 7. **Esquema y export.** Sin migraciones manuales; el export instalado puede ser v1: el release trae el v4 y su unidad
