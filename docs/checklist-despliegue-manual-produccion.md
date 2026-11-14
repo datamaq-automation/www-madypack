@@ -28,8 +28,10 @@ conviene tratarlo como un release grande. Complementa `docs/RELEASE-PRODUCCION.m
    de desplegar.
 6. **Respaldo.** Una copia reciente de la base de cotizaciones, con fecha, y confirmar que el timer de respaldo corre
    (`docs/estado-respaldo.md`). Nada de esto se imprime ni se copia fuera del servidor.
-7. **Esquema y export.** Sin migraciones manuales; el export instalado puede ser v1: el release trae el v4 y su unidad
-   (ver `docs/export-cotizaciones.md`). Avisar a `parte-diario` del cambio de esquema.
+7. **Esquema y export.** Este release **sí cambia el esquema de la base**, de forma aditiva y automática al arrancar la
+   app: `ALTER TABLE cotizaciones ADD COLUMN valor_estimado` (nullable) y `CREATE TABLE IF NOT EXISTS rechazos`. No hay
+   que correr nada a mano, pero el respaldo del paso 6 es **obligatorio** antes de desplegar. El export instalado puede
+   ser v1: el release trae el v4 y su unidad (ver `docs/export-cotizaciones.md`). Avisar a `parte-diario` del cambio de esquema.
 8. **Línea base.** `curl -4 -I https://madypack.com.ar/`, `curl -4 https://madypack.com.ar/api/salud` y
    `scripts/verificar-sitio.sh https://madypack.com.ar --produccion` (guardar la salida).
 9. **Momento.** Horario de poco tráfico, el dueño presente, y sin Ads cambiando campañas ese día.
@@ -53,5 +55,6 @@ conviene tratarlo como un release grande. Complementa `docs/RELEASE-PRODUCCION.m
 - Falla del instalador: vuelve solo al release anterior; no hay que hacer nada más que revisar la salida.
 - Problema detectado después: DevOps, con OK del dueño, `madypack-install --revertir <commit anterior de 40 hex>` (el
   release anterior sigue en `releases/`), y repetir los pasos 12 a 14.
-- La base de cotizaciones no cambia de esquema en este salto: el rollback no requiere restaurarla. Si hiciera falta,
-  se restaura desde el respaldo del paso 6, con OK del dueño.
+- El esquema cambia de forma aditiva (columna `valor_estimado` nullable y tabla `rechazos`). El rollback al release
+  anterior es compatible: el código anterior no usa la columna ni la tabla nuevas, así que no hace falta restaurar la
+  base. Si hiciera falta restaurarla, se usa el respaldo del paso 6, con OK del dueño.
