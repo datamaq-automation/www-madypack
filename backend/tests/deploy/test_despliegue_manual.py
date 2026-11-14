@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -187,11 +188,25 @@ def _empaquetar(e: Entorno, commit: str = "HEAD", repo: Path = RAIZ) -> tuple[Pa
     return paquete, coincidencia.group(1)
 
 
-def _desplegar(e: Entorno, paquete: Path) -> subprocess.CompletedProcess[str]:
+def _sha_instalador(paquete: Path, repo: Path = RAIZ) -> str:
+    """SHA256 de deploy/instalar.sh del commit del paquete (lo que DevOps informaría)."""
+    commit = re.search(r"madypack-backend-([0-9a-f]{40})", paquete.name)
+    if commit is None:
+        return "0" * 64  # nombre inválido: el script corta antes de comparar
+    fuente = subprocess.run(
+        ["git", "show", f"{commit.group(1)}:deploy/instalar.sh"],
+        cwd=repo,
+        capture_output=True,
+        check=True,
+    ).stdout
+    return hashlib.sha256(fuente).hexdigest()
+
+
+def _desplegar(e: Entorno, paquete: Path, repo: Path = RAIZ) -> subprocess.CompletedProcess[str]:
     entorno = {**os.environ, "PATH": f"{e.bin_ssh}:{os.environ['PATH']}"}
     return subprocess.run(
         [
-            str(DESPLEGAR),
+            str(repo / "scripts" / "desplegar-staging.sh"),
             str(paquete),
             "--llave",
             str(e.llave),
@@ -201,6 +216,8 @@ def _desplegar(e: Entorno, paquete: Path) -> subprocess.CompletedProcess[str]:
             HOST,
             "--puerto",
             "22",
+            "--sha256-instalador",
+            _sha_instalador(paquete, repo),
         ],
         capture_output=True,
         text=True,
@@ -271,7 +288,9 @@ def test_fallo_del_chequeo_revierte_y_sale_con_1(entorno: Entorno) -> None:
     assert commit_2 == commit_clon, "el empaquetado del clon no tomó su HEAD"
     assert commit_1 != commit_2
     entorno.falla.write_text(commit_2, encoding="utf-8")
-    resultado = _desplegar(entorno, segundo)
+    # Los scripts del clon son los del commit; se usan los de este árbol (con la compuerta nueva).
+    shutil.copytree(RAIZ / "scripts", clon / "scripts", dirs_exist_ok=True)
+    resultado = _desplegar(entorno, segundo, repo=clon)
     assert resultado.returncode == 1
     assert "Instalador: falló (código 1)" in resultado.stderr
     assert _activo(entorno) == commit_1

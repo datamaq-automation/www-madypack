@@ -16,6 +16,7 @@ class RepositorioEnMemoria:
     def __init__(self) -> None:
         self.registros: dict[str, Registro] = {}
         self.intentos: list[tuple[str, datetime]] = []
+        self.rechazos: dict[str, int] = {}
         self._siguiente = 1
         self._reclamos: dict[tuple[int, str], datetime] = {}
         self.intentos_envio: dict[tuple[int, str], int] = {}
@@ -76,6 +77,9 @@ class RepositorioEnMemoria:
 
     def obtener(self, id: int) -> Registro | None:
         return next((r for r in self.registros.values() if r.id == id), None)
+
+    def contar_rechazo(self, motivo: str, momento: datetime) -> None:
+        self.rechazos[motivo] = self.rechazos.get(motivo, 0) + 1
 
     def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
         self.intentos.append((ip_hash, momento))

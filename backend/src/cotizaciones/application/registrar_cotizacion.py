@@ -4,6 +4,9 @@ Orden (igual que el formulario PHP anterior):
   1. honeypot y tiempo mínimo -> respuesta silenciosa, no se guarda nada;
   2. límite de envíos por hora -> 429;
   3. validación -> 422 con los campos inválidos;
+  3b. verificación anti-robots (Turnstile, solo con token y verificador): inválida -> 422
+     `verificacion`; si el servicio no responde, se deja pasar y se cuenta aparte. Sin token
+     (sin JavaScript) rige un tope por hora más bajo;
   4. guardar (idempotente por clave) -> si la clave ya existe, no se duplica;
   5. mail a MadyPack; si falla -> 500, la cotización queda guardada como "pendiente";
   6. confirmación al cliente (no cambia la respuesta si falla).
@@ -28,7 +31,13 @@ from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO
 from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
 from cotizaciones.application.modelos import Registro, Resultado
-from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
+from cotizaciones.application.puertos import (
+    Correo,
+    ErrorDeEnvio,
+    Reloj,
+    RepositorioCotizaciones,
+    VerificadorHumano,
+)
 from cotizaciones.domain.atribucion import atribucion_desde
 from cotizaciones.domain.cotizacion import (
     Cotizacion,
@@ -41,6 +50,8 @@ log = logging.getLogger("cotizaciones")
 
 # Un reclamo de envío vence si el proceso que lo tomó cae: después otro puede tomarlo.
 LEASE_ENVIO = timedelta(minutes=5)
+# Sufijo de la clave del contador de intentos sin token (Turnstile): separado del contador normal.
+CLAVE_SIN_TOKEN = ":sin-token"
 # Ventana del límite de intentos por IP. Retry-After se calcula con el mismo valor.
 VENTANA_LIMITE = timedelta(hours=1)
 
@@ -79,6 +90,9 @@ class Politica:
     respuestas: str
     consentimiento_version: str
     origen: str = "sin-marcar"
+    # Tope por hora para quien no manda el token de verificación (sin JavaScript). Solo rige si hay
+    # verificador. Cuenta solo los intentos sin token; el límite normal sigue contando todos.
+    limite_por_hora_sin_verificacion: int = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +104,8 @@ class Entrada:
     # True en el camino con JavaScript: ahí el navegador siempre manda el tiempo. Un tiempo 0 o
     # ausente es un bot. En el camino sin JavaScript no se exige: el campo viene vacío.
     exige_tiempo: bool = False
+    # Respuesta del widget de Turnstile (`cf-turnstile-response`). Vacía si no hubo widget.
+    token_verificacion: str = ""
 
 
 class RegistrarCotizacion:
@@ -102,6 +118,7 @@ class RegistrarCotizacion:
         politica: Politica,
         *,
         estimador: EstimarValorConversion | None = None,
+        verificador: VerificadorHumano | None = None,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
@@ -110,31 +127,49 @@ class RegistrarCotizacion:
         self._politica = politica
         # Sin estimador, la cotización se guarda sin valor. El cableado de producción lo pone.
         self._estimador = estimador
+        # Sin verificador (sin TURNSTILE_SECRET) no se exige el token: todo sigue como antes.
+        self._verificador = verificador
 
     def ejecutar(self, entrada: Entrada) -> Resultado:
         p = self._politica
-        if entrada.datos.get("web", "").strip():
-            return Resultado.silencioso()
-        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
-            return Resultado.silencioso()
-        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
-            return Resultado.silencioso()
-
         ahora = self._reloj.ahora()
+        if entrada.datos.get("web", "").strip():
+            return self._rechazar("honeypot", ahora)
+        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
+            return self._rechazar("rapido", ahora)
+        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
+            return self._rechazar("rapido", ahora)
+
         ip_hash = self._hash_ip(clave_de_limite(entrada.ip))
         desde = ahora - VENTANA_LIMITE
-        intentos = self._repo.registrar_intento_y_contar(ip_hash, ahora, desde)
-        if intentos > p.limite_por_hora:
-            log.warning("límite por hora superado")
-            primera = self._repo.primera_marca_en_ventana(ip_hash, desde)
-            return Resultado(
-                ok=False, codigo=429, retry_after_seg=_segundos_hasta_liberar(primera, ahora)
+        token = entrada.token_verificacion.strip()
+        # Límite normal: cuenta todos los intentos de la IP (con token, sin token y rechazados).
+        bloqueo = self._pasa_el_limite(ip_hash, p.limite_por_hora, ahora, desde)
+        if bloqueo is None and self._verificador is not None and not token:
+            # Sin token (sin JavaScript): se acepta, pero con un tope más bajo que cuenta SOLO los
+            # intentos sin token, en una clave aparte. Un envío con token no lo consume.
+            bloqueo = self._pasa_el_limite(
+                ip_hash + CLAVE_SIN_TOKEN, p.limite_por_hora_sin_verificacion, ahora, desde
             )
+        if bloqueo is not None:
+            return bloqueo
 
         try:
             cotizacion = validar_cotizacion(entrada.datos)
         except ErroresDeValidacion as exc:
+            if "minimo" in exc.campos:
+                self._contar("minimo", ahora)
             return Resultado(ok=False, codigo=422, errores=tuple(exc.campos))
+
+        if self._verificador is not None and token:
+            veredicto = self._verificador.verificar(token, entrada.ip)
+            if veredicto == "invalido":
+                self._contar("verificacion", ahora)
+                return Resultado(ok=False, codigo=422, errores=("verificacion",))
+            if veredicto == "no_disponible":
+                # Cloudflare no respondió: se deja pasar el envío (una cotización perdida cuesta
+                # más que un robot) y se cuenta aparte, para ver si el servicio falla.
+                self._contar("verificacion_no_disponible", ahora)
 
         valor = self._estimar(cotizacion)
         nuevo = Registro(
@@ -168,6 +203,32 @@ class RegistrarCotizacion:
         return Resultado(
             ok=True, codigo=200, id=registro.id, valor_estimado=registro.valor_estimado
         )
+
+    def _pasa_el_limite(
+        self, clave: str, limite: int, ahora: datetime, desde: datetime
+    ) -> Resultado | None:
+        """Registra el intento bajo `clave`. None si cabe en el límite; si no, el 429 contado."""
+        if self._repo.registrar_intento_y_contar(clave, ahora, desde) <= limite:
+            return None
+        log.warning("límite por hora superado")
+        self._contar("limite", ahora)
+        primera = self._repo.primera_marca_en_ventana(clave, desde)
+        return Resultado(
+            ok=False, codigo=429, retry_after_seg=_segundos_hasta_liberar(primera, ahora)
+        )
+
+    def _contar(self, motivo: str, ahora: datetime) -> None:
+        """Cuenta un envío rechazado (solo el motivo y el día). Es un extra: si falla, el envío se
+        responde igual y el log no lleva datos."""
+        try:
+            self._repo.contar_rechazo(motivo, ahora)
+        except Exception as exc:
+            log.warning("no se pudo contar el rechazo: %s", type(exc).__name__)
+
+    def _rechazar(self, motivo: str, ahora: datetime) -> Resultado:
+        """Robot detectado: se cuenta y se agradece igual, sin guardar ni enviar nada."""
+        self._contar(motivo, ahora)
+        return Resultado.silencioso()
 
     def _estimar(self, cotizacion: Cotizacion) -> Decimal | None:
         """Valor estimado del pedido (SPEC 09). Es un extra: si la estimación falla, la
