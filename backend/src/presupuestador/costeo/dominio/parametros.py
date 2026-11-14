@@ -71,3 +71,23 @@ class ParametrosDelCosteador(
     ParametrosDeCosteo, ParametrosDeManoDeObra, ParametrosDePegamento, Protocol
 ):
     """Todo lo que necesita el Costeador; un adaptador de configuración lo implementa entero."""
+
+
+class ParametrosDeCombinacion(Protocol):
+    """Lo que el catálogo no dice y la producción debe dar para costear una combinación."""
+
+    def gramaje(self, papel: str) -> int:
+        """Gramaje (g/m²) del papel del catálogo ("Kraft marrón", "Kraft blanco")."""
+        ...
+
+    def maquina(self) -> str:
+        """Máquina confeccionadora con la que se costea el catálogo."""
+        ...
+
+    def costo_manija_por_bolsa(self) -> Decimal | None:
+        """Costo variable de la manija por bolsa; None si todavía no está cargado."""
+        ...
+
+    def costo_logo_por_bolsa(self) -> Decimal | None:
+        """Costo variable de imprimir el logo por bolsa; None si todavía no está cargado."""
+        ...
