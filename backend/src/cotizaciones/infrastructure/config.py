@@ -44,6 +44,20 @@ class Ajustes(BaseSettings):
     smtp_contrasena: SecretStr = SecretStr("")
     smtp_starttls: bool = True
 
+    # Precios desde xubio-api (SPEC 09). Sin URL y token: SinPrecios, y el valor queda null.
+    xubio_api_url: str = ""
+    xubio_api_token: SecretStr = SecretStr("")
+    xubio_api_timeout_seg: float = Field(default=2.0, gt=0, le=10)
+    # Reseñas de Google (Places API New). Sin clave y lugar, /api/resenas devuelve la lista vacía.
+    google_places_api_key: SecretStr = SecretStr("")
+    google_place_id: str = ""
+    google_places_timeout_seg: float = Field(default=3.0, gt=0, le=10)
+    # Verificación anti-robots con Cloudflare Turnstile. Sin secreto, no se exige el token.
+    turnstile_secret: SecretStr = SecretStr("")
+    turnstile_timeout_seg: float = Field(default=3.0, gt=0, le=10)
+    # Tope por hora y por IP de quien envía sin token (sin JavaScript), con Turnstile activo.
+    limite_envios_hora_sin_verificacion: int = Field(default=2, ge=1)
+
     consentimiento_version: str = "sin-definir"
     origen_cotizaciones: str = "sin-marcar"
     # Commit desplegado. Lo fija run/deploy; si falta se lee el archivo VERSION de la raíz.
@@ -78,6 +92,14 @@ class Ajustes(BaseSettings):
     def _validar_coherencia(self) -> Ajustes:
         if self.entorno == "prod" and not self.secreto_ip.get_secret_value():
             raise ValueError("SECRETO_IP es obligatorio en ENTORNO=prod")
+        if bool(self.xubio_api_url) != bool(self.xubio_api_token.get_secret_value()):
+            raise ValueError(
+                "XUBIO_API_URL y XUBIO_API_TOKEN van juntas: definir las dos o ninguna"
+            )
+        if bool(self.google_place_id) != bool(self.google_places_api_key.get_secret_value()):
+            raise ValueError(
+                "GOOGLE_PLACES_API_KEY y GOOGLE_PLACE_ID van juntas: definir las dos o ninguna"
+            )
         if self.mail_habilitado:
             faltan = [
                 nombre

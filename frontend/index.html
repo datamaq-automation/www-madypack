@@ -87,7 +87,7 @@
      ===================================================================== -->
 <!-- Import map: medicion.js importa ./consentimiento.js sin versión; el mapa lo lleva a la versión del commit
      para que el navegador no reuse una copia vieja (la caché del borde dura 4 horas). -->
-<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__"}}</script>
+<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__","/assets/js/medicion/valor.js":"/assets/js/medicion/valor.js?v=__VERSION__"}}</script>
 <script src="assets/js/medicion-config.js?v=__VERSION__"></script>
 <script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
 
@@ -842,6 +842,8 @@
   list.addEventListener('input', function (e) {
     if (e.target.type !== 'number') return;
     updateTotal();
+    /* Si el aviso de pedido mínimo estaba visible y ya se llegó a 1.000, se borra */
+    if (/pedido mínimo/.test(status.textContent) && !/is-low/.test(totalBox.className)) { status.textContent = ''; status.className = 'mp-form__status'; }
     if (e.target.getAttribute('aria-invalid')) showError(e.target, fieldError(e.target));
   });
   list.addEventListener('focusout', function (e) {
@@ -889,6 +891,19 @@
     });
     if (first) { first.focus(); return; }
 
+    /* Pedido mínimo: 1.000 unidades en total. No se puede enviar por debajo (regla de MadyPack). */
+    var total = 0;
+    lines().forEach(function (l) { total += parseInt(qty(l).value, 10) || 0; });
+    if (total < MIN_TOTAL) {
+      updateTotal();
+      status.className = 'mp-form__status mp-form__status--error';
+      status.innerHTML = 'El pedido mínimo es de 1.000 unidades en total (ahora suma ' + fmt(total) + '). ' +
+        'Para pedidos más chicos, escribinos por ' +
+        '<a href="' + document.querySelector('.js-whatsapp').href + '" target="_blank" rel="noopener">WhatsApp</a>.';
+      qty(lines()[0]).focus();
+      return;
+    }
+
     started.value = String(Date.now() - startTime);   // tiempo que tardó en completarlo (antispam)
     submitBtn.setAttribute('aria-busy', 'true'); submitBtn.disabled = true;
     submitBtn.textContent = 'Enviando…';
@@ -900,7 +915,7 @@
         var unidades = 0, tipos = lines().length;
         lines().forEach(function (l) { unidades += parseInt(qty(l).value, 10) || 0; });
         showSuccess();
-        mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web' });
+        mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web', id_transaccion: data.id_transaccion, valor_estimado: data.valor_estimado });
       })
       .catch(showFailure)
       .then(function () {

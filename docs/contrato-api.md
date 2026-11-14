@@ -35,7 +35,7 @@ Todos son configurables por variable de entorno. Cambiarlos requiere confirmaci�
 | Pregunta | Supuesto implementado | Configuración |
 |---|---|---|
 | P1, P3 Precios y catálogo | Sin precios. El catálogo de medidas, manijas, papeles y logos vive una sola vez en el backend y se valida contra él. Se expone en `GET /api/medidas`. El HTML no cambia todavía. | `domain/catalogo.py` |
-| P2 Cantidad | Obligatoria, mínimo 1.000 y máximo 10.000.000. | `domain/cotizacion.py` |
+| P2 Cantidad | Obligatoria; cada línea entre 1 y 10.000.000 y el **total del pedido, mínimo 1.000 unidades, sin excepciones** (decisión del dueño, 13/11/2026). | `domain/cotizacion.py` |
 | P6 Almacenamiento | SQLite es la base de clientes. El CSV de hoy no se mantiene. Exportación a planilla: pendiente. | `RUTA_BASE_DATOS` |
 | P7 Camino sin JavaScript | Se mantiene: un POST sin `Accept: application/json` responde `303` a `/index.html?enviado=1#cotizar` o `?error=1#cotizar`. | `adapters/api/rutas.py` |
 | P8 Valores fuera de lista | Responden `422` con el campo en `errores`. | `domain/cotizacion.py` |
@@ -52,7 +52,7 @@ Todos son configurables por variable de entorno. Cambiarlos requiere confirmaci�
   y un reintento reenvía solo el mail. La clave es el encabezado `Idempotency-Key` (opcional, 8 a
   128 caracteres) o, si no viene, una huella del contenido dentro de una ventana de
   `IDEMPOTENCIA_VENTANA_SEG` segundos (600 por defecto).
-- **Con `MAIL_HABILITADO=false`** la cotización se guarda y la respuesta es `200 {"ok": true}`. El mail
+- **Con `MAIL_HABILITADO=false`** la cotización se guarda y la respuesta es `200` con `{"ok": true, …}` (§4.1). El mail
   queda `pendiente` y el log lo registra. No se trata como error.
 - **`CONFIAR_PROXY`**: detrás de Apache, se lee la IP real de `X-Forwarded-For` (el último valor, el
   que agrega el proxy). Sin esta opción la cabecera se ignora, para que nadie eluda el límite.
@@ -94,7 +94,7 @@ Estado del frontend: `frontend/index.html` envía a `/api/cotizaciones`.
 
 | Método | Ruta | Entrada | Salida |
 |---|---|---|---|
-| `POST` | `/api/cotizaciones` | `multipart/form-data` (campos de §3) | JSON `{"ok": bool}` (§4) |
+| `POST` | `/api/cotizaciones` | `multipart/form-data` (campos de §3) | JSON `{"ok", "valor_estimado", "id_transaccion"}` en éxito (§4.1) |
 | `GET` | `/api/cotizaciones` | — | `303` a `/index.html#cotizar` |
 
 `/api/cotizaciones` es el único endpoint del formulario. La ruta `/enviar.php` (alias de compatibilidad
@@ -136,9 +136,13 @@ Notas de comportamiento actual:
 
 - Un valor fuera de la lista en `bolsas[i][papel|manija|medida|logo]` responde 422 con el campo. Es más
   estricto que el PHP anterior, que lo vaciaba y seguía: el formulario solo manda valores del catálogo.
-- **El mínimo de 1.000 unidades es sobre el total del pedido y es informativo:** el frontend muestra un
-  aviso y no bloquea el envío, así que el backend acepta totales menores
-  (`docs/para-el-backend.md`, sección 2). Si respondiera 422, el cliente vería un error de envío.
+- **El mínimo de 1.000 unidades es sobre el total del pedido (suma de las líneas) y es obligatorio, sin
+  excepciones** (decisión del dueño, 13/11/2026; antes era informativo). Un total menor responde `422` con
+  `errores: ["minimo"]`, sin guardar nada ni mandar mail; 1.000 exactos se acepta. El código `minimo` no es un
+  campo del formulario: el frontend puede mostrar "El pedido mínimo es de 1.000 unidades en total" y remitir al
+  WhatsApp. El JS del formulario ya impide enviar por debajo del mínimo, así que el 422 llega solo con un POST
+  directo o sin JavaScript (que vuelve a `?error=1`). Si hay errores en las líneas (`bolsas[i][...]`), se
+  informan esos y no `minimo`. Cada rechazo se cuenta en `rechazos_robots.minimo` del export (v5).
 - Las cantidades se muestran con separador de miles: `1000` → `1.000`.
 - Los saltos de línea de `mensaje` se preservan; en el resto de los campos se reemplazan por espacio
   (evita inyección de cabeceras en el asunto del mail).
@@ -149,16 +153,23 @@ Notas de comportamiento actual:
 
 | Caso | HTTP | Cuerpo |
 |---|---|---|
-| Enviado (mail a MadyPack OK) | 200 | `{"ok": true}` |
+| Enviado (mail a MadyPack OK) | 200 | `{"ok": true, "valor_estimado": 200000, "id_transaccion": 123}` (ver abajo) |
 | Validación fallida | 422 | `{"ok": false}` |
 | Límite por hora superado | 429 | `{"ok": false}` |
 | Falló el envío del mail a MadyPack | 500 | `{"ok": false}` |
-| Honeypot o envío demasiado rápido (robot) | 200 | `{"ok": true}` (silencioso) |
+| Honeypot o envío demasiado rápido (robot) | 200 | `{"ok": true, "valor_estimado": null, "id_transaccion": null}` (silencioso) |
+
+Campos del caso de éxito (SPEC 09):
+
+- `valor_estimado`: monto estimado en ARS, sin IVA, como número entero. Se redondea a la centena. Es `null` si no hay precio para alguna bolsa. Hoy la fuente de precios es `SinPrecios`, así que siempre es `null` hasta que exista una lista de precios.
+- `id_transaccion`: id de la cotización guardada, para que la medición no cuente dos veces. Es `null` en la respuesta silenciosa a un robot.
+- Los errores (`422`, `429`, `500`) responden solo `{"ok": false}`, o `{"ok": false, "errores": [...]}` en la validación. No traen los campos de éxito.
+- El camino sin JavaScript (§4.2) no cambia: sigue con el redireccionamiento `303`.
 
 Qué hace el JS con cada caso (`index.html` ~l. 647–670):
 
 - `r.json()` falla o no es JSON → se trata como `{ok: false}`.
-- `ok: true` → pantalla "¡Gracias por contactarte!" con el mensaje de éxito.
+- `ok: true` → pantalla "¡Gracias por contactarte!" con el mensaje de éxito. La medición (`medicion.js`) registra la conversión con `id_transaccion` y, si `valor_estimado` no es `null`, con `value` y `currency: "ARS"`. Solo si el visitante dio su consentimiento.
 - `ok: false`, o error de red → mensaje "No pudimos enviar tu solicitud…" con enlace a WhatsApp.
 - El JS **no lee** los errores por campo del servidor. Las validaciones de campo ya se muestran en el
   cliente. El backend puede devolver `"errores": ["email", ...]` como dato extra sin romper nada.
@@ -173,6 +184,45 @@ especial para `error=1`). Ver P7.
 ### 4.3 Método distinto de POST
 
 El PHP redirige con `303` a `index.html#cotizar`. En FastAPI: `405`.
+
+### 4.4 `GET /api/resenas` (reseñas de Google)
+
+Alimenta la sección de opiniones (`docs/para-el-backend.md` §5). Siempre responde `200` con este formato; sin
+datos, `promedio: null`, `total: 0`, `url: ""` y `resenas: []`, y el front se queda con el enlace a Google.
+
+```json
+{"promedio": 4.8, "total": 37, "url": "https://maps.google.com/?cid=...",
+ "resenas": [{"autor": "María G.", "estrellas": 5, "texto": "…", "fecha": "hace 2 semanas"}]}
+```
+
+- Fuente: Places API (New) desde el servidor, detrás del puerto `FuenteResenas`
+  (`adapters/resenas/google_places.py`). Pide solo `rating,userRatingCount,googleMapsUri,reviews`.
+- Hasta 3 reseñas, texto plano (espacios normalizados, `texto` hasta 600 caracteres), sin foto ni otros datos.
+- Caché en memoria de 6 h; ante un error se conserva la última respuesta buena (reintento a los 5 min).
+- `GOOGLE_PLACES_API_KEY` (secreta, en la cabecera `X-Goog-Api-Key`, nunca en la URL ni en logs) y
+  `GOOGLE_PLACE_ID` van juntas; sin ellas, lista vacía. Timeout `GOOGLE_PLACES_TIMEOUT_SEG` (3 s).
+- Costo: pedir `reviews` activa el SKU Place Details Enterprise + Atmosphere. Con la caché son como mucho 4
+  llamadas por día. Estimación sin cifra verificada: el dueño confirma el SKU y fija un tope de cuota en Google Cloud.
+- La sección `#opiniones` sigue `hidden` hasta que la clave esté cargada y se pruebe en staging.
+
+### 4.5 Verificación anti-robots (Cloudflare Turnstile)
+
+Opcional y apagada por defecto. Solo rige si el servidor tiene `TURNSTILE_SECRET`; sin él, el campo
+`cf-turnstile-response` se ignora y **todo funciona como antes** (no se exige token y el tope por hora no baja).
+Con `TURNSTILE_SECRET`:
+
+- El widget agrega al formulario el campo `cf-turnstile-response`. Después del honeypot, el tiempo mínimo y la
+  validación, el backend lo verifica contra `https://challenges.cloudflare.com/turnstile/v0/siteverify`
+  (timeout `TURNSTILE_TIMEOUT_SEG`, 3 s; se envía la IP del cliente).
+- Token presente y rechazado: `422` con `errores: ["verificacion"]`, sin guardar ni mandar mail.
+- Cloudflare no responde (timeout, red, 5xx, respuesta ilegible o error de configuración): **se deja pasar** el
+  envío y se cuenta como `verificacion_no_disponible`, aparte de los rechazos.
+- Sin token (sin JavaScript): se acepta, pero con un tope más bajo, `LIMITE_ENVIOS_HORA_SIN_VERIFICACION`
+  (2 por hora por IP) que cuenta **solo los envíos sin token**, en un contador aparte: un envío con token no lo
+  consume. El límite normal (`LIMITE_ENVIOS_HORA`, 5) sigue contando todos los intentos de la IP, con y sin token.
+  Siguen rigiendo el honeypot, el tiempo mínimo y el mínimo de 1.000.
+- Un token sirve una sola vez: el frontend reinicia el widget después de cada intento.
+- La clave secreta no se escribe en ningún log ni respuesta. Orden de activación: `docs/activacion-turnstile.md`.
 
 ## 5. Antispam
 
@@ -350,7 +400,7 @@ Lo que el frontend asume y no está en el repo. No se inventan respuestas.
 | Precios | No aparecen en el HTML. El título dice "a precio de fábrica". | **P1.** ¿Se van a mostrar precios? ¿De dónde salen (planilla, ERP, a mano)? |
 | Catálogo de productos (3 tarjetas) | HTML fijo; `data-papel` y `data-manija` precargan el formulario. | **P3.** ¿Cambia seguido? ¿Quién lo edita y dónde está la fuente de verdad? |
 | Medidas (`tamano`) | Duplicadas en el HTML y en el PHP. | **P3b.** ¿La lista se mantiene en un solo lugar (por ejemplo, un endpoint `/api/opciones`)? |
-| Pedido mínimo 1.000 unidades | Duplicado en el HTML (`min`), el JS, el PHP y el texto. | **P2.** ¿Es fijo? ¿Es obligatorio o solo orientativo? |
+| Pedido mínimo 1.000 unidades | Duplicado en el HTML (`min`), el JS, el PHP y el texto. | **P2 — resuelta por el dueño el 13/11/2026:** es fijo y obligatorio; el backend lo exige (422 `minimo`). |
 | Reseñas de Google | No están. `LEEME.md` describe una opción con Google Places. | **P4.** ¿Se quieren? Requiere cuenta de Google Cloud con facturación y una clave de API. |
 | Mapa de Google (iframe) | Embebido en `index.html`. Google recibe datos del visitante. | **P4b.** ¿Se mantiene? Queda reflejado en la política de privacidad. |
 | WhatsApp, dirección, teléfono, mail | Hardcodeados en varios lugares del HTML y del PHP. | **P13.** ¿Se centralizan en configuración? |
@@ -361,7 +411,7 @@ Lo que el frontend asume y no está en el repo. No se inventan respuestas.
 ## 11. Preguntas abiertas (resumen)
 
 - **P1.** ¿Se van a mostrar precios? ¿Fuente de datos?
-- **P2.** ¿`cantidad` es obligatoria? ¿El mínimo de 1.000 es fijo?
+- **P2 (resuelta, 13/11/2026).** `cantidad` es obligatoria y el mínimo de 1.000 sobre el total es fijo, sin excepciones.
 - **P3.** Catálogo y medidas: ¿fuente de verdad y frecuencia de cambios?
 - **P4.** ¿Reseñas de Google y mapa: se mantienen?
 - **P5.** Correo: ¿`mail()` del hosting o SMTP / API? ¿Qué casilla?

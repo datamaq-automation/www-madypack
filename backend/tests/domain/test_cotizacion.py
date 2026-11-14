@@ -48,15 +48,37 @@ def test_varias_bolsas_suman_el_total() -> None:
     assert cot.total == 3550
 
 
-def test_el_minimo_de_mil_no_bloquea_el_envio() -> None:
-    """El mínimo es sobre el total y solo informativo: el frontend avisa y deja enviar."""
-    assert validar_cotizacion(_con(**_linea(0, cantidad="50"))).total == 50
+def test_total_menor_a_mil_se_rechaza_con_minimo() -> None:
+    """Regla de MadyPack sin excepciones (dueño, 13/11/2026): el mínimo es sobre el total."""
+    for cantidad in ("1", "50", "999"):
+        with pytest.raises(ErroresDeValidacion) as info:
+            validar_cotizacion(_con(**_linea(0, cantidad=cantidad)))
+        assert info.value.campos == ["minimo"]
+
+
+def test_total_de_exactamente_mil_se_acepta() -> None:
+    assert validar_cotizacion(_con(**_linea(0, cantidad="1.000"))).total == 1000
+
+
+def test_el_minimo_se_calcula_sobre_la_suma_de_las_lineas() -> None:
+    """Dos líneas de 500 suman 1.000 y pasan; 500 + 499 no."""
+    pasa = _con(**_linea(0, cantidad="500"), **_linea(1, cantidad="500"))
+    assert validar_cotizacion(pasa).total == 1000
+    with pytest.raises(ErroresDeValidacion) as info:
+        validar_cotizacion(_con(**_linea(0, cantidad="500"), **_linea(1, cantidad="499")))
+    assert info.value.campos == ["minimo"]
+
+
+def test_el_minimo_no_tapa_otros_errores() -> None:
+    with pytest.raises(ErroresDeValidacion) as info:
+        validar_cotizacion(_con(email="sin-arroba", **_linea(0, cantidad="50")))
+    assert info.value.campos == ["email", "minimo"]
 
 
 def test_opciones_sin_elegir_son_validas() -> None:
-    datos = {"nombre": "Ana", "email": "ana@ejemplo.test", **_linea(0, cantidad="10")}
+    datos = {"nombre": "Ana", "email": "ana@ejemplo.test", **_linea(0, cantidad="1000")}
     cot = validar_cotizacion(datos)
-    assert cot.bolsas == (LineaBolsa("", "", "", "", 10),)
+    assert cot.bolsas == (LineaBolsa("", "", "", "", 1000),)
     assert cot.acepta_promociones is False
 
 
@@ -102,7 +124,7 @@ def test_cantidad_maxima_absurda_se_rechaza(cantidad: str) -> None:
 
 
 def test_cantidad_con_caracteres_no_decimales_no_rompe() -> None:
-    assert validar_cotizacion(_con(**_linea(0, cantidad="2²"))).total == 2
+    assert validar_cotizacion(_con(**_linea(0, cantidad="1000²"))).total == 1000
 
 
 @pytest.mark.parametrize(

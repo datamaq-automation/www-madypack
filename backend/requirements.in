@@ -5,3 +5,4 @@ uvicorn==0.54.0
 pydantic-settings==2.16.1
 python-multipart==0.0.32
 tzdata==2026.5
+PyYAML==6.0.3

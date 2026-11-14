@@ -1,0 +1,25 @@
+{
+  "_aviso": "VALORES FICTICIOS. Los reales los carga el dueño en el servidor, fuera del repo.",
+  "solapa_cm": "3",
+  "ancho_maximo_de_bobina_cm": "104",
+  "precio_del_kilo_de_papel": {"marron": "10", "blanco": "12"},
+  "calidad_por_tirada": [
+    {"menos_de_bolsas": 5000, "q": "0.5"},
+    {"menos_de_bolsas": 20001, "q": "0.6"},
+    {"menos_de_bolsas": null, "q": "0.7"}
+  ],
+  "maquinas": {
+    "confeccionadora-1": {
+      "costo_hora_variable": "100",
+      "costo_hora_fijo": "300",
+      "velocidad_ideal_por_hora": "6000",
+      "disponibilidad": "0.8",
+      "performance": "0.8",
+      "horas_de_preparacion": "1"
+    }
+  },
+  "pegamento": {
+    "solapa": {"cobertura_g_m2": "10", "precio_del_kilo": "2"},
+    "fondo": {"cobertura_g_m2": "10", "precio_del_kilo": "4"}
+  }
+}

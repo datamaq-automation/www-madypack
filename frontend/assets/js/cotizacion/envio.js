@@ -18,6 +18,14 @@ export async function enviarPedido({ url, cuerpo, cantidades, cliente, medicion 
     return { ok: false, resumen: null };
   }
   const resumen = resumenPedido(cantidades);
+  /* SPEC 09: el servidor responde id_transaccion y valor_estimado (null si no hay precio). Se pasan al
+   * evento tal cual; medicion/valor.js decide qué mandar. Sin ellos, el resumen no cambia. */
+  if (respuesta.id_transaccion !== undefined && respuesta.id_transaccion !== null) {
+    resumen.id_transaccion = respuesta.id_transaccion;
+  }
+  if (respuesta.valor_estimado !== undefined && respuesta.valor_estimado !== null) {
+    resumen.valor_estimado = respuesta.valor_estimado;
+  }
   medicion.registrar('pedido', resumen);
   return { ok: true, resumen };
 }

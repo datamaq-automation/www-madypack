@@ -1,0 +1,39 @@
+"""Fuente de precios por costo + margen: implementa el puerto FuentePrecios del formulario.
+
+Para una cotización usa la cantidad real de la línea. Para la lista fija (por ejemplo la de Xubio)
+usa la cantidad de referencia. Sin costo (formato fuera de máquina, manija o logo sin cargar) no hay
+precio: devuelve None y nunca inventa un valor.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+from catalogo.valores import Cantidad, Combinacion, todas_las_combinaciones
+from presupuestador.precios.dominio.politica import CostoDeLaCombinacion, precio_con_margen
+
+
+class PreciosCostoMasMargen:
+    origen = "costo-mas-margen"
+
+    def __init__(
+        self, costos: CostoDeLaCombinacion, margen: Decimal, cantidad_de_referencia: int
+    ) -> None:
+        if cantidad_de_referencia <= 0:
+            raise ValueError("la cantidad de referencia debe ser positiva")
+        if margen < 0:
+            raise ValueError("el margen no puede ser negativo")
+        self._costos = costos
+        self._margen = margen
+        self._referencia = cantidad_de_referencia
+
+    def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
+        return self._precio(combinacion, cantidad.unidades)
+
+    def lista_de_precios(self) -> dict[Combinacion, Decimal | None]:
+        """Precio unitario de las combinaciones del catálogo con la cantidad de referencia."""
+        return {c: self._precio(c, self._referencia) for c in todas_las_combinaciones()}
+
+    def _precio(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
+        costo = self._costos.costo_variable(combinacion, bolsas)
+        return None if costo is None else precio_con_margen(costo, self._margen)

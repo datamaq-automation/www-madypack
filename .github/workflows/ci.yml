@@ -1,4 +1,4 @@
-# CI de www-madypack. Corre en push y pull_request a main y develop.
+# CI de www-madypack. Corre en push a main y develop, y en cualquier pull_request.
 # Permisos mínimos y acciones fijadas a un commit (el tag vigente va en el comentario).
 # No usa secretos. El despliegue a staging está comentado más abajo y no se activa.
 name: CI
@@ -6,9 +6,9 @@ name: CI
 on:
   push:
     branches: [main, develop]
-  # formulario-backend: base de PRs apilados (el PR de backend-staging apunta ahí).
+  # Sin filtro de base: el CI corre también en PRs apilados (base feat/*). Los jobs de paquete
+  # y de staging no corren en pull_request: tienen su propio `if: github.event_name == 'push'`.
   pull_request:
-    branches: [main, develop, formulario-backend]
 
 permissions:
   contents: read

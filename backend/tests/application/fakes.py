@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
+from catalogo.valores import Cantidad, Combinacion
 from cotizaciones.application.modelos import Mensaje, Registro
 from cotizaciones.application.puertos import ErrorDeEnvio
 
@@ -13,6 +16,7 @@ class RepositorioEnMemoria:
     def __init__(self) -> None:
         self.registros: dict[str, Registro] = {}
         self.intentos: list[tuple[str, datetime]] = []
+        self.rechazos: dict[str, int] = {}
         self._siguiente = 1
         self._reclamos: dict[tuple[int, str], datetime] = {}
         self.intentos_envio: dict[tuple[int, str], int] = {}
@@ -74,6 +78,9 @@ class RepositorioEnMemoria:
     def obtener(self, id: int) -> Registro | None:
         return next((r for r in self.registros.values() if r.id == id), None)
 
+    def contar_rechazo(self, motivo: str, momento: datetime) -> None:
+        self.rechazos[motivo] = self.rechazos.get(motivo, 0) + 1
+
     def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
         self.intentos.append((ip_hash, momento))
         return sum(1 for h, m in self.intentos if h == ip_hash and m >= desde)
@@ -115,3 +122,17 @@ class RelojFijo:
 
 def hash_ip_de_prueba(ip: str) -> str:
     return "hash-" + ip
+
+
+class PreciosFalsos:
+    """Fuente de precios de prueba: un mapa combinación → precio. Registra las consultas."""
+
+    origen = "falso"
+
+    def __init__(self, precios: Mapping[Combinacion, Decimal]) -> None:
+        self._precios = dict(precios)
+        self.consultas: list[tuple[Combinacion, int]] = []
+
+    def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
+        self.consultas.append((combinacion, cantidad.unidades))
+        return self._precios.get(combinacion)

@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Protocol
+from decimal import Decimal
+from typing import Literal, Protocol
 
+from catalogo.valores import Cantidad, Combinacion
 from cotizaciones.application.modelos import Mensaje, Registro, TipoEnvio
+from cotizaciones.domain.resenas import Resenas
+from cotizaciones.domain.valor import LineaPedido, ValorEstimado
 
 
 class ErrorDeEnvio(Exception):
@@ -49,6 +54,11 @@ class RepositorioCotizaciones(Protocol):
         """Cotizaciones con ese email (sin distinguir mayúsculas) creadas desde `desde`."""
         ...
 
+    def contar_rechazo(self, motivo: str, momento: datetime) -> None:
+        """Suma 1 al contador del día de negocio de `momento` para ese motivo. Solo cuenta: no
+        guarda IP, hash ni contenido."""
+        ...
+
     def primera_marca_en_ventana(self, ip_hash: str, desde: datetime) -> int | None:
         """Marca (epoch en segundos) del intento más antiguo de esa IP desde `desde`, o None."""
         ...
@@ -63,4 +73,37 @@ class Correo(Protocol):
 class Reloj(Protocol):
     def ahora(self) -> datetime:
         """Momento actual con zona horaria UTC."""
+        ...
+
+
+class FuentePrecios(Protocol):
+    """De dónde sale el precio de una bolsa. `origen` identifica la fuente en el valor estimado."""
+
+    origen: str
+
+    def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
+        """Precio sin IVA en ARS, o None si esa combinación no tiene precio."""
+        ...
+
+
+class EstrategiaValor(Protocol):
+    """Cómo se estima el valor de un canal. Una estrategia por canal."""
+
+    def estimar(
+        self, lineas: Sequence[LineaPedido], precios: FuentePrecios
+    ) -> ValorEstimado | None:
+        """None si no se puede estimar (por ejemplo, falta el precio de una línea)."""
+        ...
+
+
+class FuenteResenas(Protocol):
+    def obtener(self) -> Resenas:
+        """Reseñas públicas para la web. Nunca lanza: sin datos devuelve `Resenas.vacia()`."""
+        ...
+
+
+class VerificadorHumano(Protocol):
+    def verificar(self, token: str, ip: str) -> Literal["valido", "invalido", "no_disponible"]:
+        """Comprueba que quien envía el formulario es una persona. Nunca lanza.
+        "no_disponible": no se pudo decidir (el servicio externo no respondió)."""
         ...
