@@ -83,10 +83,29 @@ jobs:
     permissions:
       contents: read
     steps:
+      # El checkout va primero: actions/checkout limpia el workspace y el paquete se baja después.
+      # Hace falta para scripts/verificar-instalador.sh (lee deploy/instalar.sh del commit). Issue #68.
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       # actions/download-artifact v4.3.0
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: madypack-paquete-${{ github.sha }}
+      # Compuerta (Issue #68, opción A): el instalador de staging del servidor tiene que ser el de
+      # deploy/instalar.sh de este commit. El instalador no se copia solo; si no coincide, no se envía nada.
+      # Falla cerrada: sin la variable, o con un SHA distinto, el job se corta antes del ssh.
+      - name: Verificar que el instalador de staging es el de este commit
+        env:
+          STAGING_INSTALADOR_SHA256: ${{ vars.STAGING_INSTALADOR_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$STAGING_INSTALADOR_SHA256" ]; then
+            echo "Falta la variable del repo STAGING_INSTALADOR_SHA256 (sha256sum del instalador de staging). No se despliega." >&2
+            exit 1
+          fi
+          scripts/verificar-instalador.sh --commit "$GITHUB_SHA" --sha256 "$STAGING_INSTALADOR_SHA256"
       - name: Preparar clave y known_hosts (archivos 600, se borran al final)
         env:
           STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
