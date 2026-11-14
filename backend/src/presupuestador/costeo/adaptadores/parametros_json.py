@@ -12,6 +12,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
+PENDIENTE = "PENDIENTE"
+
 
 class ParametrosJson:
     def __init__(self, datos: dict[str, Any]) -> None:
@@ -42,6 +44,8 @@ class ParametrosJson:
 
     @staticmethod
     def _decimal(mapa: dict[str, Any], clave: str) -> Decimal:
+        if mapa.get(clave) == PENDIENTE:
+            raise ValueError(f"el parámetro {clave!r} está PENDIENTE")
         try:
             return Decimal(str(mapa[clave]))
         except (KeyError, InvalidOperation) as error:
@@ -51,6 +55,8 @@ class ParametrosJson:
         tramos = self._d.get("calidad_por_tirada")
         if not isinstance(tramos, list) or not tramos:
             raise ValueError("falta el parámetro 'calidad_por_tirada'")
+        if any(t.get("menos_de_bolsas") == PENDIENTE for t in tramos):
+            raise ValueError("el parámetro 'menos_de_bolsas' está PENDIENTE")
         leidos = [(t.get("menos_de_bolsas"), self._decimal(t, "q")) for t in tramos]
         if leidos[-1][0] is not None:
             raise ValueError(

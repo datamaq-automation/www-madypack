@@ -1,0 +1,39 @@
+# EJEMPLO. No tiene ningún valor real: todo está PENDIENTE y el cargador lo rechaza hasta que el dueño
+# complete una copia. El archivo REAL vive fuera del repo (ver docs/parametros-costos.md), con permisos
+# 0600, y se indica con la variable PARAMETROS_COSTOS_RUTA. Nunca se versiona ni se manda por chat.
+# Unidades entre paréntesis. Los números van entre comillas o sin ellas, con punto decimal.
+
+solapa_cm: PENDIENTE                    # cm, de 2 a 4
+ancho_maximo_de_bobina_cm: PENDIENTE    # cm
+
+precio_del_kilo_de_papel:               # $ por kg, sin IVA, por color
+  marron: PENDIENTE
+  blanco: PENDIENTE
+
+calidad_por_tirada:                     # Q (0 a 1): fracción del papel que termina en bolsas buenas; menos_de_bolsas: tope del tramo, en unidades
+  - {menos_de_bolsas: PENDIENTE, q: PENDIENTE}
+  - {menos_de_bolsas: PENDIENTE, q: PENDIENTE}
+  - {menos_de_bolsas: null, q: PENDIENTE}   # el último tramo siempre sin límite
+
+maquinas:
+  confeccionadora-1:                    # nombre de la máquina; repetir el bloque por cada una
+    costo_hora_variable: PENDIENTE      # $ por hora de operación que varía con la producción
+    costo_hora_fijo: PENDIENTE          # $ por hora de operación fija (solo costo estándar)
+    velocidad_ideal_por_hora: PENDIENTE # bolsas por hora a toda máquina
+    disponibilidad: PENDIENTE           # A, de 0 a 1
+    performance: PENDIENTE              # P, de 0 a 1
+    horas_de_preparacion: PENDIENTE     # horas por tirada
+
+pegamento:
+  solapa: {cobertura_g_m2: PENDIENTE, precio_del_kilo: PENDIENTE}  # g/m2 y $/kg
+  fondo: {cobertura_g_m2: PENDIENTE, precio_del_kilo: PENDIENTE}
+
+catalogo:
+  gramaje_por_papel: {Kraft marrón: PENDIENTE, Kraft blanco: PENDIENTE}  # g/m2 (80 o 100)
+  maquina: confeccionadora-1            # con qué máquina se costea el catálogo
+  costo_manija_por_bolsa: PENDIENTE     # $ por bolsa (null o PENDIENTE: las bolsas con manija quedan sin precio)
+  costo_logo_por_bolsa: PENDIENTE       # $ por bolsa (null o PENDIENTE: las bolsas con logo quedan sin precio)
+
+precios:
+  margen: PENDIENTE                     # fracción sobre el costo variable (0.30 = 30 %)
+  cantidad_de_referencia: PENDIENTE     # unidades de la tirada con la que se calcula el precio unitario (mínimo 1000)
