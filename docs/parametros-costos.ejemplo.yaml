@@ -1,5 +1,5 @@
 # EJEMPLO (unidades en los comentarios). No tiene ningún valor real: todo está PENDIENTE y el cargador lo rechaza hasta que el dueño
-# complete una copia. El archivo REAL vive fuera del repo (documentado en el siguiente PR), con permisos
+# complete una copia. El archivo REAL vive fuera del repo (ver docs/parametros-costos.md), con permisos
 # 0600, y se indica con la variable PARAMETROS_COSTOS_RUTA. Nunca se versiona ni se manda por chat.
 solapa_cm: PENDIENTE                    # cm, de 2 a 4
 ancho_maximo_de_bobina_cm: PENDIENTE    # cm
