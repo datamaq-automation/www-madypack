@@ -38,3 +38,16 @@ def test_el_envio_exige_la_verificacion_y_la_reinicia_despues_de_cada_intento() 
     envio = HTML[HTML.index("form.addEventListener('submit'") :]
     assert "verificacion && !verificacion.lista()" in envio
     assert "verificacion.reiniciar()" in envio
+
+
+def test_la_politica_explica_que_se_envia_a_cloudflare_y_que_es_un_tercero_en_el_exterior() -> None:
+    politica = (FRONTEND / "politica-de-privacidad.html").read_text(encoding="utf-8")
+    seccion = politica.split('id="verificacion"', 1)[1].split("<h2>", 1)[0]
+    frases = (
+        "Cloudflare Turnstile",
+        "tu dirección IP",
+        "fuera de la Argentina",
+        "política de privacidad",
+    )
+    for frase in frases:
+        assert frase in seccion

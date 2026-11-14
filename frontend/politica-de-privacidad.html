@@ -76,6 +76,14 @@
   <h2>Tus derechos</h2>
   <p>En cualquier momento podés pedir <strong>acceso</strong> a tus datos, su <strong>corrección</strong>, su <strong>actualización</strong> o su <strong>eliminación</strong>, y también <strong>retirar tu elección</strong> de recibir novedades y promociones. Escribinos a <a href="mailto:atencionalcliente@madypack.com.ar">atencionalcliente@madypack.com.ar</a> y te respondemos dentro de los plazos que fija la ley. Si en el futuro enviamos novedades o promociones, cada e-mail va a incluir también la forma de darte de baja.</p>
 
+  <h2 id="verificacion">Verificación contra robots</h2>
+  <p>Para frenar los envíos automáticos, el formulario usa <strong>Cloudflare Turnstile</strong>, un servicio de Cloudflare, Inc. Al enviar el formulario ocurre esto:</p>
+  <ul>
+    <li>Tu navegador carga el desafío desde Cloudflare y le informa datos técnicos del navegador para comprobar que sos una persona. Cloudflare devuelve un código de verificación (token) que viaja con el formulario.</li>
+    <li>Nuestro servidor le envía a Cloudflare ese código y <strong>tu dirección IP</strong> para confirmar que es válido. No le enviamos tu nombre, tu e-mail, tu teléfono ni el contenido de tu pedido.</li>
+  </ul>
+  <p>Cloudflare es un tercero con servidores fuera de la Argentina, por lo que esos datos pueden tratarse en el exterior. Cuánto tiempo los conserva lo define Cloudflare en su <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">política de privacidad</a>; nosotros no guardamos el código de verificación ni tu dirección IP en claro. Si Cloudflare no responde, el envío se acepta igual y se aplica un límite de envíos por dirección. Si no podés usar JavaScript, el formulario también funciona, con un límite más bajo de envíos por hora.</p>
+
   <h2>Seguridad</h2>
   <p>Tomamos medidas razonables para proteger tus datos: el archivo donde se guardan no es accesible desde internet y el formulario tiene controles contra envíos automáticos.</p>
 
