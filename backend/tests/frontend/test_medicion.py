@@ -90,3 +90,10 @@ def test_la_medicion_es_un_modulo_y_index_lo_carga_con_version() -> None:
 
 def test_el_envio_exitoso_registra_el_pedido() -> None:
     assert "mpTrack('pedido'," in HTML
+
+
+def test_gtm_no_tiene_noscript_porque_cargaria_sin_consentimiento() -> None:
+    # Decisión C: GTM se carga solo después del consentimiento; un <noscript> lo cargaría antes.
+    assert "googletagmanager.com/ns.html" not in HTML
+    for bloque in re.findall(r"<noscript.*?</noscript>", HTML, flags=re.DOTALL):
+        assert "googletagmanager" not in bloque

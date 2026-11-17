@@ -16,6 +16,18 @@ export function datosDePedido(datos) {
   return salida;
 }
 
+/* Campos que pasan al dataLayer de GTM. Lista blanca: cualquier otro dato del evento se descarta. */
+const CAMPOS_GTM = ['transaction_id', 'value', 'currency', 'content_name', 'file_name', 'ubicacion'];
+
+/* Datos del dataLayer para un evento de sitio (generate_lead, click_whatsapp, file_download). */
+export function datosParaGtm(datos) {
+  const salida = {};
+  for (const campo of CAMPOS_GTM) {
+    if (!AUSENTE(datos[campo])) salida[campo] = datos[campo];
+  }
+  return salida;
+}
+
 /* Campos extra de la conversión de Google Ads del formulario, a partir de datosDePedido. */
 export function camposDeConversion(datosPedido) {
   const campos = {};

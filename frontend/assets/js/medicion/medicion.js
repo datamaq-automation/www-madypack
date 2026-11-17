@@ -13,7 +13,7 @@ import {
   pruebaForzada,
   valorDelBoton,
 } from './consentimiento.js';
-import { camposDeConversion, datosDePedido } from './valor.js';
+import { camposDeConversion, datosDePedido, datosParaGtm } from './valor.js';
 
 const EVENTOS = {
   pedido: { ga: 'generate_lead', meta: 'Lead', ads: 'formulario' },
@@ -155,6 +155,8 @@ function iniciar() {
       const etiqueta = EVENTOS[nombre].ads && cfg.adsConversion && cfg.adsConversion[EVENTOS[nombre].ads];
       const extra = nombre === 'pedido' ? camposDeConversion(datos) : {};
       if (window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', Object.assign({ send_to: cfg.ads + '/' + etiqueta }, extra));
+      /* Con GTM, el mismo evento va al dataLayer (solo campos de datosParaGtm) para que los activadores lo vean. */
+      if (cfg.gtm && window.dataLayer) window.dataLayer.push(Object.assign({ event: EVENTOS[nombre].ga }, datosParaGtm(datos)));
     } catch (error) {
       if (forzado) console.warn('[medicion] no se pudo registrar', nombre, error);
     }
