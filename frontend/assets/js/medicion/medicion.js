@@ -8,6 +8,8 @@
 import {
   CLAVE_CONSENTIMIENTO,
   configValida,
+  consentActualizado,
+  consentPorDefecto,
   debeMedir,
   decisionGuardada,
   pruebaForzada,
@@ -37,6 +39,16 @@ function guardarConsentimiento(valor) {
   }
 }
 
+/* Stub de gtag sobre el dataLayer. Solo se crea al cargar, nunca antes del consentimiento. */
+function prepararGoogle() {
+  window.dataLayer = window.dataLayer || [];
+  if (!window.gtag) {
+    window.gtag = function () {
+      window.dataLayer.push(arguments);
+    };
+  }
+}
+
 function cargarEtiquetas(cfg) {
   if (cfg.gtm) {
     /* Contenedor de Tag Manager: se carga después del consentimiento, igual que el resto */
@@ -52,10 +64,7 @@ function cargarEtiquetas(cfg) {
     g.async = true;
     g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.ga4 || cfg.ads);
     document.head.appendChild(g);
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () {
-      window.dataLayer.push(arguments);
-    };
+    prepararGoogle();
     window.gtag('js', new Date());
     if (cfg.ga4) window.gtag('config', cfg.ga4);
     if (cfg.ads) window.gtag('config', cfg.ads);
@@ -135,6 +144,12 @@ function iniciar() {
   function cargar() {
     if (cargado) return true;
     cargado = true;
+    /* Consent Mode v2: denegado por defecto y concedido en la misma llamada, antes de inyectar scripts. */
+    if (cfg.ga4 || cfg.ads || cfg.gtm) {
+      prepararGoogle();
+      window.gtag('consent', 'default', consentPorDefecto());
+      window.gtag('consent', 'update', consentActualizado('si'));
+    }
     cargarEtiquetas(cfg);
     return true;
   }

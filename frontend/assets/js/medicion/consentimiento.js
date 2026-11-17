@@ -56,3 +56,20 @@ export function decisionGuardada(valorGuardado) {
 export function valorDelBoton(atributoConsent) {
   return atributoConsent === 'si' ? 'si' : 'no';
 }
+
+/* Consent Mode v2: los cuatro campos que leen las etiquetas de Google. */
+const CAMPOS_CONSENT = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage'];
+
+function estadoConsent(estado) {
+  return Object.fromEntries(CAMPOS_CONSENT.map((campo) => [campo, estado]));
+}
+
+/* Valor por defecto, antes de inyectar cualquier etiqueta de Google: todo denegado. */
+export function consentPorDefecto() {
+  return { ...estadoConsent('denied'), wait_for_update: 500 };
+}
+
+/* Actualización tras aceptar: 'si' concede todo; cualquier otro valor deniega todo. */
+export function consentActualizado(valor) {
+  return estadoConsent(valor === 'si' ? 'granted' : 'denied');
+}
