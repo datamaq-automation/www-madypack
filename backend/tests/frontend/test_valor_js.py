@@ -101,6 +101,53 @@ def test_valor_cero_cuenta_como_valor(tmp_path: Path) -> None:
     assert salida["conversion"] == {"transaction_id": "1", "value": 0, "currency": "ARS"}
 
 
+RUNNER_GTM = r"""
+import { readFileSync, writeFileSync } from 'node:fs';
+import { datosParaGtm } from './valor.js';
+const casos = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+writeFileSync(process.argv[3], JSON.stringify(casos.map(datosParaGtm)));
+"""
+
+
+@needs_node
+def test_datos_para_gtm_solo_pasan_campos_de_la_lista_blanca(tmp_path: Path) -> None:
+    carpeta = Path(tempfile.mkdtemp(dir=tmp_path, prefix="js-"))
+    (carpeta / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+    shutil.copy(JS / "valor.js", carpeta / "valor.js")
+    (carpeta / "runner.mjs").write_text(RUNNER_GTM, encoding="utf-8")
+    entrada = {
+        "transaction_id": "9",
+        "value": 500,
+        "currency": "ARS",
+        "tipos_de_bolsa": 2,
+        "unidades": 300,
+        "nombre": "Juan Pérez",
+        "email": "juan@example.com",
+        "telefono": "123",
+        "ubicacion": "hero",
+        "file_name": None,
+    }
+    (carpeta / "casos.json").write_text(json.dumps([entrada]), encoding="utf-8")
+    proceso = subprocess.run(
+        [NODE, "runner.mjs", "casos.json", "salida.json"],
+        cwd=carpeta,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert proceso.returncode == 0, proceso.stderr
+    (salida,) = json.loads((carpeta / "salida.json").read_text(encoding="utf-8"))
+    assert salida == {"transaction_id": "9", "value": 500, "currency": "ARS", "ubicacion": "hero"}
+
+
+def test_medicion_empuja_el_evento_al_datalayer_solo_con_gtm() -> None:
+    js = (JS / "medicion.js").read_text(encoding="utf-8")
+    assert "if (cfg.gtm && window.dataLayer) window.dataLayer.push(" in js
+    assert "event: EVENTOS[nombre].ga" in js
+    assert "datosParaGtm(datos)" in js
+
+
 def test_import_map_versiona_valor_js() -> None:
     html = INDEX.read_text(encoding="utf-8")
     assert '"/assets/js/medicion/valor.js":"/assets/js/medicion/valor.js?v=__VERSION__"' in html
