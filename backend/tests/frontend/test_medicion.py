@@ -93,6 +93,7 @@ def test_el_envio_exitoso_registra_el_pedido() -> None:
 
 
 def test_gtm_no_tiene_noscript_porque_cargaria_sin_consentimiento() -> None:
-    # Decisión C: el contenedor solo se carga después del consentimiento; un <noscript> lo cargaría antes.
+    # Decisión C: GTM se carga solo después del consentimiento; un <noscript> lo cargaría antes.
     assert "googletagmanager.com/ns.html" not in HTML
-    assert "<noscript" not in HTML or "googletagmanager" not in HTML
+    for bloque in re.findall(r"<noscript.*?</noscript>", HTML, flags=re.DOTALL):
+        assert "googletagmanager" not in bloque
