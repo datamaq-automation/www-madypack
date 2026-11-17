@@ -47,7 +47,17 @@ const nodo = () => ({
   tagName: 'DIV',
 });
 const banner = nodo();
-const cabeza = { appendChild(n) { if (n.src) creados.push(n.src); return n; } };
+let consentAlCargar = null;
+const cabeza = { appendChild(n) {
+  if (n.src) {
+    creados.push(n.src);
+    if (consentAlCargar === null) {
+      const dl = globalThis.dataLayer || [];
+      consentAlCargar = dl.map((a) => ('length' in a ? Array.from(a) : a));
+    }
+  }
+  return n;
+} };
 globalThis.window = globalThis;
 globalThis.location = { hostname: entrada.host, search: entrada.busqueda || '', reload() {} };
 globalThis.localStorage = { getItem: () => entrada.valor, setItem() {} };
@@ -70,6 +80,7 @@ const resultado = {
   fbq: typeof globalThis.fbq,
   dataLayer: typeof globalThis.dataLayer,
   mpTrack: typeof globalThis.mpTrack,
+  consentAlCargar: consentAlCargar,
 };
 writeFileSync(process.argv[3], JSON.stringify(resultado));
 """
@@ -271,6 +282,23 @@ def test_sin_consentimiento_ningun_valor_invalido_carga_nada(tmp_path: Path) -> 
     resultado = _ejecutar_medicion(tmp_path, valor="tal-vez")
     assert resultado["scripts"] == []
     assert resultado["gtag"] == "undefined"
+
+
+def test_consent_mode_denegado_por_defecto_y_concedido_antes_de_los_scripts(
+    tmp_path: Path,
+) -> None:
+    resultado = _ejecutar_medicion(tmp_path, valor="si")
+    primero, segundo = resultado["consentAlCargar"][:2]
+    assert primero[:2] == ["consent", "default"]
+    assert primero[2] == {
+        "ad_storage": "denied",
+        "ad_user_data": "denied",
+        "ad_personalization": "denied",
+        "analytics_storage": "denied",
+        "wait_for_update": 500,
+    }
+    assert segundo[:2] == ["consent", "update"]
+    assert all(valor == "granted" for valor in segundo[2].values())
 
 
 def test_con_consentimiento_se_cargan_las_etiquetas(tmp_path: Path) -> None:
