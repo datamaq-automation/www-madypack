@@ -106,10 +106,18 @@ def test_un_flood_de_honeypot_agota_el_cupo_de_la_ip_sin_cambiar_la_respuesta() 
     caso, repo, _, _ = _caso()
     respuestas = [caso.ejecutar(_entrada(web="robot")) for _ in range(8)]
     assert all(r.ok and r.codigo == 200 and r.id is None for r in respuestas)
-    assert len(repo.intentos) == 8 and repo.registros == {}
+    assert repo.registros == {}
     # La misma IP, ya sin cupo, recibe el 429 al mandar un formulario válido.
     assert caso.ejecutar(_entrada()).codigo == 429
     assert repo.registros == {}
+
+
+def test_un_flood_de_robots_no_registra_mas_intentos_una_vez_agotado_el_cupo() -> None:
+    caso, repo, _, _ = _caso()  # el límite por defecto de la política de prueba es 5
+    respuestas = [caso.ejecutar(_entrada(web="robot")) for _ in range(50)]
+    assert all(r.ok and r.codigo == 200 for r in respuestas)
+    assert len(repo.intentos) == 5
+    assert repo.rechazos == {"honeypot": 50}  # los rechazos se siguen contando por motivo
 
 
 def test_los_envios_demasiado_rapidos_tambien_cuentan_en_el_limite_por_ip() -> None:

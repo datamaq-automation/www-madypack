@@ -305,3 +305,15 @@ def test_contar_cotizaciones_de_ignora_mayusculas_y_respeta_la_ventana(tmp_path:
     assert repo.contar_cotizaciones_de("ANA@EJEMPLO.TEST", ahora - timedelta(hours=24)) == 1
     assert repo.contar_cotizaciones_de("ANA@EJEMPLO.TEST", ahora - timedelta(hours=48)) == 2
     assert repo.contar_cotizaciones_de("ana@ejemplo.test", ahora + timedelta(seconds=1)) == 0
+
+
+def test_contar_intentos_cuenta_la_ventana_sin_registrar_nada(tmp_path: Path) -> None:
+    repo = RepositorioSQLite(tmp_path / "madypack.db")
+    desde = AHORA - timedelta(hours=1)
+    assert repo.contar_intentos("h", desde) == 0
+    repo.registrar_intento_y_contar("h", AHORA, desde)
+    repo.registrar_intento_y_contar("h", AHORA, desde)
+    repo.registrar_intento_y_contar("otra", AHORA, desde)
+    assert repo.contar_intentos("h", desde) == 2
+    assert repo.contar_intentos("h", desde) == 2  # leer no suma
+    assert repo.contar_intentos("h", AHORA + timedelta(seconds=1)) == 0  # fuera de la ventana
