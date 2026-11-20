@@ -56,5 +56,45 @@ def test_correspondencia_rota_cae_a_sin_precios_sin_impedir_el_arranque(
 
 
 def test_el_token_no_aparece_en_la_representacion_de_los_ajustes() -> None:
-    ajustes = _ajustes(xubio_api_url="http://x", xubio_api_token="token-secreto-" + "a" * 20)
+    ajustes = _ajustes(
+        xubio_api_url="https://xubio.example", xubio_api_token="token-secreto-" + "a" * 20
+    )
     assert "token-secreto" not in repr(ajustes)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://xubio.example",
+        "https://xubio.example:8443/api",
+        "http://127.0.0.1:8201",
+        "http://[::1]:8201",
+        "",
+    ],
+)
+def test_url_de_xubio_valida_se_acepta(url: str) -> None:
+    token = "t" * 32 if url else ""
+    assert _ajustes(xubio_api_url=url, xubio_api_token=token).xubio_api_url == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://xubio.example",
+        "http://localhost:8201",
+        "ftp://127.0.0.1",
+        "xubio.example",
+        "https://",
+        "https://usuario:clave-secreta@xubio.example",
+        "http://127.0.0.1:puerto",
+    ],
+)
+def test_url_de_xubio_insegura_falla_al_arrancar_sin_mostrar_valores(url: str) -> None:
+    token = "token-secreto-" + "a" * 20
+    with pytest.raises(ValueError, match="XUBIO_API_URL debe ser https") as error:
+        _ajustes(xubio_api_url=url, xubio_api_token=token)
+    # El enlace de ayuda de pydantic contiene "https://": no cuenta como valor repetido.
+    texto = str(error.value).replace("https://errors.pydantic.dev", "")
+    assert token not in texto
+    assert "clave-secreta" not in texto
+    assert url not in texto
