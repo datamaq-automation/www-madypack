@@ -6,3 +6,5 @@ pydantic-settings==2.16.1
 python-multipart==0.0.32
 tzdata==2026.5
 PyYAML==6.0.3
+# Pin de seguridad (transitiva de fastapi): 1.45.1 tiene CVE-2026-126360; corregida en 1.45.2.
+opentelemetry-api==1.45.2
