@@ -367,6 +367,14 @@ class RepositorioSQLite:
                 (dia, motivo),
             )
 
+    def contar_intentos(self, ip_hash: str, desde: datetime) -> int:
+        with closing(self._conectar()) as con:
+            fila = con.execute(
+                "SELECT COUNT(*) AS n FROM intentos WHERE ip_hash = ? AND marca >= ?",
+                (ip_hash, int(desde.timestamp())),
+            ).fetchone()
+        return int(fila["n"])
+
     def primera_marca_en_ventana(self, ip_hash: str, desde: datetime) -> int | None:
         with closing(self._conectar()) as con:
             fila = con.execute(

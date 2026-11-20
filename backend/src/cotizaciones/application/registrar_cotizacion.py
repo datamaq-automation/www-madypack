@@ -228,11 +228,14 @@ class RegistrarCotizacion:
 
     def _rechazar(self, motivo: str, ahora: datetime, ip_hash: str) -> Resultado:
         """Robot detectado: se cuenta y se agradece igual, sin guardar ni enviar nada. El intento
-        también suma al límite por hora de la IP, así un flood de robots agota su propio cupo.
-        La respuesta no cambia: seguiría siendo el 200 silencioso aunque el cupo se haya pasado."""
+        también suma al límite por hora de la IP, así un flood de robots agota su propio cupo; una
+        vez agotado (el cupo ya está en el límite) no se registran más, para que el flood no cueste
+        una escritura por petición. La respuesta no cambia: es siempre el 200 silencioso."""
         self._contar(motivo, ahora)
+        desde = ahora - VENTANA_LIMITE
         try:
-            self._repo.registrar_intento_y_contar(ip_hash, ahora, ahora - VENTANA_LIMITE)
+            if self._repo.contar_intentos(ip_hash, desde) < self._politica.limite_por_hora:
+                self._repo.registrar_intento_y_contar(ip_hash, ahora, desde)
         except Exception as exc:
             log.warning("no se pudo contar el intento rechazado: %s", type(exc).__name__)
         return Resultado.silencioso()

@@ -92,6 +92,9 @@ class RepositorioEnMemoria:
             if r.cotizacion.email.lower() == email.lower() and r.creada_en >= desde
         )
 
+    def contar_intentos(self, ip_hash: str, desde: datetime) -> int:
+        return sum(1 for h, m in self.intentos if h == ip_hash and m >= desde)
+
     def primera_marca_en_ventana(self, ip_hash: str, desde: datetime) -> int | None:
         marcas = [int(m.timestamp()) for h, m in self.intentos if h == ip_hash and m >= desde]
         return min(marcas) if marcas else None

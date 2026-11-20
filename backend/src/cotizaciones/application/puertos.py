@@ -59,6 +59,10 @@ class RepositorioCotizaciones(Protocol):
         guarda IP, hash ni contenido."""
         ...
 
+    def contar_intentos(self, ip_hash: str, desde: datetime) -> int:
+        """Intentos de esa IP desde `desde`, sin registrar ninguno (solo lectura)."""
+        ...
+
     def primera_marca_en_ventana(self, ip_hash: str, desde: datetime) -> int | None:
         """Marca (epoch en segundos) del intento más antiguo de esa IP desde `desde`, o None."""
         ...
