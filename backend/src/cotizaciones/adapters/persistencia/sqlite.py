@@ -96,6 +96,21 @@ def _modo_privado(ruta: Path) -> None:
             continue
 
 
+def _directorio_privado(directorio: Path) -> None:
+    """El directorio de la base también queda 0700, aunque ya existiera con permisos más abiertos
+    (mkdir(mode=...) solo rige al crearlo). Solo se corrige si es del usuario del proceso: un
+    directorio ajeno o compartido no se toca, y si el chmod no se permite, se sigue (la base
+    misma ya es 0600)."""
+    try:
+        info = directorio.stat()
+        if info.st_uid != getattr(os, "geteuid", lambda: info.st_uid)():
+            return
+        if stat.S_IMODE(info.st_mode) & 0o077:
+            directorio.chmod(0o700)
+    except OSError:
+        return
+
+
 # Escrituras que chocan con otra conexión: 3 intentos en total, con una espera corta entre ellos.
 # Si se agotan, el error sube y la API responde 500 (el cliente puede reintentar).
 _INTENTOS_BLOQUEO: Final = 3
@@ -134,6 +149,7 @@ class RepositorioSQLite:
         self._ruta = ruta
         self._espera_ms = espera_ms
         ruta.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        _directorio_privado(ruta.parent)
         _modo_privado(ruta)
         self._inicializar()
 
