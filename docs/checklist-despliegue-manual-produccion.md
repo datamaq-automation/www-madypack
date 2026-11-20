@@ -46,6 +46,12 @@ conviene tratarlo como un release grande. Complementa `docs/RELEASE-PRODUCCION.m
 12. `readlink /opt/apache/madypack/current` = commit desplegado; `systemctl status madypack.service` activo.
 13. `curl -4 -I` a la portada y `curl -4` a `/api/salud` (commit esperado); `scripts/verificar-sitio.sh ... --produccion`
     igual que la línea base. Probar 301/410 (`/contacto/`, `/terminos-y-condiciones/`) y que el formulario carga.
+    **Indexación (INDEXABLE), solo lectura:** en la salida del despliegue, la línea `indexación generada: INDEXABLE=true en …`
+    (la imprime `cotizaciones.infrastructure.indexacion`); en producción tiene que decir `true`, y si dice `false` o falta
+    la línea, es un fallo (el instalador toma `false` si la variable no está). Después, con `curl -4`:
+    `robots.txt` sin `Disallow: /` bajo `User-agent: *` (solo bloqueos por bot), `sitemap.xml` 200 y la portada con
+    `<meta name="robots" content="index, follow…">`. Ver `deploy/LEEME.md`, "Verificación de indexación". No se imprime
+    `instalar.env` ni ningún valor de secretos.
 14. **Envío de prueba** con datos ficticios (queda un registro: avisar a MadyPack): llega a `contacto@`, el cliente **no**
     recibe confirmación (`MAIL_CONFIRMACION=false`) y el export del día cuenta el envío.
 15. Mirar el log del servicio y de Apache unos minutos (errores 5xx, rechazos nuevos). Avisar a El Maizal para revisar.
