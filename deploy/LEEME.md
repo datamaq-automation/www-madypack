@@ -308,6 +308,19 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
    Cloudflare en el panel y vigila los logs de 5xx unos minutos (los bots que buscan `/xmlrpc.php` o `/wp-login.php`
    daban 503 antes de la regla del `.php`; ahora dan 410).
 
+### Verificación de indexación (INDEXABLE)
+
+Después de cada despliegue a producción (solo lectura, sin valores de secretos):
+
+1. En la salida del despliegue, buscar la línea `indexación generada: INDEXABLE=<valor> en …` (la imprime
+   `cotizaciones.infrastructure.indexacion`). En producción tiene que decir `true` (`deploy/instalar.env.produccion.ejemplo`).
+   `false` o ausencia de la línea es un fallo: el instalador toma `false` si la variable falta.
+2. `curl -4 -s https://madypack.com.ar/robots.txt`: sin `Disallow: /` bajo `User-agent: *`. Solo puede haber bloqueos por bot.
+3. `curl -4 -s -o /dev/null -w "%{http_code}\n" https://madypack.com.ar/sitemap.xml`: 200.
+4. `curl -4 -s https://madypack.com.ar/ | grep -io '<meta name="robots"[^>]*>'`: `index, follow…`.
+
+No se abre `instalar.env` (ni en el servidor ni en el repo) para verificar esto: alcanza con la línea del despliegue y lo público.
+
 ### Verificación automática
 
 `scripts/verificar-sitio.sh` comprueba un sitio con pedidos GET de solo lectura (no envía formularios ni cambia nada) y sale
