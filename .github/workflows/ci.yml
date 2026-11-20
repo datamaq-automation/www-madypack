@@ -34,6 +34,31 @@ jobs:
       - name: CI local (ruff, mypy, pytest)
         run: ./scripts/ci.sh
 
+  # Informativo: lista dependencias de ejecución con vulnerabilidades conocidas (base OSV/PyPI).
+  # No rompe el build por ahora (continue-on-error) y ningún otro job depende de él.
+  auditoria-dependencias:
+    name: pip-audit (informativo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # actions/checkout v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      # actions/setup-python v5.6.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: pip-audit sobre backend/requirements.txt
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check pip-audit==2.10.1
+          # Los pins ya traen hashes: no se resuelven ni se instalan dependencias para auditar.
+          pip-audit --requirement backend/requirements.txt --no-deps --disable-pip
+
   paquete:
     name: paquete del commit exacto
     # Solo en push: el paquete es de los commits que llegan a develop o main.
