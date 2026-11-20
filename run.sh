@@ -16,7 +16,8 @@ source "$RAIZ/scripts/lib/venv.sh"
 
 preparar_env() {
   if [ ! -f "$RAIZ/backend/.env" ]; then
-    cp "$RAIZ/backend/.env.example" "$RAIZ/backend/.env"
+    # install -m 600: el .env guarda secretos y no debe quedar legible por otros usuarios (umask 022).
+    install -m 600 "$RAIZ/backend/.env.example" "$RAIZ/backend/.env"
     echo "== creado backend/.env a partir de .env.example (revisar los valores)"
   fi
 }

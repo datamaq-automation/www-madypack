@@ -94,6 +94,12 @@ if ($anterior -ne $huella) {
 $envArchivo = Join-Path $Backend '.env'
 if (-not (Test-Path $envArchivo)) {
     Copy-Item -Path (Join-Path $Backend '.env.example') -Destination $envArchivo
+    # El .env guarda secretos: solo el usuario actual puede leerlo (ACL en Windows, chmod 600 en el resto).
+    if ($env:OS -eq 'Windows_NT') {
+        & icacls $envArchivo /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null
+    } else {
+        & chmod 600 $envArchivo
+    }
     Write-Host '== creado backend\.env a partir de .env.example (revisar los valores)'
 }
 
