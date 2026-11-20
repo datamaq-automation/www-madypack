@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ipaddress
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -14,7 +16,11 @@ RUTA_BACKEND = RAIZ_REPO / "backend"
 
 
 class Ajustes(BaseSettings):
-    model_config = SettingsConfigDict(extra="ignore", case_sensitive=False)
+    # hide_input_in_errors: un error de validación no repite el valor recibido (URL con
+    # credenciales, claves): un arranque fallido no deja secretos en el log.
+    model_config = SettingsConfigDict(
+        extra="ignore", case_sensitive=False, hide_input_in_errors=True
+    )
 
     entorno: Literal["dev", "prod"] = "prod"
     servir_frontend: bool | None = None
@@ -74,6 +80,34 @@ class Ajustes(BaseSettings):
         except ValueError as exc:
             raise ValueError(f"PROXIES_CONFIABLES tiene una IP o red inválida: {exc}") from None
         return valor
+
+    @field_validator("xubio_api_url")
+    @classmethod
+    def _xubio_url_segura(cls, valor: str) -> str:
+        """El token viaja como Bearer: la URL tiene que ser https, o http solo hacia loopback."""
+        if not valor:
+            return valor
+        mensaje = (
+            "XUBIO_API_URL debe ser https, o http hacia loopback (127.0.0.1 o ::1), "
+            "sin usuario ni contraseña en la URL"
+        )
+        try:
+            partes = urlsplit(valor)
+            host = partes.hostname or ""
+            partes.port  # noqa: B018  (valida el puerto: lanza ValueError si es inválido)
+        except ValueError:
+            raise ValueError(mensaje) from None
+        if not host or partes.username is not None or partes.password is not None:
+            raise ValueError(mensaje)
+        if partes.scheme == "https":
+            return valor
+        if partes.scheme == "http":
+            try:
+                if ipaddress.ip_address(host).is_loopback:
+                    return valor
+            except ValueError:
+                pass
+        raise ValueError(mensaje)
 
     @field_validator("servir_frontend", mode="before")
     @classmethod
