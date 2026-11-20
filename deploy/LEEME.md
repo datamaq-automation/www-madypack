@@ -629,6 +629,25 @@ cambia nada: el valor de la izquierda lo escribe el cliente. Solo se lee la cade
 viene de `PROXIES_CONFIABLES`. Si el encabezado tiene algo que no es una IP, se ignora entero.
 Si Apache estuviera en otra máquina, poner su IP en `PROXIES_CONFIABLES`.
 
+**`mod_remoteip` y Cloudflare (ejemplo y qué verificar).** El ejemplo está en
+`deploy/remoteip-cloudflare.conf.ejemplo`: `RemoteIPHeader CF-Connecting-IP` y los rangos de Cloudflare como
+`RemoteIPTrustedProxy`, copiados de https://www.cloudflare.com/ips-v4 y https://www.cloudflare.com/ips-v6 (volver a
+copiarlos al aplicarlo). Está **sin aplicar y sin verificar en el servidor**. Los rangos de Cloudflare no van en
+`PROXIES_CONFIABLES`: el backend habla con Apache, no con Cloudflare. Verificación (DevOps, con OK del dueño): con
+dos conexiones desde IP distintas, el log de Apache debe mostrar las dos IP reales en `%h`, y el contador por
+hora del backend debe contarlas por separado; con `CF-Connecting-IP` falsificada desde una conexión que no sea de
+Cloudflare, Apache debe ignorarla. Si falta remoteip, todos los visitantes de un mismo borde comparten el cupo de
+envíos por hora. Conviene además que el origen solo acepte tráfico de Cloudflare (firewall o Authenticated Origin Pulls).
+
+**Uvicorn tiene su propia lista de confianza.** Aparte de `PROXIES_CONFIABLES`, uvicorn 0.54 (versión fijada en
+`backend/requirements.txt`) trae `--proxy-headers` activado y confía, por defecto, en `127.0.0.1,::1`
+(`--forwarded-allow-ips` o la variable `FORWARDED_ALLOW_IPS`). Cuando la conexión viene de esas IP, uvicorn reemplaza
+`request.client` por el último valor no confiable de `X-Forwarded-For` y toma `X-Forwarded-Proto`. Son dos listas
+independientes (la de uvicorn y la de `PROXIES_CONFIABLES`): hoy dan el mismo resultado porque las dos son
+loopback, pero si Apache pasara a otra máquina hay que cambiar las dos (`PROXIES_CONFIABLES` y
+`--forwarded-allow-ips`/`FORWARDED_ALLOW_IPS` en `deploy/staging-madypack.service`). El servicio de ejemplo no fija
+`--forwarded-allow-ips` y deja el default; dejarlo explícito sería un cambio de la unidad en el servidor.
+
 **Ruta `/enviar.php` (Issue #2): retirada.** El formulario de la página envía a `/api/cotizaciones`, y el alias
 `/enviar.php` se quitó del backend y de las plantillas de vhost (el PHP es legado y no vive en `main` ni en `develop`).
 Los vhosts ya instalados en el servidor pueden conservar el `ProxyPass` y el `LocationMatch` de `/enviar.php`: son
