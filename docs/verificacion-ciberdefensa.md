@@ -1,6 +1,7 @@
 # Verificación de ciberdefensa del formulario (13/11/2026)
 
-Alcance: solo lectura del código y los tests de `develop` (3218100). `POST /api/cotizaciones` es lo único que
+Alcance: solo lectura del código y los tests de `develop` (3218100). **Actualizado el 20/11/2026** (sección 3, sobre `main` en 4573738):
+`main` es la rama de trabajo y `develop` está congelada desde el 16/11. `POST /api/cotizaciones` es lo único que
 escribe datos. No se tocó el servidor; lo que dependa de él figura en "Lista para DevOps".
 
 ## 1. Antirrobots del backend: cubierto
@@ -41,11 +42,11 @@ mismo 429. Reversible poniendo la variable en 0; no guarda nada nuevo.
 
 ## 3. Registro de rechazos: faltaba, agregado
 
-Antes, honeypot, tiempo y 429 no se contaban en ningún lado. La rama `feat/contador-rechazos-robots`
-(commit e3f9b28) agrega la tabla `rechazos(dia, motivo, cantidad)`, solo conteos por día de negocio y
-motivo (`honeypot`, `rapido`, `limite`), sin IP, hash ni contenido. El export diario pasa a v4 con
-`rechazos_robots` (`docs/export-cotizaciones.md`). Cambio aditivo: parte-diario debe aceptar `version` 4 y
-mostrar el campo. Un fallo al contar no afecta la respuesta al visitante.
+Antes, honeypot, tiempo y 429 no se contaban en ningún lado. Hoy está en `main` (ya no hay rama pendiente): la tabla
+`rechazos(dia, motivo, cantidad)` guarda solo conteos por día de negocio y motivo, sin IP, hash ni contenido. El
+export diario va en **v6** (`docs/export-cotizaciones.md`): `rechazos_robots` trae `honeypot`, `rapido`, `limite`,
+`minimo`, `verificacion` y `verificacion_no_disponible`. Cambio aditivo; un lector tolerante ignora los motivos que no
+conoce. Un fallo al contar no afecta la respuesta al visitante.
 
 ## 4. Cabeceras de seguridad
 
