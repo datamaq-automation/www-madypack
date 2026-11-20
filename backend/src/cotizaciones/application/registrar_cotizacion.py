@@ -1,7 +1,8 @@
 """Caso de uso: registrar una cotización y mandar sus mails.
 
 Orden (igual que el formulario PHP anterior):
-  1. honeypot y tiempo mínimo -> respuesta silenciosa, no se guarda nada;
+  1. honeypot y tiempo mínimo -> respuesta silenciosa, no se guarda nada; el intento sí cuenta
+     en el límite por hora de la IP (un flood de robots agota su cupo, sin cambiar la respuesta);
   2. límite de envíos por hora -> 429;
   3. validación -> 422 con los campos inválidos;
   3b. verificación anti-robots (Turnstile, solo con token y verificador): inválida -> 422
@@ -133,15 +134,15 @@ class RegistrarCotizacion:
     def ejecutar(self, entrada: Entrada) -> Resultado:
         p = self._politica
         ahora = self._reloj.ahora()
-        if entrada.datos.get("web", "").strip():
-            return self._rechazar("honeypot", ahora)
-        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
-            return self._rechazar("rapido", ahora)
-        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
-            return self._rechazar("rapido", ahora)
-
         ip_hash = self._hash_ip(clave_de_limite(entrada.ip))
         desde = ahora - VENTANA_LIMITE
+        if entrada.datos.get("web", "").strip():
+            return self._rechazar("honeypot", ahora, ip_hash)
+        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
+            return self._rechazar("rapido", ahora, ip_hash)
+        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
+            return self._rechazar("rapido", ahora, ip_hash)
+
         token = entrada.token_verificacion.strip()
         # Límite normal: cuenta todos los intentos de la IP (con token, sin token y rechazados).
         bloqueo = self._pasa_el_limite(ip_hash, p.limite_por_hora, ahora, desde)
@@ -225,9 +226,15 @@ class RegistrarCotizacion:
         except Exception as exc:
             log.warning("no se pudo contar el rechazo: %s", type(exc).__name__)
 
-    def _rechazar(self, motivo: str, ahora: datetime) -> Resultado:
-        """Robot detectado: se cuenta y se agradece igual, sin guardar ni enviar nada."""
+    def _rechazar(self, motivo: str, ahora: datetime, ip_hash: str) -> Resultado:
+        """Robot detectado: se cuenta y se agradece igual, sin guardar ni enviar nada. El intento
+        también suma al límite por hora de la IP, así un flood de robots agota su propio cupo.
+        La respuesta no cambia: seguiría siendo el 200 silencioso aunque el cupo se haya pasado."""
         self._contar(motivo, ahora)
+        try:
+            self._repo.registrar_intento_y_contar(ip_hash, ahora, ahora - VENTANA_LIMITE)
+        except Exception as exc:
+            log.warning("no se pudo contar el intento rechazado: %s", type(exc).__name__)
         return Resultado.silencioso()
 
     def _estimar(self, cotizacion: Cotizacion) -> Decimal | None:

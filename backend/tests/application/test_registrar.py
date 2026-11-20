@@ -102,6 +102,32 @@ def test_envio_demasiado_rapido_responde_silencioso() -> None:
     assert repo.registros == {}
 
 
+def test_un_flood_de_honeypot_agota_el_cupo_de_la_ip_sin_cambiar_la_respuesta() -> None:
+    caso, repo, _, _ = _caso()
+    respuestas = [caso.ejecutar(_entrada(web="robot")) for _ in range(8)]
+    assert all(r.ok and r.codigo == 200 and r.id is None for r in respuestas)
+    assert len(repo.intentos) == 8 and repo.registros == {}
+    # La misma IP, ya sin cupo, recibe el 429 al mandar un formulario válido.
+    assert caso.ejecutar(_entrada()).codigo == 429
+    assert repo.registros == {}
+
+
+def test_los_envios_demasiado_rapidos_tambien_cuentan_en_el_limite_por_ip() -> None:
+    caso, repo, _, _ = _caso()
+    for _ in range(5):
+        assert caso.ejecutar(_entrada(tiempo=500)).codigo == 200
+    assert caso.ejecutar(_entrada()).codigo == 429
+    assert repo.registros == {}
+
+
+def test_el_cupo_de_robots_de_una_ip_no_afecta_a_otra() -> None:
+    caso, _, _, _ = _caso()
+    for _ in range(6):
+        caso.ejecutar(_entrada(web="robot"))
+    otra = Entrada(datos=DATOS, ip="198.51.100.9", tiempo_relleno_ms=5000)
+    assert caso.ejecutar(otra).codigo == 200
+
+
 def test_tiempo_cero_sin_javascript_no_aplica_el_control() -> None:
     caso, repo, _, _ = _caso()
     assert caso.ejecutar(_entrada(tiempo=0)).ok
