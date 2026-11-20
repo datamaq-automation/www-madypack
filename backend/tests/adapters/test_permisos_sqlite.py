@@ -20,6 +20,22 @@ def test_base_nueva_nace_con_modo_600(tmp_path: Path) -> None:
     assert _modo(ruta) == 0o600
 
 
+def test_directorio_preexistente_abierto_pasa_a_0700(tmp_path: Path) -> None:
+    directorio = tmp_path / "datos"
+    directorio.mkdir()
+    os.chmod(directorio, 0o755)  # como el directorio que crea systemd o un mkdir a mano
+    RepositorioSQLite(directorio / "madypack.db")
+    assert _modo(directorio) == 0o700
+
+
+def test_directorio_nuevo_nace_0700_y_uno_ya_cerrado_no_cambia(tmp_path: Path) -> None:
+    nuevo = tmp_path / "nuevo"
+    RepositorioSQLite(nuevo / "madypack.db")
+    assert _modo(nuevo) == 0o700
+    RepositorioSQLite(nuevo / "madypack.db")
+    assert _modo(nuevo) == 0o700
+
+
 def test_base_preexistente_con_0644_pasa_a_0600_y_conserva_los_datos(tmp_path: Path) -> None:
     ruta = tmp_path / "madypack.db"
     repo = RepositorioSQLite(ruta)
