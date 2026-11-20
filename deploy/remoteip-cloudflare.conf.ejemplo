@@ -1,0 +1,53 @@
+# EJEMPLO de mod_remoteip para Apache detrás de Cloudflare. NO aplicado en ningún servidor.
+# Aplicarlo es un cambio de servidor: lo hace DevOps con OK previo del dueño, con respaldo, `httpd -t`
+# antes de recargar y una prueba con dos IP distintas (ver deploy/LEEME.md, "IP real del visitante").
+#
+# Para qué: Cloudflare conecta a Apache con sus propias IP. Sin remoteip, Apache (y el límite por IP del
+# backend) ve la IP del borde de Cloudflare: todos los visitantes de ese borde comparten el cupo de
+# envíos por hora. Con remoteip, Apache reemplaza la IP de la conexión por la que Cloudflare informa en
+# CF-Connecting-IP, pero SOLO si la conexión viene de uno de los rangos de Cloudflare de abajo; una
+# cabecera CF-Connecting-IP que mande otro cliente se ignora. Después mod_proxy la agrega como último
+# valor de X-Forwarded-For, y el backend la lee con CONFIAR_PROXY=true y PROXIES_CONFIABLES=127.0.0.1,::1
+# (ver backend/src/cotizaciones/adapters/api/ip_cliente.py). Los rangos de Cloudflare NO van en
+# PROXIES_CONFIABLES: el backend nunca habla directo con Cloudflare, habla con Apache.
+#
+# Rangos: lista oficial de Cloudflare, copiada el 20/11/2026 de https://www.cloudflare.com/ips-v4 y
+# https://www.cloudflare.com/ips-v6. Cloudflare los cambia de vez en cuando: antes de aplicar, volver a
+# copiarlos de esas dos URL (o leerlos de un archivo que DevOps mantiene, con RemoteIPTrustedProxyList).
+#
+# Requiere mod_remoteip cargado (LoadModule remoteip_module ...). Va en el contexto del servidor o del
+# VirtualHost de madypack.com.ar y de staging.madypack.com.ar.
+#
+# Complementos fuera de este archivo: que el origen solo acepte conexiones de esos rangos (firewall o
+# Authenticated Origin Pulls de Cloudflare), para que nadie llegue a Apache salteando a Cloudflare; y el
+# formato de log con la IP de la conexión (deploy/97-madypack-logformat.conf.ejemplo).
+
+<IfModule mod_remoteip.c>
+    RemoteIPHeader CF-Connecting-IP
+
+    # IPv4
+    RemoteIPTrustedProxy 173.245.48.0/20
+    RemoteIPTrustedProxy 103.21.244.0/22
+    RemoteIPTrustedProxy 103.22.200.0/22
+    RemoteIPTrustedProxy 103.31.4.0/22
+    RemoteIPTrustedProxy 141.101.64.0/18
+    RemoteIPTrustedProxy 108.162.192.0/18
+    RemoteIPTrustedProxy 190.93.240.0/20
+    RemoteIPTrustedProxy 188.114.96.0/20
+    RemoteIPTrustedProxy 197.234.240.0/22
+    RemoteIPTrustedProxy 198.41.128.0/17
+    RemoteIPTrustedProxy 162.158.0.0/15
+    RemoteIPTrustedProxy 104.16.0.0/13
+    RemoteIPTrustedProxy 104.24.0.0/14
+    RemoteIPTrustedProxy 172.64.0.0/13
+    RemoteIPTrustedProxy 131.0.72.0/22
+
+    # IPv6
+    RemoteIPTrustedProxy 2400:cb00::/32
+    RemoteIPTrustedProxy 2606:4700::/32
+    RemoteIPTrustedProxy 2803:f800::/32
+    RemoteIPTrustedProxy 2405:b500::/32
+    RemoteIPTrustedProxy 2405:8100::/32
+    RemoteIPTrustedProxy 2a06:98c0::/29
+    RemoteIPTrustedProxy 2c0f:f248::/32
+</IfModule>
