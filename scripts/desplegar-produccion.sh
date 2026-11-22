@@ -4,26 +4,34 @@
 # más puede dispararlo. El script corta en el primer problema y, en este orden:
 #   1. trae origin/main y resuelve el commit (por defecto, la punta de origin/main);
 #   2. exige que el commit pertenezca a origin/main (nunca una rama de trabajo);
-#   3. exige que el CI de ese commit (push a main) haya terminado en verde;
-#   4. exige que el instalador instalado en el servidor sea el de deploy/instalar.sh de ese commit
+#   3. exige que el instalador instalado en el servidor sea el de deploy/instalar.sh de ese commit
 #      (scripts/verificar-instalador.sh); el instalador no se copia solo, así que hay que actualizarlo
 #      antes de desplegar si cambió;
-#   5. baja el artefacto del CI de ESE commit (el paquete no se arma a mano) y verifica su SHA256;
+#   4. exige que el CI local (scripts/ci.sh) salga en verde sobre ese commit: el árbol de trabajo tiene
+#      que estar limpio y HEAD en el commit. (Con CI de GitHub apagado, esta es la verificación.)
+#   5. arma el paquete del commit con scripts/empaquetar.sh (git archive del commit exacto, VERSION y
+#      SHA256) y lo verifica;
 #   6. muestra qué va a desplegar y pide escribir DESPLEGAR;
 #   7. lo envía con scripts/desplegar-staging.sh --cuenta deploy-madypack.
 #
+# Modo heredado (--artefacto-ci): en lugar del paso 4 y 5 exige una corrida verde de ci.yml en GitHub
+# para ese commit y baja su artefacto. Solo sirve si el workflow de CI vuelve a estar activo.
+#
 # Uso: scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO \
-#        --sha256-instalador HEX64 [--commit HASH40] [--simular]
+#        --sha256-instalador HEX64 [--commit HASH40] [--artefacto-ci] [--simular]
 #
 #   --llave, --known-hosts, --host, --puerto   igual que scripts/desplegar-staging.sh (obligatorios).
 #   --sha256-instalador  SHA256 del instalador instalado en el servidor (sha256sum
 #                        /usr/local/sbin/madypack-install), tal como lo informa DevOps. Obligatorio.
 #   --commit    hash completo de un commit de main. Por defecto, la punta de origin/main.
+#               Con el modo por defecto, HEAD tiene que estar en ese commit (hacer checkout antes).
+#   --artefacto-ci  usa el artefacto y la corrida de GitHub Actions (requiere gh autenticado y CI activo).
 #   --simular   hace los pasos 1 a 5 y muestra lo que haría; no pide confirmación ni se conecta.
 #
 # Códigos de salida: 0 = desplegado; 1 = el instalador del servidor falló (se revierte solo);
 #   2 = argumentos o compuertas (nada se envió); 3 = el dueño no confirmó (nada se envió).
-# Requiere: git, gh (autenticado), python3, tar y sha256sum. Nunca muestra la llave.
+# Requiere: git, tar y sha256sum (modo por defecto); además gh (autenticado) y python3 con --artefacto-ci.
+# Nunca muestra la llave.
 set -euo pipefail
 
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -43,6 +51,7 @@ puerto=""
 commit=""
 sha_instalador=""
 simular=0
+artefacto_ci=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --llave)       [ $# -ge 2 ] || error "--llave necesita una ruta"; llave="$2"; shift 2 ;;
@@ -51,6 +60,7 @@ while [ $# -gt 0 ]; do
     --puerto)      [ $# -ge 2 ] || error "--puerto necesita un valor"; puerto="$2"; shift 2 ;;
     --commit)      [ $# -ge 2 ] || error "--commit necesita un hash"; commit="$2"; shift 2 ;;
     --sha256-instalador) [ $# -ge 2 ] || error "--sha256-instalador necesita un valor"; sha_instalador="$2"; shift 2 ;;
+    --artefacto-ci) artefacto_ci=1; shift ;;
     --simular)     simular=1; shift ;;
     -h|--help)     usar ;;
     *)             error "argumento desconocido '$1'" ;;
@@ -63,7 +73,12 @@ done
 [ -n "$puerto" ] || error "falta --puerto (obligatorio, sin valor por defecto)"
 [ -n "$sha_instalador" ] || error "falta --sha256-instalador: pedir a DevOps el sha256sum de /usr/local/sbin/madypack-install"
 [[ "$sha_instalador" =~ ^[0-9a-f]{64}$ ]] || error "--sha256-instalador debe tener 64 caracteres hexadecimales en minúscula"
-for comando in git gh python3 sha256sum; do
+if [ "$artefacto_ci" -eq 1 ]; then
+  requeridos="git gh python3 sha256sum"
+else
+  requeridos="git tar sha256sum"
+fi
+for comando in $requeridos; do
   command -v "$comando" > /dev/null 2>&1 || error "falta el comando '$comando'"
 done
 
@@ -83,41 +98,68 @@ git merge-base --is-ancestor "$commit" origin/main \
   || error "el commit $commit NO pertenece a origin/main: en producción solo se despliega lo que está en main"
 echo "   OK"
 
-echo "== 3/5 CI del commit en verde"
-corridas="$(gh run list --workflow ci.yml --commit "$commit" --limit 20 \
-  --json databaseId,conclusion,event,headBranch 2> /dev/null)" \
-  || error "no pude consultar las corridas de GitHub (¿gh está autenticado?)"
-corrida="$(printf '%s' "$corridas" | python3 -I -c '
+if [ "$artefacto_ci" -eq 1 ]; then
+  echo "   (modo --artefacto-ci: CI de GitHub Actions)"
+  corridas="$(gh run list --workflow ci.yml --commit "$commit" --limit 20 \
+    --json databaseId,conclusion,event,headBranch 2> /dev/null)" \
+    || error "no pude consultar las corridas de GitHub (¿gh está autenticado?)"
+  corrida="$(printf '%s' "$corridas" | python3 -I -c '
 import json, sys
 for c in json.load(sys.stdin):
     if c.get("event") == "push" and c.get("headBranch") == "main" and c.get("conclusion") == "success":
         print(c["databaseId"])
         break
 ')"
-[ -n "$corrida" ] || error "no hay una corrida del CI en verde (push a main) para $commit: no se despliega"
-echo "   corrida $corrida en verde"
+  [ -n "$corrida" ] || error "no hay una corrida del CI en verde (push a main) para $commit: no se despliega"
+  echo "   corrida $corrida en verde"
+fi
 
-echo "== 4/5 Instalador del servidor = deploy/instalar.sh de ese commit"
+echo "== 3/5 Instalador del servidor = deploy/instalar.sh de ese commit"
 "$AQUI/verificar-instalador.sh" --commit "$commit" --sha256 "$sha_instalador" \
   || error "el instalador del servidor no es el de $commit: actualizarlo antes de desplegar (ver deploy/LEEME.md), no se envió nada"
 
-echo "== 5/5 Paquete: artefacto del CI de ese commit"
+if [ "$artefacto_ci" -eq 0 ]; then
+  echo "== 4/5 CI local en verde sobre ese commit"
+  [ "$(git rev-parse HEAD)" = "$commit" ] \
+    || error "HEAD no está en $commit: hacer checkout de ese commit antes de desplegar (no se envió nada)"
+  [ -z "$(git status --porcelain)" ] \
+    || error "el árbol de trabajo tiene cambios sin commitear: dejarlo limpio antes de desplegar (no se envió nada)"
+  "$AQUI/ci.sh" || error "el CI local (scripts/ci.sh) no salió en verde para $commit: no se despliega"
+  echo "   CI local OK"
+fi
+
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-gh run download "$corrida" --name "madypack-paquete-$commit" --dir "$tmp" > /dev/null 2>&1 \
-  || error "no pude bajar el artefacto madypack-paquete-$commit (¿venció? el CI lo guarda 14 días; se puede volver a correr el CI de ese commit)"
-paquete="$tmp/madypack-backend-$commit.tar.gz"
-{ [ -f "$paquete" ] && [ -f "$paquete.sha256" ]; } || error "el artefacto no trae madypack-backend-$commit.tar.gz y su .sha256"
-(cd "$tmp" && sha256sum -c --status "madypack-backend-$commit.tar.gz.sha256") \
-  || error "el SHA256 del artefacto no coincide con su .sha256: no se despliega"
-echo "   SHA256 verificado"
+if [ "$artefacto_ci" -eq 1 ]; then
+  echo "== 5/5 Paquete: artefacto del CI de ese commit"
+  gh run download "$corrida" --name "madypack-paquete-$commit" --dir "$tmp" > /dev/null 2>&1 \
+    || error "no pude bajar el artefacto madypack-paquete-$commit (¿venció? el CI lo guarda 14 días; se puede volver a correr el CI de ese commit)"
+  paquete="$tmp/madypack-backend-$commit.tar.gz"
+  { [ -f "$paquete" ] && [ -f "$paquete.sha256" ]; } || error "el artefacto no trae madypack-backend-$commit.tar.gz y su .sha256"
+  (cd "$tmp" && sha256sum -c --status "madypack-backend-$commit.tar.gz.sha256") \
+    || error "el SHA256 del artefacto no coincide con su .sha256: no se despliega"
+  echo "   SHA256 verificado"
+else
+  echo "== 5/5 Paquete armado localmente desde el commit (mismo formato que el CI)"
+  mkdir "$tmp/paquete"
+  "$AQUI/empaquetar.sh" "$commit" --salida "$tmp/paquete" > /dev/null \
+    || error "no pude armar el paquete de $commit: no se despliega"
+  paquete="$tmp/paquete/madypack-backend-$commit.tar.gz"
+  (cd "$tmp/paquete" && sha256sum -c --status "madypack-backend-$commit.tar.gz.sha256") \
+    || error "el SHA256 del paquete armado no coincide con su .sha256: no se despliega"
+  echo "   SHA256 verificado"
+fi
 
 echo
 echo "Se va a desplegar a PRODUCCIÓN:"
 echo "   commit : $commit"
 echo "   asunto : $(git log -1 --format='%s' "$commit")"
 echo "   fecha  : $(git log -1 --format='%ci' "$commit")"
-echo "   CI     : corrida $corrida (verde)"
+if [ "$artefacto_ci" -eq 1 ]; then
+  echo "   CI     : corrida $corrida (verde, GitHub Actions)"
+else
+  echo "   CI     : scripts/ci.sh local en verde"
+fi
 echo "   SHA256 : $(cut -d' ' -f1 "$paquete.sha256")"
 echo "   destino: deploy-madypack@$host:$puerto"
 

@@ -9,7 +9,8 @@ conviene tratarlo como un release grande. Complementa `docs/RELEASE-PRODUCCION.m
 ## Antes
 1. **Qué se despliega.** `git fetch` y `git log --oneline 5b20fcf..origin/main | wc -l`; leer los PR del salto. Anotar el
    commit activo actual: `readlink /opt/apache/madypack/current` (DevOps, solo lectura).
-2. **CI en verde** en el commit de `main` y artefacto vigente (se conserva 14 días; si venció, volver a correr el CI).
+2. **CI local en verde** sobre el commit a desplegar: `git checkout <commit>` (HEAD en ese commit, árbol limpio) y
+   `./scripts/ci.sh`. El CI de GitHub está apagado por decisión del dueño (22/11/2026); el script lo vuelve a correr al desplegar.
 3. **Instalador del servidor = el del commit** (`scripts/verificar-instalador.sh`; el SHA256 lo informa DevOps con
    `sha256sum /usr/local/sbin/madypack-install`). Si cambió desde el 05/11, DevOps lo actualiza con OK del dueño.
 4. **Correo.** Confirmar en solo lectura (nombres, sin imprimir valores) que `MAIL_DESTINO` y `MAIL_RESPUESTAS` son
@@ -39,7 +40,8 @@ conviene tratarlo como un release grande. Complementa `docs/RELEASE-PRODUCCION.m
 
 ## Durante
 11. `scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO --sha256-instalador SHA`
-    (escribir `DESPLEGAR` solo después de leer commit, asunto y CI). El instalador reinicia el servicio y espera que
+    (escribir `DESPLEGAR` solo después de leer commit, asunto y el resultado del CI local). Sin `gh`: arma el paquete
+    con `scripts/empaquetar.sh` desde el commit exacto. El instalador reinicia el servicio y espera que
     `/api/salud` informe el commit; si falla, **revierte solo** (código de salida 1).
 
 ## Después

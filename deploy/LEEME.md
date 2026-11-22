@@ -174,8 +174,16 @@ de `main` cambia el sitio público**.
 
 ```bash
 scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO \
-  --sha256-instalador SHA256_DEL_SERVIDOR [--commit HASH40] [--simular]
+  --sha256-instalador SHA256_DEL_SERVIDOR [--commit HASH40] [--artefacto-ci] [--simular]
 ```
+
+**Modo por defecto (CI de GitHub apagado).** El CI de GitHub Actions está desactivado por decisión del dueño
+(22/11/2026), así que el script no pide ninguna corrida ni artefacto. En su lugar, la verificación es el CI local:
+`scripts/ci.sh` sobre el commit exacto que se despliega. Para desplegar, HEAD tiene que estar en ese commit y el árbol
+de trabajo tiene que estar limpio (`--commit` distinto de HEAD se rechaza: hacer `git checkout` del commit antes).
+El paquete lo arma `scripts/empaquetar.sh` desde ese commit (mismo formato que el job `paquete` del CI). No necesita `gh`.
+`--artefacto-ci` conserva el modo anterior (corrida verde de `ci.yml` y artefacto del CI); solo sirve si el workflow
+vuelve a estar activo.
 
 **Paso obligatorio: el instalador de producción tiene que ser el de `deploy/instalar.sh` del commit.** El instalador no
 se copia solo al servidor: si cambió en el repo desde el último despliegue y quedó la versión vieja, el release nuevo se
@@ -188,10 +196,11 @@ La comprobación en sí está en `scripts/verificar-instalador.sh`, que también
 Corta en el primer problema, en este orden:
 1. Trae `origin/main` y resuelve el commit (por defecto, la punta de `origin/main`).
 2. Exige que el commit **pertenezca a `origin/main`**: nunca una rama de trabajo.
-3. Exige que el **CI de ese commit** (push a `main`) haya terminado **en verde**.
-4. Exige que el **instalador instalado en el servidor** sea el de `deploy/instalar.sh` de ese commit (paso obligatorio, arriba).
-5. Baja el **artefacto del CI de ese commit** (el paquete no se arma a mano) y verifica su SHA256. El CI lo conserva
-   14 días; si venció, se vuelve a correr el CI de ese commit.
+3. Exige que el **instalador instalado en el servidor** sea el de `deploy/instalar.sh` de ese commit (paso obligatorio, arriba).
+4. Exige que el **CI local** (`scripts/ci.sh`) salga en verde sobre ese commit: HEAD en el commit y árbol limpio.
+   Con `--artefacto-ci`, en cambio, exige que el **CI de GitHub** (push a `main`) de ese commit haya terminado **en verde**
+   y baja su artefacto (se conserva 14 días).
+5. Arma el paquete del commit con `scripts/empaquetar.sh` (o baja el artefacto, con `--artefacto-ci`) y verifica su SHA256.
 6. Muestra qué va a desplegar y pide escribir `DESPLEGAR`.
 7. Lo envía con `scripts/desplegar-staging.sh --cuenta deploy-madypack`, por un solo stream, con
    `StrictHostKeyChecking=yes` y el `known_hosts` que se le pasa (verificar su huella antes de usarlo).
@@ -244,7 +253,9 @@ tras un reinicio del VPS el sitio quedaría caído.
 sudo /usr/local/sbin/madypack-install --revertir <COMMIT_ANTERIOR>
 ```
 
-**Qué se verificó.** `desplegar-produccion.sh` se probó con `gh` y `ssh` dobles y un repo real de prueba, y después con
+**Qué se verificó.** `desplegar-produccion.sh` se prueba con `ssh` doble, `gh` doble y `ci.sh` doble sobre un repo real de
+prueba (`backend/tests/deploy/test_desplegar_produccion.py`): el modo por defecto (paquete local, compuertas de `ci.sh`,
+árbol limpio, HEAD, instalador, confirmación y el paquete enviado) y el modo `--artefacto-ci`. Antes, con `gh` y `ssh` dobles, y después con
 tres despliegues reales (05/11/2026): sudo, instalador, arranque de `madypack.service` y el cambio atómico de `current`
 entre releases funcionaron en producción. **Qué NO está probado:** el rollback automático del instalador en producción (se
 probó con dobles de `systemctl`; en el servidor real nunca falló un despliegue).
