@@ -955,3 +955,82 @@ def test_sitekey_invalida_aborta_sin_activar_nada(
     assert resultado.returncode == 1
     assert "MADY_TURNSTILE_SITEKEY debe tener formato" in resultado.stderr
     assert _activo(entorno) is None
+
+
+# --- formulario-config.js: la URL versionada lleva el hash de su contenido final (#180) ---
+_INDEX_CON_FORMULARIO = (
+    b'<h1>ficticio</h1>\n<script src="assets/js/formulario-config.js?v=__VERSION__"></script>\n'
+    b'<meta name="robots" content="index, follow">\n'
+)
+
+
+def _hash12(ruta: Path) -> str:
+    return hashlib.sha256(ruta.read_bytes()).hexdigest()[:12]
+
+
+def test_formulario_config_se_versiona_con_hash_de_su_contenido(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(
+        entorno,
+        A,
+        extra={
+            _RUTA_FORMULARIO: CONFIG_FORMULARIO_FICTICIA,
+            "frontend/index.html": _INDEX_CON_FORMULARIO,
+        },
+    )
+    clave = "0x4AAAAAAAbcdefghij"
+    resultado = _instalar(entorno, A, systemctl, MADY_TURNSTILE_SITEKEY=clave)
+    assert resultado.returncode == 0, resultado.stderr
+
+    frontend = _frontend_del_release(entorno, A)
+    html = (frontend / "index.html").read_text(encoding="utf-8")
+    hash_esperado = _hash12(frontend / "assets" / "js" / "formulario-config.js")
+    assert f"formulario-config.js?v={hash_esperado}" in html
+    assert f"formulario-config.js?v={A[:12]}" not in html
+    assert "__VERSION__" not in html
+
+
+def test_cambiar_la_clave_del_mismo_commit_cambia_la_url_de_formulario(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    """Mismo commit y otra clave dan otra URL; si no, la caché de 4 h sirve la vieja."""
+    _paquete(
+        entorno,
+        A,
+        extra={
+            _RUTA_FORMULARIO: CONFIG_FORMULARIO_FICTICIA,
+            "frontend/index.html": _INDEX_CON_FORMULARIO,
+        },
+    )
+    primera = _instalar(entorno, A, systemctl, MADY_TURNSTILE_SITEKEY="0x4AAAAAAAbcdefghij")
+    assert primera.returncode == 0, primera.stderr
+    html_1 = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
+
+    # El instalador consume el paquete: se vuelve a dejar en incoming para la segunda instalación.
+    _paquete(
+        entorno,
+        A,
+        extra={
+            _RUTA_FORMULARIO: CONFIG_FORMULARIO_FICTICIA,
+            "frontend/index.html": _INDEX_CON_FORMULARIO,
+        },
+    )
+    segunda = _instalar(entorno, A, systemctl, MADY_TURNSTILE_SITEKEY="0x4AAAAAAAzyxwvutsrqpo")
+    assert segunda.returncode == 0, segunda.stderr
+    html_2 = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
+
+    url_1 = re.search(r"formulario-config\.js\?v=(\w+)", html_1)
+    url_2 = re.search(r"formulario-config\.js\?v=(\w+)", html_2)
+    assert url_1 and url_2 and url_1.group(1) != url_2.group(1)
+
+
+def test_sin_formulario_config_queda_la_version_del_commit(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    """Sin el archivo en el paquete, la referencia (si existiera) conserva la versión del commit."""
+    _paquete(entorno, A, extra={"frontend/index.html": _INDEX_CON_FORMULARIO})
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    html = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
+    assert f"formulario-config.js?v={A[:12]}" in html
