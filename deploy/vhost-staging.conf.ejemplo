@@ -44,6 +44,7 @@
             ExpiresByType image/x-icon "access plus 1 year"
             ExpiresByType font/woff2 "access plus 1 year"
             ExpiresByType application/javascript "access plus 0 seconds"
+            ExpiresByType text/javascript "access plus 0 seconds"
         </IfModule>
         # Scripts: el navegador revalida en cada carga (los módulos ES importan sin ?v=).
         <IfModule mod_headers.c>

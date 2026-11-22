@@ -62,6 +62,13 @@ documentada en `endurecimiento.py`); el backend solo agrega `Cache-Control: no-s
 | `Content-Security-Policy` | **Falta** (hallazgo 5.a de `docs/fortalecimiento.md`) |
 | `Strict-Transport-Security` | No figura en los ejemplos del repo; **no verificado** en el servidor |
 
+**Dónde va cada una (nota del 22/11/2026):**
+- **HSTS** se activa en Cloudflare (SSL/TLS → Edge Certificates), no en el vhost. Lo decide el dueño.
+- **CSP en Report-Only** irá como `Header always set` en el bloque `<VirtualHost *:443>` de
+  `deploy/vhost-produccion.conf.ejemplo`, junto a las otras cabeceras. Nunca en `frontend/.htaccess`, porque
+  `AllowOverride None` hace que ese archivo no se lea en producción.
+- Ninguna de las dos está en el vhost todavía: no se agregan hasta tener el OK del dueño.
+
 La CSP no se puede cerrar del todo: `index.html` tiene scripts en línea (JSON-LD, un bloque en la línea 74 y otro
 en la 607) y mide con Google Tag Manager, Meta y un iframe de Google Maps. Propuesta en dos pasos, y la primera
 va sin riesgo:

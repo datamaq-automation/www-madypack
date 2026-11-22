@@ -157,6 +157,7 @@ def test_las_redirecciones_van_por_include_y_antes_del_proxy() -> None:
 _MODULOS = (
     ("mpm_event_module", "mod_mpm_event.so"),
     ("authz_core_module", "mod_authz_core.so"),
+    ("authz_host_module", "mod_authz_host.so"),  # Require ip de /api/salud
     ("alias_module", "mod_alias.so"),
     ("mime_module", "mod_mime.so"),
     ("filter_module", "mod_filter.so"),

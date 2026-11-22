@@ -11,7 +11,15 @@
 # - Las reglas de redirección de WordPress (301 y 410) vienen de un archivo aparte, incluido ANTES del
 #   proxy. Ese archivo se arma con deploy/redirecciones-apache.conf.ejemplo en la versión que tiene
 #   los patrones con barra inicial (PR #53). La versión sin barra NO funciona dentro de un VirtualHost.
-# - Requiere mod_ssl, mod_proxy, mod_proxy_http, mod_headers y mod_rewrite (para las redirecciones);
+# - AllowOverride None: frontend/.htaccess NO se lee en producción. Todo lo que el frontend necesita (caché de
+#   los .js, tipos MIME, cabeceras de seguridad) tiene que estar en ESTE archivo; el .htaccess no es fuente
+#   de verdad en producción.
+# - Las cabeceras de seguridad (X-Content-Type-Options, Referrer-Policy, X-Frame-Options, Permissions-Policy)
+#   salen de este vhost. HSTS NO va aquí: se activa en Cloudflare (SSL/TLS → Edge Certificates). La CSP en
+#   modo Report-Only irá como `Header always set` en este mismo bloque, nunca en el .htaccess (ver
+#   docs/verificacion-ciberdefensa.md §4).
+# - Requiere mod_ssl, mod_proxy, mod_proxy_http, mod_headers, mod_rewrite (para las redirecciones) y
+#   mod_authz_host (para `Require ip` de /api/salud);
 #   mod_mime, mod_deflate y mod_expires son opcionales (sus bloques solo actúan si están cargados).
 #
 # CONSERVAR del vhost real (no se copian aquí; DevOps lo tiene respaldado). Del vhost actual de
@@ -62,9 +70,13 @@
             ExpiresByType image/jpeg "access plus 1 year"
             ExpiresByType image/x-icon "access plus 1 year"
             ExpiresByType font/woff2 "access plus 1 year"
+            # Apache sirve los .js como text/javascript (no application/javascript): las dos líneas van.
             ExpiresByType application/javascript "access plus 0 seconds"
+            ExpiresByType text/javascript "access plus 0 seconds"
         </IfModule>
-        # Scripts: el navegador revalida en cada carga (los módulos ES importan sin ?v=).
+        # Scripts: el navegador revalida en cada carga (los módulos ES importan sin ?v=). Esta regla es la
+        # que de verdad fija el no-cache de los .js (#180): ExpiresByType no basta, y Cloudflare debe respetar
+        # estas cabeceras (Browser Cache TTL en "Respect Existing Headers", pendiente de DevOps y del dueño).
         <IfModule mod_headers.c>
             <FilesMatch "\.js$">
                 Header set Cache-Control "no-cache"
@@ -95,11 +107,11 @@
     ProxyPassReverse /api/       http://127.0.0.1:8001/api/
     RequestHeader set X-Forwarded-Proto "https"
 
-    # DECISIÓN DEL DUEÑO (opcional): /api/salud devuelve el commit desplegado y hoy queda público. Para dejarlo
-    # solo local, descomentar. No rompe el despliegue: el instalador consulta 127.0.0.1:8001 directamente.
-    # <Location "/api/salud">
-    #     Require ip 127.0.0.1 ::1
-    # </Location>
+    # /api/salud devuelve el commit desplegado: queda solo local (activo en el vhost instalado, según la
+    # comparación de DevOps del 22/11/2026). No rompe el despliegue: el instalador consulta 127.0.0.1:8001 directo.
+    <Location "/api/salud">
+        Require ip 127.0.0.1 ::1
+    </Location>
 
     # Tipos MIME que el frontend necesita (el .htaccess ya no se lee).
     <IfModule mod_mime.c>
