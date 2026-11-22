@@ -40,8 +40,14 @@ esac
 
 SSH_DOBLE = """#!/bin/bash
 printf '%s\\n' "$@" > "{log_ssh}"
-cat > /dev/null
+cat > "{log_ssh}.stdin"
 exit "${{FAKE_SSH_RC:-0}}"
+"""
+
+# ci.sh de prueba, dentro del clon: registra la corrida y sale con FAKE_CI_RC (0 por defecto).
+CI_DOBLE = """#!/bin/bash
+echo ci >> "{log_ci}"
+exit "${{FAKE_CI_RC:-0}}"
 """
 
 
@@ -54,6 +60,7 @@ class Entorno:
     known: Path
     log_gh: Path
     log_ssh: Path
+    log_ci: Path
     c1: str
     c2: str
     lateral: str
@@ -97,6 +104,20 @@ def entorno(tmp_path: Path) -> Entorno:
     # verificar-instalador.sh lee deploy/instalar.sh del commit: cada commit lo trae.
     (clon / "deploy").mkdir()
     shutil.copy(INSTALAR, clon / "deploy" / "instalar.sh")
+    # Los scripts van en el primer commit: el modo por defecto exige un árbol limpio.
+    (clon / "scripts").mkdir()
+    for script in (
+        "desplegar-produccion.sh",
+        "desplegar-staging.sh",
+        "verificar-instalador.sh",
+        "empaquetar.sh",
+    ):
+        destino = clon / "scripts" / script
+        shutil.copy(RAIZ / "scripts" / script, destino)
+        destino.chmod(0o755)
+    log_ci = tmp_path / "ci.log"
+    (clon / "scripts" / "ci.sh").write_text(CI_DOBLE.format(log_ci=log_ci), encoding="utf-8")
+    (clon / "scripts" / "ci.sh").chmod(0o755)
     c1 = _commit(clon, "uno")
     c2 = _commit(clon, "dos")
     _git(clon, "push", "-q", "origin", "main")
@@ -104,12 +125,6 @@ def entorno(tmp_path: Path) -> Entorno:
     lateral = _commit(clon, "lateral")
     _git(clon, "push", "-q", "origin", "trabajo")
     _git(clon, "checkout", "-q", "main")
-
-    (clon / "scripts").mkdir()
-    for script in ("desplegar-produccion.sh", "desplegar-staging.sh", "verificar-instalador.sh"):
-        destino = clon / "scripts" / script
-        shutil.copy(RAIZ / "scripts" / script, destino)
-        destino.chmod(0o755)
 
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -125,7 +140,7 @@ def entorno(tmp_path: Path) -> Entorno:
     llave.chmod(0o600)
     known = tmp_path / "known_hosts"
     known.write_text(f"{HOST} ssh-ed25519 AAAAFALSA\n", encoding="utf-8")
-    return Entorno(tmp_path, clon, bin_dir, llave, known, log_gh, log_ssh, c1, c2, lateral)
+    return Entorno(tmp_path, clon, bin_dir, llave, known, log_gh, log_ssh, log_ci, c1, c2, lateral)
 
 
 def _artefacto(e: Entorno, commit: str, *, alterar: bool = False) -> Path:
@@ -149,15 +164,21 @@ def _correr(
     corridas: list[dict[str, object]] | None = None,
     artefacto: Path | None = None,
     entrada: str = "DESPLEGAR\n",
+    artefacto_ci: bool = True,
     **entorno_extra: str,
 ) -> subprocess.CompletedProcess[str]:
+    """Corre el script. Por defecto en modo --artefacto-ci (las pruebas de la compuerta de GitHub);
+    artefacto_ci=False usa el modo por defecto, que arma el paquete localmente con ci.sh."""
     if "--sha256-instalador" not in extra:
         extra = (*extra, "--sha256-instalador", SHA_INSTALADOR)
+    if artefacto_ci:
+        extra = ("--artefacto-ci", *extra)
     entorno = {
         **os.environ,
         "PATH": f"{e.bin}:{os.environ['PATH']}",
         "FAKE_RUNS": json.dumps(VERDE if corridas is None else corridas),
         "FAKE_ARTEFACTO": str(artefacto if artefacto is not None else _artefacto(e, e.c2)),
+        "FAKE_CI_RC": "0",
         **entorno_extra,
     }
     return subprocess.run(
@@ -358,3 +379,133 @@ def test_instalador_distinto_frena_antes_de_bajar_el_paquete(entorno: Entorno) -
     # La compuerta va antes de bajar el artefacto y de pedir la confirmación.
     assert "run download" not in entorno.log_gh.read_text(encoding="utf-8")
     assert "Se va a desplegar" not in resultado.stdout
+
+
+# --- Modo por defecto: paquete local y compuertas con ci.sh (sin GitHub) --------------------------
+
+
+def _paquete_enviado(e: Entorno) -> tuple[dict[str, bytes], str]:
+    """Lo que el script mandó por ssh (tar con el paquete y su .sha256) y el nombre del paquete."""
+    import io
+    import tarfile
+
+    datos = (e.log_ssh.parent / "ssh.log.stdin").read_bytes()
+    archivos: dict[str, bytes] = {}
+    with tarfile.open(fileobj=io.BytesIO(datos), mode="r:") as tar:
+        for miembro in tar.getmembers():
+            archivos[miembro.name] = tar.extractfile(miembro).read()  # type: ignore[union-attr]
+    nombre = next(n for n in archivos if n.endswith(".tar.gz"))
+    return archivos, nombre
+
+
+def test_local_arma_el_paquete_del_commit_sin_consultar_github(entorno: Entorno) -> None:
+    resultado = _correr(entorno, artefacto_ci=False)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert _ssh_destino_y_comando(entorno) == (f"deploy-madypack@{HOST}", entorno.c2)
+    # Sin el modo --artefacto-ci no hay nada que pedirle a GitHub, ni corrida ni artefacto.
+    assert not entorno.log_gh.exists()
+    assert entorno.log_ci.exists(), "el CI local tiene que correr"
+
+    archivos, nombre = _paquete_enviado(entorno)
+    assert nombre == f"madypack-backend-{entorno.c2}.tar.gz"
+    assert f"{nombre}.sha256" in archivos
+    # El paquete enviado es el de git archive del commit, con VERSION = commit.
+    import io
+    import tarfile
+
+    with tarfile.open(fileobj=io.BytesIO(archivos[nombre]), mode="r:gz") as tar:
+        # tar -C carpeta . deja los nombres con "./": se comparan sin ese prefijo.
+        nombres = {n.removeprefix("./") for n in tar.getnames()}
+        version = tar.extractfile("./VERSION").read().decode().strip()  # type: ignore[union-attr]
+        assert version == entorno.c2
+        assert "scripts/desplegar-produccion.sh" in nombres
+
+
+def test_local_el_sha_del_paquete_enviado_coincide(entorno: Entorno) -> None:
+    resultado = _correr(entorno, artefacto_ci=False)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    archivos, nombre = _paquete_enviado(entorno)
+    esperado = archivos[f"{nombre}.sha256"].decode().split()[0]
+    assert hashlib.sha256(archivos[nombre]).hexdigest() == esperado
+
+
+def test_local_no_necesita_el_artefacto_del_ci(entorno: Entorno) -> None:
+    resultado = _correr(entorno, artefacto_ci=False, FAKE_SIN_ARTEFACTO="1")
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+
+
+def test_local_acepta_un_commit_anterior_si_HEAD_esta_ahi(entorno: Entorno) -> None:
+    _git(entorno.clon, "checkout", "-q", entorno.c1)
+    resultado = _correr(entorno, "--commit", entorno.c1, artefacto_ci=False)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert _ssh_destino_y_comando(entorno) == (f"deploy-madypack@{HOST}", entorno.c1)
+
+
+def test_local_un_commit_distinto_de_HEAD_frena_sin_correr_el_ci(entorno: Entorno) -> None:
+    resultado = _correr(entorno, "--commit", entorno.c1, artefacto_ci=False)
+    assert resultado.returncode == 2
+    assert "HEAD no está en" in resultado.stderr
+    assert not entorno.log_ci.exists()
+    assert not entorno.log_ssh.exists()
+
+
+def test_local_un_commit_de_una_rama_de_trabajo_no_se_despliega(entorno: Entorno) -> None:
+    resultado = _correr(entorno, "--commit", entorno.lateral, artefacto_ci=False)
+    assert resultado.returncode == 2
+    assert "NO pertenece a origin/main" in resultado.stderr
+    assert not entorno.log_ci.exists()
+    assert not entorno.log_ssh.exists()
+
+
+def test_local_ci_en_rojo_no_se_envia(entorno: Entorno) -> None:
+    resultado = _correr(entorno, artefacto_ci=False, FAKE_CI_RC="1")
+    assert resultado.returncode == 2
+    assert "CI local" in resultado.stderr and "no se despliega" in resultado.stderr
+    assert entorno.log_ci.exists()
+    assert not entorno.log_ssh.exists()
+    assert "Se va a desplegar" not in resultado.stdout
+
+
+def test_local_arbol_con_cambios_sin_commitear_no_se_despliega(entorno: Entorno) -> None:
+    (entorno.clon / "uno").write_text("cambio sin commitear\n", encoding="utf-8")
+    resultado = _correr(entorno, artefacto_ci=False)
+    assert resultado.returncode == 2
+    assert "cambios sin commitear" in resultado.stderr
+    assert not entorno.log_ci.exists()
+    assert not entorno.log_ssh.exists()
+
+
+def test_local_instalador_distinto_frena_antes_del_ci(entorno: Entorno) -> None:
+    resultado = _correr(entorno, "--sha256-instalador", "0" * 64, artefacto_ci=False)
+    assert resultado.returncode == 2
+    assert "NO coincide" in resultado.stderr
+    assert not entorno.log_ci.exists(), "el instalador se verifica antes de correr el CI"
+    assert not entorno.log_ssh.exists()
+
+
+def test_local_sin_la_palabra_exacta_no_se_envia_nada(entorno: Entorno) -> None:
+    resultado = _correr(entorno, artefacto_ci=False, entrada="no\n")
+    assert resultado.returncode == 3
+    assert "Cancelado" in resultado.stderr
+    assert not entorno.log_ssh.exists()
+
+
+def test_local_simular_corre_las_compuertas_y_no_se_conecta(entorno: Entorno) -> None:
+    resultado = _correr(entorno, "--simular", artefacto_ci=False, entrada="")
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert entorno.log_ci.exists()
+    assert "--simular" in resultado.stdout
+    assert not entorno.log_ssh.exists()
+
+
+def test_local_no_requiere_gh_ni_python3_en_el_chequeo(entorno: Entorno) -> None:
+    """El modo por defecto no exige gh: el chequeo de comandos solo mira git, tar y sha256sum."""
+    texto = (RAIZ / "scripts" / "desplegar-produccion.sh").read_text(encoding="utf-8")
+    assert 'requeridos="git tar sha256sum"' in texto
+
+
+def test_artefacto_ci_sigue_disponible_y_no_corre_el_ci_local(entorno: Entorno) -> None:
+    resultado = _correr(entorno)
+    assert resultado.returncode == 0, resultado.stdout + resultado.stderr
+    assert not entorno.log_ci.exists()
+    assert "--workflow ci.yml" in entorno.log_gh.read_text(encoding="utf-8")
