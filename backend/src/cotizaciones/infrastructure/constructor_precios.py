@@ -1,0 +1,101 @@
+"""Carga dinámica del constructor de la fuente de precios (decisión técnica, 23/11/2026).
+
+Variable: PRECIOS_CONSTRUCTOR, con la forma "modulo:funcion"
+(por ejemplo "composicion.precios:construir").
+- Vacía: sin fuente de precios (SinPrecios). El valor de cada cotización queda null.
+- Con valor: se valida AL ARRANCAR. El módulo tiene que estar dentro del paquete permitido
+  (`composicion`), la función tiene que existir, ser invocable sin argumentos y devolver un objeto
+  con `precios` y `resumen()`. Si algo falla, el arranque se detiene con un mensaje que nombra el
+  problema, sin valores.
+
+Este módulo NO importa `composicion` ni `presupuestador` de forma estática: la carga es por nombre.
+"""
+
+from __future__ import annotations
+
+import importlib
+import inspect
+from collections.abc import Callable
+from typing import cast
+
+from catalogo.valores import todas_las_combinaciones
+from cotizaciones.adapters.precios.sin_precios import SinPrecios
+from cotizaciones.application.puertos import ConfiguracionDePrecios
+
+VARIABLE = "PRECIOS_CONSTRUCTOR"
+PAQUETE_PERMITIDO = "composicion"
+
+
+class ConstructorInvalido(ValueError):
+    """La configuración del constructor de precios no sirve. Impide arrancar."""
+
+
+class SinConfiguracion:
+    """Sin constructor configurado: ninguna combinación tiene precio."""
+
+    def __init__(self) -> None:
+        self.precios = SinPrecios()
+
+    def resumen(self) -> dict[str, object]:
+        combinaciones = len(list(todas_las_combinaciones()))
+        return {
+            "fuente": "sin_precios",
+            "combinaciones_con_valor": 0,
+            "combinaciones": combinaciones,
+        }
+
+
+def cargar(valor: str | None) -> Callable[[], object] | None:
+    """Función constructora según la variable, o None si está vacía. Lanza ConstructorInvalido."""
+    if valor is None or not valor.strip():
+        return None
+    modulo, separador, funcion = valor.strip().partition(":")
+    if not separador or not modulo or not funcion:
+        raise ConstructorInvalido(f"{VARIABLE} debe tener la forma 'modulo:funcion'")
+    if modulo != PAQUETE_PERMITIDO and not modulo.startswith(PAQUETE_PERMITIDO + "."):
+        raise ConstructorInvalido(
+            f"{VARIABLE}: el módulo '{modulo}' está fuera del paquete "
+            f"permitido '{PAQUETE_PERMITIDO}'"
+        )
+    try:
+        mod = importlib.import_module(modulo)
+    except ImportError:
+        raise ConstructorInvalido(f"{VARIABLE}: no se pudo importar el módulo '{modulo}'") from None
+    objeto: object = getattr(mod, funcion, None)
+    if objeto is None:
+        raise ConstructorInvalido(f"{VARIABLE}: '{modulo}' no tiene la función '{funcion}'")
+    if not callable(objeto):
+        raise ConstructorInvalido(f"{VARIABLE}: '{funcion}' no es invocable")
+    if _requiere_argumentos(objeto):
+        raise ConstructorInvalido(f"{VARIABLE}: '{funcion}' debe poder llamarse sin argumentos")
+    return cast(Callable[[], object], objeto)
+
+
+def _requiere_argumentos(objeto: object) -> bool:
+    try:
+        firma = inspect.signature(cast(Callable[..., object], objeto))
+    except (TypeError, ValueError):
+        return False
+    return any(
+        p.default is p.empty
+        and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)
+        for p in firma.parameters.values()
+    )
+
+
+def construir(constructor: Callable[[], object]) -> ConfiguracionDePrecios:
+    """Llama al constructor y valida la forma del resultado. Lanza ConstructorInvalido."""
+    resultado = constructor()
+    if not hasattr(resultado, "precios") or not callable(getattr(resultado, "resumen", None)):
+        raise ConstructorInvalido(
+            f"{VARIABLE}: el constructor debe devolver un objeto con 'precios' y 'resumen()'"
+        )
+    return cast(ConfiguracionDePrecios, resultado)
+
+
+def desde_entorno(valor: str | None) -> ConfiguracionDePrecios:
+    """Configuración de precios para la app. Sin variable: SinConfiguracion."""
+    constructor = cargar(valor)
+    if constructor is None:
+        return cast(ConfiguracionDePrecios, SinConfiguracion())
+    return construir(constructor)

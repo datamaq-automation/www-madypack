@@ -19,9 +19,6 @@ from cotizaciones.adapters.api.ip_cliente import IpConfig, parsear_redes
 from cotizaciones.adapters.api.rutas import crear_router
 from cotizaciones.adapters.correo.smtp import CorreoSMTP
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.adapters.precios.correspondencia import cargar_correspondencia
-from cotizaciones.adapters.precios.precios_xubio import ClienteXubioHttp, PreciosXubio
-from cotizaciones.adapters.precios.sin_precios import SinPrecios
 from cotizaciones.adapters.resenas.google_places import (
     ClientePlacesHttp,
     ResenasGooglePlaces,
@@ -31,15 +28,17 @@ from cotizaciones.adapters.verificacion.turnstile import VerificadorTurnstile
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from cotizaciones.application.puertos import (
+    ConfiguracionDePrecios,
     Correo,
-    FuentePrecios,
     FuenteResenas,
     Reloj,
     RepositorioCotizaciones,
     VerificadorHumano,
 )
 from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
+from cotizaciones.infrastructure import constructor_precios
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
+from cotizaciones.infrastructure.constructor_precios import SinConfiguracion
 from cotizaciones.infrastructure.reloj import RelojSistema
 from cotizaciones.infrastructure.version import commit_desplegado
 
@@ -74,26 +73,6 @@ def construir_correo(ajustes: Ajustes) -> Correo | None:
         contrasena=ajustes.smtp_contrasena.get_secret_value(),
         starttls=ajustes.smtp_starttls,
     )
-
-
-def construir_fuente_precios(ajustes: Ajustes) -> FuentePrecios:
-    """PreciosXubio si hay URL y token; si no, o si la correspondencia no sirve, SinPrecios.
-
-    Nunca impide arrancar: sin fuente de precios el valor queda null y el formulario sigue igual.
-    """
-    if not ajustes.xubio_api_url:
-        return SinPrecios()
-    try:
-        correspondencia = cargar_correspondencia()
-    except (OSError, ValueError):
-        log.exception("correspondencia de precios inválida: se usa SinPrecios")
-        return SinPrecios()
-    cliente = ClienteXubioHttp(
-        ajustes.xubio_api_url,
-        ajustes.xubio_api_token.get_secret_value(),
-        timeout=ajustes.xubio_api_timeout_seg,
-    )
-    return PreciosXubio(cliente, correspondencia)
 
 
 def construir_fuente_resenas(ajustes: Ajustes) -> FuenteResenas:
@@ -137,10 +116,14 @@ def crear_app(
     repositorio: RepositorioCotizaciones | None = None,
     correo: Correo | None = None,
     reloj: Reloj | None = None,
+    fuente_precios: ConfiguracionDePrecios | None = None,
 ) -> FastAPI:
+    """`fuente_precios` la arma la raíz de composición (paquete `composicion`). Sin ella, los
+    valores de las cotizaciones quedan null (SinPrecios), como en las pruebas."""
     repo = repositorio or RepositorioSQLite(
         ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
     )
+    fuente = fuente_precios or SinConfiguracion()
     caso = RegistrarCotizacion(
         repositorio=repo,
         correo=correo if correo is not None else construir_correo(ajustes),
@@ -159,7 +142,7 @@ def crear_app(
             limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
         ),
         estimador=EstimarValorConversion(
-            {CANAL_FORMULARIO: EstrategiaFormulario()}, construir_fuente_precios(ajustes)
+            {CANAL_FORMULARIO: EstrategiaFormulario()}, fuente.precios
         ),
         verificador=construir_verificador(ajustes),
     )
@@ -175,6 +158,7 @@ def crear_app(
             ip_config=ip_config,
             commit=commit,
             resenas=construir_fuente_resenas(ajustes),
+            precios=fuente.resumen(),
         )
     )
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
@@ -196,4 +180,7 @@ def crear_app_desde_entorno() -> FastAPI:
     a punta lo apuntan a una ruta inexistente para no depender de la configuración local."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     ruta = os.environ.get("MADY_ARCHIVO_ENV")
-    return crear_app(cargar_ajustes(Path(ruta) if ruta else None))
+    # La fuente de precios la arma la raíz de composición, cargada por nombre (PRECIOS_CONSTRUCTOR).
+    # Sin la variable: SinPrecios. Una configuración inválida impide arrancar.
+    fuente = constructor_precios.desde_entorno(os.environ.get(constructor_precios.VARIABLE))
+    return crear_app(cargar_ajustes(Path(ruta) if ruta else None), fuente_precios=fuente)

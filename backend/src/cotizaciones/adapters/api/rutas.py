@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Mapping
 from dataclasses import asdict
 from typing import Annotated, Any
 
@@ -106,14 +107,16 @@ def crear_router(
     ip_config: IpConfig,
     commit: str,
     resenas: FuenteResenas | None = None,
+    precios: Mapping[str, object] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
 
     # HEAD igual que GET (status y cabeceras, sin cuerpo): un monitor o `curl -I` no ve un 404.
     @router.api_route("/salud", methods=["GET", "HEAD"])
-    def salud() -> dict[str, str]:
+    def salud() -> dict[str, object]:
         # Solo lo necesario para verificar un despliegue: sin rutas ni versiones de librerías.
-        return {"estado": "ok", "commit": commit}
+        # `precios`: qué fuente está activa y cuántas combinaciones tienen precio. Sin costos.
+        return {"estado": "ok", "commit": commit, "precios": dict(precios or {})}
 
     @router.api_route("/resenas", methods=["GET", "HEAD"])
     def resenas_de_google() -> dict[str, object]:

@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 
 from catalogo.opciones import MEDIDAS
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.infrastructure import app as composicion
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import Ajustes
 from tests.application.fakes import CorreoEnMemoria, RelojFijo
@@ -70,11 +69,19 @@ def test_salud(tmp_path: Path) -> None:
     assert respuesta.json()["estado"] == "ok"
 
 
-def test_salud_informa_el_commit_y_nada_mas(tmp_path: Path) -> None:
+def test_salud_informa_el_commit_y_el_resumen_de_precios_sin_costos(tmp_path: Path) -> None:
     ajustes = _ajustes(tmp_path, commit="abcdef1234567890abcdef1234567890abcdef12")
     cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
     datos = cliente.get("/api/salud").json()
-    assert datos == {"estado": "ok", "commit": "abcdef1234567890abcdef1234567890abcdef12"}
+    assert datos == {
+        "estado": "ok",
+        "commit": "abcdef1234567890abcdef1234567890abcdef12",
+        "precios": {
+            "fuente": "sin_precios",
+            "combinaciones_con_valor": 0,
+            "combinaciones": 80,
+        },
+    }
 
 
 def test_medidas_son_la_fuente_de_verdad(tmp_path: Path) -> None:
@@ -459,8 +466,13 @@ def test_respuesta_del_post_trae_el_valor_en_pesos_con_precio(
         def precio_unitario(self, combinacion: object, cantidad: object) -> Decimal:
             return Decimal("100")
 
-    monkeypatch.setattr(composicion, "SinPrecios", PreciosFijos)
-    cliente, _, ajustes = _cliente(tmp_path)
+    class Configuracion:
+        precios = PreciosFijos()
+
+        def resumen(self) -> dict[str, object]:
+            return {"fuente": "fija", "combinaciones_con_valor": 80, "combinaciones": 80}
+
+    cliente, _, ajustes = _cliente(tmp_path, fuente_precios=Configuracion())
     cuerpo = _envio(cliente, headers=JSON).json()
     # 2000 unidades a 100 cada una: 200000, ya múltiplo de 100. Número entero en el JSON.
     assert cuerpo == {
