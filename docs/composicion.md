@@ -19,7 +19,8 @@ Decisión del dueño (23/11/2026, opción A) y decisión técnica posterior: la 
           composicion.fuentes_precios.REGISTRO
              ├── sin_precios     -> SinPrecios                 (valor null, siempre)
              ├── costeador_yaml  -> presupuestador + YAML de costos (PARAMETROS_COSTOS_RUTA)
-             └── RESERVADAS: xubio, tabla_propia               (error de arranque: no implementadas)
+             ├── xubio           -> xubio-api en modo copia (XUBIO_API_URL + XUBIO_API_TOKEN)
+             └── RESERVADAS: tabla_propia                      (error de arranque: no implementada)
                  │
                  ▼
           crear_app(ajustes, fuente_precios=...)  ──► EstimarValorConversion (SPEC 09)
@@ -34,6 +35,8 @@ Sin `PRECIOS_CONSTRUCTOR`, la app arranca con `SinConfiguracion` (SinPrecios). A
 | `PRECIOS_CONSTRUCTOR` | vacía (sin fuente de precios) | Ruta `modulo:funcion` del constructor. Hoy el único valor útil: `composicion.precios:construir`. |
 | `MADYPACK_FUENTE_PRECIOS` | `sin_precios` | Fuente que elige la composición: `sin_precios` o `costeador_yaml`. |
 | `PARAMETROS_COSTOS_RUTA` | sin valor | Solo para `costeador_yaml`: ruta del YAML de costos (fuera del repo, permisos 0600). |
+| `XUBIO_API_URL` y `XUBIO_API_TOKEN` | sin valor | Solo para `xubio`: van juntas. URL https, o http solo a loopback. El token nunca se muestra. |
+| `XUBIO_API_TIMEOUT_SEG` | 2 | Solo para `xubio`: entre 0,1 y 5 segundos. |
 
 ## Reglas de arranque
 - **Impide arrancar** (con mensaje que nombra la variable, sin valores): `PRECIOS_CONSTRUCTOR` con otra forma que `modulo:funcion`; un módulo fuera de `composicion`; un módulo, función o atributo que no existe; algo que no es invocable o que exige argumentos; un resultado sin `precios` y `resumen()`; `MADYPACK_FUENTE_PRECIOS` con un nombre desconocido o reservado.
@@ -58,6 +61,6 @@ Nunca muestra costos, márgenes ni parámetros. Si hubo respaldo, agrega `"solic
 - Nada importa `composicion` de forma estática: la raíz se carga por nombre desde `PRECIOS_CONSTRUCTOR`. Esa es la única excepción, declarada en el test.
 
 ## Estado
-- Implementado: `sin_precios` (por defecto) y `costeador_yaml`.
-- Reservado, sin implementar: `xubio` (postergado por el dueño, 23/11/2026) y `tabla_propia` (sin decidir).
+- Implementado: `sin_precios` (por defecto), `costeador_yaml` y `xubio` (copia de xubio-api, ver `docs/precios-via-xubio-api.md`).
+- Reservado, sin implementar: `tabla_propia` (sin decidir).
 - Activar `costeador_yaml` en producción es un cambio de servidor (variables de entorno): requiere OK previo del dueño. Ver `docs/precios-costeo-activacion.md`.
