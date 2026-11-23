@@ -111,3 +111,12 @@ class VerificadorHumano(Protocol):
         """Comprueba que quien envía el formulario es una persona. Nunca lanza.
         "no_disponible": no se pudo decidir (el servicio externo no respondió)."""
         ...
+
+
+class ConfiguracionDePrecios(Protocol):
+    """Lo que devuelve el constructor de precios de la raíz de composición: la fuente activa y un
+    resumen sin costos ni márgenes para /api/salud."""
+
+    precios: FuentePrecios
+
+    def resumen(self) -> dict[str, object]: ...
