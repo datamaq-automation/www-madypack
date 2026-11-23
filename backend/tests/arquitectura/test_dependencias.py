@@ -121,3 +121,43 @@ def test_la_regla_detecta_las_infracciones() -> None:
         infraccion("presupuestador.costeo.aplicacion.m", "presupuestador.costeo.dominio.m") is None
     )
     assert infraccion("presupuestador.costeo.adaptadores.m", "fastapi") is None
+
+
+# Excepción explícita y acotada (decisión técnica, 23/11/2026): la raíz de composición es el
+# paquete `composicion`, el único que importa `presupuestador`. Ningún otro paquete de src lo
+# importa, y nada importa `composicion` de forma estática: la raíz se carga por nombre desde
+# PRECIOS_CONSTRUCTOR (cotizaciones/infrastructure/constructor_precios.py), validada al arrancar.
+RAIZ_DE_COMPOSICION = "composicion"
+
+
+def _paquetes_de_src() -> list[str]:
+    return sorted(p.name for p in SRC.iterdir() if p.is_dir() and not p.name.startswith(("_", ".")))
+
+
+def test_cotizaciones_no_importa_estaticamente_ni_composicion_ni_presupuestador() -> None:
+    prohibidos = [
+        f"{origen} importa {destino}"
+        for origen, destino in _imports("cotizaciones")
+        if destino.split(".")[0] in {RAIZ_DE_COMPOSICION, "presupuestador"}
+    ]
+    assert prohibidos == []
+
+
+def test_solo_la_raiz_de_composicion_importa_presupuestador() -> None:
+    importadores = {
+        origen.split(".")[0]
+        for paquete in _paquetes_de_src()
+        for origen, destino in _imports(paquete)
+        if destino.split(".")[0] == "presupuestador"
+    }
+    assert importadores <= {"presupuestador", RAIZ_DE_COMPOSICION}
+
+
+def test_nada_importa_composicion_de_forma_estatica() -> None:
+    importadores = {
+        origen.split(".")[0]
+        for paquete in _paquetes_de_src()
+        for origen, destino in _imports(paquete)
+        if destino.split(".")[0] == RAIZ_DE_COMPOSICION
+    }
+    assert importadores <= {RAIZ_DE_COMPOSICION}
