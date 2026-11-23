@@ -1,93 +1,54 @@
-"""Borrado por retención: cotizaciones con más de N meses, en la base, los exportes y los respaldos.
+"""Purga por retención de las cotizaciones (decisión del dueño, 23/11/2026).
 
-Uso: python -m cotizaciones.infrastructure.retencion [--simular] [--db RUTA] [--exportes CARPETA]
-     [--respaldos CARPETA] [--ahora ISO]
+Uso: python -m cotizaciones.infrastructure.retencion [--simular] [--db RUTA] [--respaldos CARPETA]
+     [--ahora ISO]
+
+Qué hace, con el plazo de RETENCION_COTIZACIONES_MESES (24 por defecto):
+- Datos personales (nombre, empresa, correo, celular, mensaje y pedido): al vencer
+  `retencion_hasta`, la fila se ANONIMIZA. No se borra: la fila conserva fecha, estado, origen,
+  atribución y valor, así que los conteos del export no cambian. La clave pasa a `purgada-<id>`.
+- Hash de IP: al vencer `ip_hash_hasta` (90 días), la columna se vacía.
+- Intentos de límite por IP de más de 90 días: se borran.
+- Exportes diarios: NO se borran. Son agregados por día, sin datos personales, y su historial
+  es parte de los conteos.
+- Respaldos de la base: se borran los tomados antes del corte de 24 meses. Un respaldo tomado
+  después del corte puede contener datos ya vencidos hasta que él mismo venza.
 
 Es un comando explícito: no corre al importar el módulo ni al arrancar la app. Con --simular solo
-cuenta lo que borraría y no toca nada. La salida son conteos y rutas, nunca datos personales.
-
-Decisiones técnicas (la política de retención la define el dueño; el plazo viene de
-RETENCION_COTIZACIONES_MESES):
-- Base: se borran las filas con creada_en anterior al corte. Después se pasan las páginas libres
-  (secure_delete) y se trunca el -wal, para que el dato no quede en el archivo.
-- Exportes diarios: se borra el AAAA-MM-DD.json de los días anteriores al día del corte.
-- Respaldos: se borra cada respaldo cuya fecha de toma es anterior al corte. Un respaldo tomado
-  después del corte puede seguir teniendo filas ya vencidas hasta que él mismo venza.
+cuenta lo que haría y no toca nada. La salida son conteos y fechas, nunca datos personales.
 """
 
 from __future__ import annotations
 
 import argparse
-import calendar
-import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
+from cotizaciones.domain.retencion import sumar_meses
+from cotizaciones.infrastructure import purga
 from cotizaciones.infrastructure.config import cargar_ajustes
-from cotizaciones.infrastructure.exportar_cotizaciones import DIRECTORIO_SALIDA_POR_DEFECTO
 from cotizaciones.infrastructure.reloj import RelojSistema
 from cotizaciones.infrastructure.respaldar_base import DESTINO_POR_DEFECTO
 
 
 @dataclass(frozen=True, slots=True)
 class Resumen:
-    corte: datetime
-    cotizaciones: int
-    exportes: int
+    ahora: datetime
+    corte_respaldos: datetime
+    base: purga.ConteosBase
     respaldos: int
     simulado: bool
 
 
 def restar_meses(momento: datetime, meses: int) -> datetime:
-    """`momento` menos `meses` calendario. Si el día no existe en el mes destino, cae al último."""
-    total = momento.year * 12 + (momento.month - 1) - meses
-    anio, mes_base = divmod(total, 12)
-    mes = mes_base + 1
-    dia = min(momento.day, calendar.monthrange(anio, mes)[1])
-    return momento.replace(year=anio, month=mes, day=dia)
+    """`momento` menos `meses` calendario (en UTC). Si el día no existe, cae al último del mes."""
+    return sumar_meses(momento, -meses)
 
 
 def _utc(momento: datetime) -> datetime:
     return momento.replace(tzinfo=UTC) if momento.tzinfo is None else momento.astimezone(UTC)
-
-
-def borrar_cotizaciones(ruta_db: Path, corte: datetime, simular: bool) -> int:
-    """Cantidad de cotizaciones con creada_en anterior al corte. Las borra salvo que `simular`."""
-    if simular:
-        con = sqlite3.connect(f"{ruta_db.as_uri()}?mode=ro", uri=True, timeout=10)
-    else:
-        con = sqlite3.connect(ruta_db, timeout=10)
-    try:
-        filas = con.execute("SELECT id, creada_en FROM cotizaciones").fetchall()
-        ids = [id_ for id_, creada_en in filas if _utc(datetime.fromisoformat(creada_en)) < corte]
-        if simular or not ids:
-            return len(ids)
-        con.execute("PRAGMA secure_delete = ON")
-        with con:
-            con.executemany("DELETE FROM cotizaciones WHERE id = ?", [(i,) for i in ids])
-        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-        return len(ids)
-    finally:
-        con.close()
-
-
-def borrar_exportes(carpeta: Path, corte: datetime, simular: bool) -> int:
-    """Exportes AAAA-MM-DD.json de días anteriores al día del corte."""
-    if not carpeta.is_dir():
-        return 0
-    contador = 0
-    for ruta in sorted(carpeta.glob("*.json")):
-        try:
-            dia = date.fromisoformat(ruta.stem)
-        except ValueError:
-            continue
-        if dia < corte.date():
-            contador += 1
-            if not simular:
-                ruta.unlink()
-    return contador
 
 
 def borrar_respaldos(carpeta: Path, corte: datetime, simular: bool) -> int:
@@ -110,29 +71,28 @@ def borrar_respaldos(carpeta: Path, corte: datetime, simular: bool) -> int:
 
 def aplicar_retencion(
     ruta_db: Path,
-    carpeta_exportes: Path,
     carpeta_respaldos: Path,
-    meses: int,
+    plazo_meses: int,
     ahora: datetime,
     simular: bool,
 ) -> Resumen:
-    corte = restar_meses(_utc(ahora), meses)
+    ahora = _utc(ahora)
+    corte = restar_meses(ahora, plazo_meses)
     return Resumen(
-        corte=corte,
-        cotizaciones=borrar_cotizaciones(ruta_db, corte, simular),
-        exportes=borrar_exportes(carpeta_exportes, corte, simular),
+        ahora=ahora,
+        corte_respaldos=corte,
+        base=purga.purgar_base(ruta_db, ahora, plazo_meses, simular),
         respaldos=borrar_respaldos(carpeta_respaldos, corte, simular),
         simulado=simular,
     )
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Borra lo que venció el plazo de retención.")
-    parser.add_argument("--simular", action="store_true", help="cuenta sin borrar nada")
+    parser = argparse.ArgumentParser(description="Purga lo que venció el plazo de retención.")
+    parser.add_argument("--simular", action="store_true", help="cuenta sin tocar nada")
     parser.add_argument(
         "--db", type=Path, default=None, help="base SQLite (default: la configurada)"
     )
-    parser.add_argument("--exportes", type=Path, default=DIRECTORIO_SALIDA_POR_DEFECTO)
     parser.add_argument("--respaldos", type=Path, default=DESTINO_POR_DEFECTO)
     parser.add_argument(
         "--ahora", type=datetime.fromisoformat, default=None, help="ISO, para pruebas"
@@ -149,20 +109,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     ahora = args.ahora if args.ahora is not None else RelojSistema().ahora()
     resumen = aplicar_retencion(
-        ruta_db,
-        args.exportes,
-        args.respaldos,
-        ajustes.retencion_cotizaciones_meses,
-        ahora,
-        args.simular,
+        ruta_db, args.respaldos, ajustes.retencion_cotizaciones_meses, ahora, args.simular
     )
-    verbo = "se borrarían" if resumen.simulado else "borradas"
-    print(f"corte (UTC): {resumen.corte.isoformat()}")
-    print(f"cotizaciones {verbo}: {resumen.cotizaciones}")
-    print(f"exportes {verbo}: {resumen.exportes}")
-    print(f"respaldos {verbo}: {resumen.respaldos}")
+    verbo = "se harían" if resumen.simulado else "hechas"
+    b = resumen.base
+    print(f"momento (UTC): {resumen.ahora.isoformat()}")
+    print(f"corte de respaldos (UTC): {resumen.corte_respaldos.isoformat()}")
+    print(f"cotizaciones anonimizadas ({verbo}): {b.anonimizadas}")
+    print(f"hashes de IP vaciados ({verbo}): {b.ips_vaciadas}")
+    print(f"intentos de IP borrados ({verbo}): {b.intentos_borrados}")
+    print(f"filas con fecha ilegible, sin tocar: {b.sin_fecha}")
+    print(f"respaldos borrados ({verbo}): {resumen.respaldos}")
     if resumen.simulado:
-        print("simulación: no se borró nada")
+        print("simulación: no se cambió nada")
     return 0
 
 
