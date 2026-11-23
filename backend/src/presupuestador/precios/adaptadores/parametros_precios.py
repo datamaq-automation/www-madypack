@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from catalogo.opciones import CANTIDAD_MINIMA
+from presupuestador.precios.dominio.politica import BASE_POR_DEFECTO, BASES_DEL_MARGEN
 
 MARGEN_MAXIMO = Decimal(10)
 
@@ -18,6 +19,7 @@ MARGEN_MAXIMO = Decimal(10)
 class ParametrosDePrecios:
     margen: Decimal
     cantidad_de_referencia: int
+    base_margen: str = BASE_POR_DEFECTO
 
     @classmethod
     def desde_mapa(cls, datos: dict[str, Any]) -> ParametrosDePrecios:
@@ -35,4 +37,7 @@ class ParametrosDePrecios:
             raise ValueError("falta o es inválido el parámetro 'cantidad_de_referencia'")
         if referencia < CANTIDAD_MINIMA:
             raise ValueError("'cantidad_de_referencia' no puede ser menor al mínimo de pedido")
-        return cls(margen, referencia)
+        base = seccion.get("base_margen", BASE_POR_DEFECTO)
+        if base not in BASES_DEL_MARGEN:
+            raise ValueError("'base_margen' debe ser 'variable' o 'completo'")
+        return cls(margen, referencia, base)

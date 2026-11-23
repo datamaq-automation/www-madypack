@@ -1,7 +1,9 @@
-"""Política de precio costo + margen (SPEC 12): precio = costo variable x (1 + margen).
+"""Política de precio costo + margen (SPEC 12): precio = base x (1 + margen).
 
-El costo variable es el piso de precio (SPEC 11). El margen es una fracción (0.30 = 30 %). El precio
-sale sin IVA, en pesos y con centavos, redondeado mitad hacia arriba.
+La base es el costo completo o el variable, según `base_margen` (decisión del dueño, 23/11/2026: el
+margen se aplica sobre el costo COMPLETO, contra la recomendación del SPEC 11). El costo variable
+queda como dato informativo (piso de contribución). El margen es una fracción (0.30 = 30 %). El
+precio sale sin IVA, en pesos y con centavos, redondeado mitad hacia arriba.
 """
 
 from __future__ import annotations
@@ -12,6 +14,8 @@ from typing import Protocol
 from catalogo.valores import Combinacion
 
 ESCALA_DEL_PRECIO = Decimal("0.01")
+BASES_DEL_MARGEN = ("variable", "completo")
+BASE_POR_DEFECTO = "completo"
 
 
 def precio_con_margen(costo_variable: Decimal, margen: Decimal) -> Decimal:
@@ -23,8 +27,12 @@ def precio_con_margen(costo_variable: Decimal, margen: Decimal) -> Decimal:
 
 
 class CostoDeLaCombinacion(Protocol):
-    """Puerto: de dónde sale el costo variable de una bolsa (lo implementa el costeo)."""
+    """Puerto: de dónde salen los costos de una bolsa (lo implementa el costeo)."""
 
     def costo_variable(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
         """Costo variable por bolsa buena en una tirada de `bolsas`, o None si no se puede."""
+        ...
+
+    def costo_completo(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
+        """Costo completo (variable + mano de obra fija absorbida) por bolsa buena, o None."""
         ...

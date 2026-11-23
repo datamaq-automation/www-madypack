@@ -10,22 +10,33 @@ from __future__ import annotations
 from decimal import Decimal
 
 from catalogo.valores import Cantidad, Combinacion, todas_las_combinaciones
-from presupuestador.precios.dominio.politica import CostoDeLaCombinacion, precio_con_margen
+from presupuestador.precios.dominio.politica import (
+    BASES_DEL_MARGEN,
+    CostoDeLaCombinacion,
+    precio_con_margen,
+)
 
 
 class PreciosCostoMasMargen:
     origen = "costo-mas-margen"
 
     def __init__(
-        self, costos: CostoDeLaCombinacion, margen: Decimal, cantidad_de_referencia: int
+        self,
+        costos: CostoDeLaCombinacion,
+        margen: Decimal,
+        cantidad_de_referencia: int,
+        base_margen: str = "variable",
     ) -> None:
         if cantidad_de_referencia <= 0:
             raise ValueError("la cantidad de referencia debe ser positiva")
         if margen < 0:
             raise ValueError("el margen no puede ser negativo")
+        if base_margen not in BASES_DEL_MARGEN:
+            raise ValueError("la base del margen debe ser 'variable' o 'completo'")
         self._costos = costos
         self._margen = margen
         self._referencia = cantidad_de_referencia
+        self._base = base_margen
 
     def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
         return self._precio(combinacion, cantidad.unidades)
@@ -35,5 +46,8 @@ class PreciosCostoMasMargen:
         return {c: self._precio(c, self._referencia) for c in todas_las_combinaciones()}
 
     def _precio(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
-        costo = self._costos.costo_variable(combinacion, bolsas)
+        if self._base == "completo":
+            costo = self._costos.costo_completo(combinacion, bolsas)
+        else:
+            costo = self._costos.costo_variable(combinacion, bolsas)
         return None if costo is None else precio_con_margen(costo, self._margen)
