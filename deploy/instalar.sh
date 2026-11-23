@@ -312,6 +312,15 @@ if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && [ -f "$cfg_formulario" ]; then
   sed -i "s/__TURNSTILE_SITEKEY__/${MADY_TURNSTILE_SITEKEY}/g" "$cfg_formulario" \
     || die "no se pudo configurar Turnstile en $cfg_formulario"
 fi
+# --- Versión de formulario-config.js: hash de su contenido final, no del commit (#180). Así, reinstalar el
+# mismo commit con otra clave cambia la URL y el navegador y Cloudflare no sirven la copia vieja (caché de 4 h).
+# Va después de Turnstile, porque la clave forma parte del contenido. Sin el archivo, queda la versión del commit.
+if [ -f "$cfg_formulario" ]; then
+  hash_formulario="$(sha256sum "$cfg_formulario" | cut -c1-12)"
+  while IFS= read -r -d '' archivo_html; do
+    sed -i "s|formulario-config\.js?v=${version_estaticos}|formulario-config.js?v=${hash_formulario}|g" "$archivo_html"
+  done < <(find "$tmp" -type f -name "*.html" -print0)
+fi
 destino="$RELEASES/$commit"
 if [ -d "$destino" ] && diff -rq "$tmp" "$destino" >/dev/null 2>&1; then
   echo "== release $commit ya presente, con la misma indexación: se reutiliza"
