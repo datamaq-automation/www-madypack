@@ -143,6 +143,7 @@ def _paquete(
     sha: str | None = None,
     nombre_sha: str | None = None,
     version: str | None = None,
+    quitar: tuple[str, ...] = (),
 ) -> None:
     """Escribe madypack-backend-<commit>.tar.gz y su .sha256 en incoming, con datos ficticios."""
     nombre = f"madypack-backend-{commit}.tar.gz"
@@ -174,6 +175,8 @@ def _paquete(
     for ruta in _CODIGO_GENERADOR:
         archivos[ruta] = (RAIZ_REPO / ruta).read_bytes()
     archivos.update(extra or {})
+    for ruta in quitar:
+        del archivos[ruta]
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
         for ruta, contenido in archivos.items():
@@ -1034,3 +1037,89 @@ def test_sin_formulario_config_queda_la_version_del_commit(
     assert resultado.returncode == 0, resultado.stderr
     html = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
     assert f"formulario-config.js?v={A[:12]}" in html
+
+
+# --- medicion-config.js: URL versionada con el hash de su contenido final (#180) ---
+_INDEX_CON_MEDICION = (
+    b'<h1>ficticio</h1>\n<script src="assets/js/medicion-config.js?v=__VERSION__"></script>\n'
+    b'<script src="assets/js/formulario-config.js?v=__VERSION__"></script>\n'
+    b'<meta name="robots" content="index, follow">\n'
+)
+
+
+def test_medicion_config_se_versiona_con_hash_de_su_contenido_final(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A, extra={"frontend/index.html": _INDEX_CON_MEDICION})
+    resultado = _instalar(entorno, A, systemctl, MADY_META_PIXEL="1122334455")
+    assert resultado.returncode == 0, resultado.stderr
+
+    frontend = _frontend_del_release(entorno, A)
+    html = (frontend / "index.html").read_text(encoding="utf-8")
+    # El hash es del archivo instalado, con los IDs ya inyectados (no del marcador del repo).
+    hash_esperado = _hash12(frontend / "assets" / "js" / "medicion-config.js")
+    assert f"medicion-config.js?v={hash_esperado}" in html
+    assert f"medicion-config.js?v={A[:12]}" not in html
+    assert "metaPixel: '1122334455'" in (
+        frontend / "assets" / "js" / "medicion-config.js"
+    ).read_text(encoding="utf-8")
+
+
+def test_cambiar_la_medicion_del_mismo_commit_cambia_la_url_de_medicion(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    """Mismo commit y otro ID de medición dan otra URL; si no, la caché de 4 h sirve la vieja."""
+    _paquete(entorno, A, extra={"frontend/index.html": _INDEX_CON_MEDICION})
+    primera = _instalar(entorno, A, systemctl, MADY_META_PIXEL="1122334455")
+    assert primera.returncode == 0, primera.stderr
+    html_1 = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
+
+    _paquete(entorno, A, extra={"frontend/index.html": _INDEX_CON_MEDICION})
+    segunda = _instalar(entorno, A, systemctl, MADY_META_PIXEL="9988776655")
+    assert segunda.returncode == 0, segunda.stderr
+    html_2 = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
+
+    url_1 = re.search(r"medicion-config\.js\?v=(\w+)", html_1)
+    url_2 = re.search(r"medicion-config\.js\?v=(\w+)", html_2)
+    assert url_1 and url_2 and url_1.group(1) != url_2.group(1)
+
+
+def test_sin_medicion_config_queda_la_version_del_commit(entorno: Entorno, systemctl: Path) -> None:
+    """Sin el archivo en el paquete, la referencia conserva la versión del commit."""
+    _paquete(
+        entorno,
+        A,
+        extra={"frontend/index.html": _INDEX_CON_MEDICION},
+        quitar=("frontend/assets/js/medicion-config.js",),
+    )
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    html = (_frontend_del_release(entorno, A) / "index.html").read_text(encoding="utf-8")
+    assert f"medicion-config.js?v={A[:12]}" in html
+
+
+def test_formulario_config_sigue_versionado_junto_a_medicion(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    """Con las dos versiones en la misma página, cada una lleva su propio hash de contenido."""
+    _paquete(
+        entorno,
+        A,
+        extra={
+            _RUTA_FORMULARIO: CONFIG_FORMULARIO_FICTICIA,
+            "frontend/index.html": _INDEX_CON_MEDICION,
+        },
+    )
+    resultado = _instalar(entorno, A, systemctl, MADY_TURNSTILE_SITEKEY="0x4AAAAAAAbcdefghij")
+    assert resultado.returncode == 0, resultado.stderr
+
+    frontend = _frontend_del_release(entorno, A)
+    html = (frontend / "index.html").read_text(encoding="utf-8")
+    assert (
+        f"formulario-config.js?v={_hash12(frontend / 'assets' / 'js' / 'formulario-config.js')}"
+        in html
+    )
+    assert (
+        f"medicion-config.js?v={_hash12(frontend / 'assets' / 'js' / 'medicion-config.js')}" in html
+    )
+    assert "__VERSION__" not in html

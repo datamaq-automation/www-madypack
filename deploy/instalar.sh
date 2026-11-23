@@ -292,6 +292,20 @@ export INDEXABLE="${INDEXABLE:-false}"
 PYTHONPATH="$tmp/backend/src" "$MADY_PYTHON" -m cotizaciones.infrastructure.indexacion "$tmp/frontend" \
   || die "no se pudo generar la indexación (robots.txt, sitemap.xml y noindex)"
 
+# Versiona en los HTML del release la referencia "<nombre>?v=<version_estaticos>" con el hash de 12 caracteres
+# del contenido final del archivo, no del commit (#180). Así, reinstalar el mismo commit con otra configuración
+# cambia la URL y el navegador y Cloudflare no sirven la copia vieja (caché de 4 h). Sin el archivo, no hace nada:
+# la referencia queda con la versión del commit. Uso: versionar_por_contenido <ruta_archivo> <nombre_publico>
+versionar_por_contenido() {
+  local ruta="$1" nombre="$2" nombre_re hash archivo_html
+  [ -f "$ruta" ] || return 0
+  nombre_re="${nombre//./\\.}"
+  hash="$(sha256sum "$ruta" | cut -c1-12)"
+  while IFS= read -r -d '' archivo_html; do
+    sed -i "s|${nombre_re}?v=${version_estaticos}|${nombre}?v=${hash}|g" "$archivo_html"
+  done < <(find "$tmp" -type f -name "*.html" -print0)
+}
+
 # --- Medición: reemplazo de marcadores por variables de entorno (vacías si no están definidas) ---
 cfg_medicion="$tmp/frontend/assets/js/medicion-config.js"
 if [ -f "$cfg_medicion" ]; then
@@ -305,6 +319,8 @@ if [ -f "$cfg_medicion" ]; then
     -e "s/__GTM__/${MADY_GTM:-}/g" \
     "$cfg_medicion" || die "no se pudo configurar la medición en $cfg_medicion"
 fi
+# La versión de medicion-config.js va después de inyectar la medición: su contenido final incluye los IDs.
+versionar_por_contenido "$cfg_medicion" "medicion-config.js"
 # --- Turnstile: la clave pública reemplaza el marcador, si el paquete lo trae. Sin valor, el marcador
 # queda y el frontend no carga nada de Cloudflare. Sin el archivo, no hace nada.
 cfg_formulario="$tmp/frontend/assets/js/formulario-config.js"
@@ -312,15 +328,8 @@ if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && [ -f "$cfg_formulario" ]; then
   sed -i "s/__TURNSTILE_SITEKEY__/${MADY_TURNSTILE_SITEKEY}/g" "$cfg_formulario" \
     || die "no se pudo configurar Turnstile en $cfg_formulario"
 fi
-# --- Versión de formulario-config.js: hash de su contenido final, no del commit (#180). Así, reinstalar el
-# mismo commit con otra clave cambia la URL y el navegador y Cloudflare no sirven la copia vieja (caché de 4 h).
-# Va después de Turnstile, porque la clave forma parte del contenido. Sin el archivo, queda la versión del commit.
-if [ -f "$cfg_formulario" ]; then
-  hash_formulario="$(sha256sum "$cfg_formulario" | cut -c1-12)"
-  while IFS= read -r -d '' archivo_html; do
-    sed -i "s|formulario-config\.js?v=${version_estaticos}|formulario-config.js?v=${hash_formulario}|g" "$archivo_html"
-  done < <(find "$tmp" -type f -name "*.html" -print0)
-fi
+# --- Versión de formulario-config.js: va después de Turnstile, porque la clave forma parte del contenido (#180).
+versionar_por_contenido "$cfg_formulario" "formulario-config.js"
 destino="$RELEASES/$commit"
 if [ -d "$destino" ] && diff -rq "$tmp" "$destino" >/dev/null 2>&1; then
   echo "== release $commit ya presente, con la misma indexación: se reutiliza"
