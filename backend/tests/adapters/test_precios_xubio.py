@@ -21,10 +21,11 @@ from cotizaciones.application.puertos import FuentePrecios
 A, B = list(todas_las_combinaciones())[:2]
 LISTA = {
     "moneda": "ARS",
+    "iva": 21,
     "items": [
-        {"producto_id": 10, "precio": 120.5},
-        {"producto_id": 11, "precio": None},
-        {"producto_id": 12, "precio": 0},
+        {"codigo": "BOLSA-001", "precio": 120.5},
+        {"codigo": "BOLSA-002", "precio": None},
+        {"codigo": "BOLSA-003", "precio": 0},
     ],
 }
 
@@ -48,8 +49,8 @@ class Reloj:
         return self.ahora
 
 
-def _fuente(cliente: ClienteFalso, reloj: Reloj, productos: dict | None = None) -> PreciosXubio:  # type: ignore[type-arg]
-    corr = Correspondencia(5, productos if productos is not None else {A: 10, B: 11})
+def _fuente(cliente: ClienteFalso, reloj: Reloj, codigos: dict | None = None) -> PreciosXubio:  # type: ignore[type-arg]
+    corr = Correspondencia(5, codigos if codigos is not None else {A: "BOLSA-001", B: "BOLSA-002"})
     return PreciosXubio(cliente, corr, ttl=300, ttl_error=30, reloj=reloj)
 
 
@@ -59,12 +60,34 @@ def test_devuelve_el_precio_decimal_de_la_lista_y_cumple_el_puerto() -> None:
     assert fuente.origen == "xubio"
 
 
-def test_sin_producto_asignado_o_sin_precio_devuelve_none() -> None:
-    fuente = _fuente(ClienteFalso(LISTA), Reloj(), {A: None, B: 11})
+def test_sin_codigo_asignado_o_sin_precio_devuelve_none() -> None:
+    fuente = _fuente(ClienteFalso(LISTA), Reloj(), {A: None, B: "BOLSA-002"})
     assert fuente.precio_unitario(A, Cantidad(1)) is None
     assert fuente.precio_unitario(B, Cantidad(1)) is None  # precio null
-    assert _fuente(ClienteFalso(LISTA), Reloj(), {A: 12}).precio_unitario(A, Cantidad(1)) is None
-    assert _fuente(ClienteFalso(LISTA), Reloj(), {A: 99}).precio_unitario(A, Cantidad(1)) is None
+    assert (
+        _fuente(ClienteFalso(LISTA), Reloj(), {A: "BOLSA-003"}).precio_unitario(A, Cantidad(1))
+        is None
+    )
+    assert (
+        _fuente(ClienteFalso(LISTA), Reloj(), {A: "BOLSA-099"}).precio_unitario(A, Cantidad(1))
+        is None
+    )
+
+
+def test_busca_por_codigo_y_no_por_id_numerico() -> None:
+    lista = {
+        "moneda": "ARS",
+        "iva": 21,
+        "items": [{"producto_id": 120, "codigo": "BOLSA-001", "precio": 50}],
+    }
+    fuente = _fuente(ClienteFalso(lista), Reloj())
+    assert fuente.precio_unitario(A, Cantidad(1)) == Decimal("50")
+
+
+def test_sin_iva_definido_la_lista_no_se_usa() -> None:
+    fuente = _fuente(ClienteFalso({**LISTA, "iva": None}), Reloj())
+    assert fuente.precio_unitario(A, Cantidad(1)) is None
+    assert fuente.estado() == "sin_respuesta"
 
 
 def test_cachea_la_lista_y_la_vuelve_a_pedir_al_vencer() -> None:
@@ -98,6 +121,26 @@ def test_si_falla_despues_de_una_lectura_buena_conserva_los_precios() -> None:
     assert fuente.precio_unitario(A, Cantidad(1)) == Decimal("120.5")
 
 
+def test_el_estado_refleja_la_ultima_consulta() -> None:
+    cliente, reloj = ClienteFalso(LISTA), Reloj()
+    fuente = _fuente(cliente, reloj)
+    assert fuente.estado() == "pendiente"
+    fuente.precio_unitario(A, Cantidad(1))
+    assert fuente.estado() == "ok"
+    cliente.lista_respuesta = ErrorListaPrecios("caída")
+    reloj.ahora = 301
+    fuente.precio_unitario(A, Cantidad(1))
+    assert fuente.estado() == "sin_respuesta"
+
+
+def test_sin_lista_precio_id_el_estado_lo_dice() -> None:
+    fuente = PreciosXubio(
+        ClienteFalso(LISTA), Correspondencia(None, {A: "BOLSA-001"}), reloj=Reloj()
+    )
+    fuente.precio_unitario(A, Cantidad(1))
+    assert fuente.estado() == "sin_lista_precio"
+
+
 def test_moneda_distinta_de_ars_no_da_precio() -> None:
     fuente = _fuente(ClienteFalso({**LISTA, "moneda": "USD"}), Reloj())
     assert fuente.precio_unitario(A, Cantidad(1)) is None
@@ -105,7 +148,7 @@ def test_moneda_distinta_de_ars_no_da_precio() -> None:
 
 def test_sin_lista_precio_id_no_consulta() -> None:
     cliente = ClienteFalso(LISTA)
-    fuente = PreciosXubio(cliente, Correspondencia(None, {A: 10}), reloj=Reloj())
+    fuente = PreciosXubio(cliente, Correspondencia(None, {A: "BOLSA-001"}), reloj=Reloj())
     assert fuente.precio_unitario(A, Cantidad(1)) is None
     assert cliente.llamadas == []
 

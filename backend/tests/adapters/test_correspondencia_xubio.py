@@ -13,12 +13,15 @@ from cotizaciones.adapters.precios.correspondencia import (
 )
 
 
-def test_el_archivo_versionado_cubre_las_80_combinaciones_sin_productos_asignados() -> None:
+def test_el_archivo_versionado_asigna_un_codigo_unico_a_cada_una_de_las_80() -> None:
     corr = cargar_correspondencia()
     combinaciones = list(todas_las_combinaciones())
     assert len(combinaciones) == 80
-    assert all(corr.producto_id(c) is None for c in combinaciones)
-    assert corr.lista_precio_id is None
+    codigos = [corr.codigo(c) for c in combinaciones]
+    assert all(c and c.startswith("BOLSA-") for c in codigos)
+    assert len(set(codigos)) == 80
+    assert corr.lista_precio_id == 9101
+    assert all(corr.producto_id(c) is None for c in combinaciones)  # informativo, sin asignar
 
 
 def _copia(tmp_path: Path, cambio) -> Path:  # type: ignore[no-untyped-def]
@@ -29,14 +32,16 @@ def _copia(tmp_path: Path, cambio) -> Path:  # type: ignore[no-untyped-def]
     return ruta
 
 
-def test_asigna_producto_y_lista(tmp_path: Path) -> None:
+def test_el_producto_id_real_es_informativo_y_la_lista_se_cambia(tmp_path: Path) -> None:
     def cambio(d: dict) -> None:  # type: ignore[type-arg]
         d["lista_precio_id"] = 7
         d["productos"][0]["producto_id"] = 123
 
     corr = cargar_correspondencia(_copia(tmp_path, cambio))
+    primera = next(iter(todas_las_combinaciones()))
     assert corr.lista_precio_id == 7
-    assert corr.producto_id(next(iter(todas_las_combinaciones()))) == 123
+    assert corr.producto_id(primera) == 123
+    assert corr.codigo(primera) == "BOLSA-001"
 
 
 def test_falta_una_combinacion(tmp_path: Path) -> None:
@@ -61,4 +66,17 @@ def test_combinacion_fuera_del_catalogo(tmp_path: Path) -> None:
 def test_producto_id_invalido(tmp_path: Path, malo: object) -> None:
     ruta = _copia(tmp_path, lambda d: d["productos"][0].update(producto_id=malo))
     with pytest.raises(CorrespondenciaInvalida, match="producto_id"):
+        cargar_correspondencia(ruta)
+
+
+@pytest.mark.parametrize("malo", ["BOLSA-1", "bolsa-001", "BOLSA-0001", None, 1])
+def test_codigo_mal_formado(tmp_path: Path, malo: object) -> None:
+    ruta = _copia(tmp_path, lambda d: d["productos"][0].update(codigo=malo))
+    with pytest.raises(CorrespondenciaInvalida, match="codigo"):
+        cargar_correspondencia(ruta)
+
+
+def test_codigo_repetido(tmp_path: Path) -> None:
+    ruta = _copia(tmp_path, lambda d: d["productos"][1].update(codigo=d["productos"][0]["codigo"]))
+    with pytest.raises(CorrespondenciaInvalida, match="repetido"):
         cargar_correspondencia(ruta)
