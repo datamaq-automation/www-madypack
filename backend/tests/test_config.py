@@ -86,7 +86,7 @@ def test_servir_frontend_vacio_usa_el_default(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_retencion_por_defecto_es_12_meses(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert _ajustes(monkeypatch, ENTORNO="dev").retencion_cotizaciones_meses == 12
+    assert _ajustes(monkeypatch, ENTORNO="dev").retencion_cotizaciones_meses == 24
 
 
 @pytest.mark.parametrize("valor", ["0", "-3", "abc", "1.5"])

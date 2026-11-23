@@ -138,7 +138,9 @@ def crear_app(
     correo: Correo | None = None,
     reloj: Reloj | None = None,
 ) -> FastAPI:
-    repo = repositorio or RepositorioSQLite(ajustes.ruta_base_datos)
+    repo = repositorio or RepositorioSQLite(
+        ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
+    )
     caso = RegistrarCotizacion(
         repositorio=repo,
         correo=correo if correo is not None else construir_correo(ajustes),

@@ -20,6 +20,7 @@ from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Reg
 from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 from cotizaciones.domain.exportes import dia_de_negocio
+from cotizaciones.domain.retencion import PLAZO_DATOS_MESES, vencimientos
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS cotizaciones (
@@ -145,9 +146,12 @@ def _con_reintento_si_bloqueada[**P, R](metodo: Callable[P, R]) -> Callable[P, R
 
 
 class RepositorioSQLite:
-    def __init__(self, ruta: Path, espera_ms: int = 10_000) -> None:
+    def __init__(
+        self, ruta: Path, espera_ms: int = 10_000, plazo_datos_meses: int = PLAZO_DATOS_MESES
+    ) -> None:
         self._ruta = ruta
         self._espera_ms = espera_ms
+        self._plazo_meses = plazo_datos_meses
         ruta.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         _directorio_privado(ruta.parent)
         _modo_privado(ruta)
@@ -160,7 +164,7 @@ class RepositorioSQLite:
                     # WAL persiste en el archivo: lectores y escritor no se bloquean entre sí.
                     con.execute("PRAGMA journal_mode=WAL")
                     con.executescript(_ESQUEMA)
-                    self._migrar(con)
+                    self._migrar(con, self._plazo_meses)
                 return
             except sqlite3.OperationalError as error:
                 if not _es_bloqueo(error) or intento == _INTENTOS_INICIALIZACION - 1:
@@ -168,21 +172,21 @@ class RepositorioSQLite:
                 time.sleep(_ESPERA_INICIALIZACION * (intento + 1))
 
     @staticmethod
-    def _migrar(con: sqlite3.Connection) -> None:
+    def _migrar(con: sqlite3.Connection, plazo_meses: int) -> None:
         # Dos workers pueden migrar a la vez. Columnas leídas y agregadas dentro de BEGIN IMMEDIATE:
         # el bloqueo se toma antes de leer; el segundo espera y ve que ya existen.
         if con.in_transaction:
             raise sqlite3.OperationalError("la migración necesita una conexión sin transacción")
         con.execute("BEGIN IMMEDIATE")
         try:
-            RepositorioSQLite._agregar_columnas_faltantes(con)
+            RepositorioSQLite._agregar_columnas_faltantes(con, plazo_meses)
         except BaseException:
             con.execute("ROLLBACK")
             raise
         con.execute("COMMIT")
 
     @staticmethod
-    def _agregar_columnas_faltantes(con: sqlite3.Connection) -> None:
+    def _agregar_columnas_faltantes(con: sqlite3.Connection, plazo_meses: int) -> None:
         existentes = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
         nuevas = {
             "reclamo_mail_hasta": "TEXT",
@@ -201,10 +205,38 @@ class RepositorioSQLite:
             # Monto estimado en ARS sin IVA, como texto decimal (sin float). NULL sin precio.
             # Revertir es DROP COLUMN valor_estimado. No borra filas.
             "valor_estimado": "TEXT",
+            # Plazos de retención (decisión del dueño, 23/11). `retencion_hasta` ya venía en el
+            # esquema sin uso; `ip_hash_hasta` vence el hash de IP a los 90 días. `purgada_en`
+            # marca la fila que el job ya anonimizó. Revertir es DROP COLUMN de estas tres.
+            "retencion_hasta": "TEXT",
+            "ip_hash_hasta": "TEXT",
+            "purgada_en": "TEXT",
         }
         for columna, tipo in nuevas.items():
             if columna not in existentes:
                 con.execute(f"ALTER TABLE cotizaciones ADD COLUMN {columna} {tipo}")
+        RepositorioSQLite._completar_vencimientos(con, plazo_meses)
+
+    @staticmethod
+    def _completar_vencimientos(con: sqlite3.Connection, plazo_meses: int) -> None:
+        """Filas anteriores al plazo: calcula los vencimientos desde su fecha de creación. Una
+        fecha que no se puede leer se deja sin vencimiento (el job la informa, no la borra)."""
+        pendientes = con.execute(
+            "SELECT id, creada_en FROM cotizaciones "
+            "WHERE retencion_hasta IS NULL OR ip_hash_hasta IS NULL"
+        ).fetchall()
+        for id_, creada_en in pendientes:
+            try:
+                creada = datetime.fromisoformat(creada_en)
+            except (TypeError, ValueError):
+                continue
+            datos, ip = vencimientos(creada, plazo_meses)
+            con.execute(
+                "UPDATE cotizaciones SET "
+                "retencion_hasta = COALESCE(retencion_hasta, ?), "
+                "ip_hash_hasta = COALESCE(ip_hash_hasta, ?) WHERE id = ?",
+                (_iso_fijo(datos), _iso_fijo(ip), id_),
+            )
 
     def _conectar(self, aislado: bool = False) -> sqlite3.Connection:
         con = sqlite3.connect(
@@ -219,14 +251,15 @@ class RepositorioSQLite:
     @_con_reintento_si_bloqueada
     def guardar_si_nueva(self, registro: Registro) -> tuple[Registro, bool]:
         c = registro.cotizacion
+        vence_datos, vence_ip = vencimientos(registro.creada_en, self._plazo_meses)
         with closing(self._conectar()) as con, con:
             cursor = con.execute(
                 "INSERT INTO cotizaciones (clave, creada_en, nombre, empresa, email, celular, "
                 "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
                 "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
                 "ip_hash, origen, bolsas, fuente, medio, campana, pagina_entrada, gclid, "
-                "valor_estimado) "
-                "VALUES (" + ", ".join(["?"] * 26) + ") "
+                "valor_estimado, retencion_hasta, ip_hash_hasta) "
+                "VALUES (" + ", ".join(["?"] * 28) + ") "
                 "ON CONFLICT (clave) DO NOTHING",
                 (
                     registro.clave,
@@ -257,6 +290,8 @@ class RepositorioSQLite:
                     registro.atribucion.pagina_entrada,
                     registro.atribucion.gclid,
                     None if registro.valor_estimado is None else str(registro.valor_estimado),
+                    _iso_fijo(vence_datos),
+                    _iso_fijo(vence_ip),
                 ),
             )
             insertada = cursor.rowcount == 1
