@@ -1,0 +1,10 @@
+"""Constructor que carga la app por nombre: PRECIOS_CONSTRUCTOR=composicion.precios:construir."""
+
+from __future__ import annotations
+
+from composicion.fuentes_precios import Fuente, elegir
+
+
+def construir() -> Fuente:
+    """Fuente de precios según MADYPACK_FUENTE_PRECIOS. Sin argumentos, como exige el cargador."""
+    return elegir()
