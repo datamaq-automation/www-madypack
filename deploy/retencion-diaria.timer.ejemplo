@@ -1,0 +1,10 @@
+# EJEMPLO, NO INSTALADO. Diario 04:15 ART, después del respaldo de las 03:30.
+[Unit]
+Description=Madypack: retención de cotizaciones (diario 04:15 ART)
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 America/Argentina/Buenos_Aires
+Persistent=true
+
+[Install]
+WantedBy=timers.target
