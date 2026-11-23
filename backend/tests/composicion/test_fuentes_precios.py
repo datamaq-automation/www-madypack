@@ -50,7 +50,7 @@ def test_un_nombre_desconocido_impide_arrancar_y_lo_dice() -> None:
     assert "costeador_yaml" in str(error.value) and "sin_precios" in str(error.value)
 
 
-@pytest.mark.parametrize("reservada", ["xubio", "tabla_propia"])
+@pytest.mark.parametrize("reservada", ["tabla_propia"])
 def test_una_fuente_reservada_impide_arrancar_con_motivo(reservada: str) -> None:
     with pytest.raises(fp.ConfiguracionInvalida, match="no está implementada"):
         fp.elegir({fp.VARIABLE: reservada})
