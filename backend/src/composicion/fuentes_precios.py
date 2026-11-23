@@ -16,12 +16,16 @@ Para agregar una fuente: ver docs/composicion.md.
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from catalogo.valores import Cantidad, todas_las_combinaciones
+from cotizaciones.adapters.precios.correspondencia import cargar_correspondencia
+from cotizaciones.adapters.precios.precios_xubio import ClienteXubioHttp, PreciosXubio
 from cotizaciones.adapters.precios.sin_precios import SinPrecios
 from cotizaciones.application.puertos import FuentePrecios
 from presupuestador.composicion import precios_desde_archivo
@@ -54,14 +58,63 @@ def _costeador_yaml(entorno: Mapping[str, str]) -> FuentePrecios:
     return precios_desde_archivo(ruta_desde_entorno(entorno))
 
 
+# Variables de la fuente xubio. Van juntas. El token nunca aparece en mensajes ni en logs.
+XUBIO_URL = "XUBIO_API_URL"
+XUBIO_TOKEN = "XUBIO_API_TOKEN"
+XUBIO_TIMEOUT = "XUBIO_API_TIMEOUT_SEG"
+TIMEOUT_POR_DEFECTO = 2.0
+TIMEOUT_MINIMO, TIMEOUT_MAXIMO = 0.1, 5.0
+LOOPBACK = "xubio-api atiende solo en loopback o por https"
+
+
+def validar_url_xubio(url: str) -> None:
+    """https, o http solo hacia una IP de loopback (la copia corre en el mismo servidor)."""
+    partes = urlsplit(url)
+    if partes.scheme == "https" and partes.hostname:
+        return
+    if partes.scheme == "http" and partes.hostname:
+        try:
+            if ipaddress.ip_address(partes.hostname).is_loopback:
+                return
+        except ValueError:
+            pass
+    raise ValueError(f"{XUBIO_URL} no es válida: {LOOPBACK}")
+
+
+def _timeout_xubio(entorno: Mapping[str, str]) -> float:
+    crudo = (entorno.get(XUBIO_TIMEOUT) or "").strip()
+    if not crudo:
+        return TIMEOUT_POR_DEFECTO
+    try:
+        valor = float(crudo)
+    except ValueError:
+        raise ValueError(f"{XUBIO_TIMEOUT} debe ser un número") from None
+    if not TIMEOUT_MINIMO <= valor <= TIMEOUT_MAXIMO:
+        raise ValueError(f"{XUBIO_TIMEOUT} fuera de rango ({TIMEOUT_MINIMO} a {TIMEOUT_MAXIMO})")
+    return valor
+
+
+def _xubio(entorno: Mapping[str, str]) -> FuentePrecios:
+    """Precios desde la copia de xubio-api. Configuración inválida: ValueError (la elección cae a
+    sin_precios con ese motivo). Ninguna llamada de red al arrancar: la consulta es al cotizar."""
+    url = (entorno.get(XUBIO_URL) or "").strip()
+    token = (entorno.get(XUBIO_TOKEN) or "").strip()
+    if not url or not token:
+        faltan = [v for v, dato in ((XUBIO_URL, url), (XUBIO_TOKEN, token)) if not dato]
+        raise ValueError("faltan " + " y ".join(faltan) + " (van juntas)")
+    validar_url_xubio(url)
+    timeout = _timeout_xubio(entorno)
+    return PreciosXubio(ClienteXubioHttp(url, token, timeout=timeout), cargar_correspondencia())
+
+
 REGISTRO: dict[str, Fabrica] = {
     "sin_precios": _sin_precios,
     "costeador_yaml": _costeador_yaml,
+    "xubio": _xubio,
 }
 
 # Nombres previstos, sin implementar. Elegirlos impide arrancar con un mensaje claro.
 RESERVADAS: dict[str, str] = {
-    "xubio": "precios desde xubio-api (postergado por el dueño, 23/11/2026)",
     "tabla_propia": "tabla de precios propia (sin decidir)",
 }
 
@@ -85,6 +138,9 @@ class Fuente:
             "combinaciones_con_valor": con_valor,
             "combinaciones": len(combinaciones),
         }
+        estado = getattr(self.precios, "estado", None)
+        if callable(estado):
+            datos["consulta"] = estado()
         if self.nombre != self.solicitada:
             datos["solicitada"] = self.solicitada
         return datos
