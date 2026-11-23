@@ -1,6 +1,6 @@
 # Activar el precio por costo + margen (SPEC 09, 11 y 12)
 
-Estado: **cableado pendiente de decisión de arquitectura** (no está en esta rama). El costeo existe en `presupuestador`, pero `cotizaciones` no puede importarlo (`backend/tests/arquitectura/test_dependencias.py`). Mientras tanto, el valor queda `null`. Con la configuración actual (sin `PARAMETROS_COSTOS_RUTA`) el valor de cada cotización queda `null`, igual que antes.
+Estado: **cableado implementado** (raíz `composicion`, cargada por `PRECIOS_CONSTRUCTOR`). Sin activar en el servidor. Ver `docs/composicion.md`.
 
 ## Qué hace el código
 - Si la variable de entorno `PARAMETROS_COSTOS_RUTA` apunta a un YAML válido, el valor estimado sale del costeo: **costo variable + margen**, en ARS **sin IVA** (por construcción: el costo no lleva IVA y el margen se aplica sobre él).
@@ -8,7 +8,7 @@ Estado: **cableado pendiente de decisión de arquitectura** (no está en esta ra
 - Una combinación sin costo cargado (manija, logo, formato fuera de máquina) **no recibe precio**. Nunca se inventa un valor.
 - Xubio (`xubio-api`) queda postergado. Si `PARAMETROS_COSTOS_RUTA` está definida, tiene prioridad.
 
-Cableado propuesto (no aplicado): ver el parche `0001-feat-precios-costo-margen-como-fuente-de-precios-con.patch` en la carpeta de trabajo de la orquestación, y la decisión pendiente en el reporte.
+Activación: `PRECIOS_CONSTRUCTOR=composicion.precios:construir` y `MADYPACK_FUENTE_PRECIOS=costeador_yaml` más `PARAMETROS_COSTOS_RUTA`. Las tres son variables de entorno del servicio.
 
 ## Qué tiene que cargar el dueño (fuera del repo)
 Partir de `docs/parametros-costos.ejemplo.yaml`, copiarlo a un archivo real con permisos `0600` y reemplazar cada `PENDIENTE`. Lo que falta, sin valores:
