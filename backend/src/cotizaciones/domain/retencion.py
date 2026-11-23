@@ -29,7 +29,8 @@ def sumar_meses(momento: datetime, meses: int) -> datetime:
     return base.astimezone(UTC).replace(year=anio, month=mes, day=dia)
 
 
-def vencimientos(creada_en: datetime) -> tuple[datetime, datetime]:
-    """(vence_datos, vence_ip) para una cotización creada en `creada_en`. Sin zona, se toma UTC."""
+def vencimientos(creada_en: datetime, meses: int = PLAZO_DATOS_MESES) -> tuple[datetime, datetime]:
+    """(vence_datos, vence_ip) para una cotización creada en `creada_en`. Sin zona, se toma UTC.
+    `meses` es el plazo de los datos personales (RETENCION_COTIZACIONES_MESES)."""
     utc = creada_en.replace(tzinfo=UTC) if creada_en.tzinfo is None else creada_en.astimezone(UTC)
-    return sumar_meses(utc, PLAZO_DATOS_MESES), utc + PLAZO_IP
+    return sumar_meses(utc, meses), utc + PLAZO_IP

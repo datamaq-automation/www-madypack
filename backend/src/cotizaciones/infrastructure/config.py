@@ -35,9 +35,9 @@ class Ajustes(BaseSettings):
     limite_envios_hora: int = Field(default=5, ge=1)
     tiempo_minimo_ms: int = Field(default=3000, ge=0)
     idempotencia_ventana_seg: int = Field(default=600, ge=1)
-    # Plazo de retención de las cotizaciones, en meses. Valor de trabajo: la versión final se
-    # define en el Issue #11. Lo usa el comando de borrado; ningún proceso borra solo.
-    retencion_cotizaciones_meses: int = Field(default=12, ge=1)
+    # Plazo de retención de los datos personales de las cotizaciones, en meses (decisión del dueño,
+    # 23/11/2026: 24). Se fija en cada fila al guardarla. Ver docs/retencion-plazos.md.
+    retencion_cotizaciones_meses: int = Field(default=24, ge=1)
 
     mail_habilitado: bool = False
     mail_confirmacion: bool = True

@@ -20,7 +20,7 @@ from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Reg
 from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 from cotizaciones.domain.exportes import dia_de_negocio
-from cotizaciones.domain.retencion import vencimientos
+from cotizaciones.domain.retencion import PLAZO_DATOS_MESES, vencimientos
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS cotizaciones (
@@ -146,9 +146,12 @@ def _con_reintento_si_bloqueada[**P, R](metodo: Callable[P, R]) -> Callable[P, R
 
 
 class RepositorioSQLite:
-    def __init__(self, ruta: Path, espera_ms: int = 10_000) -> None:
+    def __init__(
+        self, ruta: Path, espera_ms: int = 10_000, plazo_datos_meses: int = PLAZO_DATOS_MESES
+    ) -> None:
         self._ruta = ruta
         self._espera_ms = espera_ms
+        self._plazo_meses = plazo_datos_meses
         ruta.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         _directorio_privado(ruta.parent)
         _modo_privado(ruta)
@@ -161,7 +164,7 @@ class RepositorioSQLite:
                     # WAL persiste en el archivo: lectores y escritor no se bloquean entre sí.
                     con.execute("PRAGMA journal_mode=WAL")
                     con.executescript(_ESQUEMA)
-                    self._migrar(con)
+                    self._migrar(con, self._plazo_meses)
                 return
             except sqlite3.OperationalError as error:
                 if not _es_bloqueo(error) or intento == _INTENTOS_INICIALIZACION - 1:
@@ -169,21 +172,21 @@ class RepositorioSQLite:
                 time.sleep(_ESPERA_INICIALIZACION * (intento + 1))
 
     @staticmethod
-    def _migrar(con: sqlite3.Connection) -> None:
+    def _migrar(con: sqlite3.Connection, plazo_meses: int) -> None:
         # Dos workers pueden migrar a la vez. Columnas leídas y agregadas dentro de BEGIN IMMEDIATE:
         # el bloqueo se toma antes de leer; el segundo espera y ve que ya existen.
         if con.in_transaction:
             raise sqlite3.OperationalError("la migración necesita una conexión sin transacción")
         con.execute("BEGIN IMMEDIATE")
         try:
-            RepositorioSQLite._agregar_columnas_faltantes(con)
+            RepositorioSQLite._agregar_columnas_faltantes(con, plazo_meses)
         except BaseException:
             con.execute("ROLLBACK")
             raise
         con.execute("COMMIT")
 
     @staticmethod
-    def _agregar_columnas_faltantes(con: sqlite3.Connection) -> None:
+    def _agregar_columnas_faltantes(con: sqlite3.Connection, plazo_meses: int) -> None:
         existentes = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
         nuevas = {
             "reclamo_mail_hasta": "TEXT",
@@ -212,10 +215,10 @@ class RepositorioSQLite:
         for columna, tipo in nuevas.items():
             if columna not in existentes:
                 con.execute(f"ALTER TABLE cotizaciones ADD COLUMN {columna} {tipo}")
-        RepositorioSQLite._completar_vencimientos(con)
+        RepositorioSQLite._completar_vencimientos(con, plazo_meses)
 
     @staticmethod
-    def _completar_vencimientos(con: sqlite3.Connection) -> None:
+    def _completar_vencimientos(con: sqlite3.Connection, plazo_meses: int) -> None:
         """Filas anteriores al plazo: calcula los vencimientos desde su fecha de creación. Una
         fecha que no se puede leer se deja sin vencimiento (el job la informa, no la borra)."""
         pendientes = con.execute(
@@ -227,7 +230,7 @@ class RepositorioSQLite:
                 creada = datetime.fromisoformat(creada_en)
             except (TypeError, ValueError):
                 continue
-            datos, ip = vencimientos(creada)
+            datos, ip = vencimientos(creada, plazo_meses)
             con.execute(
                 "UPDATE cotizaciones SET "
                 "retencion_hasta = COALESCE(retencion_hasta, ?), "
@@ -248,7 +251,7 @@ class RepositorioSQLite:
     @_con_reintento_si_bloqueada
     def guardar_si_nueva(self, registro: Registro) -> tuple[Registro, bool]:
         c = registro.cotizacion
-        vence_datos, vence_ip = vencimientos(registro.creada_en)
+        vence_datos, vence_ip = vencimientos(registro.creada_en, self._plazo_meses)
         with closing(self._conectar()) as con, con:
             cursor = con.execute(
                 "INSERT INTO cotizaciones (clave, creada_en, nombre, empresa, email, celular, "

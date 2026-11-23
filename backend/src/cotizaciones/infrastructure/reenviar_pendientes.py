@@ -31,7 +31,9 @@ def ejecutar_reenvio(
     pausar: Callable[[float], None] = time.sleep,
 ) -> tuple[int, str]:
     """Devuelve (código de salida, texto para mostrar). 0 ok, 1 hubo fallos, 2 uso incorrecto."""
-    repo = repositorio or RepositorioSQLite(ajustes.ruta_base_datos)
+    repo = repositorio or RepositorioSQLite(
+        ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
+    )
     if confirmar and not ajustes.mail_habilitado:
         return 2, (
             "MAIL_HABILITADO=false: no se envió nada. Poné MAIL_HABILITADO=true en backend/.env "
