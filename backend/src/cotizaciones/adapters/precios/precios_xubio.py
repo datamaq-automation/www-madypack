@@ -1,8 +1,9 @@
 """Fuente de precios desde `xubio-api` (SPEC 09). Solo lectura, con timeout corto y caché.
 
-Pide `GET /v1/listas-precio/{id}` (bearer) y busca el precio por `producto_id`. Nunca lanza:
-si `xubio-api` no responde o el dato no sirve, devuelve None y el valor de la cotización queda null.
-Pendiente (D-09-3): el contrato de `xubio-api` no dice si el precio de la lista incluye IVA.
+Pide `GET /v1/listas-precio/{id}` (bearer) y busca el precio por `codigo` del producto
+(BOLSA-NNN), no por id: el id de la copia es simulado. Nunca lanza: si `xubio-api` no responde o
+el dato no sirve, devuelve None y el valor de la cotización queda null. Sin IVA definido
+(`iva` null) no hay precios.
 """
 
 from __future__ import annotations
@@ -71,37 +72,49 @@ class PreciosXubio:
         self._ttl = ttl
         self._ttl_error = ttl_error
         self._reloj = reloj
-        self._precios: dict[int, Decimal] = {}
+        self._precios: dict[str, Decimal] = {}
         self._vence = float("-inf")
+        self._consulta = "pendiente"  # pendiente | ok | sin_respuesta | sin_lista_precio
+
+    def estado(self) -> str:
+        """Último resultado de la consulta a xubio-api. No tiene valores ni credenciales."""
+        return self._consulta
 
     def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
-        producto = self._corr.producto_id(combinacion)
-        if producto is None:
+        codigo = self._corr.codigo(combinacion)
+        if codigo is None:
             return None
-        return self._tabla().get(producto)
+        return self._tabla().get(codigo)
 
-    def _tabla(self) -> dict[int, Decimal]:
+    def _tabla(self) -> dict[str, Decimal]:
         ahora = self._reloj()
         if ahora < self._vence:
             return self._precios
         lista_id = self._corr.lista_precio_id
         try:
             if lista_id is None:
+                self._consulta = "sin_lista_precio"
                 raise ErrorListaPrecios("lista_precio_id sin configurar")
             self._precios = _precios_de(self._cliente.lista(lista_id))
+            self._consulta = "ok"
             self._vence = ahora + self._ttl
         except ErrorListaPrecios as error:
+            if self._consulta != "sin_lista_precio":
+                self._consulta = "sin_respuesta"
             log.warning("sin lista de precios de xubio-api: %s", error)
             self._vence = ahora + self._ttl_error  # se conserva la última tabla buena, si hay
         return self._precios
 
 
-def _precios_de(lista: Mapping[str, Any]) -> dict[int, Decimal]:
+def _precios_de(lista: Mapping[str, Any]) -> dict[str, Decimal]:
     if lista.get("moneda") != MONEDA:
         raise ErrorListaPrecios(f"moneda {lista.get('moneda')!r}, se espera {MONEDA}")
-    tabla: dict[int, Decimal] = {}
+    if lista.get("iva") is None:
+        # Sin alícuota definida por el dueño, la lista no está validada: no se usa.
+        raise ErrorListaPrecios("alícuota de IVA sin definir")
+    tabla: dict[str, Decimal] = {}
     for item in lista.get("items") or []:
-        producto, precio = item.get("producto_id"), item.get("precio")
-        if isinstance(producto, int) and isinstance(precio, (int, float)) and precio > 0:
-            tabla[producto] = Decimal(str(precio))
+        codigo, precio = item.get("codigo"), item.get("precio")
+        if isinstance(codigo, str) and isinstance(precio, (int, float)) and precio > 0:
+            tabla[codigo] = Decimal(str(precio))
     return tabla
