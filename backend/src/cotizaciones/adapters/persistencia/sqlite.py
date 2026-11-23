@@ -20,6 +20,7 @@ from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Reg
 from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 from cotizaciones.domain.exportes import dia_de_negocio
+from cotizaciones.domain.retencion import vencimientos
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS cotizaciones (
@@ -201,10 +202,38 @@ class RepositorioSQLite:
             # Monto estimado en ARS sin IVA, como texto decimal (sin float). NULL sin precio.
             # Revertir es DROP COLUMN valor_estimado. No borra filas.
             "valor_estimado": "TEXT",
+            # Plazos de retención (decisión del dueño, 23/11). `retencion_hasta` ya venía en el
+            # esquema sin uso; `ip_hash_hasta` vence el hash de IP a los 90 días. `purgada_en`
+            # marca la fila que el job ya anonimizó. Revertir es DROP COLUMN de estas tres.
+            "retencion_hasta": "TEXT",
+            "ip_hash_hasta": "TEXT",
+            "purgada_en": "TEXT",
         }
         for columna, tipo in nuevas.items():
             if columna not in existentes:
                 con.execute(f"ALTER TABLE cotizaciones ADD COLUMN {columna} {tipo}")
+        RepositorioSQLite._completar_vencimientos(con)
+
+    @staticmethod
+    def _completar_vencimientos(con: sqlite3.Connection) -> None:
+        """Filas anteriores al plazo: calcula los vencimientos desde su fecha de creación. Una
+        fecha que no se puede leer se deja sin vencimiento (el job la informa, no la borra)."""
+        pendientes = con.execute(
+            "SELECT id, creada_en FROM cotizaciones "
+            "WHERE retencion_hasta IS NULL OR ip_hash_hasta IS NULL"
+        ).fetchall()
+        for id_, creada_en in pendientes:
+            try:
+                creada = datetime.fromisoformat(creada_en)
+            except (TypeError, ValueError):
+                continue
+            datos, ip = vencimientos(creada)
+            con.execute(
+                "UPDATE cotizaciones SET "
+                "retencion_hasta = COALESCE(retencion_hasta, ?), "
+                "ip_hash_hasta = COALESCE(ip_hash_hasta, ?) WHERE id = ?",
+                (_iso_fijo(datos), _iso_fijo(ip), id_),
+            )
 
     def _conectar(self, aislado: bool = False) -> sqlite3.Connection:
         con = sqlite3.connect(
@@ -219,14 +248,15 @@ class RepositorioSQLite:
     @_con_reintento_si_bloqueada
     def guardar_si_nueva(self, registro: Registro) -> tuple[Registro, bool]:
         c = registro.cotizacion
+        vence_datos, vence_ip = vencimientos(registro.creada_en)
         with closing(self._conectar()) as con, con:
             cursor = con.execute(
                 "INSERT INTO cotizaciones (clave, creada_en, nombre, empresa, email, celular, "
                 "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
                 "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
                 "ip_hash, origen, bolsas, fuente, medio, campana, pagina_entrada, gclid, "
-                "valor_estimado) "
-                "VALUES (" + ", ".join(["?"] * 26) + ") "
+                "valor_estimado, retencion_hasta, ip_hash_hasta) "
+                "VALUES (" + ", ".join(["?"] * 28) + ") "
                 "ON CONFLICT (clave) DO NOTHING",
                 (
                     registro.clave,
@@ -257,6 +287,8 @@ class RepositorioSQLite:
                     registro.atribucion.pagina_entrada,
                     registro.atribucion.gclid,
                     None if registro.valor_estimado is None else str(registro.valor_estimado),
+                    _iso_fijo(vence_datos),
+                    _iso_fijo(vence_ip),
                 ),
             )
             insertada = cursor.rowcount == 1
