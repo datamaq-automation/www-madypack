@@ -109,12 +109,13 @@ def crear_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
 
-    @router.get("/salud")
+    # HEAD igual que GET (status y cabeceras, sin cuerpo): un monitor o `curl -I` no ve un 404.
+    @router.api_route("/salud", methods=["GET", "HEAD"])
     def salud() -> dict[str, str]:
         # Solo lo necesario para verificar un despliegue: sin rutas ni versiones de librerías.
         return {"estado": "ok", "commit": commit}
 
-    @router.get("/resenas")
+    @router.api_route("/resenas", methods=["GET", "HEAD"])
     def resenas_de_google() -> dict[str, object]:
         """Reseñas para la sección de opiniones. Sin fuente o ante cualquier error: lista vacía."""
         try:
@@ -129,7 +130,7 @@ def crear_router(
             "resenas": [asdict(r) for r in datos.resenas],
         }
 
-    @router.get("/medidas")
+    @router.api_route("/medidas", methods=["GET", "HEAD"])
     def medidas() -> dict[str, object]:
         return {
             "medidas": list(MEDIDAS),
@@ -143,7 +144,7 @@ def crear_router(
     def sin_formulario() -> RedirectResponse:
         return RedirectResponse(f"{_PAGINA}#cotizar", status_code=303)
 
-    @router.get("/whatsapp", include_in_schema=False)
+    @router.api_route("/whatsapp", methods=["GET", "HEAD"], include_in_schema=False)
     def whatsapp() -> RedirectResponse:
         # El sitio enlaza acá; la URL con el mensaje predefinido se arma una sola vez en el backend.
         return RedirectResponse(url_whatsapp(), status_code=302)
