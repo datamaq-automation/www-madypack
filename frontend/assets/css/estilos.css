@@ -784,3 +784,15 @@ a.mp-contact-row:hover span { text-decoration: underline; }
   .mp-consent-banner__actions .mp-btn { flex: 1; }
   .has-consent-banner .mp-wa-float { bottom: calc(var(--consent-h, 0px) + 16px); }
 }
+
+/* =========================================================================
+   PREGUNTAS FRECUENTES
+   ========================================================================= */
+.mp-faq { padding-block: 100px; background: var(--color-bg-secondary); }
+.mp-faq .mp-container { display: flex; flex-direction: column; gap: 32px; max-width: 800px; }
+.mp-faq__head .mp-h2 { padding-top: 12px; color: var(--color-text-brand); }
+.mp-faq__list { display: flex; flex-direction: column; gap: 12px; }
+.mp-faq__item { background: var(--color-surface-elevated); border-radius: 12px; padding: 16px 20px; color: var(--color-text-primary); }
+.mp-faq__item summary { cursor: pointer; font-weight: 700; }
+.mp-faq__item p { padding-top: 12px; color: var(--color-text-secondary); }
+@media (max-width: 768px) { .mp-faq { padding: 48px 24px; } }
