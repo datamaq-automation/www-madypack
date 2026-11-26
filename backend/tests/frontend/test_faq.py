@@ -1,4 +1,4 @@
-"""Las preguntas frecuentes visibles y el FAQPage del JSON-LD dicen lo mismo (requisito de Google)."""
+"""Las FAQ visibles y el FAQPage del JSON-LD dicen lo mismo (requisito de Google)."""
 
 from __future__ import annotations
 
