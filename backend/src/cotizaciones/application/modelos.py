@@ -13,6 +13,16 @@ from cotizaciones.domain.cotizacion import Cotizacion
 EstadoMail = Literal["pendiente", "enviado"]
 EstadoConfirmacion = Literal["pendiente", "enviada", "fallida", "no_aplica"]
 TipoEnvio = Literal["mail", "confirmacion"]
+# Seguimiento comercial del lead (ISO 9001 8.2 y 9.1.2). Es independiente de `estado_mail`, que
+# solo dice si el aviso interno salió. Toda cotización nace «nueva».
+EstadoComercial = Literal["nueva", "contactada", "cotizada", "ganada", "perdida"]
+ESTADOS_COMERCIALES: tuple[EstadoComercial, ...] = (
+    "nueva",
+    "contactada",
+    "cotizada",
+    "ganada",
+    "perdida",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +41,9 @@ class Registro:
     atribucion: Atribucion = field(default_factory=Atribucion)
     # Monto en ARS sin IVA. None si no hay precio para el pedido (SPEC 09).
     valor_estimado: Decimal | None = None
+    estado_comercial: EstadoComercial = "nueva"
+    # Primera vez que alguien de MadyPack respondió al cliente. None mientras nadie respondió.
+    primera_respuesta_en: datetime | None = None
     id: int | None = None
 
 

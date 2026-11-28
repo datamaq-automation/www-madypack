@@ -16,7 +16,12 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Final, Literal, cast
 
-from cotizaciones.application.modelos import EstadoConfirmacion, EstadoMail, Registro
+from cotizaciones.application.modelos import (
+    EstadoComercial,
+    EstadoConfirmacion,
+    EstadoMail,
+    Registro,
+)
 from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 from cotizaciones.domain.exportes import dia_de_negocio
@@ -74,7 +79,8 @@ _COLUMNAS: Final = (
     "id, clave, creada_en, nombre, empresa, email, celular, cantidad, tamano, manija, papel, "
     "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
     "estado_mail, estado_confirmacion, ip_hash, origen, bolsas, "
-    "fuente, medio, campana, pagina_entrada, gclid, valor_estimado"
+    "fuente, medio, campana, pagina_entrada, gclid, valor_estimado, "
+    "estado_comercial, primera_respuesta_en"
 )
 
 
@@ -211,6 +217,10 @@ class RepositorioSQLite:
             "retencion_hasta": "TEXT",
             "ip_hash_hasta": "TEXT",
             "purgada_en": "TEXT",
+            # Seguimiento comercial (ISO 9001). Las filas anteriores quedan «nueva» por el DEFAULT:
+            # no se reescribe ningún dato. Revertir es DROP COLUMN de estas dos; no borra filas.
+            "estado_comercial": "TEXT NOT NULL DEFAULT 'nueva'",
+            "primera_respuesta_en": "TEXT",
         }
         for columna, tipo in nuevas.items():
             if columna not in existentes:
@@ -507,4 +517,10 @@ def _a_registro(fila: sqlite3.Row) -> Registro:
             gclid=fila["gclid"],
         ),
         valor_estimado=None if fila["valor_estimado"] is None else Decimal(fila["valor_estimado"]),
+        estado_comercial=cast(EstadoComercial, fila["estado_comercial"]),
+        primera_respuesta_en=(
+            None
+            if fila["primera_respuesta_en"] is None
+            else datetime.fromisoformat(fila["primera_respuesta_en"])
+        ),
     )
