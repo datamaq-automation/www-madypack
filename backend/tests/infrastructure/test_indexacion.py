@@ -135,3 +135,21 @@ def test_leer_indexable_acepta_solo_true_false_o_vacio() -> None:
     assert leer_indexable({}) is False
     with pytest.raises(ValueError):
         leer_indexable({"INDEXABLE": "1"})
+
+
+def test_con_lastmod_en_el_release_el_sitemap_lleva_las_fechas_reales(tmp_path: Path) -> None:
+    raiz = tmp_path / "release"
+    destino = raiz / "frontend"
+    shutil.copytree(RAIZ_REPO / "frontend", destino)
+    (raiz / "LASTMOD").write_text(
+        "index.html 2026-11-26\npolitica-de-privacidad.html 2026-11-14\n", encoding="utf-8"
+    )
+    generar(destino, indexable=True)
+    sitemap = _leer(destino / "sitemap.xml")
+    assert "<lastmod>2026-11-26</lastmod>" in sitemap
+    assert "<lastmod>2026-11-14</lastmod>" in sitemap
+
+
+def test_sin_lastmod_en_el_release_el_sitemap_no_lleva_fechas(frontend: Path) -> None:
+    generar(frontend, indexable=True)
+    assert "lastmod" not in _leer(frontend / "sitemap.xml")

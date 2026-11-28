@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import pytest
+
 from cotizaciones.domain.indexacion import (
     BOTS_BLOQUEADOS,
     BOTS_PERMITIDOS,
     robots_txt,
+    sitemap_xml,
 )
 
 
@@ -78,3 +81,18 @@ def test_nombres_no_confirmados_no_estan_en_las_listas() -> None:
     }
     assert not no_confirmados & set(BOTS_PERMITIDOS)
     assert not no_confirmados & set(BOTS_BLOQUEADOS)
+
+
+def test_sitemap_con_fechas_agrega_lastmod_solo_donde_hay_fecha() -> None:
+    xml = sitemap_xml({"/": "2026-11-26"})
+    assert "<loc>https://madypack.com.ar/</loc>\n    <lastmod>2026-11-26</lastmod>" in xml
+    assert xml.count("<lastmod>") == 1
+
+
+def test_sitemap_sin_fechas_no_inventa_lastmod() -> None:
+    assert "lastmod" not in sitemap_xml()
+
+
+def test_sitemap_rechaza_fechas_mal_formadas() -> None:
+    with pytest.raises(ValueError, match="fecha inválida"):
+        sitemap_xml({"/": "ayer"})

@@ -50,6 +50,13 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 git archive --format=tar "$sha" | tar -xf - -C "$tmp"
 printf '%s\n' "$sha" > "$tmp/VERSION"
+# LASTMOD: fecha real del último commit que tocó cada página (para el lastmod del sitemap).
+# El archivo no se versiona; el generador de indexación lo lee del release. Sin él, no hay lastmod.
+: > "$tmp/LASTMOD"
+for pagina in index.html politica-de-privacidad.html; do
+  fecha="$(git log -1 --format=%cs "$sha" -- "frontend/$pagina")"
+  [ -z "$fecha" ] || printf '%s %s\n' "$pagina" "$fecha" >> "$tmp/LASTMOD"
+done
 
 nombre="madypack-backend-${sha}.tar.gz"
 mkdir -p "$salida"
