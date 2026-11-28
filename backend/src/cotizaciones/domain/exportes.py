@@ -1,19 +1,32 @@
 """Export diario agregado de cotizaciones: esquema versionado y conteo. Sin datos personales.
 
-El archivo solo lleva fecha, total y cantidad por estado de envío del mail. Nunca nombres,
-correos, teléfonos, direcciones ni contenido del pedido.
+El archivo solo lleva fecha, conteos y valores agregados. Nunca nombres, correos, teléfonos,
+direcciones ni contenido del pedido.
 """
 
 from __future__ import annotations
 
+import statistics
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Final
 
 from cotizaciones.domain.canales import CANALES
 
-VERSION_ESQUEMA: Final = 6
+VERSION_ESQUEMA: Final = 7
+
+# Seguimiento comercial (v7, ISO 9001). Mismos estados que `application.modelos`; se repiten acá
+# porque `domain/` no importa de `application/`. Siempre aparecen en el archivo, aunque valgan 0.
+ESTADOS_COMERCIALES: Final[tuple[str, ...]] = (
+    "nueva",
+    "contactada",
+    "cotizada",
+    "ganada",
+    "perdida",
+)
+HORAS_SIN_RESPONDER_POR_DEFECTO: Final = 24
 
 # Motivos de rechazo de un envío (v4; `minimo` desde v5, `verificacion*` desde v6). Siempre
 # aparecen en el archivo, aunque valgan 0.
@@ -43,13 +56,51 @@ def dia_de_negocio(creada_en: datetime) -> date:
 Fila = tuple[str, str] | tuple[str, str, Decimal | None]
 
 
+@dataclass(frozen=True, slots=True)
+class Seguimiento:
+    """Lo que el export necesita del seguimiento de una cotización. Sin datos personales."""
+
+    estado: str
+    creada_en: datetime
+    primera_respuesta_en: datetime | None = None
+
+
+def _seguimiento(
+    items: Iterable[Seguimiento], ahora: datetime, horas_sin_responder: int
+) -> tuple[dict[str, int], int, float | None]:
+    """(conteo por estado comercial, sin responder, mediana de horas hasta la primera respuesta)."""
+    por_estado = {estado: 0 for estado in ESTADOS_COMERCIALES}
+    sin_responder = 0
+    demoras: list[float] = []
+    limite = timedelta(hours=horas_sin_responder)
+    for item in items:
+        if item.estado not in por_estado:
+            raise ValueError(f"estado comercial desconocido: {item.estado!r}")
+        por_estado[item.estado] += 1
+        if item.primera_respuesta_en is not None:
+            demoras.append((item.primera_respuesta_en - item.creada_en).total_seconds() / 3600)
+        elif item.estado == "nueva" and ahora - item.creada_en > limite:
+            sin_responder += 1
+    mediana = round(statistics.median(demoras), 1) if demoras else None
+    return por_estado, sin_responder, mediana
+
+
 def construir_export(
-    fecha: date, filas: Iterable[Fila], rechazos: Mapping[str, int] | None = None
+    fecha: date,
+    filas: Iterable[Fila],
+    rechazos: Mapping[str, int] | None = None,
+    seguimiento: Iterable[Seguimiento] | None = None,
+    ahora: datetime | None = None,
+    horas_sin_responder: int = HORAS_SIN_RESPONDER_POR_DEFECTO,
 ) -> dict[str, object]:
     """Arma el agregado de un día. `filas` trae (estado_mail, canal[, valor_estimado]) por cada
     cotización de ese día. Los canales siempre aparecen (aunque valgan 0) y su suma es el total.
     Sin tercer elemento, o con None, la cotización cuenta como sin valor (v3). `rechazos` trae los
-    envíos descartados por motivo (v4); un motivo ausente vale 0 y uno desconocido es un error."""
+    envíos descartados por motivo (v4); un motivo ausente vale 0 y uno desconocido es un error.
+
+    v7: `seguimiento` trae un elemento por cotización del día. Sin él, todas cuentan como «nueva»,
+    sin responder 0 y sin mediana. `sin_responder` y la mediana son una FOTO al momento `ahora`:
+    repetir la fecha más tarde puede dar otro valor (el resto del archivo no cambia)."""
     por_estado: dict[str, int] = {estado: 0 for estado in ESTADOS_MAIL}
     por_canal: dict[str, int] = {canal: 0 for canal in CANALES}
     valor_total = Decimal(0)
@@ -73,6 +124,16 @@ def construir_export(
     total = sum(por_estado.values())
     if sum(por_canal.values()) != total:
         raise ValueError("el conteo por canal no coincide con el total")
+    if seguimiento is None:
+        comerciales = {estado: 0 for estado in ESTADOS_COMERCIALES}
+        comerciales["nueva"] = total
+        sin_responder, mediana = 0, None
+    else:
+        if ahora is None:
+            raise ValueError("con seguimiento hace falta `ahora`")
+        comerciales, sin_responder, mediana = _seguimiento(seguimiento, ahora, horas_sin_responder)
+        if sum(comerciales.values()) != total:
+            raise ValueError("el seguimiento no coincide con el total")
     return {
         "version": VERSION_ESQUEMA,
         "fecha": fecha.isoformat(),
@@ -82,6 +143,9 @@ def construir_export(
         "valor_estimado_total": int(valor_total),
         "cotizaciones_sin_valor": sin_valor,
         "rechazos_robots": rechazados,
+        "por_estado_comercial": comerciales,
+        "sin_responder": sin_responder,
+        "primera_respuesta_horas_mediana": mediana,
     }
 
 
