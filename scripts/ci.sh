@@ -30,10 +30,17 @@ echo "== ruff format --check"
 "$PY" -m ruff format --check --no-cache .
 echo "== mypy"
 "$PY" -m mypy --cache-dir=/dev/null
-echo "== pytest (con cobertura: solo se informa, sin umbral)"
+echo "== pytest (entorno aislado, con cobertura: solo se informa, sin umbral)"
 # El archivo de datos de cobertura va a un directorio temporal: el CI no deja nada en el repo.
 COV_DIR="$(mktemp -d)"
 trap 'rm -rf "$COV_DIR"' EXIT
-COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage run -m pytest -q
+mkdir "$COV_DIR/home"
+# La suite corre con el entorno vacío (env -i): solo PATH (para node, age, git), un HOME temporal y
+# lo mínimo de Python. Sin variables del usuario y, por backend/tests/conftest.py, sin backend/.env:
+# un test que dependa de ellos falla acá igual que en un checkout limpio. Si agregás una variable,
+# sumala también a PERMITIDAS en backend/tests/test_aislamiento.py.
+env -i PATH="$PATH" HOME="$COV_DIR/home" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+  PYTHONDONTWRITEBYTECODE=1 MADY_CI_AISLADO=1 COVERAGE_FILE="$COV_DIR/.coverage" \
+  "$PY" -m coverage run -m pytest -q
 COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
 echo "== CI local OK"
