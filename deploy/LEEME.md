@@ -185,6 +185,11 @@ El paquete lo arma `scripts/empaquetar.sh` desde ese commit (mismo formato que e
 `--artefacto-ci` conserva el modo anterior (corrida verde de `ci.yml` y artefacto del CI); solo sirve si el workflow
 vuelve a estar activo.
 
+> **Ruta del instalador en producción:** es `/usr/local/sbin/madypack-install`, la única que autoriza el sudoers de
+> `deploy-madypack` (`deploy/sudoers.produccion.ejemplo`). `/usr/local/sbin/madypack-staging-install` es solo de staging:
+> no sirve para producción, aunque sea una copia del mismo `deploy/instalar.sh`. Al pedirle a DevOps el SHA256 o la
+> actualización del instalador, nombrar siempre la ruta completa.
+
 **Paso obligatorio: el instalador de producción tiene que ser el de `deploy/instalar.sh` del commit.** El instalador no
 se copia solo al servidor: si cambió en el repo desde el último despliegue y quedó la versión vieja, el release nuevo se
 instalaría con reglas viejas. DevOps informa el SHA256 del instalador instalado (solo lectura, con
