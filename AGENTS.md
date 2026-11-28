@@ -25,6 +25,7 @@ Reglas de la arquitectura:
 - Probar el SMTP (un mail de prueba, solo con MAIL_HABILITADO=true): `./run.sh probar-correo --destino <casilla>`.
 - CI completa: `./scripts/ci.sh` (ruff check, ruff format --check, mypy estricto, pytest).
 - Solo tests: `backend/.venv/bin/python -m pytest -q` desde `backend/`.
+- **Los tests no pueden depender de tu entorno** (Issue #240). `./scripts/ci.sh` corre pytest con `env -i` (solo `PATH`, un `HOME` temporal y lo mínimo de Python) y `backend/tests/conftest.py` apunta la búsqueda de `backend/.env` a una carpeta vacía. Un test que lea el `.env` o variables como `ENTORNO` o `SECRETO_IP` del usuario falla en el gate igual que en un checkout limpio: fijá la configuración con `monkeypatch.setenv` o con `cargar_ajustes(archivo)` sobre un archivo de `tmp_path`. Si el gate necesita una variable nueva, agregala al `env -i` de `scripts/ci.sh` y a `PERMITIDAS` en `backend/tests/test_aislamiento.py`.
 - Pruebas del instalador de despliegue (`backend/tests/deploy/`): ejecutan `deploy/instalar.sh` en una carpeta temporal con dobles de systemctl y de /api/salud.
 - Shellcheck (si está instalado) sobre `run.sh`, `scripts/` y `deploy/instalar.sh`.
 
