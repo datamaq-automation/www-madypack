@@ -19,6 +19,7 @@ from cotizaciones.domain.indexacion import (
     META_NOINDEX,
     RUTAS_PUBLICAS,
     archivo_de_ruta,
+    llms_txt,
     robots_txt,
     sitemap_xml,
 )
@@ -91,6 +92,11 @@ def generar(destino: Path, indexable: bool) -> None:
         sitemap.write_text(sitemap_xml(leer_fechas(destino)), encoding="utf-8")
     else:
         sitemap.unlink(missing_ok=True)
+    llms = destino / "llms.txt"
+    if indexable:
+        llms.write_text(llms_txt(), encoding="utf-8")
+    else:
+        llms.unlink(missing_ok=True)
 
 
 def main(argv: list[str]) -> int:
