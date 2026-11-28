@@ -1,0 +1,26 @@
+"""Aislamiento de la suite respecto de la configuración local (Issue #240, ítem 1).
+
+Ningún test puede depender del `backend/.env` de quien lo corre: ese archivo no está versionado y
+un test que solo pasa con él falla en un checkout limpio. Por eso, antes de todo, la búsqueda del
+`.env` por defecto apunta a una carpeta vacía. Un test que necesite configuración la pasa por
+`monkeypatch.setenv` o por `cargar_ajustes(archivo)` con un archivo propio en `tmp_path`.
+
+Las variables de entorno se aíslan en `./scripts/ci.sh` con `env -i` (ver ese script) y esa
+corrida declara `MADY_CI_AISLADO=1`; `tests/test_aislamiento.py` comprueba que no entró nada más.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import pytest
+
+from cotizaciones.infrastructure import config
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _sin_env_local(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    vacia = tmp_path_factory.mktemp("sin-env-local")
+    with pytest.MonkeyPatch.context() as parche:
+        parche.setattr(config, "RUTA_BACKEND", vacia)
+        yield

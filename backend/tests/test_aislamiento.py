@@ -1,0 +1,51 @@
+"""La suite no depende del `.env` ni de las variables del usuario (Issue #240, ítem 1)."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import pytest
+
+from cotizaciones.infrastructure import config
+
+# Lo único que `./scripts/ci.sh` deja pasar con `env -i`. Si agregás una variable al script,
+# agregala acá: es lo que la suite puede ver. Las últimas cuatro las ponen pytest y coverage.
+PERMITIDAS = frozenset(
+    {
+        "PATH",
+        "HOME",
+        "LANG",
+        "LC_ALL",
+        "PYTHONDONTWRITEBYTECODE",
+        "COVERAGE_FILE",
+        "MADY_CI_AISLADO",
+        "PYTEST_CURRENT_TEST",
+        "PYTEST_VERSION",
+        "COVERAGE_RUN",
+    }
+)
+
+
+def test_el_env_local_no_se_lee_por_defecto() -> None:
+    assert not (config.RUTA_BACKEND / ".env").exists()
+    assert config.RUTA_BACKEND != config.RAIZ_REPO / "backend"
+
+
+@pytest.mark.skipif(
+    os.environ.get("MADY_CI_AISLADO") != "1", reason="solo en la corrida aislada de ci.sh"
+)
+def test_el_entorno_de_la_corrida_aislada_solo_tiene_lo_permitido() -> None:
+    sobran = sorted(set(os.environ) - PERMITIDAS)
+    assert sobran == [], f"la suite ve variables del usuario: {sobran}"
+
+
+def test_cargar_ajustes_sin_env_ni_variables_exige_el_secreto_de_produccion(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """El caso de #238: con ENTORNO=prod y sin SECRETO_IP, la configuración por defecto falla.
+    Un test que la llame sin fijar el entorno solo pasa por el .env de quien lo corre."""
+    monkeypatch.setenv("ENTORNO", "prod")
+    monkeypatch.delenv("SECRETO_IP", raising=False)
+    with pytest.raises(ValueError, match="SECRETO_IP"):
+        config.cargar_ajustes()
