@@ -71,8 +71,8 @@ cabecera va como `Header always set` en el bloque `<VirtualHost *:443>`, junto a
 ```
 
 Cambio de vhost en producción: requiere OK del dueño, respaldo del vhost y `httpd -t` antes de recargar. Rollback:
-quitar esa línea y recargar. La prueba de la plantilla (`backend/tests/deploy/test_vhost_produccion.py`) se
-ajusta cuando se aplique.
+quitar esa línea y recargar. La plantilla `deploy/vhost-produccion.conf.ejemplo` ya trae la línea y su prueba
+(`backend/tests/deploy/test_vhost_produccion.py`) la exige; falta aplicarla en el vhost real (DevOps, con OK del dueño).
 
 ## Cómo se mide antes de pasar a bloqueo
 
