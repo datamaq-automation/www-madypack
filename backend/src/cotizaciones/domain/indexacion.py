@@ -96,3 +96,32 @@ def sitemap_xml(fechas: Mapping[str, str] | None = None) -> str:
         f"{entradas}"
         "</urlset>\n"
     )
+
+
+def llms_txt() -> str:
+    """Resumen para modelos de lenguaje (llms.txt). Solo hechos que ya están en la portada: sin
+    precios ni promesas nuevas. El contacto se remite a la portada para no repetir (y desalinear)
+    datos que viven allí. Si cambia la portada, se revisa este texto (lo cubre un test)."""
+    return (
+        "# MadyPack\n\n"
+        "> Fábrica cooperativa de bolsas de papel en Garín, Buenos Aires. Fabricamos bolsas de "
+        "papel kraft marrón y kraft blanco, con y sin manija, y personalizadas con el logo del "
+        "cliente. Es una marca de la Cooperativa de Trabajo Madygraf Ltda.\n\n"
+        "## Qué ofrecemos\n\n"
+        "- Bolsa de papel kraft blanco con manija\n"
+        "- Bolsa de papel kraft marrón con manija\n"
+        "- Bolsa de papel kraft blanco sin manija\n"
+        "- Bolsa de papel kraft marrón sin manija\n"
+        "- Bolsa de papel personalizada con logo\n\n"
+        "## Condiciones\n\n"
+        "- Pedido mínimo: 1.000 unidades.\n"
+        "- Envíos a todo el país. El envío es gratis a AMBA a partir de 5.000 unidades.\n"
+        "- Se paga por transferencia o en efectivo. Facturamos A y B.\n"
+        "- El precio depende del modelo, la cantidad y la personalización: se cotiza por "
+        "formulario o por WhatsApp.\n\n"
+        "## Enlaces\n\n"
+        f"- [Portada, catálogo y preguntas frecuentes]({BASE_PUBLICA}/)\n"
+        f"- [Pedir una cotización]({BASE_PUBLICA}/#cotizar)\n"
+        f"- [Contacto y ubicación]({BASE_PUBLICA}/#contacto)\n"
+        f"- [Política de privacidad]({BASE_PUBLICA}/politica-de-privacidad.html)\n"
+    )
