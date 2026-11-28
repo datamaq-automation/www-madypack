@@ -17,6 +17,8 @@ from cotizaciones.domain.indexacion import (
     HEADER_NOINDEX,
     META_INDEX,
     META_NOINDEX,
+    RUTAS_PUBLICAS,
+    archivo_de_ruta,
     robots_txt,
     sitemap_xml,
 )
@@ -57,6 +59,27 @@ def _ajustar_htaccess(ruta: Path, indexable: bool) -> None:
         ruta.write_text("".join(lineas), encoding="utf-8")
 
 
+def leer_fechas(destino: Path) -> dict[str, str]:
+    """Fechas reales de cambio por ruta, del archivo LASTMOD que arma scripts/empaquetar.sh.
+
+    LASTMOD está junto a la carpeta del frontend (en la raíz del release) y tiene líneas
+    "<archivo> AAAA-MM-DD". Sin LASTMOD, el sitemap queda sin lastmod: nunca se inventa una fecha.
+    """
+    archivo = destino.parent / "LASTMOD"
+    if not archivo.is_file():
+        return {}
+    por_archivo: dict[str, str] = {}
+    for linea in archivo.read_text(encoding="utf-8").splitlines():
+        partes = linea.split()
+        if len(partes) == 2:
+            por_archivo[partes[0]] = partes[1]
+    fechas = {}
+    for ruta in RUTAS_PUBLICAS:
+        if archivo_de_ruta(ruta) in por_archivo:
+            fechas[ruta] = por_archivo[archivo_de_ruta(ruta)]
+    return fechas
+
+
 def generar(destino: Path, indexable: bool) -> None:
     """Escribe en `destino` los archivos que dependen de INDEXABLE."""
     for pagina in PAGINAS_HTML:
@@ -65,7 +88,7 @@ def generar(destino: Path, indexable: bool) -> None:
     (destino / "robots.txt").write_text(robots_txt(indexable), encoding="utf-8")
     sitemap = destino / "sitemap.xml"
     if indexable:
-        sitemap.write_text(sitemap_xml(), encoding="utf-8")
+        sitemap.write_text(sitemap_xml(leer_fechas(destino)), encoding="utf-8")
     else:
         sitemap.unlink(missing_ok=True)
 

@@ -3,6 +3,8 @@
 Sin E/S: el generador que escribe los archivos está en infrastructure/indexacion.py.
 """
 
+import re
+from collections.abc import Mapping
 from typing import Final
 
 BASE_PUBLICA: Final = "https://madypack.com.ar"
@@ -68,9 +70,25 @@ def robots_txt(indexable: bool) -> str:
     )
 
 
-def sitemap_xml() -> str:
+_FECHA: Final = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def archivo_de_ruta(ruta: str) -> str:
+    """Archivo del frontend que sirve una ruta pública: "/" es index.html."""
+    return "index.html" if ruta == "/" else ruta.lstrip("/")
+
+
+def sitemap_xml(fechas: Mapping[str, str] | None = None) -> str:
+    """`fechas`: ruta pública -> AAAA-MM-DD del último cambio real. Sin fecha, no hay lastmod."""
+    fechas = fechas or {}
+    for ruta, fecha in fechas.items():
+        if not _FECHA.fullmatch(fecha):
+            raise ValueError(f"fecha inválida para {ruta}: {fecha!r}")
     entradas = "".join(
-        f"  <url>\n    <loc>{BASE_PUBLICA}{ruta}</loc>\n  </url>\n" for ruta in RUTAS_PUBLICAS
+        f"  <url>\n    <loc>{BASE_PUBLICA}{ruta}</loc>\n"
+        + (f"    <lastmod>{fechas[ruta]}</lastmod>\n" if ruta in fechas else "")
+        + "  </url>\n"
+        for ruta in RUTAS_PUBLICAS
     )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
