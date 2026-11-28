@@ -1,4 +1,4 @@
-"""Purga de datos personales (24 meses) y hash de IP (90 días), con datos temporales en tmp_path."""
+"""Borrado de cotizaciones vencidas (12 meses) y hash de IP (90 días), datos en tmp_path."""
 
 from __future__ import annotations
 
@@ -9,11 +9,10 @@ from pathlib import Path
 
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.infrastructure import purga
-from cotizaciones.infrastructure.exportar_cotizaciones import leer_creaciones
 from tests.adapters.test_sqlite import _registro
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)
-PLAZO = 24
+PLAZO = 12
 
 
 def _base(ruta: Path, creadas: dict[str, datetime]) -> None:
@@ -31,25 +30,23 @@ def _datos(ruta: Path) -> list[tuple[str, str, str, str]]:
         con.close()
 
 
-def test_anonimiza_en_el_instante_exacto_del_vencimiento_y_no_antes(tmp_path: Path) -> None:
+def test_borra_en_el_instante_exacto_del_vencimiento_y_no_antes(tmp_path: Path) -> None:
     ruta = tmp_path / "madypack.db"
-    vence = datetime(2026, 11, 23, 12, 0, tzinfo=UTC)  # creada 2024-11-23 12:00 + 24 meses
+    vence = datetime(2026, 11, 23, 12, 0, tzinfo=UTC)  # creada 2025-11-23 12:00 + 12 meses
     _base(
         ruta,
         {
-            "justo": datetime(2024, 11, 23, 12, 0, tzinfo=UTC),
-            "un-segundo-despues": datetime(2024, 11, 23, 12, 0, 1, tzinfo=UTC),
+            "justo": datetime(2025, 11, 23, 12, 0, tzinfo=UTC),
+            "un-segundo-despues": datetime(2025, 11, 23, 12, 0, 1, tzinfo=UTC),
         },
     )
 
     antes = purga.purgar_base(ruta, vence - timedelta(seconds=1), PLAZO, simular=True)
-    assert antes.anonimizadas == 0
+    assert antes.borradas == 0
 
     exacto = purga.purgar_base(ruta, vence, PLAZO, simular=False)
-    assert exacto.anonimizadas == 1
-    purgadas = [fila for fila in _datos(ruta) if fila[0].startswith("purgada-")]
-    assert len(purgadas) == 1
-    assert purgadas[0][1] == "" and purgadas[0][2] == ""
+    assert exacto.borradas == 1
+    assert [fila[0] for fila in _datos(ruta)] == ["un-segundo-despues"]
 
 
 def test_una_fila_con_fecha_ilegible_no_se_toca_y_se_informa(tmp_path: Path) -> None:
@@ -63,7 +60,7 @@ def test_una_fila_con_fecha_ilegible_no_se_toca_y_se_informa(tmp_path: Path) -> 
     conteos = purga.purgar_base(ruta, AHORA, PLAZO, simular=False)
 
     assert conteos.sin_fecha == 1
-    assert conteos.anonimizadas == 0
+    assert conteos.borradas == 0
     assert _datos(ruta)[0][1] == "Ana Ficticia"
 
 
@@ -78,7 +75,7 @@ def test_el_hash_de_ip_vence_a_los_90_dias_aunque_los_datos_sigan_vigentes(tmp_p
 
     despues = purga.purgar_base(ruta, vence_ip, PLAZO, simular=False)
     assert despues.ips_vaciadas == 1
-    assert despues.anonimizadas == 0
+    assert despues.borradas == 0
     assert _datos(ruta)[0][1:] == ("Ana Ficticia", "ana@ejemplo.test", "")
 
 
@@ -89,24 +86,20 @@ def test_simular_cuenta_pero_no_cambia_la_base(tmp_path: Path) -> None:
 
     conteos = purga.purgar_base(ruta, AHORA, PLAZO, simular=True)
 
-    assert conteos.anonimizadas == 1
+    assert conteos.borradas == 1
     assert ruta.read_bytes() == antes
 
 
-def test_el_export_del_dia_no_cambia_despues_de_la_purga(tmp_path: Path) -> None:
+def test_el_dato_borrado_no_queda_en_el_archivo_ni_en_el_wal(tmp_path: Path) -> None:
     ruta = tmp_path / "madypack.db"
-    _base(
-        ruta,
-        {
-            "a": datetime(2020, 5, 1, 10, 0, tzinfo=UTC),
-            "b": datetime(2020, 5, 1, 15, 0, tzinfo=UTC),
-        },
-    )
-    antes = leer_creaciones(ruta)
+    _base(ruta, {"vieja": datetime(2020, 5, 1, 10, 0, tzinfo=UTC)})
 
     purga.purgar_base(ruta, AHORA, PLAZO, simular=False)
 
-    assert leer_creaciones(ruta) == antes
+    assert b"ana@ejemplo.test" not in ruta.read_bytes()
+    wal = Path(f"{ruta}-wal")
+    assert not wal.exists() or b"ana@ejemplo.test" not in wal.read_bytes()
+    assert _datos(ruta) == []
 
 
 def test_los_intentos_de_ip_de_mas_de_90_dias_se_borran(tmp_path: Path) -> None:

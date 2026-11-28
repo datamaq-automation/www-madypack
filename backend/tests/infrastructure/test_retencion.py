@@ -1,4 +1,4 @@
-"""Comando de retención: plazo del entorno, respaldos y exportes. Datos temporales en tmp_path."""
+"""Comando de retención: plazo del entorno, exportes y respaldos. Datos temporales en tmp_path."""
 
 from __future__ import annotations
 
@@ -11,17 +11,31 @@ from cotizaciones.infrastructure import retencion
 from cotizaciones.infrastructure.retencion import restar_meses
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)
-PLAZO = 24
+PLAZO = 12
 
 
 def test_restar_meses_respeta_el_calendario() -> None:
-    assert restar_meses(AHORA, 24) == datetime(2026, 11, 23, 12, 0, tzinfo=UTC)
+    assert restar_meses(AHORA, 12) == datetime(2027, 11, 23, 12, 0, tzinfo=UTC)
     assert restar_meses(datetime(2026, 3, 31, tzinfo=UTC), 1) == datetime(2026, 2, 28, tzinfo=UTC)
     assert restar_meses(datetime(2026, 1, 15, tzinfo=UTC), 13) == datetime(2024, 12, 15, tzinfo=UTC)
 
 
-def test_los_exportes_diarios_no_se_borran() -> None:
-    assert not hasattr(retencion, "borrar_exportes")
+def test_exportes_de_antes_del_dia_del_corte_se_borran_y_el_resto_se_conserva(
+    tmp_path: Path,
+) -> None:
+    corte = restar_meses(AHORA, PLAZO)
+    carpeta = tmp_path / "exportes"
+    carpeta.mkdir()
+    for nombre in ("2020-01-01", "2027-11-22", "2027-11-23", "2028-01-01", "no-es-fecha"):
+        (carpeta / f"{nombre}.json").write_text("[]")
+
+    assert retencion.borrar_exportes(carpeta, corte, simular=True) == 2
+    assert retencion.borrar_exportes(carpeta, corte, simular=False) == 2
+    assert sorted(p.stem for p in carpeta.glob("*.json")) == [
+        "2027-11-23",
+        "2028-01-01",
+        "no-es-fecha",
+    ]
 
 
 def test_respaldo_tomado_justo_en_el_corte_se_conserva(tmp_path: Path) -> None:
@@ -35,7 +49,7 @@ def test_respaldo_tomado_justo_en_el_corte_se_conserva(tmp_path: Path) -> None:
     assert (carpeta / f"madypack-{corte.strftime('%Y%m%d-%H%M%S')}.db").exists()
 
 
-@pytest.mark.parametrize("plazo", [12, 24])
+@pytest.mark.parametrize("plazo", [12, 18])
 def test_main_usa_el_plazo_del_entorno(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -50,6 +64,16 @@ def test_main_usa_el_plazo_del_entorno(
     monkeypatch.setenv("SECRETO_IP", "x" * 32)
     monkeypatch.setenv("RETENCION_COTIZACIONES_MESES", str(plazo))
     retencion.main(
-        ["--simular", "--db", str(ruta), "--respaldos", str(tmp_path), "--ahora", AHORA.isoformat()]
+        [
+            "--simular",
+            "--db",
+            str(ruta),
+            "--exportes",
+            str(tmp_path),
+            "--respaldos",
+            str(tmp_path),
+            "--ahora",
+            AHORA.isoformat(),
+        ]
     )
-    assert "simulación: no se cambió nada" in capsys.readouterr().out
+    assert "simulación: no se borró nada" in capsys.readouterr().out

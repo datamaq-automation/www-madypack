@@ -1,18 +1,15 @@
-"""Purga por retención de las cotizaciones (decisión del dueño, 23/11/2026).
+"""Borrado por retención de las cotizaciones (SPEC 14: 12 meses, RETENCION_COTIZACIONES_MESES).
 
-Uso: python -m cotizaciones.infrastructure.retencion [--simular] [--db RUTA] [--respaldos CARPETA]
-     [--ahora ISO]
+Uso: python -m cotizaciones.infrastructure.retencion [--simular] [--db RUTA] [--exportes CARPETA]
+     [--respaldos CARPETA] [--ahora ISO]
 
-Qué hace, con el plazo de RETENCION_COTIZACIONES_MESES (24 por defecto):
-- Datos personales (nombre, empresa, correo, celular, mensaje y pedido): al vencer
-  `retencion_hasta`, la fila se ANONIMIZA. No se borra: la fila conserva fecha, estado, origen,
-  atribución y valor, así que los conteos del export no cambian. La clave pasa a `purgada-<id>`.
+Qué hace:
+- Cotizaciones: al vencer `retencion_hasta`, la fila se BORRA (secure_delete y -wal truncado).
 - Hash de IP: al vencer `ip_hash_hasta` (90 días), la columna se vacía.
 - Intentos de límite por IP de más de 90 días: se borran.
-- Exportes diarios: NO se borran. Son agregados por día, sin datos personales, y su historial
-  es parte de los conteos.
-- Respaldos de la base: se borran los tomados antes del corte de 24 meses. Un respaldo tomado
-  después del corte puede contener datos ya vencidos hasta que él mismo venza.
+- Exportes diarios: se borra el AAAA-MM-DD.json de los días anteriores al día del corte.
+- Respaldos de la base: se borran los tomados antes del corte. Un respaldo tomado después del
+  corte puede contener datos ya vencidos hasta que él mismo venza.
 
 Es un comando explícito: no corre al importar el módulo ni al arrancar la app. Con --simular solo
 cuenta lo que haría y no toca nada. La salida son conteos y fechas, nunca datos personales.
@@ -23,12 +20,13 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from cotizaciones.domain.retencion import sumar_meses
 from cotizaciones.infrastructure import purga
 from cotizaciones.infrastructure.config import cargar_ajustes
+from cotizaciones.infrastructure.exportar_cotizaciones import DIRECTORIO_SALIDA_POR_DEFECTO
 from cotizaciones.infrastructure.reloj import RelojSistema
 from cotizaciones.infrastructure.respaldar_base import DESTINO_POR_DEFECTO
 
@@ -38,6 +36,7 @@ class Resumen:
     ahora: datetime
     corte_respaldos: datetime
     base: purga.ConteosBase
+    exportes: int
     respaldos: int
     simulado: bool
 
@@ -49,6 +48,23 @@ def restar_meses(momento: datetime, meses: int) -> datetime:
 
 def _utc(momento: datetime) -> datetime:
     return momento.replace(tzinfo=UTC) if momento.tzinfo is None else momento.astimezone(UTC)
+
+
+def borrar_exportes(carpeta: Path, corte: datetime, simular: bool) -> int:
+    """Exportes AAAA-MM-DD.json de días anteriores al día del corte."""
+    if not carpeta.is_dir():
+        return 0
+    contador = 0
+    for ruta in sorted(carpeta.glob("*.json")):
+        try:
+            dia = date.fromisoformat(ruta.stem)
+        except ValueError:
+            continue
+        if dia < corte.date():
+            contador += 1
+            if not simular:
+                ruta.unlink()
+    return contador
 
 
 def borrar_respaldos(carpeta: Path, corte: datetime, simular: bool) -> int:
@@ -71,6 +87,7 @@ def borrar_respaldos(carpeta: Path, corte: datetime, simular: bool) -> int:
 
 def aplicar_retencion(
     ruta_db: Path,
+    carpeta_exportes: Path,
     carpeta_respaldos: Path,
     plazo_meses: int,
     ahora: datetime,
@@ -82,6 +99,7 @@ def aplicar_retencion(
         ahora=ahora,
         corte_respaldos=corte,
         base=purga.purgar_base(ruta_db, ahora, plazo_meses, simular),
+        exportes=borrar_exportes(carpeta_exportes, corte, simular),
         respaldos=borrar_respaldos(carpeta_respaldos, corte, simular),
         simulado=simular,
     )
@@ -93,6 +111,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--db", type=Path, default=None, help="base SQLite (default: la configurada)"
     )
+    parser.add_argument("--exportes", type=Path, default=DIRECTORIO_SALIDA_POR_DEFECTO)
     parser.add_argument("--respaldos", type=Path, default=DESTINO_POR_DEFECTO)
     parser.add_argument(
         "--ahora", type=datetime.fromisoformat, default=None, help="ISO, para pruebas"
@@ -109,19 +128,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     ahora = args.ahora if args.ahora is not None else RelojSistema().ahora()
     resumen = aplicar_retencion(
-        ruta_db, args.respaldos, ajustes.retencion_cotizaciones_meses, ahora, args.simular
+        ruta_db,
+        args.exportes,
+        args.respaldos,
+        ajustes.retencion_cotizaciones_meses,
+        ahora,
+        args.simular,
     )
-    verbo = "se harían" if resumen.simulado else "hechas"
+    verbo = "se borrarían" if resumen.simulado else "borradas"
     b = resumen.base
     print(f"momento (UTC): {resumen.ahora.isoformat()}")
     print(f"corte de respaldos (UTC): {resumen.corte_respaldos.isoformat()}")
-    print(f"cotizaciones anonimizadas ({verbo}): {b.anonimizadas}")
+    print(f"cotizaciones {verbo}: {b.borradas}")
     print(f"hashes de IP vaciados ({verbo}): {b.ips_vaciadas}")
     print(f"intentos de IP borrados ({verbo}): {b.intentos_borrados}")
     print(f"filas con fecha ilegible, sin tocar: {b.sin_fecha}")
-    print(f"respaldos borrados ({verbo}): {resumen.respaldos}")
+    print(f"exportes {verbo}: {resumen.exportes}")
+    print(f"respaldos {verbo}: {resumen.respaldos}")
     if resumen.simulado:
-        print("simulación: no se cambió nada")
+        print("simulación: no se borró nada")
     return 0
 
 

@@ -1,5 +1,5 @@
 # EJEMPLO, NO INSTALADO. Ver docs/retencion-plazos.md (fases y compuerta).
-# La unidad real debe quedar en --simular hasta cumplir la compuerta de la política publicada.
+# La unidad real arranca en --simular; el borrado real lo activa el dueño (docs/retencion-plazos.md).
 [Unit]
 Description=Madypack: retención de cotizaciones (simulación)
 
@@ -13,4 +13,4 @@ ProtectHome=yes
 ProtectSystem=full
 PrivateTmp=yes
 WorkingDirectory=/opt/apache/madypack/src
-ExecStart=/opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.retencion --simular --respaldos /var/lib/madypack/respaldos
+ExecStart=/opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.retencion --simular --exportes /var/lib/madypack-exportes --respaldos /var/lib/madypack/respaldos
