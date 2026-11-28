@@ -1,7 +1,7 @@
 """Informe de evidencia de controles técnicos (ISO 27001 cláusulas 9.1 y 9.2, A.8.8; SGSI opción A).
 
 Uso: python -m cotizaciones.infrastructure.informe_evidencia [--db RUTA] [--estado-respaldo ARCHIVO]
-     [--auditar] [--salida ARCHIVO] [--ahora ISO]
+     [--plazo-meses N] [--auditar] [--salida ARCHIVO] [--ahora ISO]
 
 Junta en un informe Markdown fechado lo que el repo y, si se indican, la base y el estado del
 respaldo permiten comprobar sin tocar nada:
@@ -28,8 +28,9 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
+from cotizaciones.domain.retencion import PLAZO_DATOS_MESES
 from cotizaciones.infrastructure import purga
-from cotizaciones.infrastructure.config import RAIZ_REPO, cargar_ajustes
+from cotizaciones.infrastructure.config import RAIZ_REPO
 from cotizaciones.infrastructure.reloj import RelojSistema
 
 REQUISITOS = ("backend/requirements.txt", "backend/requirements-dev.txt")
@@ -181,6 +182,12 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Informe de evidencia técnica (solo lectura).")
     parser.add_argument("--db", type=Path, default=None, help="base SQLite a medir")
     parser.add_argument("--estado-respaldo", type=Path, default=None, help="ultimo-respaldo.json")
+    parser.add_argument(
+        "--plazo-meses",
+        type=int,
+        default=PLAZO_DATOS_MESES,
+        help="plazo de retención a simular (default: el de la política, 12). No lee el .env",
+    )
     parser.add_argument("--auditar", action="store_true", help="correr pip-audit (usa la red)")
     parser.add_argument("--salida", type=Path, default=None, help="archivo; sin él, a la pantalla")
     parser.add_argument("--ahora", type=datetime.fromisoformat, default=None, help="solo pruebas")
@@ -192,8 +199,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ahora = args.ahora if args.ahora is not None else RelojSistema().ahora()
     if ahora.tzinfo is None:
         ahora = ahora.replace(tzinfo=UTC)
-    plazo = cargar_ajustes().retencion_cotizaciones_meses
-    texto = generar(RAIZ_REPO, ahora, args.db, plazo, args.estado_respaldo, args.auditar)
+    texto = generar(RAIZ_REPO, ahora, args.db, args.plazo_meses, args.estado_respaldo, args.auditar)
     if args.salida is None:
         print(texto, end="")
     else:

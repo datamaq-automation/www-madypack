@@ -70,7 +70,12 @@ def test_respaldo_ausente_o_roto_es_sin_dato(tmp_path: Path) -> None:
     assert "sin dato" in "\n".join(ie.seccion_respaldo(roto, AHORA))
 
 
-def test_main_escribe_el_informe(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_escribe_el_informe(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Sin .env ni variables: el informe no puede depender de la configuración de la app.
+    monkeypatch.setenv("ENTORNO", "prod")
+    monkeypatch.delenv("SECRETO_IP", raising=False)
     salida = tmp_path / "informe.md"
     assert ie.main(["--salida", str(salida), "--ahora", AHORA.isoformat()]) == 0
     texto = salida.read_text()
@@ -82,3 +87,16 @@ def test_main_escribe_el_informe(tmp_path: Path, capsys: pytest.CaptureFixture[s
 def test_sin_pip_audit_no_inventa_resultado(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(shutil, "which", lambda _nombre: None)
     assert ie.auditar().startswith("no ejecutado")
+
+
+def test_main_con_base_usa_el_plazo_indicado_sin_leer_la_configuracion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ENTORNO", "prod")
+    monkeypatch.delenv("SECRETO_IP", raising=False)
+    ruta = tmp_path / "datos" / "madypack.db"
+    RepositorioSQLite(ruta).guardar_si_nueva(_registro("fp:1"))
+    salida = tmp_path / "informe.md"
+    args = ["--db", str(ruta), "--plazo-meses", "6", "--salida", str(salida)]
+    assert ie.main([*args, "--ahora", AHORA.isoformat()]) == 0
+    assert "retención simulada (6 meses)" in salida.read_text()
