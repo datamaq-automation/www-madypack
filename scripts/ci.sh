@@ -30,7 +30,7 @@ echo "== ruff format --check"
 "$PY" -m ruff format --check --no-cache .
 echo "== mypy"
 "$PY" -m mypy --cache-dir=/dev/null
-echo "== pytest (entorno aislado, con cobertura: solo se informa, sin umbral)"
+echo "== pytest (entorno aislado, con cobertura y umbral mínimo de pyproject.toml)"
 # El archivo de datos de cobertura va a un directorio temporal: el CI no deja nada en el repo.
 COV_DIR="$(mktemp -d)"
 trap 'rm -rf "$COV_DIR"' EXIT
