@@ -119,8 +119,17 @@ def test_las_cabeceras_de_seguridad_son_las_de_staging_menos_noindex() -> None:
         return {x for x in _efectivas(archivo) if x.startswith("Header always set")}
 
     esperadas = {x for x in cabeceras(VHOST_STAGING) if "X-Robots-Tag" not in x}
-    assert cabeceras(VHOST) == esperadas
+    propias = {x for x in cabeceras(VHOST) if "Content-Security-Policy" not in x}
+    assert propias == esperadas
     assert len(esperadas) == 4
+
+
+def test_la_csp_va_solo_en_modo_report_only_y_sin_bloquear() -> None:
+    csp = [x for x in _efectivas(VHOST) if "Content-Security-Policy" in x]
+    assert len(csp) == 1
+    assert "Content-Security-Policy-Report-Only" in csp[0]
+    for directiva in ("object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'"):
+        assert directiva in csp[0]
 
 
 def test_la_cache_es_la_misma_que_en_staging() -> None:
