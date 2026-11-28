@@ -73,11 +73,18 @@ def base(tmp_path: Path) -> Path:
     return ruta
 
 
+V7 = ("por_estado_comercial", "sin_responder", "primera_respuesta_horas_mediana")
+
+
+def _como_v6(datos: dict[str, object]) -> dict[str, object]:
+    return {k: v for k, v in datos.items() if k not in V7}
+
+
 def test_escribe_un_archivo_por_fecha_con_el_conteo(base: Path, tmp_path: Path) -> None:
     ruta, datos = exportar(base, tmp_path / "salida", DIA)
     assert ruta == tmp_path / "salida" / "2026-10-22.json"
-    assert datos == {
-        "version": 6,
+    assert _como_v6(datos) == {
+        "version": 7,
         "fecha": "2026-10-22",
         "valor_estimado_total": 155000,
         "cotizaciones_sin_valor": 1,
@@ -134,14 +141,15 @@ def test_el_archivo_no_tiene_datos_personales(base: Path, tmp_path: Path) -> Non
         "valor_estimado_total",
         "cotizaciones_sin_valor",
         "rechazos_robots",
+        *V7,
     }
 
 
 def test_dia_sin_cotizaciones_da_estructura_vacia(base: Path, tmp_path: Path) -> None:
     ruta, datos = exportar(base, tmp_path / "salida", date(2026, 1, 1))
     assert ruta.name == "2026-01-01.json"
-    assert datos == {
-        "version": 6,
+    assert _como_v6(datos) == {
+        "version": 7,
         "valor_estimado_total": 0,
         "cotizaciones_sin_valor": 0,
         "rechazos_robots": {
@@ -359,3 +367,57 @@ def test_base_anterior_sin_columna_de_valor_cuenta_todo_como_sin_valor(tmp_path:
     assert datos["total"] == 2
     assert datos["valor_estimado_total"] == 0
     assert datos["cotizaciones_sin_valor"] == 2
+
+
+AHORA_EXPORT = datetime(2026, 10, 23, 15, 0, tzinfo=UTC)
+
+
+def test_el_seguimiento_sale_en_el_export_desde_la_base(base: Path, tmp_path: Path) -> None:
+    con = sqlite3.connect(base)
+    # «a» (22/10 15:00 UTC) respondida 3 h después; «b» (16:00) y «c» (23/10 02:30) siguen nuevas.
+    con.execute(
+        "UPDATE cotizaciones SET estado_comercial = 'cotizada', primera_respuesta_en = ? "
+        "WHERE clave = 'a'",
+        (datetime(2026, 10, 22, 18, 0, tzinfo=UTC).isoformat(),),
+    )
+    con.commit()
+    con.close()
+
+    _, datos = exportar(base, tmp_path / "salida", DIA, ahora=AHORA_EXPORT)
+
+    assert datos["por_estado_comercial"] == {
+        "nueva": 2,
+        "contactada": 0,
+        "cotizada": 1,
+        "ganada": 0,
+        "perdida": 0,
+    }
+    assert datos["primera_respuesta_horas_mediana"] == 3.0
+    # «b» lleva 23 h y «c» 12,5 h: con el umbral de 24 h ninguna está sin responder.
+    assert datos["sin_responder"] == 0
+    _, con_12 = exportar(base, tmp_path / "salida", DIA, ahora=AHORA_EXPORT, horas_sin_responder=12)
+    # Con 12 h, las dos que siguen «nueva» pasan el umbral.
+    assert con_12["sin_responder"] == 2
+
+
+def test_una_base_sin_las_columnas_de_seguimiento_exporta_todo_como_nueva(
+    base: Path, tmp_path: Path
+) -> None:
+    con = sqlite3.connect(base)
+    con.execute("ALTER TABLE cotizaciones DROP COLUMN estado_comercial")
+    con.execute("ALTER TABLE cotizaciones DROP COLUMN primera_respuesta_en")
+    con.commit()
+    con.close()
+    _, datos = exportar(base, tmp_path / "salida", DIA, ahora=AHORA_EXPORT)
+    assert cast(dict[str, int], datos["por_estado_comercial"])["nueva"] == 3
+    assert datos["primera_respuesta_horas_mediana"] is None
+    assert datos["total"] == 3
+
+
+def test_el_export_sigue_sin_datos_personales_con_el_seguimiento(
+    base: Path, tmp_path: Path
+) -> None:
+    ruta, _ = exportar(base, tmp_path / "salida", DIA, ahora=AHORA_EXPORT)
+    texto = ruta.read_text(encoding="utf-8")
+    for dato in ("Ana Ficticia", "ana@ejemplo.test", "5555-0000", "Pilar"):
+        assert dato not in texto
