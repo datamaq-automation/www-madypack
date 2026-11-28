@@ -20,7 +20,7 @@ def _vencimientos(ruta: Path, clave: str) -> tuple[str | None, str | None]:
     return (fila[0], fila[1])
 
 
-def test_al_guardar_fija_24_meses_para_datos_y_90_dias_para_la_ip(tmp_path: Path) -> None:
+def test_al_guardar_fija_12_meses_para_datos_y_90_dias_para_la_ip(tmp_path: Path) -> None:
     ruta = tmp_path / "db.sqlite"
     repo = RepositorioSQLite(ruta)
     base = _registro("fp:plazos")
@@ -28,7 +28,7 @@ def test_al_guardar_fija_24_meses_para_datos_y_90_dias_para_la_ip(tmp_path: Path
     repo.guardar_si_nueva(replace_creada(base, creada))
 
     datos, ip = _vencimientos(ruta, "fp:plazos")
-    assert datos == "2028-11-23T15:00:00.000000+00:00"
+    assert datos == "2027-11-23T15:00:00.000000+00:00"
     assert ip == "2027-02-21T15:00:00.000000+00:00"  # creada + 90 días
 
 
@@ -47,7 +47,7 @@ def test_una_fila_anterior_sin_vencimientos_se_completa_al_abrir(tmp_path: Path)
     RepositorioSQLite(ruta)  # reabrir = migrar
 
     datos, ip = _vencimientos(ruta, "fp:vieja")
-    assert datos == "2028-01-31T09:00:00.000000+00:00"
+    assert datos == "2027-01-31T09:00:00.000000+00:00"
     assert ip == "2026-05-01T09:00:00.000000+00:00"
 
 

@@ -5,11 +5,11 @@ import pytest
 from cotizaciones.domain.retencion import PLAZO_DATOS_MESES, sumar_meses, vencimientos
 
 
-def test_los_plazos_son_24_meses_y_90_dias() -> None:
-    assert PLAZO_DATOS_MESES == 24
+def test_los_plazos_son_12_meses_y_90_dias() -> None:
+    assert PLAZO_DATOS_MESES == 12
     creada = datetime(2026, 11, 23, 15, 0, tzinfo=UTC)
     datos, ip = vencimientos(creada)
-    assert datos == datetime(2028, 11, 23, 15, 0, tzinfo=UTC)
+    assert datos == datetime(2027, 11, 23, 15, 0, tzinfo=UTC)
     assert ip == creada + timedelta(days=90)
 
 
@@ -30,11 +30,11 @@ def test_los_vencimientos_salen_en_utc_sin_importar_la_zona_de_entrada(zona_hora
     datos, ip = vencimientos(local)
     assert datos.tzinfo == UTC and ip.tzinfo == UTC
     assert datos == datetime(
-        2028, 11, 23, 12, 0, tzinfo=timezone(timedelta(hours=zona_horas))
+        2027, 11, 23, 12, 0, tzinfo=timezone(timedelta(hours=zona_horas))
     ).astimezone(UTC)
 
 
 def test_una_fecha_sin_zona_se_toma_como_utc() -> None:
     datos, ip = vencimientos(datetime(2026, 11, 23, 15, 0))
-    assert datos == datetime(2028, 11, 23, 15, 0, tzinfo=UTC)
+    assert datos == datetime(2027, 11, 23, 15, 0, tzinfo=UTC)
     assert ip == datetime(2026, 11, 23, 15, 0, tzinfo=UTC) + timedelta(days=90)

@@ -1,6 +1,6 @@
-"""Plazos de retención de los datos de cotizaciones (decisión del dueño, 23/11/2026).
+"""Plazos de retención de los datos de cotizaciones (SPEC 14; 12 meses confirmados el 26/11/2026).
 
-- Datos personales de la cotización (nombre, correo, teléfono, empresa, pedido y mensaje): 24 meses
+- Datos personales de la cotización (nombre, correo, teléfono, empresa, pedido y mensaje): 12 meses
   desde que se creó. Vencido el plazo, el job de purga los anonimiza (la fila queda, con sus
   conteos y su atribución).
 - Hash de la IP: 90 días. Vencido el plazo, la columna `ip_hash` se vacía.
@@ -14,7 +14,7 @@ from __future__ import annotations
 import calendar
 from datetime import UTC, datetime, timedelta
 
-PLAZO_DATOS_MESES = 24
+PLAZO_DATOS_MESES = 12
 PLAZO_IP = timedelta(days=90)
 
 
