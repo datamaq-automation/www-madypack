@@ -80,7 +80,7 @@ _COLUMNAS: Final = (
     "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
     "estado_mail, estado_confirmacion, ip_hash, origen, bolsas, "
     "fuente, medio, campana, pagina_entrada, gclid, valor_estimado, "
-    "estado_comercial, primera_respuesta_en"
+    "estado_comercial, primera_respuesta_en, version_precios"
 )
 
 
@@ -211,6 +211,11 @@ class RepositorioSQLite:
             # Monto estimado en ARS sin IVA, como texto decimal (sin float). NULL sin precio.
             # Revertir es DROP COLUMN valor_estimado. No borra filas.
             "valor_estimado": "TEXT",
+            # Versión de la lista de precios con la que se calculó el valor (ISO 9001: trazar
+            # qué precio se cotizó y cuándo). Sin margen ni costos: solo origen, base, huella del
+            # YAML y fecha de carga. Vacía en las filas anteriores. Revertir es DROP COLUMN
+            # version_precios.
+            "version_precios": "TEXT NOT NULL DEFAULT ''",
             # Plazos de retención (decisión del dueño, 23/11). `retencion_hasta` ya venía en el
             # esquema sin uso; `ip_hash_hasta` vence el hash de IP a los 90 días. `purgada_en`
             # marca la fila que el job ya anonimizó. Revertir es DROP COLUMN de estas tres.
@@ -268,8 +273,8 @@ class RepositorioSQLite:
                 "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
                 "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
                 "ip_hash, origen, bolsas, fuente, medio, campana, pagina_entrada, gclid, "
-                "valor_estimado, retencion_hasta, ip_hash_hasta) "
-                "VALUES (" + ", ".join(["?"] * 28) + ") "
+                "valor_estimado, retencion_hasta, ip_hash_hasta, version_precios) "
+                "VALUES (" + ", ".join(["?"] * 29) + ") "
                 "ON CONFLICT (clave) DO NOTHING",
                 (
                     registro.clave,
@@ -302,6 +307,7 @@ class RepositorioSQLite:
                     None if registro.valor_estimado is None else str(registro.valor_estimado),
                     _iso_fijo(vence_datos),
                     _iso_fijo(vence_ip),
+                    registro.version_precios,
                 ),
             )
             insertada = cursor.rowcount == 1
@@ -517,6 +523,7 @@ def _a_registro(fila: sqlite3.Row) -> Registro:
             gclid=fila["gclid"],
         ),
         valor_estimado=None if fila["valor_estimado"] is None else Decimal(fila["valor_estimado"]),
+        version_precios=fila["version_precios"],
         estado_comercial=cast(EstadoComercial, fila["estado_comercial"]),
         primera_respuesta_en=(
             None

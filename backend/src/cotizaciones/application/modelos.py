@@ -41,6 +41,8 @@ class Registro:
     atribucion: Atribucion = field(default_factory=Atribucion)
     # Monto en ARS sin IVA. None si no hay precio para el pedido (SPEC 09).
     valor_estimado: Decimal | None = None
+    # Versión de la lista de precios usada para el valor. Interna (ISO 9001: trazabilidad).
+    version_precios: str = ""
     estado_comercial: EstadoComercial = "nueva"
     # Primera vez que alguien de MadyPack respondió al cliente. None mientras nadie respondió.
     primera_respuesta_en: datetime | None = None
