@@ -140,6 +140,7 @@ def crear_app(
             consentimiento_version=ajustes.consentimiento_version,
             origen=ajustes.origen_cotizaciones,
             limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
+            alicuota_iva=ajustes.alicuota_iva,
         ),
         estimador=EstimarValorConversion(
             {CANAL_FORMULARIO: EstrategiaFormulario()}, fuente.precios

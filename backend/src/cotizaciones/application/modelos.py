@@ -9,6 +9,7 @@ from typing import Literal
 
 from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.cotizacion import Cotizacion
+from cotizaciones.domain.impuestos import DesgloseIva
 
 EstadoMail = Literal["pendiente", "enviado"]
 EstadoConfirmacion = Literal["pendiente", "enviada", "fallida", "no_aplica"]
@@ -70,6 +71,8 @@ class Resultado:
     retry_after_seg: int | None = None
     # Al guardar: monto estimado en ARS sin IVA, o None si no hay precio (SPEC 09).
     valor_estimado: Decimal | None = None
+    # Neto, alícuota, IVA y total por separado (decisión del 29/11). No se guarda: se recalcula.
+    desglose: DesgloseIva | None = None
 
     @staticmethod
     def silencioso() -> Resultado:

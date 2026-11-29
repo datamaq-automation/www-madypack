@@ -45,6 +45,7 @@ from cotizaciones.domain.cotizacion import (
     ErroresDeValidacion,
     validar_cotizacion,
 )
+from cotizaciones.domain.impuestos import DesgloseIva
 from cotizaciones.domain.limite_ip import clave_de_limite
 
 log = logging.getLogger("cotizaciones")
@@ -94,6 +95,8 @@ class Politica:
     # Tope por hora para quien no manda el token de verificación (sin JavaScript). Solo rige si hay
     # verificador. Cuenta solo los intentos sin token; el límite normal sigue contando todos.
     limite_por_hora_sin_verificacion: int = 2
+    # Alícuota de IVA (parámetro; 21 % por defecto en la configuración). None = pendiente.
+    alicuota_iva: Decimal | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,13 +200,21 @@ class RegistrarCotizacion:
             if resultado_mail in ("deshabilitado", "en_curso"):
                 # "en_curso": otro proceso ya lo está enviando; no se manda dos veces.
                 return Resultado(
-                    ok=True, codigo=200, id=registro.id, valor_estimado=registro.valor_estimado
+                    ok=True,
+                    codigo=200,
+                    id=registro.id,
+                    valor_estimado=registro.valor_estimado,
+                    desglose=DesgloseIva.desde_neto(registro.valor_estimado, p.alicuota_iva),
                 )
             registro = replace(registro, estado_mail="enviado")
 
         self._enviar_confirmacion(registro)
         return Resultado(
-            ok=True, codigo=200, id=registro.id, valor_estimado=registro.valor_estimado
+            ok=True,
+            codigo=200,
+            id=registro.id,
+            valor_estimado=registro.valor_estimado,
+            desglose=DesgloseIva.desde_neto(registro.valor_estimado, p.alicuota_iva),
         )
 
     def _pasa_el_limite(

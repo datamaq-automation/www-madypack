@@ -18,8 +18,10 @@ from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
 from cotizaciones.application.mensajes import url_whatsapp
 from cotizaciones.application.modelos import Resultado
+from cotizaciones.application.presentacion import PRESENTACION_VIGENTE
 from cotizaciones.application.puertos import FuenteResenas
 from cotizaciones.application.registrar_cotizacion import Entrada, RegistrarCotizacion
+from cotizaciones.domain.impuestos import DesgloseIva
 from cotizaciones.domain.resenas import Resenas
 
 log = logging.getLogger("cotizaciones")
@@ -38,9 +40,10 @@ def _respuesta_json(resultado: Resultado) -> JSONResponse:
     if resultado.ok:
         # `valor_estimado`: ARS sin IVA, redondeado a la centena, o null sin precio (SPEC 09).
         # `id_transaccion`: id de la cotización, para que la medición no cuente dos veces.
-        cuerpo["valor_estimado"] = (
-            None if resultado.valor_estimado is None else int(resultado.valor_estimado)
-        )
+        # Lo que se publica lo decide la presentación vigente (hoy: el neto, como antes).
+        desglose = resultado.desglose or DesgloseIva.desde_neto(resultado.valor_estimado, None)
+        publicado = PRESENTACION_VIGENTE.valor_publico(desglose)
+        cuerpo["valor_estimado"] = None if publicado is None else int(publicado)
         cuerpo["id_transaccion"] = resultado.id
     cabeceras = {}
     if resultado.retry_after_seg is not None:
