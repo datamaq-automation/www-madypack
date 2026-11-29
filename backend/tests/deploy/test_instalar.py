@@ -116,6 +116,7 @@ _CODIGO_GENERADOR = (
     "backend/src/cotizaciones/domain/indexacion.py",
     "backend/src/cotizaciones/infrastructure/__init__.py",
     "backend/src/cotizaciones/infrastructure/indexacion.py",
+    "backend/src/cotizaciones/infrastructure/csp_importmap.py",
 )
 
 

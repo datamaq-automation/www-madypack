@@ -128,3 +128,13 @@ no es un bloqueo ni un problema de seguridad en modo Report-Only.
 
 Cadena: sin cambios por ahora. Al pasar a modo bloqueo, la línea `script-src` lleva el hash del importmap del release
 que se instale (opción A), más los dos hashes ya listados.
+
+## Hash del importmap por release (implementado, 29/11/2026)
+
+`deploy/instalar.sh` calcula, después de todos los reemplazos de HTML, el hash `sha256-…` del importmap de cada página
+que lo tenga (`cotizaciones.infrastructure.csp_importmap`) y lo deja en `csp-importmap.txt` dentro del release.
+La consola del despliegue lo imprime. **DevOps** lo agrega a `script-src` de la cabecera CSP: el cambio de la
+cabecera en el vhost es de servidor y lo aplica el dueño con OK, no el instalador.
+
+Riesgo para el release: el instalador cambia la cabecera solo si DevOps la actualiza con el hash nuevo; hasta
+entonces, el importmap sigue como violación de Report-Only. Se verifica con la medición en vivo de la sección anterior.
