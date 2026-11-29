@@ -1,13 +1,20 @@
-"""Credenciales de MySQL desde variables de entorno. Nunca en el repo ni en un archivo versionado.
+"""Credenciales de MySQL. Nunca en el repo ni en un archivo versionado.
 
-Variables: MADY_MYSQL_HOST, MADY_MYSQL_PUERTO (3306 por defecto), MADY_MYSQL_USUARIO,
-MADY_MYSQL_CLAVE, MADY_MYSQL_BASE. Si falta una, el error la nombra, sin mostrar valores.
+Dos fuentes, sin duplicar secretos:
+- Archivo de opciones: MADY_MYSQL_OPCIONES apunta a un archivo con sección [client] (user, password,
+  host, database, port). Debe ser 0600 (sin permisos de grupo ni de otros). Si está, manda.
+- Variables: MADY_MYSQL_HOST, MADY_MYSQL_PUERTO (3306 por defecto), MADY_MYSQL_USUARIO,
+  MADY_MYSQL_CLAVE, MADY_MYSQL_BASE.
+Los errores nombran qué falta o qué está mal, sin mostrar valores.
 """
 
 from __future__ import annotations
 
+import configparser
+import stat
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 
@@ -30,7 +37,42 @@ class ConfiguracionMysql:
         )
 
 
-def desde_entorno(entorno: Mapping[str, str]) -> ConfiguracionMysql:
+def _desde_opciones(ruta: Path) -> ConfiguracionMysql:
+    try:
+        modo = stat.S_IMODE(ruta.stat().st_mode)
+    except FileNotFoundError:
+        raise ConfiguracionMysqlInvalida("no existe el archivo de opciones de MySQL") from None
+    if modo & 0o077:
+        raise ConfiguracionMysqlInvalida(
+            "el archivo de opciones de MySQL tiene permisos abiertos (use 0600)"
+        )
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        parser.read(ruta, encoding="utf-8")
+    except configparser.Error:
+        raise ConfiguracionMysqlInvalida(
+            "el archivo de opciones de MySQL no se puede leer"
+        ) from None
+    if not parser.has_section("client"):
+        raise ConfiguracionMysqlInvalida("el archivo de opciones no tiene la sección [client]")
+    seccion = parser["client"]
+    faltan = [k for k in ("user", "password", "host", "database") if not seccion.get(k, "").strip()]
+    if faltan:
+        raise ConfiguracionMysqlInvalida(f"faltan claves en [client]: {', '.join(faltan)}")
+    try:
+        puerto = int(seccion.get("port", "3306") or "3306")
+    except ValueError:
+        raise ConfiguracionMysqlInvalida("port en [client] debe ser un número") from None
+    return ConfiguracionMysql(
+        host=seccion["host"].strip(),
+        puerto=puerto,
+        usuario=seccion["user"].strip(),
+        clave=seccion["password"],
+        base=seccion["database"].strip(),
+    )
+
+
+def _desde_variables(entorno: Mapping[str, str]) -> ConfiguracionMysql:
     obligatorias = ("MADY_MYSQL_HOST", "MADY_MYSQL_USUARIO", "MADY_MYSQL_CLAVE", "MADY_MYSQL_BASE")
     faltan = [v for v in obligatorias if not entorno.get(v, "").strip()]
     if faltan:
@@ -48,11 +90,16 @@ def desde_entorno(entorno: Mapping[str, str]) -> ConfiguracionMysql:
     )
 
 
-def conectar(cfg: ConfiguracionMysql) -> Any:
-    """Conexión DB-API con PyMySQL, importado aquí: el resto del código no depende del driver.
+def desde_entorno(entorno: Mapping[str, str]) -> ConfiguracionMysql:
+    """Si MADY_MYSQL_OPCIONES está definida, manda el archivo; si no, las variables."""
+    ruta = entorno.get("MADY_MYSQL_OPCIONES", "").strip()
+    if ruta:
+        return _desde_opciones(Path(ruta))
+    return _desde_variables(entorno)
 
-    Transacciones explícitas (el adaptador hace commit tras cada cambio). Charset utf8mb4.
-    """
+
+def conectar(cfg: ConfiguracionMysql) -> Any:
+    """Conexión DB-API con PyMySQL, importado aquí: el resto del código no depende del driver."""
     import pymysql  # import perezoso: solo el adaptador MySQL necesita el driver
 
     return pymysql.connect(
