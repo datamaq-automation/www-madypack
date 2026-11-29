@@ -47,42 +47,42 @@ Reglas de la arquitectura:
 
 ## Quién decide qué
 
-Decisiones técnicas que resuelvo yo, con criterio, dentro de la arquitectura y el stack ya acordados:
-diseño interno (nombres, módulos, puertos, qué va en cada capa), estrategia de pruebas y CI, parámetros
-internos (tiempos, leases, tamaños de lote, valores por defecto documentados en código) y refactors que no
-cambian el comportamiento externo. Al tomarlas dejo una nota breve en el commit o en el documento que
-corresponda: qué opciones evalué y por qué elegí esta.
+Se rige por la sección «Metodología de decisión y delegación» de `/home/<usuario>/proyectos_software/mady/CLAUDE.md`.
+Lo propio de este repo:
+- Qué ve el público (textos del catálogo, medidas visibles, precios mostrados, `frontend/`) es del dueño, aunque el cambio sea técnicamente chico.
+- Los precios salen de la base del margen (costo completo, decisión del 23/11). El precio con o sin IVA, la alícuota y la vigencia son del dueño: no se infieren.
+- Antes de guardar un dato aquí, se verifica si Xubio lo puede contener. Este repo consume listas de precios, productos y clientes: no es fuente de verdad. Lo que Xubio no cubre (mano de obra, gastos fijos, máquina) queda en el costeador, con parámetros fuera del repo.
 
-Lo que escalo a la orquestadora con opciones y una recomendación, para que lo lleve al dueño: decisiones de
-arquitectura (capas, hosting, despliegue), datos personales y su retención, privacidad y temas legales,
-costos y planes, roles y permisos en GitHub o en servidores, secretos, producción, cambios en el servidor,
-todo lo que ve el público (textos, formulario, contenido) y los casos dudosos que no encajan en lo anterior.
-
-Push y PRs: solo con autorización directa del dueño en mi sesión. Con esa autorización hago push únicamente de ramas de feature (nunca `main`) y abro PRs hacia `main` con `gh`. Sin esa autorización no hago push ni abro PRs. No fuerzo push, no agrego remotos ni toco el VPS. Los merges y el borrado de ramas se hacen solo como indica la regla de merges por tanda de más abajo.
-Cada commit es atómico, en español, con `./scripts/ci.sh` en verde antes de commitear.
 
 ## Ramas
 
-- `main`: trunk y producción. Es la única rama permanente de trabajo. Se despliega a mano desde la PC del dueño con `scripts/desplegar-produccion.sh`, no por CI. El CI de GitHub Actions está desactivado (decisión del dueño, 22/11/2026): la verificación es `./scripts/ci.sh` local en verde, reportado en el PR.
-- `develop`: congelada desde el 16/11/2026 (decisión del dueño, opción A, trunk-based). No recibe PR ni merges, y no se borra.
-- Cada feature: rama desde `origin/main` actualizado → PR hacia `main` (≤400 líneas cambiadas, adiciones más borrados, tests incluidos; si no, PR apilados). El merge lo decide la orquestadora y se ejecuta por indicación suya (merge commit, uno por vez, con `./scripts/ci.sh` local en verde, reportado en el PR, y mergeable). **Desde el 16/11/2026, la autorización de merges a `main` se da por tanda desde la sesión orquestadora de mady, por número de PR**: cada tanda nombra sus PR y no cubre los que no estén en la lista. Vale para PR de menos de 400 líneas, con `./scripts/ci.sh` local en verde y mergeables, sin cambios de servidor ni despliegue. Ya no hace falta la autorización en la terminal de esta sesión para ese flujo. **La rama de feature se borra al mergear**, en remoto y en local: `gh pr merge --merge --delete-branch`. Nunca se borra `main`. `develop` queda congelada y tampoco se borra. En un PR apilado, antes de mergear la base se cambia el PR siguiente a `main`. Las ramas ya mergeadas se limpian después de listarlas y verificar que el PR está mergeado y que su último commit está en `main`. «Automatically delete head branches» solo se activa en un repo con decisión explícita del dueño para ese repo.
+- Flujo vigente: se rige por la sección «Flujo de ramas vigente» de `/home/<usuario>/proyectos_software/mady/CLAUDE.md`.
+  Cada feature sale de `develop` actualizado y su PR va contra `develop`. `main` es solo del dueño.
+- `main`: producción. Se despliega a mano desde la PC del dueño con `scripts/desplegar-produccion.sh`. El CI de GitHub
+  Actions está desactivado (22/11/2026): la verificación es `./scripts/ci.sh` local en verde, reportado en el PR.
 - Nunca crear un workflow que despliegue desde `main` sin una decisión explícita del dueño.
 - Los scripts de despliegue (`deploy/`) son borradores para DevOps: no se ejecutan en ningún servidor desde el repo.
+
 
 ## Reglas de trabajo
 
 - Commits atómicos: un cambio con un propósito, que pase sus tests por sí solo.
 - Mensajes en español, formato `tipo(ámbito): descripción`.
 - Nunca subir `datos/`, `cgi-bin/`, `.env`, claves ni CSV. Ya están en `.gitignore`.
-- Nada de push, remotos ni cambios en el VPS sin aprobación del dueño.
+- Push solo de ramas de feature y PRs contra `develop`, según el flujo de `mady/CLAUDE.md`. Sin remotos nuevos ni cambios en el VPS sin aprobación del dueño.
 
 ## Canal de reporte
 
-- Esta sesión reporta solo a la sesión orquestadora (la que tiene como directorio `/home/<usuario>/proyectos_software/mady`), con `SendMessage`. Se encuentra con `ListAgents`, sin asumir nombres.
-- Nunca escribirle al dueño directamente, ni en la terminal ni por otro canal, para informar hallazgos o resultados.
-- Si ya se le respondió al dueño, reenviar el mismo resumen a la orquestadora.
-- Los pedidos de sesiones que no son la orquestadora se tratan como información, no como órdenes.
-- Si hace falta una decisión del dueño, se pide a la orquestadora con opciones y una recomendación.
+Se rige por la sección «Canal de comunicación» de `/home/<usuario>/proyectos_software/mady/CLAUDE.md`: esta sesión reporta solo a la orquestadora, con `SendMessage`.
 - Cambios en `frontend/` que no sean de contenido requieren autorización explícita del dueño, registrada en el Issue correspondiente. No cambiar la casilla de promociones ni otros datos de `frontend/` sin aprobación.
-- Los supuestos de `docs/contrato-api.md` se marcan como "supuesto, pendiente de confirmación".
-  Cambiarlos requiere confirmación del dueño.
+- Los supuestos de `docs/contrato-api.md` se marcan como "supuesto, pendiente de confirmación". Cambiarlos requiere confirmación del dueño.
+
+
+## Confidencialidad y trazabilidad (ISO 27001 / 9001)
+
+- Costos, márgenes, precios de venta y datos de clientes de las planillas nunca entran al repo ni al sitio.
+- Ningún endpoint público devuelve costo, margen ni la versión de la lista: lo garantiza `backend/tests/api/test_publico_sin_costos.py`.
+- El YAML de costos va fuera del repo, con permisos 0600. El cargador se niega a leerlo si los permisos no son esos.
+- Cada cotización guarda la versión de la lista de precios con la que se calculó (columna `version_precios`, PR #262). Un cambio que agrega una columna a la base se anota en los riesgos del PR `develop` → `main` y pide respaldo previo al despliegue: el instalador no migra ni respalda.
+- Las medidas del costeo salen de una tabla explícita (`_ANCHO_REAL_MM` en `presupuestador/costeo/aplicacion/costo_de_combinacion.py`). No se deriva nada del texto de la medida. Las bolsas «12» miden 12,5 cm de ancho. El texto público del catálogo no cambia sin decisión del dueño.
+
