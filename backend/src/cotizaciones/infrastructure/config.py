@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -66,6 +67,9 @@ class Ajustes(BaseSettings):
 
     consentimiento_version: str = "sin-definir"
     origen_cotizaciones: str = "sin-marcar"
+    # Alícuota de IVA: parámetro, no literal del código. Por defecto, 21 % (decisión del dueño,
+    # 29/11/2026); el contador lo confirma y se cambia con la variable de entorno si hace falta.
+    alicuota_iva: Decimal | None = Field(default=Decimal("0.21"), ge=0)
     # Commit desplegado. Lo fija run/deploy; si falta se lee el archivo VERSION de la raíz.
     commit: str = ""
     nivel_log: str = "INFO"
