@@ -9,6 +9,7 @@ from presupuestador.precios.dominio.correspondencia_sku import (
     MODELO_POR_MEDIDA,
     sku_de_combinacion,
 )
+from presupuestador.precios.dominio.gramaje_fijado import GRAMAJE_FIJADO
 from presupuestador.precios.dominio.sku import Sku
 
 COMBINACIONES = list(product(PAPELES, MEDIDAS, MANIJAS, LOGOS))
@@ -20,13 +21,21 @@ def test_hay_88_combinaciones_y_todas_tienen_modelo() -> None:
 
 
 @pytest.mark.parametrize(("papel", "medida", "manija", "logo"), COMBINACIONES)
-def test_sin_gramaje_el_sku_queda_pendiente(
+def test_sin_gramaje_fijado_el_sku_queda_pendiente(
     papel: str, medida: str, manija: str, logo: str
 ) -> None:
-    assert (
-        sku_de_combinacion(papel=papel, medida=medida, manija=manija, logo=logo, gramaje=None)
-        is None
+    clave = (papel, medida, manija, logo)
+    codigo = sku_de_combinacion(papel=papel, medida=medida, manija=manija, logo=logo, gramaje=None)
+    assert (codigo is None) == (clave not in GRAMAJE_FIJADO)
+
+
+def test_sin_gramaje_pasado_usa_el_fijado() -> None:
+    clave = ("Kraft marrón", "12,5 x 8 x 19 cm", "Con manija", "Sin logo")
+    assert GRAMAJE_FIJADO[clave] == 100
+    codigo = sku_de_combinacion(
+        papel=clave[0], medida=clave[1], manija=clave[2], logo=clave[3], gramaje=None
     )
+    assert codigo == "120819M100CML"
 
 
 @pytest.mark.parametrize(("papel", "medida", "manija", "logo"), COMBINACIONES)
