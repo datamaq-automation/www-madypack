@@ -1,6 +1,6 @@
 """Correspondencia combinación de bolsa → código de producto de Xubio (SPEC 09).
 
-Clave: el `codigo` del producto (`BOLSA-001` a `BOLSA-080`), igual que en xubio-api
+Clave: el `codigo` del producto (`BOLSA-001` a `BOLSA-088`), igual que en xubio-api
 (docs/SIMULACION-PRECIOS.md §5). El `producto_id` numérico es informativo: el de la copia es
 simulado y no coincide con Xubio real. `lista_precio_id` es la lista que sirve xubio-api.
 """

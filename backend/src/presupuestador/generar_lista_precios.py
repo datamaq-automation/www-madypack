@@ -1,4 +1,4 @@
-"""Genera la lista de precios de las 80 combinaciones (formato de xubio-api) por costo + margen.
+"""Genera la lista de precios de las 88 combinaciones (formato de xubio-api) por costo + margen.
 
 Uso, donde esté el YAML de parámetros (PC del dueño o servidor), desde backend/src:
     PARAMETROS_COSTOS_RUTA=/ruta/parametros-costos.yaml \\
@@ -6,7 +6,7 @@ Uso, donde esté el YAML de parámetros (PC del dueño o servidor), desde backen
       --plantilla lista_precios.json --salida salida.json
 
 Lee la plantilla (`datos_simulados/lista_precios.json` de xubio-api), mapea cada producto por
-`codigo` (BOLSA-001 a BOLSA-080) a su combinación y completa `precio` y `estado`. La salida lleva
+`codigo` (BOLSA-001 a BOLSA-088) a su combinación y completa `precio` y `estado`. La salida lleva
 SOLO precios: ningún costo ni margen. Un producto sin costo cargado queda PENDIENTE, precio null.
 """
 

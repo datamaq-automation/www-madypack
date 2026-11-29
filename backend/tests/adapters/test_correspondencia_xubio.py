@@ -16,10 +16,10 @@ from cotizaciones.adapters.precios.correspondencia import (
 def test_el_archivo_versionado_asigna_un_codigo_unico_a_cada_una_de_las_80() -> None:
     corr = cargar_correspondencia()
     combinaciones = list(todas_las_combinaciones())
-    assert len(combinaciones) == 80
+    assert len(combinaciones) == 88
     codigos = [corr.codigo(c) for c in combinaciones]
     assert all(c and c.startswith("BOLSA-") for c in codigos)
-    assert len(set(codigos)) == 80
+    assert len(set(codigos)) == 88
     assert corr.lista_precio_id == 9101
     assert all(corr.producto_id(c) is None for c in combinaciones)  # informativo, sin asignar
 

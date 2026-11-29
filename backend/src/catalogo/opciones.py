@@ -8,6 +8,7 @@ from typing import Final
 MEDIDAS: Final[tuple[str, ...]] = (
     "12,5 x 8 x 19 cm",
     "12,5 x 8 x 26 cm",
+    "12,5 x 8 x 40 cm",
     "12,5 x 8 x 41 cm",
     "16 x 10 x 24 cm",
     "22 x 10 x 30 cm",

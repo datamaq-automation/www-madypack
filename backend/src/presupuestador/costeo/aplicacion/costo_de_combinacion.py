@@ -23,6 +23,7 @@ _MEDIDA = re.compile(r"^(\d+(?:,\d+)?) x (\d+) x (\d+) cm$")
 _ANCHO_REAL_MM: dict[str, int] = {
     "12,5 x 8 x 19 cm": 125,
     "12,5 x 8 x 26 cm": 125,
+    "12,5 x 8 x 40 cm": 125,
     "12,5 x 8 x 41 cm": 125,
     "16 x 10 x 24 cm": 160,
     "22 x 10 x 30 cm": 220,
