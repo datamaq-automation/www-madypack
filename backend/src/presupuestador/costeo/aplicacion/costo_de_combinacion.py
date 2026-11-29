@@ -17,7 +17,21 @@ from presupuestador.costeo.dominio.costeador import Costeador, CostoPorBolsa
 from presupuestador.costeo.dominio.parametros import ParametrosDeCombinacion
 
 _MEDIDA = re.compile(r"^(\d+) x (\d+) x (\d+) cm$")
-# El catálogo dice 12 cm; la máquina usa 12,5 cm (125 mm). Hipótesis: confirmar con producción.
+# Ancho real de la bolsa en mm, por medida del catálogo. Tabla explícita: el ancho no se deriva
+# del texto. Las tres medidas «12» son 12,5 cm en la hoja «medidas y pesos» (29/11/2026): nominales
+# 12 en el catálogo, y el texto público no cambia. El fuelle y el alto siguen saliendo del texto.
+_ANCHO_REAL_MM: dict[str, int] = {
+    "12 x 8 x 19 cm": 125,
+    "12 x 8 x 26 cm": 125,
+    "12 x 8 x 41 cm": 125,
+    "16 x 10 x 24 cm": 160,
+    "22 x 10 x 30 cm": 220,
+    "22 x 10 x 41 cm": 220,
+    "26 x 12 x 36 cm": 260,
+    "28 x 16 x 38 cm": 280,
+    "30 x 12 x 32 cm": 300,
+    "30 x 12 x 41 cm": 300,
+}
 _ANCHO_DE_MAQUINA_MM = {120: 125}
 _COLOR_DE_PAPEL = {"Kraft marrón": "marron", "Kraft blanco": "blanco"}
 CON_MANIJA = "Con manija"
@@ -26,12 +40,13 @@ CON_LOGO = "Con logo"
 
 def formato_de_combinacion(combinacion: Combinacion, gramaje: int) -> FormatoBolsa:
     """Formato de máquina de una combinación. La medida del catálogo es ancho x fuelle x largo."""
-    partes = _MEDIDA.match(combinacion.medida.texto)
-    if partes is None:
-        raise ValueError(f"medida con formato inesperado: {combinacion.medida.texto!r}")
-    ancho, fuelle, alto = (int(valor) * 10 for valor in partes.groups())
+    texto = combinacion.medida.texto
+    partes = _MEDIDA.match(texto)
+    if partes is None or texto not in _ANCHO_REAL_MM:
+        raise ValueError(f"medida sin formato de máquina: {texto!r}")
+    _, fuelle, alto = (int(valor) * 10 for valor in partes.groups())
     return FormatoBolsa.desde_mm(
-        _ANCHO_DE_MAQUINA_MM.get(ancho, ancho),
+        _ANCHO_REAL_MM[texto],
         alto,
         fuelle,
         gramaje,
