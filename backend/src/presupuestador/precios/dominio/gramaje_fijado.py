@@ -1,8 +1,8 @@
 """Gramaje fijado por combinación pública (51 de 88).
 Fuente: catalogo/gramaje_combinaciones_definidas.json (xubio-api).
 
-Las 6 ambiguas (080 y 100 para una misma base) las decide el dueño. Las 31 sin pedidos ni stock
-quedan pendientes. Fuera de esta tabla, su gramaje es None. Nunca 100 g por defecto.
+Fuera de esta tabla, el gramaje es 100 g (decisión del dueño, 29/11/2026).
+Las 6 ambiguas (080 y 100 para una misma base) entran en ese 100 g.
 """
 
 GRAMAJE_FIJADO: dict[tuple[str, str, str, str], int] = {

@@ -1,4 +1,4 @@
-"""Correspondencia combinación pública → SKU: 88 combinaciones, gramaje pendiente si falta."""
+"""Correspondencia combinación → SKU: 88 combinaciones, gramaje observado o 100."""
 
 from itertools import product
 
@@ -6,7 +6,9 @@ import pytest
 
 from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from presupuestador.precios.dominio.correspondencia_sku import (
+    GRAMAJE_POR_DEFECTO,
     MODELO_POR_MEDIDA,
+    gramaje_de_combinacion,
     sku_de_combinacion,
 )
 from presupuestador.precios.dominio.gramaje_fijado import GRAMAJE_FIJADO
@@ -20,52 +22,47 @@ def test_hay_88_combinaciones_y_todas_tienen_modelo() -> None:
     assert set(MEDIDAS) == set(MODELO_POR_MEDIDA)
 
 
+def test_el_por_defecto_es_100_y_el_80_observado_se_respeta() -> None:
+    assert GRAMAJE_POR_DEFECTO == 100
+    assert set(GRAMAJE_FIJADO.values()) <= {80, 100}
+
+
 @pytest.mark.parametrize(("papel", "medida", "manija", "logo"), COMBINACIONES)
-def test_sin_gramaje_fijado_el_sku_queda_pendiente(
+def test_cada_combinacion_tiene_gramaje_observado_o_100(
     papel: str, medida: str, manija: str, logo: str
 ) -> None:
     clave = (papel, medida, manija, logo)
-    codigo = sku_de_combinacion(papel=papel, medida=medida, manija=manija, logo=logo, gramaje=None)
-    assert (codigo is None) == (clave not in GRAMAJE_FIJADO)
-
-
-def test_sin_gramaje_pasado_usa_el_fijado() -> None:
-    clave = ("Kraft marrón", "12,5 x 8 x 19 cm", "Con manija", "Sin logo")
-    assert GRAMAJE_FIJADO[clave] == 100
-    codigo = sku_de_combinacion(
-        papel=clave[0], medida=clave[1], manija=clave[2], logo=clave[3], gramaje=None
-    )
-    assert codigo == "120819M100CML"
+    esperado = GRAMAJE_FIJADO.get(clave, 100)
+    assert gramaje_de_combinacion(papel, medida, manija, logo) == esperado
 
 
 @pytest.mark.parametrize(("papel", "medida", "manija", "logo"), COMBINACIONES)
-def test_con_gramaje_el_sku_se_parsea_con_su_variante(
+def test_cada_combinacion_da_un_sku_valido_con_su_variante(
     papel: str, medida: str, manija: str, logo: str
 ) -> None:
-    codigo = sku_de_combinacion(papel=papel, medida=medida, manija=manija, logo=logo, gramaje=100)
-    assert codigo is not None
-    sku = Sku.desde_codigo(codigo)
+    sku = Sku.desde_codigo(sku_de_combinacion(papel=papel, medida=medida, manija=manija, logo=logo))
     assert sku.con_manijas == (manija == "Con manija")
     assert sku.impresa == (logo == "Con logo")
+    assert sku.gramaje == gramaje_de_combinacion(papel, medida, manija, logo)
 
 
-def test_un_ejemplo_concreto() -> None:
-    codigo = sku_de_combinacion(
-        papel="Kraft marrón",
-        medida="12,5 x 8 x 19 cm",
-        manija="Con manija",
-        logo="Sin logo",
-        gramaje=100,
-    )
-    assert codigo == "120819M100CML"
-
-
-def test_un_gramaje_fuera_de_80_y_100_falla() -> None:
-    with pytest.raises(ValueError, match="gramaje"):
+def test_un_ejemplo_observado_y_uno_por_defecto() -> None:
+    assert (
         sku_de_combinacion(
-            papel="Kraft blanco",
-            medida="16 x 10 x 24 cm",
-            manija="Sin manija",
-            logo="Sin logo",
-            gramaje=90,
+            papel="Kraft marrón", medida="12,5 x 8 x 19 cm", manija="Con manija", logo="Sin logo"
+        )
+        == "120819M100CML"
+    )
+    assert (
+        sku_de_combinacion(
+            papel="Kraft blanco", medida="16 x 10 x 24 cm", manija="Sin manija", logo="Con logo"
+        )
+        == "161024B100SMI"
+    )
+
+
+def test_una_medida_desconocida_falla() -> None:
+    with pytest.raises(ValueError, match="medida"):
+        sku_de_combinacion(
+            papel="Kraft blanco", medida="9 x 9 x 9 cm", manija="Sin manija", logo="Sin logo"
         )
