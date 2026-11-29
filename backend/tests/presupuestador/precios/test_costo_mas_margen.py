@@ -88,7 +88,7 @@ def test_la_fuente_usa_la_cantidad_de_la_linea_y_none_si_no_hay_costo() -> None:
 
 def test_la_lista_cubre_las_80_combinaciones_con_la_cantidad_de_referencia(tmp_path: Path) -> None:
     lista = precios_desde_archivo(_archivo(tmp_path)).lista_de_precios()
-    assert len(lista) == 80 and all(p is not None and p > 0 for p in lista.values())
+    assert len(lista) == 88 and all(p is not None and p > 0 for p in lista.values())
 
 
 def test_el_generador_mapea_por_codigo_sin_depender_del_orden(tmp_path: Path) -> None:

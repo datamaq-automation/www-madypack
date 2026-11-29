@@ -80,6 +80,14 @@
     {"papel": "Kraft blanco", "manija": "Sin manija", "medida": "30 x 12 x 32 cm", "logo": "Sin logo", "codigo": "BOLSA-077", "producto_id": null},
     {"papel": "Kraft blanco", "manija": "Sin manija", "medida": "30 x 12 x 32 cm", "logo": "Con logo", "codigo": "BOLSA-078", "producto_id": null},
     {"papel": "Kraft blanco", "manija": "Sin manija", "medida": "30 x 12 x 41 cm", "logo": "Sin logo", "codigo": "BOLSA-079", "producto_id": null},
-    {"papel": "Kraft blanco", "manija": "Sin manija", "medida": "30 x 12 x 41 cm", "logo": "Con logo", "codigo": "BOLSA-080", "producto_id": null}
+    {"papel": "Kraft blanco", "manija": "Sin manija", "medida": "30 x 12 x 41 cm", "logo": "Con logo", "codigo": "BOLSA-080", "producto_id": null},
+    {"papel": "Kraft marrón", "manija": "Con manija", "medida": "12,5 x 8 x 40 cm", "logo": "Sin logo", "codigo": "BOLSA-081", "producto_id": null},
+    {"papel": "Kraft marrón", "manija": "Con manija", "medida": "12,5 x 8 x 40 cm", "logo": "Con logo", "codigo": "BOLSA-082", "producto_id": null},
+    {"papel": "Kraft marrón", "manija": "Sin manija", "medida": "12,5 x 8 x 40 cm", "logo": "Sin logo", "codigo": "BOLSA-083", "producto_id": null},
+    {"papel": "Kraft marrón", "manija": "Sin manija", "medida": "12,5 x 8 x 40 cm", "logo": "Con logo", "codigo": "BOLSA-084", "producto_id": null},
+    {"papel": "Kraft blanco", "manija": "Con manija", "medida": "12,5 x 8 x 40 cm", "logo": "Sin logo", "codigo": "BOLSA-085", "producto_id": null},
+    {"papel": "Kraft blanco", "manija": "Con manija", "medida": "12,5 x 8 x 40 cm", "logo": "Con logo", "codigo": "BOLSA-086", "producto_id": null},
+    {"papel": "Kraft blanco", "manija": "Sin manija", "medida": "12,5 x 8 x 40 cm", "logo": "Sin logo", "codigo": "BOLSA-087", "producto_id": null},
+    {"papel": "Kraft blanco", "manija": "Sin manija", "medida": "12,5 x 8 x 40 cm", "logo": "Con logo", "codigo": "BOLSA-088", "producto_id": null}
   ]
 }

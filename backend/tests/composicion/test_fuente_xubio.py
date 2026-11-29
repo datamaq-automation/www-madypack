@@ -34,7 +34,7 @@ class ClienteFalso:
 
 
 def _lista_completa(precio: float = 100.0) -> dict[str, Any]:
-    """Lista falsa con los 80 códigos de la correspondencia versionada."""
+    """Lista falsa con los 88 códigos de la correspondencia versionada."""
     corr = cargar_correspondencia()
     codigos = [corr.codigo(c) for c in todas_las_combinaciones()]
     return {"moneda": "ARS", "iva": 21, "items": [{"codigo": c, "precio": precio} for c in codigos]}
@@ -106,13 +106,13 @@ def test_el_token_no_aparece_en_la_fuente_ni_en_el_resumen_ni_en_el_log(
         assert TOKEN not in texto
 
 
-def test_lista_completa_da_precio_a_las_80_y_consulta_ok() -> None:
+def test_lista_completa_da_precio_a_las_88_y_consulta_ok() -> None:
     fuente = _fuente_con(ClienteFalso(_lista_completa()))
     datos = fuente.resumen()
     assert datos == {
         "fuente": "xubio",
-        "combinaciones_con_valor": 80,
-        "combinaciones": 80,
+        "combinaciones_con_valor": 88,
+        "combinaciones": 88,
         "consulta": "ok",
     }
 

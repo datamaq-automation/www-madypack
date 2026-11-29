@@ -1,4 +1,4 @@
-"""Costo de las 80 combinaciones con parámetros ficticios: ningún monto real."""
+"""Costo de las 88 combinaciones con parámetros ficticios: ningún monto real."""
 
 from decimal import Decimal
 from typing import Any
@@ -68,7 +68,7 @@ def test_el_formato_sale_de_la_medida_del_catalogo_y_el_ancho_12_pasa_a_12_5() -
 def test_las_80_combinaciones_se_pueden_costear_con_todos_los_parametros() -> None:
     costo = _costo()
     costos = [costo.costo_variable(c, 1000) for c in todas_las_combinaciones()]
-    assert len(costos) == 80 and all(c is not None and c > 0 for c in costos)
+    assert len(costos) == 88 and all(c is not None and c > 0 for c in costos)
 
 
 def test_la_manija_y_el_logo_suman_su_costo_al_de_la_bolsa_lisa() -> None:
