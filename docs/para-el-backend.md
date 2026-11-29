@@ -23,7 +23,7 @@ La carpeta `frontend/` del repo (rama `main`) es la **versión final y única de
 | `celular` | opcional; si viene, al menos 8 dígitos |
 | `bolsas[i][papel]` | `Kraft marrón` · `Kraft blanco` |
 | `bolsas[i][manija]` | `Con manija` · `Sin manija` |
-| `bolsas[i][medida]` | `12 x 8 x 19 cm` · `12 x 8 x 26 cm` · `12 x 8 x 41 cm` · `16 x 10 x 24 cm` · `22 x 10 x 30 cm` · `22 x 10 x 41 cm` · `26 x 12 x 36 cm` · `28 x 16 x 38 cm` · `30 x 12 x 32 cm` · `30 x 12 x 41 cm` |
+| `bolsas[i][medida]` | `12,5 x 8 x 19 cm` · `12,5 x 8 x 26 cm` · `12,5 x 8 x 41 cm` · `16 x 10 x 24 cm` · `22 x 10 x 30 cm` · `22 x 10 x 41 cm` · `26 x 12 x 36 cm` · `28 x 16 x 38 cm` · `30 x 12 x 32 cm` · `30 x 12 x 41 cm` |
 | `bolsas[i][logo]` | `Sin logo` · `Con logo` |
 | `bolsas[i][cantidad]` | entero ≥ 1, obligatorio en cada línea |
 | `mensaje` | comentarios, hasta 1.000 caracteres |

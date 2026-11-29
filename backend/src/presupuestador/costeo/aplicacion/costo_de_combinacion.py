@@ -16,14 +16,14 @@ from catalogo.valores import Combinacion
 from presupuestador.costeo.dominio.costeador import Costeador, CostoPorBolsa
 from presupuestador.costeo.dominio.parametros import ParametrosDeCombinacion
 
-_MEDIDA = re.compile(r"^(\d+) x (\d+) x (\d+) cm$")
+_MEDIDA = re.compile(r"^(\d+(?:,\d+)?) x (\d+) x (\d+) cm$")
 # Ancho real de la bolsa en mm, por medida del catálogo. Tabla explícita: el ancho no se deriva
 # del texto. Las tres medidas «12» son 12,5 cm en la hoja «medidas y pesos» (29/11/2026): nominales
 # 12 en el catálogo, y el texto público no cambia. El fuelle y el alto siguen saliendo del texto.
 _ANCHO_REAL_MM: dict[str, int] = {
-    "12 x 8 x 19 cm": 125,
-    "12 x 8 x 26 cm": 125,
-    "12 x 8 x 41 cm": 125,
+    "12,5 x 8 x 19 cm": 125,
+    "12,5 x 8 x 26 cm": 125,
+    "12,5 x 8 x 41 cm": 125,
     "16 x 10 x 24 cm": 160,
     "22 x 10 x 30 cm": 220,
     "22 x 10 x 41 cm": 220,
@@ -44,7 +44,7 @@ def formato_de_combinacion(combinacion: Combinacion, gramaje: int) -> FormatoBol
     partes = _MEDIDA.match(texto)
     if partes is None or texto not in _ANCHO_REAL_MM:
         raise ValueError(f"medida sin formato de máquina: {texto!r}")
-    _, fuelle, alto = (int(valor) * 10 for valor in partes.groups())
+    fuelle, alto = int(partes.group(2)) * 10, int(partes.group(3)) * 10
     return FormatoBolsa.desde_mm(
         _ANCHO_REAL_MM[texto],
         alto,

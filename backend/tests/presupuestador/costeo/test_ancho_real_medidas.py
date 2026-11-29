@@ -15,7 +15,7 @@ from presupuestador.costeo.aplicacion.costo_de_combinacion import (
     formato_de_combinacion,
 )
 
-MEDIDAS_12 = ("12 x 8 x 19 cm", "12 x 8 x 26 cm", "12 x 8 x 41 cm")
+MEDIDAS_12 = ("12,5 x 8 x 19 cm", "12,5 x 8 x 26 cm", "12,5 x 8 x 41 cm")
 
 
 def _combinacion(medida: str) -> Combinacion:
@@ -33,11 +33,29 @@ def test_las_medidas_12_tienen_ancho_real_de_125_mm(medida: str) -> None:
 
 
 def test_el_formato_de_las_10_medidas_no_cambia_respecto_del_calculo_anterior() -> None:
-    # Cálculo anterior: ancho = texto*10, con 120 mm pasado a 125 por el parche. Igual que la tabla.
+    # Ancho = número del texto x 10 (coma decimal en 12,5); fuelle y alto, enteros x 10.
     for medida in MEDIDAS:
-        ancho, fuelle, alto = (int(x) * 10 for x in medida.removesuffix(" cm").split(" x "))
-        ancho_anterior = {120: 125}.get(ancho, ancho)
+        ancho_texto, fuelle_texto, alto_texto = medida.removesuffix(" cm").split(" x ")
         formato = formato_de_combinacion(_combinacion(medida), gramaje=100)
-        assert formato.ancho_cm * 10 == ancho_anterior, medida
-        assert formato.fuelle_cm * 10 == fuelle, medida
-        assert formato.alto_cm * 10 == alto, medida
+        assert formato.ancho_cm * 10 == Decimal(ancho_texto.replace(",", ".")) * 10, medida
+        assert formato.fuelle_cm * 10 == int(fuelle_texto) * 10, medida
+        assert formato.alto_cm * 10 == int(alto_texto) * 10, medida
+
+
+def test_el_texto_anterior_de_una_medida_12_se_lleva_al_actual() -> None:
+    # Una cotización guardada con el texto viejo se costea igual que con el nuevo.
+    from catalogo.valores import Medida
+
+    assert Medida("12 x 8 x 26 cm").texto == "12,5 x 8 x 26 cm"
+    assert formato_de_combinacion(_combinacion("12 x 8 x 26 cm"), gramaje=100) == (
+        formato_de_combinacion(_combinacion("12,5 x 8 x 26 cm"), gramaje=100)
+    )
+
+
+def test_una_medida_inexistente_sigue_rechazada() -> None:
+    import pytest as _pytest
+
+    from catalogo.valores import Medida
+
+    with _pytest.raises(ValueError):
+        Medida("12 x 8 x 99 cm")
