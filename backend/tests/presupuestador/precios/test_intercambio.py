@@ -30,6 +30,7 @@ VERSIONES = {
 
 def _lista(precios: dict[str, Decimal | None]):  # type: ignore[no-untyped-def]
     return construir_lista_intercambio(
+        version=1,
         lista=LISTA,
         precios=precios,
         version_politica=VERSIONES["version_politica"],  # type: ignore[arg-type]

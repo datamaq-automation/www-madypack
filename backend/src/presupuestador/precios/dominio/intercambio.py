@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -20,8 +21,24 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 FORMATO = "lista-precio-intercambio"
-VERSION_FORMATO = 1
-CODIGOS_VALIDOS = frozenset([f"BOLSA-{n:03d}" for n in range(1, 89)] + ["CARGO-001"])
+VERSION_ACTUAL = 2  # desde la transición (29/11/2026): v2 con SKU; v1 queda solo como historial
+VERSIONES_VALIDAS = (1, 2)
+CODIGOS_V1 = frozenset([f"BOLSA-{n:03d}" for n in range(1, 89)] + ["CARGO-001"])
+# v2: SKU propio <modelo 6 dígitos><M|B><080|100><sufijo de 3 letras>, CARGO-001, o DESC-<MODELO>.
+PATRON_SKU_V2 = re.compile(r"^(\d{6})([MB])(080|100)([A-Z]{3})$")
+PATRON_DESCARTABLE_V2 = re.compile(r"^DESC-\d{6}$")
+CARGO = "CARGO-001"
+
+
+def codigo_valido(codigo: str, version: int) -> bool:
+    """Si un código puede ir en la lista de esa versión del formato."""
+    if version == 1:
+        return codigo in CODIGOS_V1
+    if codigo == CARGO:
+        return True
+    return bool(PATRON_SKU_V2.match(codigo) or PATRON_DESCARTABLE_V2.match(codigo))
+
+
 CENTAVO = Decimal("0.01")
 
 
@@ -68,7 +85,10 @@ def construir_lista_intercambio(
     version_generador: str,
     fecha: date,
     simulado: bool = False,
+    version: int = VERSION_ACTUAL,
 ) -> ListaDeIntercambio:
+    if version not in VERSIONES_VALIDAS:
+        raise ListaInvalida(f"versión de formato no soportada: {version}")
     if lista.iva is None:
         raise ListaInvalida("la alícuota de IVA no está definida")
     if not lista.nombre.strip():
@@ -76,7 +96,7 @@ def construir_lista_intercambio(
     items: list[dict[str, str]] = []
     pendientes: list[str] = []
     for codigo in sorted(precios):
-        if codigo not in CODIGOS_VALIDOS:
+        if not codigo_valido(codigo, version):
             raise ListaInvalida(f"código fuera del catálogo: {codigo}")
         precio = precios[codigo]
         if precio is None:
@@ -87,7 +107,7 @@ def construir_lista_intercambio(
         items.append({"codigo": codigo, "precio": _precio_texto(precio)})
     documento: dict[str, Any] = {
         "formato": FORMATO,
-        "version_formato": VERSION_FORMATO,
+        "version_formato": version,
         "simulado": simulado,
         "lista": {
             "lista_precio_id": lista.lista_precio_id,

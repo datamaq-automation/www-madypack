@@ -15,6 +15,7 @@ from decimal import Decimal
 
 from catalogo.valores import Combinacion
 from presupuestador.precios.dominio.intercambio import (
+    VERSION_ACTUAL,
     DatosDeLista,
     ListaDeIntercambio,
     ListaInvalida,
@@ -46,6 +47,7 @@ def generar_lista(
     fecha: date,
     solo_completa: bool = False,
     simulado: bool = False,
+    version: int = VERSION_ACTUAL,
 ) -> ListaDeIntercambio:
     """Arma la lista. Con solo_completa, si queda algún pendiente la generación falla."""
     resultado = construir_lista_intercambio(
@@ -57,6 +59,7 @@ def generar_lista(
         version_generador=generador_version,
         fecha=fecha,
         simulado=simulado,
+        version=version,
     )
     if solo_completa and not resultado.completa:
         raise ListaInvalida(f"la lista tiene pendientes: {', '.join(resultado.pendientes)}")

@@ -25,6 +25,7 @@ def _generar(precios: dict[str, Decimal | None], solo_completa: bool = False):  
         generador_version="prueba",
         fecha=FECHA,
         solo_completa=solo_completa,
+        version=1,
     )
 
 

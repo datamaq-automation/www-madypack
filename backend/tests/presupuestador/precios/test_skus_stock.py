@@ -1,0 +1,13 @@
+"""Tabla de SKU de stock: 28 códigos válidos en v2. Datos de prueba, no reales."""
+
+from presupuestador.precios.dominio.intercambio import codigo_valido
+from presupuestador.precios.dominio.skus_stock import SKUS_STOCK
+
+
+def test_la_tabla_tiene_28_skus_unicos_y_validos_en_v2() -> None:
+    assert len(SKUS_STOCK) == 28 and len(set(SKUS_STOCK)) == 28
+    assert all(codigo_valido(sku, 2) for sku in SKUS_STOCK)
+
+
+def test_120840_no_esta_en_la_tabla_hasta_confirmarlo() -> None:
+    assert "120840M100SML" not in SKUS_STOCK and "120840B080SML" not in SKUS_STOCK
