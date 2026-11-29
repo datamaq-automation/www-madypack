@@ -1,13 +1,17 @@
 """Correspondencia combinación pública → SKU propio (tabla explícita, no derivada).
 
 El modelo de 6 dígitos es opaco por medida (12,5 cm no entra en dos dígitos): va en la tabla.
+Verificado contra catalogo/correspondencia_bolsas.json de xubio-api (11 medidas, sin diferencias).
 El sufijo sale de la combinación: C con manija o S sin, M fija, I con logo o L sin.
-El gramaje sale de la tabla fijada (51 combinaciones); si no hay, el SKU queda pendiente (None).
+El gramaje: el observado (51 combinaciones, GRAMAJE_FIJADO); el resto, 100 g por decisión del dueño
+(29/11/2026: es donde la máquina está optimizada). El 80 g es un producto aparte, fuera del sitio.
 """
 
 from __future__ import annotations
 
 from presupuestador.precios.dominio.gramaje_fijado import GRAMAJE_FIJADO
+
+GRAMAJE_POR_DEFECTO = 100  # decisión del dueño (29/11/2026), no un dato medido
 
 MODELO_POR_MEDIDA: dict[str, str] = {
     "12,5 x 8 x 19 cm": "120819",
@@ -23,24 +27,21 @@ MODELO_POR_MEDIDA: dict[str, str] = {
     "30 x 12 x 41 cm": "301241",
 }
 PAPEL_A_LETRA: dict[str, str] = {"Kraft marrón": "M", "Kraft blanco": "B"}
-GRAMAJES_VALIDOS = (80, 100)
 
 
-def sku_de_combinacion(
-    *, papel: str, medida: str, manija: str, logo: str, gramaje: int | None
-) -> str | None:
-    """SKU de la combinación, o None si falta el gramaje. Un dato desconocido es error."""
+def gramaje_de_combinacion(papel: str, medida: str, manija: str, logo: str) -> int:
+    """Gramaje observado si lo hay; si no, el por defecto del dueño."""
+    return GRAMAJE_FIJADO.get((papel, medida, manija, logo), GRAMAJE_POR_DEFECTO)
+
+
+def sku_de_combinacion(*, papel: str, medida: str, manija: str, logo: str) -> str:
+    """SKU de la combinación. Un dato desconocido es error, no se adivina."""
     if medida not in MODELO_POR_MEDIDA:
         raise ValueError(f"medida sin modelo asignado: {medida!r}")
     if papel not in PAPEL_A_LETRA:
         raise ValueError(f"papel desconocido: {papel!r}")
     if manija not in ("Con manija", "Sin manija") or logo not in ("Con logo", "Sin logo"):
         raise ValueError("manija o logo desconocido")
-    if gramaje is None:
-        gramaje = GRAMAJE_FIJADO.get((papel, medida, manija, logo))
-    if gramaje is None:
-        return None
-    if gramaje not in GRAMAJES_VALIDOS:
-        raise ValueError(f"gramaje no válido: {gramaje}")
+    gramaje = gramaje_de_combinacion(papel, medida, manija, logo)
     sufijo = ("C" if manija == "Con manija" else "S") + "M" + ("I" if logo == "Con logo" else "L")
     return f"{MODELO_POR_MEDIDA[medida]}{PAPEL_A_LETRA[papel]}{gramaje:03d}{sufijo}"
