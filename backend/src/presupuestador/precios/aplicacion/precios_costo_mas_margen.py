@@ -26,6 +26,7 @@ class PreciosCostoMasMargen:
         margen: Decimal,
         cantidad_de_referencia: int,
         base_margen: str = "variable",
+        version: str = "",
     ) -> None:
         if cantidad_de_referencia <= 0:
             raise ValueError("la cantidad de referencia debe ser positiva")
@@ -37,6 +38,8 @@ class PreciosCostoMasMargen:
         self._margen = margen
         self._referencia = cantidad_de_referencia
         self._base = base_margen
+        # Versión de la lista (ver presupuestador.composicion.version_de). Sin margen ni costos.
+        self.version = version
 
     def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
         return self._precio(combinacion, cantidad.unidades)

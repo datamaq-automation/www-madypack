@@ -172,10 +172,11 @@ class RegistrarCotizacion:
                 # más que un robot) y se cuenta aparte, para ver si el servicio falla.
                 self._contar("verificacion_no_disponible", ahora)
 
-        valor = self._estimar(cotizacion)
+        valor, version = self._estimar(cotizacion)
         nuevo = Registro(
             cotizacion=cotizacion,
             valor_estimado=valor,
+            version_precios=version,
             clave=self._clave(entrada, cotizacion.contenido(), ahora),
             creada_en=ahora,
             consentimiento_at=ahora,
@@ -240,17 +241,20 @@ class RegistrarCotizacion:
             log.warning("no se pudo contar el intento rechazado: %s", type(exc).__name__)
         return Resultado.silencioso()
 
-    def _estimar(self, cotizacion: Cotizacion) -> Decimal | None:
-        """Valor estimado del pedido (SPEC 09). Es un extra: si la estimación falla, la
-        cotización se guarda igual, sin valor, y el envío no cambia. El log no lleva datos."""
+    def _estimar(self, cotizacion: Cotizacion) -> tuple[Decimal | None, str]:
+        """Valor estimado del pedido (SPEC 09) y la versión de precios con que se calculó.
+        Es un extra: si la estimación falla, la cotización se guarda igual, sin valor, y el envío
+        no cambia. El log no lleva datos."""
         if self._estimador is None:
-            return None
+            return None, ""
         try:
             valor = self._estimador.ejecutar(CANAL_FORMULARIO, cotizacion.lineas_pedido())
         except Exception as exc:
             log.warning("no se pudo estimar el valor: %s", type(exc).__name__)
-            return None
-        return None if valor is None else valor.monto
+            return None, ""
+        if valor is None:
+            return None, ""
+        return valor.monto, valor.version
 
     def _enviar_madypack(
         self, registro: Registro
