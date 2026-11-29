@@ -402,6 +402,12 @@ activar "$commit"
 if reiniciar && verificar_salud "$commit"; then
   rm -f -- "$paquete" "$sumfile"
   podar
+  # Cabecera CSP con el hash del importmap (opt-in: solo si MADY_CSP_CONF está en instalar.env). Un fallo acá
+  # no revierte el despliegue, que ya quedó activo: avisa y el sitio sigue con la cabecera anterior.
+  if [ -n "${MADY_CSP_CONF:-}" ]; then
+    "$destino/deploy/csp-include.sh" "$destino/csp-importmap.txt" "$destino/deploy/csp-report-only.tmpl" \
+      "$MADY_CSP_CONF" || echo "!! la cabecera CSP no se aplicó; el despliegue sí quedó activo" >&2
+  fi
   echo "== despliegue de $commit OK"
   exit 0
 fi
