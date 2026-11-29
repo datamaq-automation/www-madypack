@@ -1,0 +1,78 @@
+"""Cliente de la API oficial de Xubio 1.1 para la lista de precios (anticorrupción).
+
+Traduce el bean oficial `listaPrecioBean` a la forma normalizada que consume `PreciosXubio`:
+    {"moneda": "ARS", "iva": 21, "items": [{"codigo": "BOLSA-001", "precio": 100.0}, ...]}
+Así, cuando cambie la fuente (simulador u API oficial), solo cambia XUBIO_API_URL.
+
+Reglas:
+- GET {base}/API/1.1/listaPrecioBean/{id}. Solo lectura.
+- Acepta el bean directo o envuelto en {"datos": ...} (forma del simulador).
+- Un 404 es «sin dato»: se informa como ErrorListaPrecios, nunca como precio cero.
+- Ítems sin código o con precio no positivo se descartan; no se inventa nada.
+- Nunca aparece el token en mensajes de error.
+"""
+
+from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from cotizaciones.adapters.precios.precios_xubio import ErrorListaPrecios
+
+RUTA = "/API/1.1/listaPrecioBean/{id}"
+
+
+class ClienteXubioOficialHttp:
+    def __init__(
+        self,
+        base_url: str,
+        token: str,
+        timeout: float = 2.0,
+        abrir: Callable[..., Any] = urllib.request.urlopen,
+    ) -> None:
+        self._base = base_url.rstrip("/")
+        self._token = token
+        self._timeout = timeout
+        self._abrir = abrir
+
+    def lista(self, lista_id: int) -> Mapping[str, Any]:
+        pedido = urllib.request.Request(
+            self._base + RUTA.format(id=lista_id),
+            headers={"Authorization": f"Bearer {self._token}", "Accept": "application/json"},
+        )
+        try:
+            with self._abrir(pedido, timeout=self._timeout) as respuesta:
+                bean = json.load(respuesta)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                raise ErrorListaPrecios("sin dato: lista o ruta no disponible") from None
+            raise ErrorListaPrecios(f"HTTP {error.code}") from None
+        except Exception as error:  # red, JSON: sin lista; nunca se muestra el token
+            raise ErrorListaPrecios(type(error).__name__) from None
+        return traducir_lista_precio_bean(bean)
+
+
+def traducir_lista_precio_bean(bean: Any) -> dict[str, Any]:
+    """Bean oficial (o envuelto en «datos») → forma normalizada. Sin datos válidos: error."""
+    if not isinstance(bean, Mapping):
+        raise ErrorListaPrecios("respuesta inesperada")
+    datos = bean.get("datos", bean)
+    if not isinstance(datos, Mapping):
+        raise ErrorListaPrecios("respuesta inesperada")
+    moneda = datos.get("moneda")
+    codigo_moneda = moneda.get("codigo") if isinstance(moneda, Mapping) else None
+    items: list[dict[str, Any]] = []
+    for linea in datos.get("listaPrecioItem") or []:
+        if not isinstance(linea, Mapping):
+            continue
+        producto = linea.get("producto")
+        codigo = linea.get("codigo")
+        if codigo is None and isinstance(producto, Mapping):
+            codigo = producto.get("codigo")
+        precio = linea.get("precio")
+        if isinstance(codigo, str) and isinstance(precio, (int, float)) and precio > 0:
+            items.append({"codigo": codigo, "precio": precio})
+    return {"moneda": codigo_moneda, "iva": datos.get("iva"), "items": items}
