@@ -4,7 +4,9 @@ Formato: <modelo 6 dígitos><papel M|B><gramaje 080|100><sufijo de 3 letras>, p.
 - modelo: la medida (ancho, fuelle, largo) en cm, con dos dígitos cada uno.
 - papel: M = kraft marrón, B = kraft blanco.
 - gramaje: 080 o 100 g/m². El gramaje forma parte de la identidad del producto.
-- sufijo: SML = sin manijas, lisa. Otros sufijos no se inventan: un sufijo desconocido es error.
+- sufijo (confirmado por el dueño, 29/11/2026): primera letra S = sin manijas, C = con manijas;
+  segunda letra M (fija); tercera letra L = lisa, I = impresa. Variantes: SML, CML, SMI, CMI.
+  Otros sufijos no se inventan: un sufijo desconocido es error.
 
 Este módulo solo parsea y valida. No calcula costos ni cambia el catálogo público.
 """
@@ -14,8 +16,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-_PATRON = re.compile(r"^(\d{6})([MB])(080|100)(SML)$")
-SUFIJOS_CONOCIDOS = frozenset({"SML"})
+SUFIJOS_CONOCIDOS = frozenset({"SML", "CML", "SMI", "CMI"})
+_PATRON = re.compile(r"^(\d{6})([MB])(080|100)([A-Z]{3})$")
 PAPELES = {"M": "Kraft marrón", "B": "Kraft blanco"}
 
 
@@ -30,6 +32,14 @@ class Sku:
     papel: str
     gramaje: int
     sufijo: str
+
+    @property
+    def con_manijas(self) -> bool:
+        return self.sufijo[0] == "C"
+
+    @property
+    def impresa(self) -> bool:
+        return self.sufijo[2] == "I"
 
     @classmethod
     def desde_codigo(cls, codigo: str) -> Sku:

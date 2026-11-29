@@ -67,3 +67,25 @@ def test_el_papel_se_traduce_a_su_nombre() -> None:
 def test_un_codigo_mal_formado_o_con_sufijo_desconocido_falla(codigo: str) -> None:
     with pytest.raises(SkuInvalido):
         Sku.desde_codigo(codigo)
+
+
+@pytest.mark.parametrize(
+    ("codigo", "con_manijas", "impresa"),
+    [
+        ("120819M100SML", False, False),
+        ("120819M100CML", True, False),
+        ("120819M100SMI", False, True),
+        ("120819M100CMI", True, True),
+    ],
+)
+def test_las_cuatro_variantes_se_parsean_con_manijas_e_impresion(
+    codigo: str, con_manijas: bool, impresa: bool
+) -> None:
+    sku = Sku.desde_codigo(codigo)
+    assert (sku.con_manijas, sku.impresa) == (con_manijas, impresa)
+
+
+@pytest.mark.parametrize("codigo", ["120819M100XML", "120819M100SMX", "120819M100SS1"])
+def test_un_sufijo_fuera_de_las_variantes_confirmadas_falla(codigo: str) -> None:
+    with pytest.raises(SkuInvalido):
+        Sku.desde_codigo(codigo)
