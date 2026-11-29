@@ -87,3 +87,45 @@ pydantic-settings, SQLite en pruebas, PyMySQL en producción (ver `AGENTS.md`).
 - Tamaño de PR: menos de 400 líneas; lo mayor se parte en PRs apilados (`AGENTS.md`).
 - Pruebas de arquitectura y de diseño limpio: `backend/tests/arquitectura/`. Las 11 baterías de la plantilla spec
   no se copian: se adoptan según el diagnóstico de xubio-replica (pendiente).
+
+## 6. Datos personales y retención
+
+- Datos del cliente en la cotización: nombre, empresa, correo, celular y comentarios, con consentimiento. Su
+  tratamiento completo está en `docs/uso-de-xubio-en-madypack.md` (sección 5); aquí no se repite.
+- Retención local: 12 meses para lo que quede en la base del sitio (`backend/src/cotizaciones/domain/retencion.py`).
+- Hash de IP: 90 días; vencido el plazo la columna se vacía (`backend/src/cotizaciones/domain/retencion.py`).
+- Lo que vive en Xubio se rige por la retención de Xubio y se informa al titular.
+- Costos, márgenes y versiones internas: **nunca** salen por un endpoint público (FR-04).
+
+## 7. Puertos hacia Xubio y bandeja de salida
+
+- Salida: encolar idempotente por clave externa (`backend/src/cotizaciones/domain/bandeja_salida.py`). Reintentos
+  con espera exponencial: 60 s × 2^n, tope de 6 h. Tras 8 intentos fallidos, la entrada pasa a fallida con alerta.
+- Confirmar una entrada purga su cuerpo: no queda copia de datos del cliente en la bandeja.
+- Puertos `ClientesPort` y `PresupuestosPort` con adaptadores en memoria (#322). Sin cablear a la cotización
+  hasta cerrar sus condiciones (texto de privacidad con Xubio como encargado y aprobación de ventas).
+- Lectura de gastos desde la API oficial: traductor del asiento con contrato confirmado (#323); el cliente HTTP
+  queda pendiente de confirmar el endpoint.
+- Diseño completo: `docs/uso-de-xubio-en-madypack.md`.
+
+## 8. Persistencia MySQL
+
+- Driver: PyMySQL (aprobado por el dueño). Conexión por variables de entorno o archivo de opciones con permisos 0600
+  (`backend/src/presupuestador/costeo/adaptadores/config_mysql.py`).
+- Migraciones versionadas en SQL: `backend/src/presupuestador/costeo/adaptadores/migraciones_sql/` (primera:
+  `0001_valores_costeo.sql`).
+- Las pruebas corren contra SQLite como doble de la API DB-API; la verificación contra MySQL real es local y no usa
+  credenciales del servidor.
+- Datos reales (planillas de producción, precios, costos): nunca en git; ver `docs/importador-produccion.md`.
+
+## 9. Rutas, costeo y generador de la lista
+
+- Rutas de producción y costo por etapa como datos con vigencia: #319 y #320.
+- Costo por variante: #327. Gramaje y correspondencia SKU: #324 a #326.
+- Generador de la lista de intercambio v2 (SKU): `backend/src/composicion/lista_intercambio.py`, #318. Los precios
+  por SKU quedan pendientes hasta el mapeo SKU → costo; ningún precio se pone en cero.
+
+## 10. Pruebas de punta a punta
+
+- Prueba de punta a punta del hito: `backend/tests/e2e/` (sin red). Se actualiza con rutas, SKU y gramaje (#302,
+  en curso).
