@@ -32,6 +32,9 @@ class CostosFijos:
     def costo_variable(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
         return self._costo
 
+    def costo_completo(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
+        return self._costo
+
 
 def _nombre(c: Combinacion) -> str:
     return f"Bolsa de papel {c.papel}, {c.manija.lower()}, {c.medida.texto}, {c.logo.lower()}"

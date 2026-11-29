@@ -24,7 +24,9 @@ def precios_desde_archivo(ruta: Path) -> PreciosCostoMasMargen:
     costeo, combinacion = cargar_costeo(datos)
     precios = ParametrosDePrecios.desde_mapa(datos)
     costos = CostoDeCombinacion(Costeador(costeo), combinacion)
-    return PreciosCostoMasMargen(costos, precios.margen, precios.cantidad_de_referencia)
+    return PreciosCostoMasMargen(
+        costos, precios.margen, precios.cantidad_de_referencia, precios.base_margen
+    )
 
 
 def precios_desde_entorno(entorno: Mapping[str, str] | None = None) -> PreciosCostoMasMargen:

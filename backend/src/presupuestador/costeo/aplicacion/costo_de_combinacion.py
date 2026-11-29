@@ -8,11 +8,12 @@ nunca inventa un valor.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from decimal import Decimal
 
 from catalogo.formato import FormatoBolsa
 from catalogo.valores import Combinacion
-from presupuestador.costeo.dominio.costeador import Costeador
+from presupuestador.costeo.dominio.costeador import Costeador, CostoPorBolsa
 from presupuestador.costeo.dominio.parametros import ParametrosDeCombinacion
 
 _MEDIDA = re.compile(r"^(\d+) x (\d+) x (\d+) cm$")
@@ -44,7 +45,18 @@ class CostoDeCombinacion:
         self._p = parametros
 
     def costo_variable(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
-        """Costo variable de una bolsa buena en una tirada de `bolsas`, o None si no se puede."""
+        """Costo variable de una bolsa buena en una tirada de `bolsas`, o None si no se puede.
+        Dato informativo (piso de contribución): no define el precio por defecto."""
+        return self._costo(combinacion, bolsas, lambda c: c.costo_variable)
+
+    def costo_completo(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
+        """Costo completo (variable + mano de obra fija absorbida) por bolsa buena, o None.
+        Es la base del margen con `base_margen: completo` (decisión del dueño, 23/11/2026)."""
+        return self._costo(combinacion, bolsas, lambda c: c.costo_estandar)
+
+    def _costo(
+        self, combinacion: Combinacion, bolsas: int, elegir: Callable[[CostoPorBolsa], Decimal]
+    ) -> Decimal | None:
         extras = self._extras(combinacion)
         if extras is None:
             return None
@@ -53,7 +65,7 @@ class CostoDeCombinacion:
             costo = self._costeador.costear(formato, self._p.maquina(), bolsas)
         except ValueError:
             return None
-        return costo.costo_variable + extras
+        return elegir(costo) + extras
 
     def _extras(self, combinacion: Combinacion) -> Decimal | None:
         total = Decimal(0)
