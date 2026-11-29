@@ -14,6 +14,7 @@ contrato de su simulador. No contiene valores reales: ni costos, ni márgenes, n
 | **Cotización** | Pedido del cliente: validación, valor estimado, desglose de IVA, correo, consentimiento, retención, seguimiento | `backend/src/cotizaciones/` | Núcleo (el que está de cara al público) |
 | **Referencias de mercado** | Banda de precios de competidores directos (solo referencia) | Todavía no existe (puerto previsto) | Soporte |
 | **Integración Xubio** | Traducir la API de Xubio (beans oficiales) al lenguaje de Precios y de Costeo | `cotizaciones/adapters/precios/precios_xubio.py` y `presupuestador/integracion_xubio/` | Anticorrupción |
+| **Remuneraciones** | Cuánto cuesta un puesto por categoría: escala salarial, costo laboral por mes y hora, política salarial (Real, Convenio, Convenio más porcentaje) | `backend/src/remuneraciones/` | Núcleo (fuente de la mano de obra) |
 | **Composición** | Armar las piezas: elegir fuentes, cargar valores, conectar contextos | `backend/src/composicion/`, `presupuestador/composicion.py`, `cotizaciones/infrastructure/app.py` | Raíz de composición (única que conoce varios contextos) |
 
 Existe también `backend/src/presupuestador/presupuestos/` (adaptadores, aplicación y dominio). Su alcance no se
@@ -76,6 +77,15 @@ Política de presentación: `PresentacionDePrecio` (vigente: `SoloNeto`).
 
 **Referencias de mercado.** Agregado raíz: `BandaDeReferencia` (piso, techo, fuente, fecha, muestra).
 Objeto de valor: `ObservacionDeCompetidor` (medida, papel, manijas, impresión, cantidad, precio, fecha).
+
+**Remuneraciones.** Agregados y objetos de valor: `Categoria`, `BaseHoraria` (184, 175 o 150), `EscalaSalarial` (mensual
+por categoría, con mes de vigencia por paritaria), `CostoLaboral` (mensual, hora, política y versión). Políticas
+intercambiables con la misma interfaz: `PoliticaReal` (lo que se paga hoy, por el puerto `FuenteDeSalarios`),
+`PoliticaConvenio` (la escala vigente) y `ConvenioMasPorcentaje` (convenio como piso, techo configurable). Sin política
+o sin dato, el costo es «pendiente», nunca cero. **Minimización:** todo por categoría y puesto; no hay nombres de
+personas. Costeo recibe el costo laboral por puerto y no sabe qué política se usó; la política y su versión se guardan
+en cada cotización y en cada versión de lista. Los valores van a MySQL con el repositorio de valores (historial y
+vigencia). Pendientes del dueño: convenio vigente, base horaria, adicionales, cargas sociales, porcentaje y techo.
 
 **Integración Xubio.** Sin agregados propios: traduce beans oficiales (`listaPrecioBean`, `productoVentaBean`,
 `asientoContableManualBean`, `centroDeCostoBean`, `cuenta`) a objetos de Precios y de Costeo.
