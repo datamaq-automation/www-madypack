@@ -2,10 +2,12 @@
 
 El modelo de 6 dígitos es opaco por medida (12,5 cm no entra en dos dígitos): va en la tabla.
 El sufijo sale de la combinación: C con manija o S sin, M fija, I con logo o L sin.
-El gramaje (080 o 100) no viene de la combinación: si falta, el SKU queda pendiente (None).
+El gramaje sale de la tabla fijada (51 combinaciones); si no hay, el SKU queda pendiente (None).
 """
 
 from __future__ import annotations
+
+from presupuestador.precios.dominio.gramaje_fijado import GRAMAJE_FIJADO
 
 MODELO_POR_MEDIDA: dict[str, str] = {
     "12,5 x 8 x 19 cm": "120819",
@@ -34,6 +36,8 @@ def sku_de_combinacion(
         raise ValueError(f"papel desconocido: {papel!r}")
     if manija not in ("Con manija", "Sin manija") or logo not in ("Con logo", "Sin logo"):
         raise ValueError("manija o logo desconocido")
+    if gramaje is None:
+        gramaje = GRAMAJE_FIJADO.get((papel, medida, manija, logo))
     if gramaje is None:
         return None
     if gramaje not in GRAMAJES_VALIDOS:
