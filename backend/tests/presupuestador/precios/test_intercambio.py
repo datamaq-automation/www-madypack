@@ -1,0 +1,122 @@
+"""Formato de intercambio: vector de hash, claves del contrato, pendientes y errores. Ficticios."""
+
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from presupuestador.precios.dominio.intercambio import (
+    DatosDeLista,
+    ListaInvalida,
+    construir_lista_intercambio,
+    hash_de_precios,
+)
+
+LISTA = DatosDeLista(
+    lista_precio_id=9101,
+    nombre="Lista 2026-12 (ejemplo)",
+    vigencia_desde=date(2026, 12, 1),
+    vigencia_hasta=None,
+    iva=Decimal("21"),
+)
+VERSIONES = {
+    "version_politica": "politica-ejemplo-v1",
+    "version_capacidad": "capacidad-ejemplo-v1",
+    "generador": "www-madypack",
+    "version_generador": "ejemplo",
+    "fecha": date(2026, 12, 1),
+}
+
+
+def _lista(precios: dict[str, Decimal | None]):  # type: ignore[no-untyped-def]
+    return construir_lista_intercambio(
+        lista=LISTA,
+        precios=precios,
+        version_politica=VERSIONES["version_politica"],  # type: ignore[arg-type]
+        version_capacidad=VERSIONES["version_capacidad"],  # type: ignore[arg-type]
+        generador=VERSIONES["generador"],  # type: ignore[arg-type]
+        version_generador=VERSIONES["version_generador"],  # type: ignore[arg-type]
+        fecha=VERSIONES["fecha"],  # type: ignore[arg-type]
+    )
+
+
+def test_el_vector_de_referencia_de_xubio_da_el_mismo_hash() -> None:
+    items = [
+        {"codigo": "BOLSA-001", "precio": "100.00"},
+        {"codigo": "BOLSA-002", "precio": "101.50"},
+    ]
+    assert hash_de_precios(items) == (
+        "sha256:ff2145f24017425681341ca89faa107d84f6af32b012862eb30cc4ce457b1d68"
+    )
+
+
+def test_el_documento_tiene_solo_las_claves_del_contrato() -> None:
+    doc = _lista({"BOLSA-001": Decimal("100")}).documento
+    assert set(doc) == {
+        "formato",
+        "version_formato",
+        "simulado",
+        "lista",
+        "politica",
+        "precios",
+        "procedencia",
+        "hash",
+    }
+    assert set(doc["lista"]) == {
+        "lista_precio_id",
+        "nombre",
+        "vigencia_desde",
+        "vigencia_hasta",
+        "moneda",
+        "iva",
+        "precios_incluyen_iva",
+    }
+    assert doc["lista"]["precios_incluyen_iva"] is False and doc["lista"]["moneda"] == "ARS"
+
+
+def test_los_precios_son_texto_con_dos_decimales() -> None:
+    doc = _lista({"BOLSA-001": Decimal("100"), "BOLSA-002": Decimal("101.5")}).documento
+    assert doc["precios"] == [
+        {"codigo": "BOLSA-001", "precio": "100.00"},
+        {"codigo": "BOLSA-002", "precio": "101.50"},
+    ]
+
+
+def test_un_pendiente_no_aparece_y_se_informa_aparte() -> None:
+    resultado = _lista({"BOLSA-001": Decimal("100"), "BOLSA-002": None})
+    assert [i["codigo"] for i in resultado.documento["precios"]] == ["BOLSA-001"]
+    assert resultado.pendientes == ("BOLSA-002",)
+    assert resultado.completa is False
+
+
+def test_con_todo_cargado_la_lista_esta_completa() -> None:
+    assert _lista({"BOLSA-001": Decimal("100")}).completa is True
+
+
+def test_un_codigo_fuera_del_catalogo_falla() -> None:
+    with pytest.raises(ListaInvalida, match="fuera del catálogo"):
+        _lista({"BOLSA-089": Decimal("100")})
+
+
+def test_un_precio_no_positivo_falla_y_no_se_pone_cero() -> None:
+    with pytest.raises(ListaInvalida):
+        _lista({"BOLSA-001": Decimal("0")})
+
+
+def test_sin_alicuota_no_se_exporta() -> None:
+    sin_iva = DatosDeLista(9101, "Lista", date(2026, 12, 1), None, None)
+    with pytest.raises(ListaInvalida, match="IVA"):
+        construir_lista_intercambio(
+            lista=sin_iva,
+            precios={},
+            version_politica="v",
+            version_capacidad="v",
+            generador="www-madypack",
+            version_generador="v",
+            fecha=date(2026, 12, 1),
+        )
+
+
+def test_el_hash_del_documento_coincide_con_sus_precios() -> None:
+    doc = _lista({"BOLSA-002": Decimal("101.5"), "BOLSA-001": Decimal("100")}).documento
+    assert doc["hash"] == hash_de_precios(doc["precios"])
