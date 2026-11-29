@@ -24,6 +24,8 @@ COMPLETO = ElementosDelCosto(
     pegamento=D("2"),
     mano_de_obra_directa=D("3"),
     manija_y_logo=D("1"),
+    tercerizacion=D("1"),
+    cuerdas_y_manijas=D("1"),
     indirectos_de_produccion=D("4"),
     administracion=D("5"),
     comercializacion=D("6"),
@@ -41,40 +43,42 @@ def test_el_alcance_variable_es_solo_lo_variable() -> None:
         "pegamento",
         "mano_de_obra_directa",
         "manija_y_logo",
+        "tercerizacion",
+        "cuerdas_y_manijas",
     }
 
 
 def test_el_integral_suma_los_cuatro_grupos() -> None:
-    # Ejemplo: 10 + 2 + 3 + 1 + 4 + 5 + 6 + 7 = 38
-    assert COMPLETO_INTEGRAL.costo(COMPLETO) == D("38")
+    # Ejemplo: 10+2+3+1+1+1+4+5+6+7 = 40
+    assert COMPLETO_INTEGRAL.costo(COMPLETO) == D("40")
 
 
 def test_absorcion_no_incluye_administracion_comercializacion_ni_financieros() -> None:
-    # Ejemplo: 10 + 2 + 3 + 1 + 4 = 20
-    assert COMPLETO_POR_ABSORCION.costo(COMPLETO) == D("20")
+    # Ejemplo: 10+2+3+1+1+1+4 = 22
+    assert COMPLETO_POR_ABSORCION.costo(COMPLETO) == D("22")
 
 
 def test_variable_solo_suma_lo_variable() -> None:
-    # Ejemplo: 10 + 2 + 3 + 1 = 16
-    assert VARIABLE_RESULTANTE.costo(COMPLETO) == D("16")
+    # Ejemplo: 10+2+3+1+1+1 = 18
+    assert VARIABLE_RESULTANTE.costo(COMPLETO) == D("18")
 
 
 def test_un_elemento_pendiente_deja_el_costo_pendiente_y_no_suma_cero() -> None:
     sin_comercializacion = replace(COMPLETO, comercializacion=None)
     assert COMPLETO_INTEGRAL.costo(sin_comercializacion) is None
     # Pero absorción no necesita comercialización: sigue calculando.
-    assert COMPLETO_POR_ABSORCION.costo(sin_comercializacion) == D("20")
+    assert COMPLETO_POR_ABSORCION.costo(sin_comercializacion) == D("22")
 
 
 def test_agregar_un_sistema_no_cambia_los_existentes() -> None:
     nuevo = _Sistema("variable-normalizado-de-prueba", elementos_del_alcance(Alcance.VARIABLE))
-    assert nuevo.costo(COMPLETO) == D("16")
-    assert COMPLETO_INTEGRAL.costo(COMPLETO) == D("38")
-    assert COMPLETO_POR_ABSORCION.costo(COMPLETO) == D("20")
+    assert nuevo.costo(COMPLETO) == D("18")
+    assert COMPLETO_INTEGRAL.costo(COMPLETO) == D("40")
+    assert COMPLETO_POR_ABSORCION.costo(COMPLETO) == D("22")
 
 
 def test_agregar_un_elemento_al_alcance_no_cambia_los_sistemas_que_no_lo_incluyen() -> None:
     # Ejemplo: un elemento nuevo fuera del alcance de absorción no lo modifica.
     alcance_absorcion = elementos_del_alcance(Alcance.PRODUCCION)
     assert "financieros" not in alcance_absorcion
-    assert COMPLETO_POR_ABSORCION.costo(COMPLETO) == D("20")
+    assert COMPLETO_POR_ABSORCION.costo(COMPLETO) == D("22")
