@@ -65,3 +65,25 @@ Cada requisito enlaza con su prueba o con su issue. Lo que no aplica se marca «
 
 Referencias de arquitectura: `docs/arquitectura-ddd.md`. Stack: FastAPI, Jinja2, YAML, pytest, ruff, mypy,
 pydantic-settings, SQLite en pruebas, PyMySQL en producción (ver `AGENTS.md`).
+
+## 4. Stack, arquitectura y convenciones
+
+- Arquitectura por contextos acotados y capas (`domain`, `application`, `adapters`, `infrastructure`): ver
+  `docs/arquitectura-ddd.md`. Los contextos del costeo y precios viven en `backend/src/presupuestador/`.
+- Dependencias entre capas: el dominio importa solo la biblioteca estándar y sus propios contextos. Lo verifica
+  `backend/tests/arquitectura/test_dependencias.py` en cada CI.
+- Puertos (`Protocol`) con adaptadores en memoria y SQL; la lógica no depende del adaptador.
+- Convenciones de código, commits y ramas: `AGENTS.md` del repo y `mady/CLAUDE.md` (no se repiten aquí).
+- Plantilla de directorios canónica (Screaming DDD de la plantilla spec): **no aplica** como está escrita; este repo
+  usa los contextos de `docs/arquitectura-ddd.md`. Lo que aplique de la plantilla lo decide la orquestadora cuando
+  xubio-replica entregue su diagnóstico.
+
+## 5. Calidad y verificación
+
+- Matriz de verificación: `scripts/ci.sh`, en orden: instalación de dependencias con hashes, shellcheck, ruff
+  (lint y formato), mypy estricto, pytest con cobertura y umbral mínimo de `pyproject.toml`. El resultado se reporta
+  como corrido, no como esperado.
+- Trazabilidad: cada PR lista cambios, verificación, riesgos y rollback (plantilla de PR del repo).
+- Tamaño de PR: menos de 400 líneas; lo mayor se parte en PRs apilados (`AGENTS.md`).
+- Pruebas de arquitectura y de diseño limpio: `backend/tests/arquitectura/`. Las 11 baterías de la plantilla spec
+  no se copian: se adoptan según el diagnóstico de xubio-replica (pendiente).
