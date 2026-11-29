@@ -23,7 +23,16 @@ class Alcance(Enum):
     FINANCIEROS = "financieros"
 
 
-_VARIABLES = frozenset({"papel", "pegamento", "mano_de_obra_directa", "manija_y_logo"})
+_VARIABLES = frozenset(
+    {
+        "papel",
+        "pegamento",
+        "mano_de_obra_directa",
+        "manija_y_logo",
+        "tercerizacion",
+        "cuerdas_y_manijas",
+    }
+)
 _PRODUCCION = _VARIABLES | {"indirectos_de_produccion"}
 
 
@@ -35,6 +44,8 @@ class ElementosDelCosto:
     pegamento: Decimal | None = None
     mano_de_obra_directa: Decimal | None = None
     manija_y_logo: Decimal | None = None
+    tercerizacion: Decimal | None = None  # cortado e impresión externos (talleres)
+    cuerdas_y_manijas: Decimal | None = None  # cuerdas retorcidas y confección de manijas
     indirectos_de_produccion: Decimal | None = None
     administracion: Decimal | None = None
     comercializacion: Decimal | None = None
@@ -46,6 +57,8 @@ class ElementosDelCosto:
             "pegamento": self.pegamento,
             "mano_de_obra_directa": self.mano_de_obra_directa,
             "manija_y_logo": self.manija_y_logo,
+            "tercerizacion": self.tercerizacion,
+            "cuerdas_y_manijas": self.cuerdas_y_manijas,
             "indirectos_de_produccion": self.indirectos_de_produccion,
             "administracion": self.administracion,
             "comercializacion": self.comercializacion,
