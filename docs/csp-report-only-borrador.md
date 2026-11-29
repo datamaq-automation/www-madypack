@@ -90,3 +90,41 @@ y `frame-ancestors 'none'` (base pedida; el vhost actual tiene `X-Frame-Options:
 5. Confirmar `frame-ancestors`: si el sitio no se embebe en ningún lado, `'none'` queda; si alguien lo embebe, `'self'`.
 
 Cualquier tag nuevo (otra conversión, otro píxel) exige extender la política antes de pasar a bloqueo.
+
+## Resultados en vivo (29/11/2026, Report-Only ya activo)
+
+Medido con Chrome headless (`DevTools Protocol`, sin formularios enviados, sin aceptar consentimiento), leyendo las
+violaciones de consola en cada página:
+
+| Página | Violaciones de Report-Only | Bloque | Directiva |
+|---|---|---|---|
+| `/` | 1 | `<script type="importmap">` (línea 90 del HTML servido) | `script-src` |
+| `/index.html#cotizar` | 1 | el mismo importmap | `script-src` |
+| `/politica-de-privacidad.html` | 0 | — | — |
+| `/pagina-que-no-existe-123` (404) | 0 | — | — |
+
+- El bloque `<script>` del tema (206 bytes, `sha256-tGJm…`) **no viola**: el hash coincide.
+- El módulo inline de la portada (16 750 bytes, `sha256-TH18…`) **no viola**: el hash coincide.
+- Los `style=` de la portada no generan violación (los cubre `style-src-attr 'unsafe-inline'`).
+- Cloudflare inyecta `email-decode.min.js` desde `/cdn-cgi/` (mismo origen: lo cubre `'self'`).
+- El importmap del release servido hoy tiene hash `sha256-gzWnQcXGO1EwdfuaznNKxXkBhwaetXLQiQhgz8EUcQ4=` (versión
+  `4573738c21fb`). **Cambia en cada release**: no sirve como valor fijo.
+
+**Límites de la medición:** no se envió el formulario ni se probó el camino con Turnstile ni el de error. La
+violación de un tag que GTM inyecte después de aceptar el consentimiento no aparece sin aceptar: hay que repetir
+la medición con consentimiento aceptado.
+
+## Ajustes propuestos a la cadena
+
+| Opción | Qué hace | Ventajas | Desventajas |
+|---|---|---|---|
+| A. Hash del importmap en el instalador (**recomendada**) | `deploy/instalar.sh` calcula `sha256` del importmap después de reemplazar `__VERSION__` y lo agrega a `script-src` del vhost | Sin `'unsafe-inline'`; el hash es exacto por release; el informe queda limpio | Cambio en el instalador y en el vhost: lo hace DevOps con OK del dueño |
+| B. `'unsafe-inline'` en `script-src` | Permite el importmap sin hash | Cero trabajo ahora | El informe deja de mostrar inline; es lo que se quería evitar |
+| C. Mover el importmap a un archivo | No es posible: el importmap es un bloque inline del HTML | — | — |
+| D. Nonce | Requiere plantilla por respuesta | — | No viable: sitio estático |
+
+**Recomendación:** A. Mientras no esté el instalador, el importmap queda como violación conocida y documentada;
+no es un bloqueo ni un problema de seguridad en modo Report-Only.
+
+Cadena: sin cambios por ahora. Al pasar a modo bloqueo, la línea `script-src` lleva el hash del importmap del release
+que se instale (opción A), más los dos hashes ya listados.
