@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
 
 
 class ConfiguracionMysqlInvalida(ValueError):
@@ -44,4 +45,22 @@ def desde_entorno(entorno: Mapping[str, str]) -> ConfiguracionMysql:
         usuario=entorno["MADY_MYSQL_USUARIO"].strip(),
         clave=entorno["MADY_MYSQL_CLAVE"],
         base=entorno["MADY_MYSQL_BASE"].strip(),
+    )
+
+
+def conectar(cfg: ConfiguracionMysql) -> Any:
+    """Conexión DB-API con PyMySQL, importado aquí: el resto del código no depende del driver.
+
+    Transacciones explícitas (el adaptador hace commit tras cada cambio). Charset utf8mb4.
+    """
+    import pymysql  # import perezoso: solo el adaptador MySQL necesita el driver
+
+    return pymysql.connect(
+        host=cfg.host,
+        port=cfg.puerto,
+        user=cfg.usuario,
+        password=cfg.clave,
+        database=cfg.base,
+        charset="utf8mb4",
+        autocommit=False,
     )
