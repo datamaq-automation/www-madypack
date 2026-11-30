@@ -24,6 +24,8 @@ export function configValida(cfg) {
       ? { whatsapp: etiqueta(c.googleAdsConversion), formulario: etiqueta(c.googleAdsConversionFormulario) }
       : null,
     gtm: valorSi(FORMATO_GTM, c.gtm),
+    /* false: el sitio no envía directo a GA4, Meta ni Ads (lo hace GTM desde el dataLayer). Por defecto, envía. */
+    envioDirecto: c.envioDirecto !== false,
     dominios: c.dominios || [],
   };
 }
