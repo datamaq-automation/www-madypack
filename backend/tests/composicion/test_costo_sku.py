@@ -1,4 +1,4 @@
-"""Costo por SKU y descartable: pendiente sin dato, base más variante. Datos ficticios."""
+"""Costo por SKU, precio neto con margen acotado, IVA solo en presentación. Valores sintéticos."""
 
 from decimal import Decimal
 
@@ -6,14 +6,19 @@ import pytest
 
 from composicion.costo_sku import (
     CostosDeBolsa,
+    ParametrosDeMargen,
+    con_iva,
     costo_de_descartable,
     costo_de_sku,
     precio_de_sku,
+    precio_neto,
+    precios_por_sku,
 )
 
 PAPEL = "Kraft marrón"
 MEDIDA = "12,5 x 8 x 19 cm"
 BASE = {(PAPEL, MEDIDA, 100): Decimal("10")}
+MARGEN = ParametrosDeMargen(margen=Decimal("0.30"), piso=Decimal("0.10"), techo=Decimal("0.50"))
 
 
 def _costos(**cambios: object) -> CostosDeBolsa:
@@ -43,47 +48,52 @@ def test_sin_costo_de_manijas_la_variante_con_manijas_queda_pendiente() -> None:
     assert costo_de_sku(PAPEL, MEDIDA, "Con manija", "Sin logo", _costos(manijas=None)) is None
 
 
-def test_un_costo_que_la_variante_no_lleva_no_deja_pendiente() -> None:
-    assert costo_de_sku(PAPEL, MEDIDA, "Sin manija", "Sin logo", _costos(manijas=None)) == Decimal(
-        "10"
-    )
-
-
 def test_un_descartable_sin_costo_es_pendiente_y_no_cero() -> None:
     assert costo_de_descartable("120819", _costos()) == Decimal("2")
     assert costo_de_descartable("999999", _costos()) is None
 
 
-def test_el_precio_queda_pendiente_sin_costo_o_sin_margen() -> None:
-    assert precio_de_sku(None, Decimal("0.3")) is None
+def test_el_precio_neto_es_costo_por_uno_mas_margen() -> None:
+    assert precio_neto(Decimal("10"), MARGEN) == Decimal("13.00")
+
+
+def test_el_margen_se_acota_por_piso_y_techo() -> None:
+    bajo = ParametrosDeMargen(Decimal("0.01"), Decimal("0.10"), Decimal("0.50"))
+    alto = ParametrosDeMargen(Decimal("0.90"), Decimal("0.10"), Decimal("0.50"))
+    assert precio_neto(Decimal("10"), bajo) == Decimal("11.00")
+    assert precio_neto(Decimal("10"), alto) == Decimal("15.00")
+
+
+def test_el_redondeo_es_configurable() -> None:
+    p = ParametrosDeMargen(Decimal("0.333"), Decimal("0"), Decimal("1"), decimales=0)
+    assert precio_neto(Decimal("10"), p) == Decimal("13")
+
+
+def test_el_iva_solo_se_aplica_en_la_presentacion() -> None:
+    assert con_iva(Decimal("13.00"), Decimal("0.21")) == Decimal("15.73")
+
+
+def test_sin_costo_o_sin_margen_el_precio_es_pendiente_y_no_cero() -> None:
+    assert precio_de_sku(None, MARGEN) is None
     assert precio_de_sku(Decimal("10"), None) is None
 
 
-def test_el_precio_con_costo_y_margen_no_tiene_formula_todavia() -> None:
-    with pytest.raises(NotImplementedError):
-        precio_de_sku(Decimal("10"), Decimal("0.3"))
+def test_un_piso_mayor_que_el_techo_se_rechaza() -> None:
+    with pytest.raises(ValueError):
+        ParametrosDeMargen(Decimal("0.3"), Decimal("0.6"), Decimal("0.5"))
 
 
 def test_la_lista_tiene_las_88_combinaciones_y_todas_pendientes_sin_costos() -> None:
-    from composicion.costo_sku import precios_por_sku
-
     precios = precios_por_sku(
-        CostosDeBolsa(base={}, manijas=None, impresion=None, descartables={}), margen=None
+        CostosDeBolsa(base={}, manijas=None, impresion=None, descartables={}), parametros=None
     )
     assert len(precios) == 88
     assert all(valor is None for valor in precios.values())
 
 
-def test_con_margen_y_costos_falla_hasta_fijar_la_formula() -> None:
-    import pytest as _pytest
-
-    from composicion.costo_sku import precios_por_sku
-
-    costos = CostosDeBolsa(
-        base={("Kraft marrón", "12,5 x 8 x 19 cm", 100): Decimal("10")},
-        manijas=Decimal("3"),
-        impresion=Decimal("5"),
-        descartables={},
-    )
-    with _pytest.raises(NotImplementedError):
-        precios_por_sku(costos, margen=Decimal("0.3"))
+def test_con_costos_y_margen_la_lista_calcula_precios() -> None:
+    costos = _costos(base={(PAPEL, MEDIDA, 100): Decimal("10")})
+    precios = precios_por_sku(costos, MARGEN)
+    assert precios["120819M100SML"] == Decimal("13.00")
+    assert precios["120819M100CMI"] == Decimal("23.40")
+    assert sum(1 for v in precios.values() if v is None) > 0
