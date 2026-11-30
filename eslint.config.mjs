@@ -12,5 +12,11 @@ export default [
       sourceType: "module",
       globals: { ...globals.browser },
     },
+    /* console suelto prohibido: la depuración pasa por medicion/depuracion.js (mpDebug), la única excepción. */
+    rules: { "no-console": "error" },
+  },
+  {
+    files: ["frontend/assets/js/medicion/depuracion.js"],
+    rules: { "no-console": "off" },
   },
 ];
