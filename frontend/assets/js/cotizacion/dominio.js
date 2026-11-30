@@ -1,5 +1,5 @@
 /* Reglas del pedido de cotización. Funciones puras: sin DOM, sin red, sin medición.
- * Las usan el formulario (formulario.js) y el envío (envio.js). */
+ * Las usa el formulario (index.html hoy; formulario.js en la migración). */
 
 export const MAX_LINEAS = 10;
 export const MINIMO_TOTAL = 1000;

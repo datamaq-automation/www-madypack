@@ -7,7 +7,7 @@ Issue; el bloque `MP_MEDICION` no se toca.
 ## Punto de partida (develop)
 `index.html` tiene 946 líneas. Quedan dos `<script>` en línea: líneas 74-81 (pequeño) y 607-944 (el formulario y la
 interfaz, unas 340 líneas). Ya son módulos: `medicion/` (medicion, consentimiento, valor) y `cotizacion/dominio.js` y
-`cotizacion/envio.js`. `envio.js` hoy no lo usa el formulario: llama a `mpTrack` directo.
+`cotizacion/envio.js`. El 30/11/2026 se borró `envio.js` porque nada lo usaba (el envío real es el bloque en línea); el PR 4 lo crea de nuevo.
 
 ## Orden de PRs
 1. **Inventario y pruebas de caracterización.** Documentar qué hace cada bloque del script en línea (líneas, funciones,
@@ -17,7 +17,7 @@ interfaz, unas 340 líneas). Ya son módulos: `medicion/` (medicion, consentimie
    por parámetro. Pruebas con un DOM simulado mínimo. ~250 líneas con el recorte en `index.html`.
 3. **`cotizacion/formulario.js`** (validación, mensajes de error, total y aviso del mínimo), usando `dominio.js`. ~300 líneas.
 4. **Envío por `envio.js`**: `formulario.js` llama a `enviarPedido` con el cliente `fetch` y `mpTrack` como medición.
-   Aquí se aprovecha la corrección de `envio.js` (pasa `id_transaccion` y `valor_estimado`). Prueba de que el evento
+   Se recrea `envio.js` con la forma de hoy (pasa `id_transaccion` y `valor_estimado`). Prueba de que el evento
    lleva `transaction_id` y, con precio, `value` y `currency`. ~200 líneas.
 5. **Resto de la interfaz** (menú, desplazamientos, banner de cookies si queda fuera de `medicion/`), un módulo por
    funcionalidad en `assets/js/ui/`. Uno o dos PRs de ≤ 300 líneas.

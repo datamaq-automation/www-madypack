@@ -21,7 +21,7 @@ no cambia comportamiento. Las referencias de línea son de `develop` al 13/11/20
 | Validación y mensajes | 817-852 | `input.validity`, `#<id>-error`, `aria-invalid` | `cotizacion/formulario.js` (PR 3) |
 | Tarjetas de producto | 854-863 | `.mp-card` completa una línea vacía | `cotizacion/lineas.js` (PR 2) |
 | Éxito y fallo | 865-875 | `#mp-success`, foco, enlace a WhatsApp | `cotizacion/formulario.js` (PR 3) |
-| Envío | 877-925 | `fetch(form.action)`, `#mp-t` (tiempo antispam), `aria-busy`; llama a `mpTrack('pedido', …)` con `id_transaccion` y `valor_estimado` | `cotizacion/envio.js` (PR 4); hoy `envio.js` no se usa desde acá |
+| Envío | 877-925 | `fetch(form.action)`, `#mp-t` (tiempo antispam), `aria-busy`; llama a `mpTrack('pedido', …)` con `id_transaccion` y `valor_estimado` | `cotizacion/envio.js` (PR 4; el archivo se borró el 30/11 por no tener uso) |
 | Nueva cotización | 927-937 | `#mp-new-quote`, reinicia `startTime` | `cotizacion/formulario.js` (PR 3) |
 | Parámetros de la URL | 939-944 | Preselección por `?` | PR 5 |
 
