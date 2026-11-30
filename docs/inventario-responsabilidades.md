@@ -162,3 +162,14 @@ provisorios, definir la interfaz de los puertos con adaptadores en memoria, y co
 El motor de costos y precios vive en www-madypack como contexto aislado, sin servicio aparte. Sus fronteras con Xubio
 son puertos: lo que Xubio cubre se consume por puerto (y se migra según la sección 7), y lo que no cubre se queda en el
 motor. Este inventario no cambia por esta decisión: la clasificación de cada módulo sigue vigente.
+
+## 9. Estado al 30/11/2026 (lo hecho hoy)
+
+- Retirado: generador legacy de lista v1 (`generar_lista_precios.py`, −124 líneas con sus pruebas, #400) y la ruta v1
+  de intercambio (`CODIGOS_V1` y `version=1`, #401; −43 y +25 líneas). La lista de intercambio es solo v2.
+- Lectura de precios por SKU propio (#398); la correspondencia guarda el SKU de cada combinación.
+- Adaptadores de lectura y escritura (detrás de flag o sin cablear): productos (#390), stock (#391), clientes (#388),
+  listas (#386), costo de compras simulado (#392), presupuestos detrás de la flag (#402).
+- Piso de contribución conectado a la fórmula de precio (#403).
+- Qué falta de acceso real a Xubio: confirmar los endpoints y los campos con la API real (#149); cargar los IDs reales de
+  los maestros (dueño, #150 y #254); el cableado de presupuestos al flujo (#255 y #291); el mapa insumo → código (#373).
