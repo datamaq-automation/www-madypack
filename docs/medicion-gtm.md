@@ -108,7 +108,36 @@ falta, esperar la hora o probar desde otra red.
    422, 429) y su respuesta dicen qué pasó. Mirar sin enviar de nuevo: solo leer lo que ya salió.
 4. Si la respuesta es 200 con `"ok": true` y el evento no aparece, el problema está en GTM (activador o vista previa).
 
-## 9. Qué falta decidir
+## 9. Depuración en la consola (para el equipo)
+
+Se activa de dos formas, y en uso normal no escribe nada:
+
+- Agregar `?probar-medicion=1` a la URL (para marketing, el camino recomendado).
+- En la consola del navegador, ejecutar `localStorage.setItem('mp-debug', '1')` y recargar. Para apagarla,
+  `localStorage.removeItem('mp-debug')`.
+
+Cada línea empieza con `[madypack]`, seguido de la etapa y de un objeto JSON con los campos permitidos. Ejemplo de salida
+(datos sintéticos, recortada para que entre en la página):
+
+```text
+[madypack] validacion {"campo":"mp-email","motivo":"campo con error"}
+[madypack] minimo {"motivo":"menos de 1.000 unidades en total","unidades":640}
+[madypack] verificacion {"motivo":"casilla de verificación sin marcar"}
+[madypack] respuesta {"codigo":429,"ok":false,"errores":["limite"]}
+[madypack] no_envia {"evento":"pedido","motivo":"sin consentimiento: el visitante no aceptó la medición (o todavía no respondió e"}
+[madypack] datalayer {"evento":"generate_lead","campos":["transaction_id","value","currency","content_name"]}
+```
+
+**Regla de privacidad:** la depuración nunca escribe nombres, correos, celulares, empresas ni valores de campos. Solo pasan
+claves de una lista fija (motivo, evento, campo, código de estado, y los campos del dataLayer). Un texto que contenga
+un "@" se descarta. La prueba del repositorio lo verifica.
+
+Etapas: `validacion`, `minimo`, `verificacion`, `respuesta`, `red` (formulario); `no_envia`, `sin_medicion`,
+`sin_datalayer`, `datalayer`, `error` (medición).
+
+Esto llega a producción solo con el próximo release desde `develop`. Hasta entonces, la consola no muestra estas líneas.
+
+## 10. Qué falta decidir
 
 Pendiente de marketing: decidir si las conversiones de Ads y Meta salen solo desde el sitio (recomendado hoy) o
 se mueven a GTM. Hasta entonces, no crear etiquetas de conversión en GTM para generate_lead.

@@ -47,7 +47,8 @@ function el() {
   return e;
 }
 globalThis.location = { hostname: caso.host, search: caso.search || '' };
-globalThis.localStorage = { getItem: () => caso.consentimiento, setItem() {} };
+const guardado = (k) => (k === 'madypack-cookies' ? caso.consentimiento : null);
+globalThis.localStorage = { getItem: guardado, setItem() {} };
 globalThis.document = { head: el(), body: el(), documentElement: el(), getElementById: () => el(),
   querySelector: () => el(), addEventListener() {}, createElement: () => el(),
   getElementsByTagName: () => [{ parentNode: { insertBefore() {} } }] };
@@ -179,7 +180,7 @@ def test_el_bloque_inline_corta_antes_de_registrar_un_fallo() -> None:
     assert texto.index("if (!(data && data.ok))") < texto.index(
         "mpTrack('pedido', { tipos_de_bolsa"
     )
-    assert "if (first) { first.focus(); return; }" in texto
+    assert "first.focus(); return; }" in texto
     assert "if (verificacion && !verificacion.lista())" in texto
 
 
@@ -263,7 +264,7 @@ def test_en_uso_normal_no_se_escribe_nada_en_consola(tmp_path: Path) -> None:
 
 def test_con_probar_sin_consentimiento_la_consola_dice_por_que(tmp_path: Path) -> None:
     res = _correr(tmp_path, search=PRUEBA, consentimiento="no", pedido=PEDIDO_OK)
-    assert any("no envía pedido: sin consentimiento" in i for i in res["infos"])
+    assert any("[madypack] no_envia" in i and "sin consentimiento" in i for i in res["infos"])
     assert res["dataLayer"] == [] and res["gtag"] == []  # el comportamiento no cambia
 
 
@@ -274,12 +275,12 @@ def test_con_probar_un_evento_desconocido_se_dice(tmp_path: Path) -> None:
 
 def test_con_probar_sin_etiquetas_se_dice_que_no_mide(tmp_path: Path) -> None:
     res = _correr(tmp_path, search=PRUEBA, config=SIN_ETIQUETAS)
-    assert any("no mide en esta página: no hay etiquetas" in i for i in res["infos"])
+    assert any("[madypack] sin_medicion" in i and "no hay etiquetas" in i for i in res["infos"])
 
 
 def test_con_probar_sin_GTM_se_avisa_que_no_hay_dataLayer_y_GA4_igual_sale(tmp_path: Path) -> None:
     res = _correr(tmp_path, search=PRUEBA, config={**CONFIG_FICTICIA, "gtm": ""}, pedido=PEDIDO_OK)
-    assert any("generate_lead" not in i and "no va al dataLayer" in i for i in res["infos"])
+    assert any("[madypack] sin_datalayer" in i for i in res["infos"])
     assert [a for a in res["gtag"] if a[0] == "event" and a[1] == "generate_lead"]
 
 

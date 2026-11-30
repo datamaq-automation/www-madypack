@@ -152,7 +152,7 @@
      ===================================================================== -->
 <!-- Import map: medicion.js importa ./consentimiento.js sin versión; el mapa lo lleva a la versión del commit
      para que el navegador no reuse una copia vieja (la caché del borde dura 4 horas). -->
-<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__","/assets/js/medicion/valor.js":"/assets/js/medicion/valor.js?v=__VERSION__","/assets/js/cotizacion/dominio.js":"/assets/js/cotizacion/dominio.js?v=__VERSION__","/assets/js/cotizacion/lineas.js":"/assets/js/cotizacion/lineas.js?v=__VERSION__"}}</script>
+<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__","/assets/js/medicion/valor.js":"/assets/js/medicion/valor.js?v=__VERSION__","/assets/js/medicion/depuracion.js":"/assets/js/medicion/depuracion.js?v=__VERSION__","/assets/js/cotizacion/dominio.js":"/assets/js/cotizacion/dominio.js?v=__VERSION__","/assets/js/cotizacion/lineas.js":"/assets/js/cotizacion/lineas.js?v=__VERSION__"}}</script>
 <script src="assets/js/medicion-config.js?v=__VERSION__"></script>
 <!-- Formulario: clave pública de la verificación anti-robots (Cloudflare Turnstile), inyectada al instalar -->
 <script src="assets/js/formulario-config.js?v=__VERSION__"></script>
@@ -761,6 +761,7 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
   /* --- Medición: en assets/js/medicion/medicion.js (módulo). Hasta que el formulario se migre,
      el módulo reemplaza este stub; mientras no cargó, el formulario no hace nada con la medición. */
   window.mpTrack = function () {};
+  window.mpDebug = function () {};
 
   /* --- Reseñas de Google (las entrega el backend en JSON) ---------------- */
   (function () {
@@ -993,12 +994,13 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
       showError(input, msg);
       if (msg && !first) first = input;
     });
-    if (first) { first.focus(); return; }
+    if (first) { mpDebug('validacion', { campo: first.id || 'linea', motivo: 'campo con error' }); first.focus(); return; }
 
     /* Pedido mínimo: 1.000 unidades en total. No se puede enviar por debajo (regla de MadyPack). */
     var total = 0;
     lineas.todas().forEach(function (l) { total += parseInt(lineas.cantidad(l).value, 10) || 0; });
     if (total < MIN_TOTAL) {
+      mpDebug('minimo', { motivo: 'menos de 1.000 unidades en total', unidades: total });
       updateTotal();
       status.className = 'mp-form__status mp-form__status--error';
       status.innerHTML = 'El pedido mínimo es de 1.000 unidades en total (ahora suma ' + fmt(total) + '). ' +
@@ -1009,6 +1011,7 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
     }
 
     if (verificacion && !verificacion.lista()) {
+      mpDebug('verificacion', { motivo: 'casilla de verificación sin marcar' });
       status.className = 'mp-form__status mp-form__status--error';
       status.textContent = 'Confirmá que no sos un robot: tocá la casilla de verificación, arriba del botón.';
       document.getElementById('mp-verificacion').scrollIntoView({ block: 'center' });
@@ -1019,16 +1022,18 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
     submitBtn.setAttribute('aria-busy', 'true'); submitBtn.disabled = true;
     submitBtn.textContent = 'Enviando…';
 
+    var codigoHttp = 0;
     fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } })
-      .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+      .then(function (r) { codigoHttp = r.status; return r.json().catch(function () { return { ok: false }; }); })
       .then(function (data) {
+        mpDebug('respuesta', { codigo: codigoHttp, ok: Boolean(data && data.ok), errores: data && data.errores });
         if (!(data && data.ok)) { mpTrack('generate_lead_error', { form_name: 'cotizacion', motivo: 'rechazo_servidor' }); return showFailure(); }
         var unidades = 0, tipos = lineas.todas().length;
         lineas.todas().forEach(function (l) { unidades += parseInt(lineas.cantidad(l).value, 10) || 0; });
         showSuccess();
         mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web', id_transaccion: data.id_transaccion, valor_estimado: data.valor_estimado, form_name: 'cotizacion', cantidad_items: tipos, tiene_precio: data.valor_estimado !== null && data.valor_estimado !== undefined });
       })
-      .catch(function () { mpTrack('generate_lead_error', { form_name: 'cotizacion', motivo: 'error_de_red' }); showFailure(); })
+      .catch(function () { mpDebug('red', { motivo: 'sin respuesta o respuesta inválida' }); mpTrack('generate_lead_error', { form_name: 'cotizacion', motivo: 'error_de_red' }); showFailure(); })
       .then(function () {
         if (verificacion) verificacion.reiniciar();   // la respuesta de la verificación sirve para un solo envío
         submitBtn.removeAttribute('aria-busy'); submitBtn.disabled = false;

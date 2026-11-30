@@ -14,10 +14,10 @@ import {
   consentPorDefecto,
   debeMedir,
   decisionGuardada,
-  pruebaForzada,
   valorDelBoton,
 } from './consentimiento.js';
 import { camposDeConversion, datosDePedido, datosParaGtm } from './valor.js';
+import { crearDepuracion } from './depuracion.js';
 
 const EVENTOS = {
   pedido: { ga: 'generate_lead', meta: 'Lead', ads: 'formulario' },
@@ -136,12 +136,20 @@ function iniciarAviso(banner, cargar, recargarSinMedicion) {
 
 function iniciar() {
   const cfg = configValida(window.MP_MEDICION);
-  const forzado = pruebaForzada(location.search);
+  let almacen;
+  try {
+    almacen = localStorage;
+  } catch {
+    almacen = undefined; /* sin almacenamiento: la depuración queda activa solo con ?probar-medicion=1 */
+  }
+  /* Depuración controlada: solo con ?probar-medicion=1 o mp-debug=1 en localStorage. Ver depuracion.js. */
+  const depurar = crearDepuracion({ busqueda: location.search, almacen: almacen, consola: console });
+  window.mpDebug = depurar;
   const banner = document.getElementById('mp-consent');
 
   /* Sin medición configurada, o fuera de los dominios, no hay aviso ni etiquetas. */
   if (!debeMedir(cfg, location.hostname, location.search)) {
-    if (forzado) console.info('[medicion] no mide en esta página: ' + (motivoSinMedicion(cfg, location.hostname, location.search) || 'motivo desconocido'));
+    depurar('sin_medicion', { motivo: motivoSinMedicion(cfg, location.hostname, location.search) || 'motivo desconocido' });
     window.mpTrack = function () {};
     return;
   }
@@ -167,7 +175,7 @@ function iniciar() {
   /* Un error de medición nunca llega al formulario: si falla, se registra y se sigue. */
   window.mpTrack = function (nombre, datos) {
     const motivo = motivoSinEnvio({ cargado: cargado, nombreEvento: nombre, conocido: Boolean(EVENTOS[nombre]) });
-    if (forzado && motivo) console.info('[medicion] no envía ' + nombre + ': ' + motivo);
+    if (motivo) depurar('no_envia', { evento: nombre, motivo: motivo });
     if (!cargado || !EVENTOS[nombre]) return;
     try {
       datos = datos || {};
@@ -180,10 +188,15 @@ function iniciar() {
       const extra = nombre === 'pedido' ? camposDeConversion(datos) : {};
       if (cfg.envioDirecto && window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', Object.assign({ send_to: cfg.ads + '/' + etiqueta }, extra));
       /* Con GTM, el mismo evento va al dataLayer (solo campos de datosParaGtm) para que los activadores lo vean. */
-      if (cfg.gtm && window.dataLayer) window.dataLayer.push(Object.assign({ event: EVENTOS[nombre].ga }, datosParaGtm(datos)));
-      else if (forzado) console.info('[medicion] ' + nombre + ': no va al dataLayer (no hay GTM configurado o no cargó)');
-    } catch (error) {
-      if (forzado) console.warn('[medicion] no se pudo registrar', nombre, error);
+      const paraGtm = datosParaGtm(datos);
+      if (cfg.gtm && window.dataLayer) {
+        window.dataLayer.push(Object.assign({ event: EVENTOS[nombre].ga }, paraGtm));
+        depurar('dataLayer', { evento: EVENTOS[nombre].ga, campos: Object.keys(paraGtm) });
+      } else {
+        depurar('sin_datalayer', { evento: nombre, motivo: 'no hay GTM configurado o no cargó' });
+      }
+    } catch {
+      depurar('error', { evento: nombre, motivo: 'excepción al registrar (sin detalle)' });
     }
   };
 
