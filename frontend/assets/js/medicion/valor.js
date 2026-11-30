@@ -17,7 +17,18 @@ export function datosDePedido(datos) {
 }
 
 /* Campos que pasan al dataLayer de GTM. Lista blanca: cualquier otro dato del evento se descarta. */
-const CAMPOS_GTM = ['transaction_id', 'value', 'currency', 'content_name', 'file_name', 'ubicacion'];
+const CAMPOS_GTM = [
+  'transaction_id',
+  'value',
+  'currency',
+  'content_name',
+  'file_name',
+  'ubicacion',
+  'form_name',
+  'cantidad_items',
+  'tiene_precio',
+  'motivo',
+];
 
 /* Datos del dataLayer para un evento de sitio (generate_lead, click_whatsapp, file_download). */
 export function datosParaGtm(datos) {

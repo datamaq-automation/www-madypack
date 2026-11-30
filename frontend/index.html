@@ -985,6 +985,8 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
     var inputs = ['mp-nombre', 'mp-email', 'mp-celular'].map(function (id) { return document.getElementById(id); });
     /* Las líneas que quedaron totalmente vacías se descartan; en las demás, la cantidad es obligatoria */
     lineas.descartarVacias();
+    /* Intento: se cuenta cada clic en enviar, aunque falle. Solo GA4 y dataLayer (nunca Meta ni Ads). */
+    mpTrack('form_submit_attempt', { form_name: 'cotizacion', cantidad_items: lineas.todas().length });
     lineas.todas().forEach(function (l) { inputs.push(lineas.cantidad(l)); });
     inputs.forEach(function (input) {
       var msg = fieldError(input);
@@ -1020,13 +1022,13 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
     fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
       .then(function (data) {
-        if (!(data && data.ok)) return showFailure();
+        if (!(data && data.ok)) { mpTrack('generate_lead_error', { form_name: 'cotizacion', motivo: 'rechazo_servidor' }); return showFailure(); }
         var unidades = 0, tipos = lineas.todas().length;
         lineas.todas().forEach(function (l) { unidades += parseInt(lineas.cantidad(l).value, 10) || 0; });
         showSuccess();
-        mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web', id_transaccion: data.id_transaccion, valor_estimado: data.valor_estimado });
+        mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web', id_transaccion: data.id_transaccion, valor_estimado: data.valor_estimado, form_name: 'cotizacion', cantidad_items: tipos, tiene_precio: data.valor_estimado !== null && data.valor_estimado !== undefined });
       })
-      .catch(showFailure)
+      .catch(function () { mpTrack('generate_lead_error', { form_name: 'cotizacion', motivo: 'error_de_red' }); showFailure(); })
       .then(function () {
         if (verificacion) verificacion.reiniciar();   // la respuesta de la verificación sirve para un solo envío
         submitBtn.removeAttribute('aria-busy'); submitBtn.disabled = false;

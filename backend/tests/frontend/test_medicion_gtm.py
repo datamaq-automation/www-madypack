@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -56,6 +57,7 @@ globalThis.fbq = (...a) => llamadas.fbq.push(a);
 globalThis.addEventListener = () => {};
 await import('./medicion.js');
 if (caso.pedido) window.mpTrack('pedido', caso.pedido);
+for (const [n, d] of caso.eventos || []) window.mpTrack(n, d);
 const salida = { dataLayer: window.dataLayer, gtag: llamadas.gtag, fbq: llamadas.fbq };
 console.log(JSON.stringify(salida));
 """
@@ -170,8 +172,8 @@ def test_fuera_de_los_dominios_no_se_mide(tmp_path: Path) -> None:
 
 def test_el_bloque_inline_corta_antes_de_registrar_un_fallo() -> None:
     texto = INDEX.read_text(encoding="utf-8")
-    assert "if (!(data && data.ok)) return showFailure();" in texto
-    assert texto.index("if (!(data && data.ok)) return showFailure();") < texto.index(
+    assert "if (!(data && data.ok))" in texto
+    assert texto.index("if (!(data && data.ok))") < texto.index(
         "mpTrack('pedido', { tipos_de_bolsa"
     )
     assert "if (first) { first.focus(); return; }" in texto
@@ -191,3 +193,57 @@ def test_con_envio_directo_apagado_GTM_recibe_el_evento_y_el_sitio_no_envia(tmp_
     assert not [a for a in res["gtag"] if a[0] == "event"]
     assert not [a for a in res["fbq"] if a[0] == "track" and a[1] != "PageView"]
     assert _eventos_de_sitio(res["dataLayer"])[0]["event"] == "generate_lead"
+
+
+INTENTO = {"form_name": "cotizacion", "cantidad_items": 2}
+ERROR = {"form_name": "cotizacion", "motivo": "rechazo_servidor"}
+
+
+def test_intento_y_error_van_solo_a_GA4_y_dataLayer_nunca_a_meta_ni_ads(tmp_path: Path) -> None:
+    res = _correr(
+        tmp_path, eventos=[["form_submit_attempt", INTENTO], ["generate_lead_error", ERROR]]
+    )
+    nombres = [e["event"] for e in _eventos_de_sitio(res["dataLayer"])]
+    assert nombres == ["form_submit_attempt", "generate_lead_error"]
+    assert [a[1] for a in res["gtag"] if a[0] == "event"] == [
+        "form_submit_attempt",
+        "generate_lead_error",
+    ]
+    assert not [a for a in res["fbq"] if a[0] == "track" and a[1] != "PageView"]
+    assert not [a for a in res["gtag"] if a[0] == "event" and a[1] == "conversion"]
+
+
+def test_pedido_trae_los_parametros_descriptivos_y_sin_datos_personales(tmp_path: Path) -> None:
+    datos = {
+        **PEDIDO_OK,
+        "form_name": "cotizacion",
+        "cantidad_items": 2,
+        "tiene_precio": True,
+        "email": "ficticio@example.com",
+    }
+    evento = _eventos_de_sitio(_correr(tmp_path, pedido=datos)["dataLayer"])[0]
+    assert evento["form_name"] == "cotizacion"
+    assert evento["cantidad_items"] == 2
+    assert evento["tiene_precio"] is True
+    assert "email" not in evento and "ficticio@example.com" not in json.dumps(evento)
+
+
+def test_los_payloads_de_la_pagina_solo_llevan_campos_permitidos() -> None:
+    texto = INDEX.read_text(encoding="utf-8")
+    permitidos = {
+        "tipos_de_bolsa",
+        "unidades",
+        "content_name",
+        "id_transaccion",
+        "valor_estimado",
+        "form_name",
+        "cantidad_items",
+        "tiene_precio",
+        "motivo",
+    }
+    for nombre in ("form_submit_attempt", "generate_lead_error", "pedido"):
+        cuerpos = re.findall(r"mpTrack\('" + nombre + r"', \{([^}]*)\}", texto)
+        assert cuerpos, nombre
+        for cuerpo in cuerpos:
+            claves = set(re.findall(r"(\w+)\s*:", cuerpo))
+            assert claves <= permitidos, (nombre, claves - permitidos)
