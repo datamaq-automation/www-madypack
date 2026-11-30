@@ -80,3 +80,17 @@ def test_codigo_repetido(tmp_path: Path) -> None:
     ruta = _copia(tmp_path, lambda d: d["productos"][1].update(codigo=d["productos"][0]["codigo"]))
     with pytest.raises(CorrespondenciaInvalida, match="repetido"):
         cargar_correspondencia(ruta)
+
+
+def test_el_sku_de_cada_combinacion_es_el_de_la_funcion_de_skus() -> None:
+    from presupuestador.precios.dominio.correspondencia_sku import sku_de_combinacion
+
+    corr = cargar_correspondencia()
+    for combinacion in todas_las_combinaciones():
+        esperado = sku_de_combinacion(
+            papel=combinacion.papel,
+            medida=combinacion.medida.texto,
+            manija=combinacion.manija,
+            logo=combinacion.logo,
+        )
+        assert corr.sku(combinacion) == esperado

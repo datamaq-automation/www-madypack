@@ -50,7 +50,8 @@ class Reloj:
 
 
 def _fuente(cliente: ClienteFalso, reloj: Reloj, codigos: dict | None = None) -> PreciosXubio:  # type: ignore[type-arg]
-    corr = Correspondencia(5, codigos if codigos is not None else {A: "BOLSA-001", B: "BOLSA-002"})
+    mapa = codigos if codigos is not None else {A: "BOLSA-001", B: "BOLSA-002"}
+    corr = Correspondencia(5, mapa, skus=mapa)
     return PreciosXubio(cliente, corr, ttl=300, ttl_error=30, reloj=reloj)
 
 
@@ -135,7 +136,9 @@ def test_el_estado_refleja_la_ultima_consulta() -> None:
 
 def test_sin_lista_precio_id_el_estado_lo_dice() -> None:
     fuente = PreciosXubio(
-        ClienteFalso(LISTA), Correspondencia(None, {A: "BOLSA-001"}), reloj=Reloj()
+        ClienteFalso(LISTA),
+        Correspondencia(None, {A: "BOLSA-001"}, skus={A: "BOLSA-001"}),
+        reloj=Reloj(),
     )
     fuente.precio_unitario(A, Cantidad(1))
     assert fuente.estado() == "sin_lista_precio"
@@ -148,7 +151,9 @@ def test_moneda_distinta_de_ars_no_da_precio() -> None:
 
 def test_sin_lista_precio_id_no_consulta() -> None:
     cliente = ClienteFalso(LISTA)
-    fuente = PreciosXubio(cliente, Correspondencia(None, {A: "BOLSA-001"}), reloj=Reloj())
+    fuente = PreciosXubio(
+        cliente, Correspondencia(None, {A: "BOLSA-001"}, skus={A: "BOLSA-001"}), reloj=Reloj()
+    )
     assert fuente.precio_unitario(A, Cantidad(1)) is None
     assert cliente.llamadas == []
 

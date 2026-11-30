@@ -27,13 +27,19 @@ class Correspondencia:
         lista_precio_id: int | None,
         codigos: dict[Combinacion, str],
         productos: dict[Combinacion, int | None] | None = None,
+        skus: dict[Combinacion, str] | None = None,
     ) -> None:
         self.lista_precio_id = lista_precio_id
         self._codigos = codigos
         self._productos = productos or {}
+        self._skus = skus or {}
 
     def codigo(self, combinacion: Combinacion) -> str | None:
         return self._codigos.get(combinacion)
+
+    def sku(self, combinacion: Combinacion) -> str | None:
+        """SKU propio de la combinación (la clave con la que se busca el precio)."""
+        return self._skus.get(combinacion)
 
     def producto_id(self, combinacion: Combinacion) -> int | None:
         """Informativo: no se usa para buscar precios."""
@@ -52,6 +58,7 @@ def cargar_correspondencia(ruta: Path = RUTA_POR_DEFECTO) -> Correspondencia:
     datos = json.loads(ruta.read_text(encoding="utf-8"))
     codigos: dict[Combinacion, str] = {}
     productos: dict[Combinacion, int | None] = {}
+    skus: dict[Combinacion, str] = {}
     vistos: set[str] = set()
     for fila in datos.get("productos", []):
         try:
@@ -68,8 +75,10 @@ def cargar_correspondencia(ruta: Path = RUTA_POR_DEFECTO) -> Correspondencia:
         vistos.add(codigo)
         codigos[clave] = codigo
         productos[clave] = _entero_o_none(fila.get("producto_id"), "producto_id")
+        if isinstance(fila.get("sku"), str):
+            skus[clave] = fila["sku"]
     faltan = [c for c in todas_las_combinaciones() if c not in codigos]
     if faltan:
         raise CorrespondenciaInvalida(f"faltan {len(faltan)} combinaciones del catálogo")
     lista = _entero_o_none(datos.get("lista_precio_id"), "lista_precio_id")
-    return Correspondencia(lista, codigos, productos)
+    return Correspondencia(lista, codigos, productos, skus)

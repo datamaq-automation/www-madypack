@@ -81,10 +81,12 @@ class PreciosXubio:
         return self._consulta
 
     def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
-        codigo = self._corr.codigo(combinacion)
-        if codigo is None:
+        sku = self._corr.sku(
+            combinacion
+        )  # clave de búsqueda: el SKU propio (migración desde BOLSA-NNN)
+        if sku is None:
             return None
-        return self._tabla().get(codigo)
+        return self._tabla().get(sku)
 
     def _tabla(self) -> dict[str, Decimal]:
         ahora = self._reloj()
