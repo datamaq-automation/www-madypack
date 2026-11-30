@@ -26,6 +26,13 @@ Es el mismo contenido que arma el job `paquete` del CI (lista de archivos y cont
 contra el artefacto del CI de un commit; los bytes del `.tar.gz` pueden diferir por las marcas de tiempo de gzip,
 y el instalador verifica el SHA del paquete que recibe, así que no hay problema).
 
+**Instalador del paquete (Issue #68).** El paquete trae `instalador.sha256` (sha256 de `deploy/instalar.sh` de ese
+commit) y el script lo imprime en la salida como «SHA256 instalador». Ese valor es el que DevOps compara con
+`/usr/local/sbin/madypack-install` (o `madypack-staging-install`) antes de reemplazarlo. Verificación de solo lectura:
+`sha256sum /usr/local/sbin/madypack-install` debe dar el mismo valor. Si no coincide, primero se actualiza el
+instalador del servidor (bloque manual por release, con OK del dueño) y después se aplica el Include de CSP
+(`MADY_CSP_CONF`, issue #275). Ningún release cambia el instalador del servidor solo.
+
 **2. Enviar por un solo stream (en la PC).** La llave y el `known_hosts` los pasa el dueño; el script no los crea
 ni los guarda, y no imprime la llave. La llave debe ser de permisos 600.
 

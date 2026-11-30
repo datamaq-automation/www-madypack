@@ -27,16 +27,19 @@ import tempfile
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from cotizaciones.domain.canales import canal_de
 from cotizaciones.domain.exportes import (
+    HORAS_SIN_RESPONDER_POR_DEFECTO,
     ZONA_NEGOCIO,
+    Seguimiento,
     construir_export,
     dia_de_ayer,
     dia_de_negocio,
 )
 from cotizaciones.infrastructure.config import RAIZ_REPO, cargar_ajustes
+from cotizaciones.infrastructure.reloj import RelojSistema
 
 DIRECTORIO_SALIDA_POR_DEFECTO = RAIZ_REPO / "datos" / "exportes"
 
@@ -55,11 +58,14 @@ def nombre_del_dia(fecha: date) -> str:
     return f"{fecha.isoformat()}.json"
 
 
-def leer_creaciones(ruta_db: Path) -> list[tuple[str, str, str, str, str, Decimal | None]]:
-    """(creada_en, estado_mail, fuente, medio, gclid, valor_estimado) de cada cotización.
+def leer_creaciones(
+    ruta_db: Path,
+) -> list[tuple[str, str, str, str, str, Decimal | None, str, str | None]]:
+    """(creada_en, estado_mail, fuente, medio, gclid, valor_estimado, estado_comercial,
+    primera_respuesta_en) de cada cotización.
     Solo lectura: no crea ni modifica la base. Las columnas que una base anterior no tiene
-    (origen, valor_estimado) van vacías: fuente, medio y gclid cuentan como directo y el
-    valor como ausente."""
+    (origen, valor_estimado, seguimiento) van vacías: fuente, medio y gclid cuentan como directo,
+    el valor como ausente y el estado comercial como «nueva» sin primera respuesta."""
     if not ruta_db.is_file():
         raise FileNotFoundError(f"no existe la base {ruta_db}")
     con = sqlite3.connect(f"{ruta_db.as_uri()}?mode=ro", uri=True)
@@ -67,20 +73,17 @@ def leer_creaciones(ruta_db: Path) -> list[tuple[str, str, str, str, str, Decima
         columnas = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
         if not columnas:
             return []
-        opcionales = ("fuente", "medio", "gclid", "valor_estimado")
+        opcionales = (
+            "fuente",
+            "medio",
+            "gclid",
+            "valor_estimado",
+            "estado_comercial",
+            "primera_respuesta_en",
+        )
         pedidas = ", ".join(c if c in columnas else "NULL" for c in opcionales)
         filas = con.execute(f"SELECT creada_en, estado_mail, {pedidas} FROM cotizaciones")
-        return [
-            (
-                str(creada),
-                str(estado),
-                str(fuente or ""),
-                str(medio or ""),
-                str(gclid or ""),
-                None if valor is None else Decimal(valor),
-            )
-            for creada, estado, fuente, medio, gclid, valor in filas.fetchall()
-        ]
+        return [_normalizar_fila(*fila) for fila in filas.fetchall()]
     finally:
         con.close()
 
@@ -136,19 +139,43 @@ def escribir_atomico(ruta: Path, texto: str, gid: int | None = None) -> None:
 
 
 def exportar(
-    ruta_db: Path, directorio: Path, fecha: date, grupo: str | None = None
+    ruta_db: Path,
+    directorio: Path,
+    fecha: date,
+    grupo: str | None = None,
+    ahora: datetime | None = None,
+    horas_sin_responder: int = HORAS_SIN_RESPONDER_POR_DEFECTO,
 ) -> tuple[Path, dict[str, object]]:
     """Escribe <directorio>/AAAA-MM-DD.json y devuelve (ruta, datos).
 
     Si hay grupo, el archivo lo lleva. Un grupo inexistente falla antes de leer o escribir.
     """
     gid = resolver_grupo(grupo)
+    del_dia = [
+        fila
+        for fila in leer_creaciones(ruta_db)
+        if dia_de_negocio(datetime.fromisoformat(fila[0])) == fecha
+    ]
     filas = [
         (estado, canal_de(fuente, medio, gclid), valor)
-        for creada, estado, fuente, medio, gclid, valor in leer_creaciones(ruta_db)
-        if dia_de_negocio(datetime.fromisoformat(creada)) == fecha
+        for _, estado, fuente, medio, gclid, valor, _, _ in del_dia
     ]
-    datos = construir_export(fecha, filas, leer_rechazos(ruta_db, fecha))
+    seguimiento = [
+        Seguimiento(
+            comercial,
+            datetime.fromisoformat(creada),
+            None if primera is None else datetime.fromisoformat(primera),
+        )
+        for creada, _, _, _, _, _, comercial, primera in del_dia
+    ]
+    datos = construir_export(
+        fecha,
+        filas,
+        leer_rechazos(ruta_db, fecha),
+        seguimiento,
+        ahora if ahora is not None else RelojSistema().ahora(),
+        horas_sin_responder,
+    )
     ruta = directorio / nombre_del_dia(fecha)
     escribir_atomico(
         ruta, json.dumps(datos, ensure_ascii=False, indent=2, sort_keys=True) + "\n", gid
@@ -165,6 +192,13 @@ def main(argv: list[str]) -> int:
         action="store_true",
         help="el día de negocio anterior a hoy (lo usa el timer diario de las 06:00)",
     )
+    parser.add_argument(
+        "--horas-sin-responder",
+        type=int,
+        default=HORAS_SIN_RESPONDER_POR_DEFECTO,
+        help="una cotización «nueva» sin primera respuesta pasada esta cantidad de horas cuenta "
+        "en sin_responder (default: 24)",
+    )
     args = parser.parse_args(argv)
     try:
         ahora = datetime.now(ZONA_NEGOCIO)
@@ -177,7 +211,7 @@ def main(argv: list[str]) -> int:
         ruta_db = cargar_ajustes().ruta_base_datos
         directorio = resolver_directorio(os.environ.get("EXPORT_COTIZACIONES_RUTA"))
         grupo = os.environ.get("EXPORT_COTIZACIONES_GRUPO")
-        ruta, datos = exportar(ruta_db, directorio, fecha, grupo)
+        ruta, datos = exportar(ruta_db, directorio, fecha, grupo, ahora, args.horas_sin_responder)
     except (OSError, ValueError, sqlite3.Error) as error:
         print(f"exportar_cotizaciones: {error}", file=sys.stderr)
         return 1
@@ -187,3 +221,29 @@ def main(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
+
+
+def _texto(valor: object, por_defecto: str = "") -> str:
+    return str(valor or por_defecto)
+
+
+def _normalizar_fila(
+    creada: Any,
+    estado: Any,
+    fuente: Any,
+    medio: Any,
+    gclid: Any,
+    valor: Any,
+    comercial: Any,
+    primera: Any,
+) -> tuple[str, str, str, str, str, Decimal | None, str, str | None]:
+    return (
+        str(creada),
+        str(estado),
+        _texto(fuente),
+        _texto(medio),
+        _texto(gclid),
+        None if valor is None else Decimal(valor),
+        _texto(comercial, "nueva"),
+        None if primera is None else str(primera),
+    )

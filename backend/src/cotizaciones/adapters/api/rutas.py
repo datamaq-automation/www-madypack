@@ -11,6 +11,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
 from catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
@@ -18,8 +19,10 @@ from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
 from cotizaciones.application.mensajes import url_whatsapp
 from cotizaciones.application.modelos import Resultado
+from cotizaciones.application.presentacion import PRESENTACION_VIGENTE
 from cotizaciones.application.puertos import FuenteResenas
 from cotizaciones.application.registrar_cotizacion import Entrada, RegistrarCotizacion
+from cotizaciones.domain.impuestos import DesgloseIva
 from cotizaciones.domain.resenas import Resenas
 
 log = logging.getLogger("cotizaciones")
@@ -38,9 +41,10 @@ def _respuesta_json(resultado: Resultado) -> JSONResponse:
     if resultado.ok:
         # `valor_estimado`: ARS sin IVA, redondeado a la centena, o null sin precio (SPEC 09).
         # `id_transaccion`: id de la cotización, para que la medición no cuente dos veces.
-        cuerpo["valor_estimado"] = (
-            None if resultado.valor_estimado is None else int(resultado.valor_estimado)
-        )
+        # Lo que se publica lo decide la presentación vigente (hoy: el neto, como antes).
+        desglose = resultado.desglose or DesgloseIva.desde_neto(resultado.valor_estimado, None)
+        publicado = PRESENTACION_VIGENTE.valor_publico(desglose)
+        cuerpo["valor_estimado"] = None if publicado is None else int(publicado)
         cuerpo["id_transaccion"] = resultado.id
     cabeceras = {}
     if resultado.retry_after_seg is not None:
@@ -63,19 +67,37 @@ async def _recibir_cotizacion(
     """Lógica del formulario de /api/cotizaciones: validación, antispam, idempotencia y contador por
     hora. El caso de uso (SMTP y SQLite, bloqueantes) corre en el threadpool: un correo lento no
     frena a las demás peticiones del proceso."""
+    formulario = await _leer_formulario(request)
+    if isinstance(formulario, Response):
+        return formulario
+    datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
+    entrada = _entrada(request, datos, idempotency_key, ip_config)
+    resultado = await run_in_threadpool(caso.ejecutar, entrada)
+    if _quiere_json(request):
+        return _respuesta_json(resultado)
+    return _respuesta_sin_js(resultado)
+
+
+async def _leer_formulario(request: Request) -> FormData | Response:
+    """El formulario, o la respuesta de rechazo si Starlette no lo admite (campos o partes)."""
     try:
-        formulario = await request.form(
-            max_fields=MAX_CAMPOS, max_files=0, max_part_size=MAX_PARTE_BYTES
-        )
+        return await request.form(max_fields=MAX_CAMPOS, max_files=0, max_part_size=MAX_PARTE_BYTES)
     except ErrorHttpStarlette as exc:
-        # Starlette convierte MultiPartException en 400 dentro de FastAPI: demasiados campos,
-        # un archivo o una parte enorme. Lo que llegue por acá es un formulario que no admitimos.
+        # Starlette convierte MultiPartException en 400 dentro de FastAPI. Lo que llegue acá es un
+        # formulario que no admitimos.
         if exc.status_code != 400:
             raise
         if _quiere_json(request):
             return JSONResponse({"ok": False, "errores": ["campos"]}, status_code=422)
         return RedirectResponse(f"{_PAGINA}?error=1#cotizar", status_code=303)
-    datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
+
+
+def _entrada(
+    request: Request,
+    datos: dict[str, str],
+    idempotency_key: str | None,
+    ip_config: IpConfig,
+) -> Entrada:
     try:
         tiempo = int(datos.get("t", "0") or 0)
     except ValueError:
@@ -83,7 +105,7 @@ async def _recibir_cotizacion(
     clave = (
         idempotency_key if idempotency_key and _CLAVE_IDEMPOTENCIA.match(idempotency_key) else None
     )
-    entrada = Entrada(
+    return Entrada(
         datos=datos,
         ip=ip_del_cliente(
             request.client.host if request.client else "",
@@ -96,10 +118,6 @@ async def _recibir_cotizacion(
         token_verificacion=datos.get("cf-turnstile-response", ""),
         clave_idempotencia=clave,
     )
-    resultado = await run_in_threadpool(caso.ejecutar, entrada)
-    if _quiere_json(request):
-        return _respuesta_json(resultado)
-    return _respuesta_sin_js(resultado)
 
 
 def crear_router(
@@ -110,8 +128,18 @@ def crear_router(
     precios: Mapping[str, object] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
+    _rutas_publicas(router, commit, resenas, precios)
+    _rutas_de_redireccion(router)
+    _rutas_de_cotizacion(router, caso, ip_config)
+    return router
 
-    # HEAD igual que GET (status y cabeceras, sin cuerpo): un monitor o `curl -I` no ve un 404.
+
+def _rutas_publicas(
+    router: APIRouter,
+    commit: str,
+    resenas: FuenteResenas | None,
+    precios: Mapping[str, object] | None,
+) -> None:
     @router.api_route("/salud", methods=["GET", "HEAD"])
     def salud() -> dict[str, object]:
         # Solo lo necesario para verificar un despliegue: sin rutas ni versiones de librerías.
@@ -143,6 +171,8 @@ def crear_router(
             "cantidad_minima": CANTIDAD_MINIMA,
         }
 
+
+def _rutas_de_redireccion(router: APIRouter) -> None:
     @router.get("/cotizaciones", include_in_schema=False)
     def sin_formulario() -> RedirectResponse:
         return RedirectResponse(f"{_PAGINA}#cotizar", status_code=303)
@@ -152,6 +182,8 @@ def crear_router(
         # El sitio enlaza acá; la URL con el mensaje predefinido se arma una sola vez en el backend.
         return RedirectResponse(url_whatsapp(), status_code=302)
 
+
+def _rutas_de_cotizacion(router: APIRouter, caso: RegistrarCotizacion, ip_config: IpConfig) -> None:
     @router.post("/cotizaciones")
     async def crear_cotizacion(
         request: Request,
@@ -164,5 +196,3 @@ def crear_router(
                 return JSONResponse({"ok": False, "errores": ["origen"]}, status_code=403)
             return RedirectResponse(f"{_PAGINA}?error=1#cotizar", status_code=303)
         return await _recibir_cotizacion(request, caso, ip_config, idempotency_key)
-
-    return router

@@ -124,28 +124,7 @@ def crear_app(
         ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
     )
     fuente = fuente_precios or SinConfiguracion()
-    caso = RegistrarCotizacion(
-        repositorio=repo,
-        correo=correo if correo is not None else construir_correo(ajustes),
-        reloj=reloj or RelojSistema(),
-        hash_ip=crear_hash_ip(_secreto(ajustes)),
-        politica=Politica(
-            limite_por_hora=ajustes.limite_envios_hora,
-            tiempo_minimo_ms=ajustes.tiempo_minimo_ms,
-            ventana_idempotencia_seg=ajustes.idempotencia_ventana_seg,
-            mail_habilitado=ajustes.mail_habilitado,
-            mail_confirmacion=ajustes.mail_confirmacion,
-            destino=ajustes.mail_destino,
-            respuestas=ajustes.mail_respuestas,
-            consentimiento_version=ajustes.consentimiento_version,
-            origen=ajustes.origen_cotizaciones,
-            limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
-        ),
-        estimador=EstimarValorConversion(
-            {CANAL_FORMULARIO: EstrategiaFormulario()}, fuente.precios
-        ),
-        verificador=construir_verificador(ajustes),
-    )
+    caso = _caso(ajustes, repo, correo, reloj, fuente)
     app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
     ip_config = IpConfig(
@@ -165,12 +144,52 @@ def crear_app(
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
     app.add_exception_handler(Exception, _error_interno)
+    _montar_frontend(app, ajustes)
+    return app
+
+
+def _caso(
+    ajustes: Ajustes,
+    repo: RepositorioCotizaciones,
+    correo: Correo | None,
+    reloj: Reloj | None,
+    fuente: ConfiguracionDePrecios | SinConfiguracion,
+) -> RegistrarCotizacion:
+    return RegistrarCotizacion(
+        repositorio=repo,
+        correo=correo if correo is not None else construir_correo(ajustes),
+        reloj=reloj or RelojSistema(),
+        hash_ip=crear_hash_ip(_secreto(ajustes)),
+        politica=_politica(ajustes),
+        estimador=EstimarValorConversion(
+            {CANAL_FORMULARIO: EstrategiaFormulario()}, fuente.precios
+        ),
+        verificador=construir_verificador(ajustes),
+    )
+
+
+def _politica(ajustes: Ajustes) -> Politica:
+    return Politica(
+        limite_por_hora=ajustes.limite_envios_hora,
+        tiempo_minimo_ms=ajustes.tiempo_minimo_ms,
+        ventana_idempotencia_seg=ajustes.idempotencia_ventana_seg,
+        mail_habilitado=ajustes.mail_habilitado,
+        mail_confirmacion=ajustes.mail_confirmacion,
+        destino=ajustes.mail_destino,
+        respuestas=ajustes.mail_respuestas,
+        consentimiento_version=ajustes.consentimiento_version,
+        origen=ajustes.origen_cotizaciones,
+        limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
+        alicuota_iva=ajustes.alicuota_iva,
+    )
+
+
+def _montar_frontend(app: FastAPI, ajustes: Ajustes) -> None:
     if ajustes.sirve_frontend:
         if ajustes.ruta_frontend.is_dir():
             app.mount("/", StaticFiles(directory=ajustes.ruta_frontend, html=True), name="web")
         else:
             log.warning("SERVIR_FRONTEND activo pero no existe la carpeta del frontend")
-    return app
 
 
 def crear_app_desde_entorno() -> FastAPI:

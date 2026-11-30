@@ -143,7 +143,8 @@ def test_datos_para_gtm_solo_pasan_campos_de_la_lista_blanca(tmp_path: Path) -> 
 
 def test_medicion_empuja_el_evento_al_datalayer_solo_con_gtm() -> None:
     js = (JS / "medicion.js").read_text(encoding="utf-8")
-    assert "if (cfg.gtm && window.dataLayer) window.dataLayer.push(" in js
+    assert "if (cfg.gtm && window.dataLayer) {" in js
+    assert "window.dataLayer.push(Object.assign({ event: EVENTOS[nombre].ga }, paraGtm));" in js
     assert "event: EVENTOS[nombre].ga" in js
     assert "datosParaGtm(datos)" in js
 

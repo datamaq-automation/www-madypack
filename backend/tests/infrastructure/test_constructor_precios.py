@@ -15,7 +15,7 @@ def test_vacia_significa_sin_precios() -> None:
     assert configuracion.resumen() == {
         "fuente": "sin_precios",
         "combinaciones_con_valor": 0,
-        "combinaciones": 80,
+        "combinaciones": 88,
     }
 
 

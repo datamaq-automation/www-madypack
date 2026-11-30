@@ -33,6 +33,10 @@ source = ["cotizaciones"]
 branch = true
 
 [tool.coverage.report]
-# Solo informa. No hay umbral: un porcentaje bajo no rompe el CI.
+# Umbral mínimo de cobertura (líneas y ramas) del gate: `coverage report` sale con error por debajo
+# y `./scripts/ci.sh` falla. Hoy la cobertura ronda 94 %; 90 deja margen para un cambio sin tests
+# que se note, sin frenar un ajuste chico. SOLO SUBE: bajarlo exige decisión de la orquestadora
+# (lo vigila backend/tests/test_umbral_cobertura.py). Issue #240, ítem 3.
+fail_under = 90
 show_missing = true
 precision = 1

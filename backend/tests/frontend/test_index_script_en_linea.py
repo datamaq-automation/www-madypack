@@ -68,9 +68,7 @@ def test_el_evento_pedido_lleva_id_transaccion_y_valor_estimado() -> None:
 
 def test_el_envio_mide_solo_si_el_servidor_respondio_ok() -> None:
     principal = _scripts_en_linea()[1]
-    assert principal.index("if (!(data && data.ok)) return showFailure();") < principal.index(
-        "mpTrack('pedido'"
-    )
+    assert principal.index("if (!(data && data.ok))") < principal.index("mpTrack('pedido'")
 
 
 def test_el_tiempo_antispam_se_calcula_al_enviar() -> None:

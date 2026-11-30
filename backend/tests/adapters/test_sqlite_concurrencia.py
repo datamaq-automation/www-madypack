@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite, _con_reintento_si_bloqueada
+from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from cotizaciones.adapters.persistencia.utiles import _con_reintento_si_bloqueada
 from cotizaciones.application.modelos import Registro
 from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 

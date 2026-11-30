@@ -40,6 +40,7 @@ import sys
 import tempfile
 from collections.abc import Sequence
 from contextlib import closing
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -174,7 +175,16 @@ def _cantidad_positiva(texto: str) -> int:
     return valor
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+@dataclass(frozen=True, slots=True)
+class _Resultado:
+    ruta: Path
+    cotizaciones: int
+    cifrada: Path | None
+    borrados: int | None
+    borrados_cifrados: int | None
+
+
+def _construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Respaldo consistente de la base SQLite.")
     parser.add_argument(
         "--destino",
@@ -203,23 +213,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="CARPETA",
         help="carpeta (ya existente) donde se guarda la copia cifrada; va junto con --cifrar-para",
     )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _construir_parser()
     args = parser.parse_args(argv)
     if (args.cifrar_para is None) != (args.destino_cifrado is None):
         parser.error("--cifrar-para y --destino-cifrado se usan juntos")
     origen = cargar_ajustes().ruta_base_datos
     try:
-        ruta, cotizaciones = respaldar(origen, args.destino, RelojSistema().ahora())
-        cifrada = None
-        if args.cifrar_para is not None:
-            cifrada = cifrar(ruta, args.cifrar_para, args.destino_cifrado)
-        borrados = (
-            conservar_ultimos(args.destino, args.conservar) if args.conservar is not None else None
-        )
-        borrados_cifrados = (
-            conservar_ultimos(args.destino_cifrado, args.conservar, _NOMBRE_CIFRADO)
-            if cifrada is not None and args.conservar is not None
-            else None
-        )
+        resultado = _respaldar_y_limpiar(args, origen)
     except ErrorDeCifrado as exc:
         # cifrar() solo corre después de respaldar(): el respaldo sin cifrar ya existe.
         print(
@@ -230,16 +234,37 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (OSError, sqlite3.Error) as exc:
         print(f"No se pudo respaldar la base: {type(exc).__name__}", file=sys.stderr)
         return 1
-    print(f"Respaldo listo: {ruta} ({cotizaciones} cotizaciones, integridad ok).")
-    if cifrada is not None:
-        print(f"Copia cifrada: {cifrada}")
-    if borrados is not None:
-        print(f"Respaldos viejos borrados: {borrados} (se conservan {args.conservar}).")
-    if borrados_cifrados is not None:
-        print(
-            f"Copias cifradas viejas borradas: {borrados_cifrados} (se conservan {args.conservar})."
-        )
+    _informar(resultado, args.conservar)
     return 0
+
+
+def _respaldar_y_limpiar(args: argparse.Namespace, origen: Path) -> _Resultado:
+    ruta, cotizaciones = respaldar(origen, args.destino, RelojSistema().ahora())
+    cifrada = None
+    if args.cifrar_para is not None:
+        cifrada = cifrar(ruta, args.cifrar_para, args.destino_cifrado)
+    borrados = (
+        conservar_ultimos(args.destino, args.conservar) if args.conservar is not None else None
+    )
+    borrados_cifrados = (
+        conservar_ultimos(args.destino_cifrado, args.conservar, _NOMBRE_CIFRADO)
+        if cifrada is not None and args.conservar is not None
+        else None
+    )
+    return _Resultado(ruta, cotizaciones, cifrada, borrados, borrados_cifrados)
+
+
+def _informar(resultado: _Resultado, conservar: int | None) -> None:
+    print(
+        f"Respaldo listo: {resultado.ruta} ({resultado.cotizaciones} cotizaciones, integridad ok)."
+    )
+    if resultado.cifrada is not None:
+        print(f"Copia cifrada: {resultado.cifrada}")
+    if resultado.borrados is not None:
+        print(f"Respaldos viejos borrados: {resultado.borrados} (se conservan {conservar}).")
+    if resultado.borrados_cifrados is not None:
+        cifradas = resultado.borrados_cifrados
+        print(f"Copias cifradas viejas borradas: {cifradas} (se conservan {conservar}).")
 
 
 if __name__ == "__main__":

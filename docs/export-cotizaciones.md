@@ -7,7 +7,7 @@ ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `version` | entero | Versión del esquema. Hoy `6`. Si cambia, cambia este número. |
+| `version` | entero | Versión del esquema. Hoy `7`. Si cambia, cambia este número. |
 | `fecha` | texto `AAAA-MM-DD` | Día de negocio (Argentina, UTC-3) al que corresponde el conteo. |
 | `total` | entero | Cantidad de cotizaciones de ese día. Es la suma de `por_estado` y también la de `por_canal`. |
 | `por_estado` | objeto | Cantidad por estado del mail (`estado_mail`). Siempre trae `pendiente` y `enviado`, aunque valgan 0. Si aparece otro estado, se suma con su nombre. |
@@ -15,8 +15,11 @@ ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 | `valor_estimado_total` | entero | **Nuevo en v3.** Suma, en ARS sin IVA, del `valor_estimado` de las cotizaciones del día que lo tienen (SPEC 09). `0` si ninguna lo tiene. |
 | `cotizaciones_sin_valor` | entero | **Nuevo en v3.** Cuántas cotizaciones del día quedaron con `valor_estimado` en null (sin precio, o anteriores a la función). Con `valor_estimado_total`, permite saber qué parte del día está valorizada. |
 | `rechazos_robots` | objeto | **Nuevo en v4.** Envíos descartados ese día por el antirrobots, por motivo: `honeypot` (campo trampa lleno), `rapido` (tiempo de relleno menor al mínimo, o ausente con JavaScript) y `limite` (429 por exceso de envíos por hora desde una misma IP) y, **desde v5**, `minimo` (pedido válido pero con total menor a 1.000 unidades, 422). **Desde v6**, `verificacion` (token de Turnstile rechazado, 422) y `verificacion_no_disponible` (Cloudflare no respondió: el envío **no** se rechaza, se deja pasar y solo se cuenta; no es un rechazo, sirve para ver si el servicio falla). En v4 trae solo los tres primeros y en v5 los cuatro primeros. Siempre trae todos los motivos de su versión, aunque valgan `0`. Un lector tolerante ignora los motivos que no conoce. Solo conteos: sin IP, hash ni contenido. |
+| `por_estado_comercial` | objeto | **Nuevo en v7.** Cantidad por estado del seguimiento comercial (ISO 9001): `nueva`, `contactada`, `cotizada`, `ganada`, `perdida`. Siempre trae las cinco claves, aunque valgan 0. Su suma es `total`. Una base anterior al seguimiento cuenta todo como `nueva`. |
+| `sin_responder` | entero | **Nuevo en v7.** Cotizaciones del día en `nueva`, sin primera respuesta, con más de 24 horas desde que se crearon (umbral: `--horas-sin-responder`). **Es una foto al momento de exportar**: repetir la fecha más tarde puede dar otro valor. |
+| `primera_respuesta_horas_mediana` | número o `null` | **Nuevo en v7.** Mediana, en horas con un decimal, entre la creación y la primera respuesta de las cotizaciones del día que ya tienen respuesta. `null` si ninguna. También es una foto: crece a medida que se responden. |
 
-Compatibilidad: la v6 solo agrega los motivos `verificacion` y `verificacion_no_disponible` dentro de `rechazos_robots`; la v5 solo agrega el motivo `minimo` dentro de `rechazos_robots`; la v4 sigue valiendo como está descrita arriba. La v4 solo agrega `rechazos_robots` a la v3; la v3 solo agrega los dos campos; los de la v2 no cambian de nombre ni de significado. Un lector de v2 que ignore campos desconocidos sigue funcionando; para distinguirla, mirar `version`. Los archivos ya escritos como v2 (o v1) no se reescriben solos.
+Compatibilidad: la v7 es **solo aditiva**: agrega las tres claves de arriba y no cambia ni quita ninguna de la v6 (un lector v6 que ignore claves desconocidas lee el archivo igual; lo prueba `test_v7_es_aditiva_un_lector_v6_ve_lo_mismo`). La v6 solo agrega los motivos `verificacion` y `verificacion_no_disponible` dentro de `rechazos_robots`; la v5 solo agrega el motivo `minimo` dentro de `rechazos_robots`; la v4 sigue valiendo como está descrita arriba. La v4 solo agrega `rechazos_robots` a la v3; la v3 solo agrega los dos campos; los de la v2 no cambian de nombre ni de significado. Un lector de v2 que ignore campos desconocidos sigue funcionando; para distinguirla, mirar `version`. Los archivos ya escritos como v2 (o v1) no se reescriben solos.
 
 Ejemplo:
 
@@ -39,11 +42,14 @@ Ejemplo:
   },
   "total": 3,
   "valor_estimado_total": 155000,
-  "version": 6
+  "por_estado_comercial": {"cotizada": 0, "contactada": 0, "ganada": 0, "nueva": 3, "perdida": 0},
+  "primera_respuesta_horas_mediana": null,
+  "sin_responder": 0,
+  "version": 7
 }
 ```
 
-Las claves se escriben ordenadas. Con los mismos datos, el archivo es idéntico byte a byte.
+Las claves se escriben ordenadas. Con los mismos datos y el mismo momento de exportar, el archivo es idéntico byte a byte; `sin_responder` y `primera_respuesta_horas_mediana` dependen del momento (ver arriba).
 
 ## Archivo por fecha
 
@@ -58,9 +64,10 @@ Cada día escribe su propio archivo: `<directorio>/AAAA-MM-DD.json`, con la fech
     python -m cotizaciones.infrastructure.exportar_cotizaciones [--fecha AAAA-MM-DD | --ayer]
 
 - Sin `--fecha` ni `--ayer`, usa el día de hoy en Argentina.
+- `--horas-sin-responder N`: umbral de `sin_responder` (default 24). No hace falta cambiar la unidad del timer.
 - `--ayer`: el día de negocio anterior al momento de correr. Es el que usa el timer diario. Excluyente con `--fecha`.
 - Lee la base en solo lectura: nunca la crea ni la modifica. Si el archivo de la base no existe, falla.
-- Escribe el archivo del día de forma atómica, con modo `0640` (dueño lee y escribe, grupo lee). Repetir la misma fecha deja el mismo archivo, byte a byte.
+- Escribe el archivo del día de forma atómica, con modo `0640` (dueño lee y escribe, grupo lee). Repetir la misma fecha deja el mismo archivo salvo los dos campos de seguimiento que dependen del momento.
 - Antes del reemplazo final, al temporal se le pone el grupo (si hay `EXPORT_COTIZACIONES_GRUPO`) y el modo. Si algo falla, el temporal se borra.
 - Variables:
   - `RUTA_BASE_DATOS`: la base SQLite. Default: `datos/madypack.db`.

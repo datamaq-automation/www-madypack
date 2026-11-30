@@ -16,10 +16,10 @@ from cotizaciones.adapters.precios.correspondencia import (
 def test_el_archivo_versionado_asigna_un_codigo_unico_a_cada_una_de_las_80() -> None:
     corr = cargar_correspondencia()
     combinaciones = list(todas_las_combinaciones())
-    assert len(combinaciones) == 80
+    assert len(combinaciones) == 88
     codigos = [corr.codigo(c) for c in combinaciones]
     assert all(c and c.startswith("BOLSA-") for c in codigos)
-    assert len(set(codigos)) == 80
+    assert len(set(codigos)) == 88
     assert corr.lista_precio_id == 9101
     assert all(corr.producto_id(c) is None for c in combinaciones)  # informativo, sin asignar
 
@@ -80,3 +80,17 @@ def test_codigo_repetido(tmp_path: Path) -> None:
     ruta = _copia(tmp_path, lambda d: d["productos"][1].update(codigo=d["productos"][0]["codigo"]))
     with pytest.raises(CorrespondenciaInvalida, match="repetido"):
         cargar_correspondencia(ruta)
+
+
+def test_el_sku_de_cada_combinacion_es_el_de_la_funcion_de_skus() -> None:
+    from presupuestador.precios.domain.correspondencia_sku import sku_de_combinacion
+
+    corr = cargar_correspondencia()
+    for combinacion in todas_las_combinaciones():
+        esperado = sku_de_combinacion(
+            papel=combinacion.papel,
+            medida=combinacion.medida.texto,
+            manija=combinacion.manija,
+            logo=combinacion.logo,
+        )
+        assert corr.sku(combinacion) == esperado

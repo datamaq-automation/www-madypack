@@ -8,25 +8,30 @@
 import {
   CLAVE_CONSENTIMIENTO,
   configValida,
+  motivoSinEnvio,
+  motivoSinMedicion,
   consentActualizado,
   consentPorDefecto,
   debeMedir,
   decisionGuardada,
-  pruebaForzada,
   valorDelBoton,
 } from './consentimiento.js';
 import { camposDeConversion, datosDePedido, datosParaGtm } from './valor.js';
+import { crearDepuracion } from './depuracion.js';
 
 const EVENTOS = {
   pedido: { ga: 'generate_lead', meta: 'Lead', ads: 'formulario' },
   whatsapp: { ga: 'click_whatsapp', meta: 'Contact', ads: 'whatsapp' },
   catalogo: { ga: 'file_download', meta: 'ViewContent' },
+  /* Solo GA4 y dataLayer: no son conversiones, así que no van a Meta ni a Ads. */
+  form_submit_attempt: { ga: 'form_submit_attempt' },
+  generate_lead_error: { ga: 'generate_lead_error' },
 };
 
 function leerConsentimiento() {
   try {
     return localStorage.getItem(CLAVE_CONSENTIMIENTO);
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -34,7 +39,7 @@ function leerConsentimiento() {
 function guardarConsentimiento(valor) {
   try {
     localStorage.setItem(CLAVE_CONSENTIMIENTO, valor);
-  } catch (e) {
+  } catch {
     /* sin almacenamiento, el aviso vuelve a aparecer en la próxima visita */
   }
 }
@@ -131,11 +136,20 @@ function iniciarAviso(banner, cargar, recargarSinMedicion) {
 
 function iniciar() {
   const cfg = configValida(window.MP_MEDICION);
-  const forzado = pruebaForzada(location.search);
+  let almacen;
+  try {
+    almacen = localStorage;
+  } catch {
+    almacen = undefined; /* sin almacenamiento: la depuración queda activa solo con ?probar-medicion=1 */
+  }
+  /* Depuración controlada: solo con ?probar-medicion=1 o mp-debug=1 en localStorage. Ver depuracion.js. */
+  const depurar = crearDepuracion({ busqueda: location.search, almacen: almacen, consola: console });
+  window.mpDebug = depurar;
   const banner = document.getElementById('mp-consent');
 
   /* Sin medición configurada, o fuera de los dominios, no hay aviso ni etiquetas. */
   if (!debeMedir(cfg, location.hostname, location.search)) {
+    depurar('sin_medicion', { motivo: motivoSinMedicion(cfg, location.hostname, location.search) || 'motivo desconocido' });
     window.mpTrack = function () {};
     return;
   }
@@ -154,28 +168,56 @@ function iniciar() {
     return true;
   }
 
-  iniciarAviso(banner, cargar, function () {
-    location.reload();
-  });
+  /* Cada destino va en su propio try: si uno falla (un bloqueador, una etiqueta rota), los demás igual reciben
+   * el evento. La medición nunca llega al formulario. Se define antes de iniciarAviso: si una etiqueta falla al
+   * cargar, el formulario igual puede registrar el pedido. */
+  function enviarA(destino, nombre, paso) {
+    try {
+      paso();
+    } catch {
+      depurar('error', { evento: nombre, motivo: 'falló el destino ' + destino });
+    }
+  }
 
-  /* Un error de medición nunca llega al formulario: si falla, se registra y se sigue. */
   window.mpTrack = function (nombre, datos) {
+    const motivo = motivoSinEnvio({ cargado: cargado, nombreEvento: nombre, conocido: Boolean(EVENTOS[nombre]) });
+    if (motivo) depurar('no_envia', { evento: nombre, motivo: motivo });
     if (!cargado || !EVENTOS[nombre]) return;
     try {
       datos = datos || {};
       /* Pedido: transaction_id siempre; value y currency solo si el servidor dio un valor (SPEC 09). */
       if (nombre === 'pedido') datos = datosDePedido(datos);
-      if (window.gtag && cfg.ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
-      if (window.fbq && cfg.pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
-      const etiqueta = EVENTOS[nombre].ads && cfg.adsConversion && cfg.adsConversion[EVENTOS[nombre].ads];
-      const extra = nombre === 'pedido' ? camposDeConversion(datos) : {};
-      if (window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', Object.assign({ send_to: cfg.ads + '/' + etiqueta }, extra));
+      /* Envío directo a GA4, Meta y Ads. Con envioDirecto en false, lo cuenta GTM (evita el conteo doble). */
+      enviarA('ga4', nombre, () => {
+        if (cfg.envioDirecto && window.gtag && cfg.ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
+      });
+      enviarA('meta', nombre, () => {
+        if (cfg.envioDirecto && window.fbq && cfg.pixel && EVENTOS[nombre].meta) window.fbq('track', EVENTOS[nombre].meta, datos);
+      });
+      enviarA('ads', nombre, () => {
+        const etiqueta = EVENTOS[nombre].ads && cfg.adsConversion && cfg.adsConversion[EVENTOS[nombre].ads];
+        const extra = nombre === 'pedido' ? camposDeConversion(datos) : {};
+        if (cfg.envioDirecto && window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', Object.assign({ send_to: cfg.ads + '/' + etiqueta }, extra));
+      });
       /* Con GTM, el mismo evento va al dataLayer (solo campos de datosParaGtm) para que los activadores lo vean. */
-      if (cfg.gtm && window.dataLayer) window.dataLayer.push(Object.assign({ event: EVENTOS[nombre].ga }, datosParaGtm(datos)));
-    } catch (error) {
-      if (forzado) console.warn('[medicion] no se pudo registrar', nombre, error);
+      enviarA('dataLayer', nombre, () => {
+        const paraGtm = datosParaGtm(datos);
+        if (cfg.gtm && window.dataLayer) {
+          window.dataLayer.push(Object.assign({ event: EVENTOS[nombre].ga }, paraGtm));
+          depurar('dataLayer', { evento: EVENTOS[nombre].ga, campos: Object.keys(paraGtm) });
+        } else {
+          depurar('sin_datalayer', { evento: nombre, motivo: 'no hay GTM configurado o no cargó' });
+        }
+      });
+    } catch {
+      depurar('error', { evento: nombre, motivo: 'excepción al registrar (sin detalle)' });
     }
   };
+
+  iniciarAviso(banner, cargar, function () {
+    location.reload();
+  });
+
 
   /* Clics a WhatsApp (todos los botones) y al catálogo */
   document.addEventListener('click', function (e) {

@@ -76,16 +76,19 @@ def test_clarity_no_esta_en_la_configuracion_ni_en_el_modulo() -> None:
 
 
 def test_un_error_de_medicion_no_llega_al_formulario() -> None:
-    # El registro va en try/catch; el catch solo avisa en modo de prueba y sin datos del pedido.
-    assert "try {" in MODULO and "} catch (error) {" in MODULO
-    assert "if (forzado) console.warn('[medicion] no se pudo registrar', nombre, error);" in MODULO
+    # El registro va en try/catch; el catch avisa por la depuración, sin el detalle del error.
+    assert "try {" in MODULO and "} catch {" in MODULO
+    assert (
+        "depurar('error', { evento: nombre, motivo: 'excepción al registrar (sin detalle)' });"
+        in MODULO
+    )
 
 
 def test_la_medicion_es_un_modulo_y_index_lo_carga_con_version() -> None:
     assert (
         '<script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>' in HTML
     )
-    assert "window.mpTrack = function () {};" in HTML
+    assert "window.mpTrack = window.mpTrack || function () {};" in HTML
 
 
 def test_el_envio_exitoso_registra_el_pedido() -> None:

@@ -26,6 +26,9 @@ class ValorEstimado:
     monto: Decimal
     canal: str
     origen: str
+    # Versión de la lista de precios con la que se calculó (ver composicion.version_de).
+    # Interna: no sale en ninguna respuesta pública. Vacía si la fuente no la informa.
+    version: str = ""
 
     def __post_init__(self) -> None:
         if self.monto < 0:

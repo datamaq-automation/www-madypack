@@ -148,30 +148,9 @@ def _bolsas(datos: Mapping[str, str], errores: list[str]) -> tuple[LineaBolsa, .
 def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
     """Valida y normaliza los campos del formulario. Lanza ErroresDeValidacion."""
     errores: list[str] = []
-
-    nombre = _linea(datos.get("nombre", ""), 120)
-    if not nombre:
-        errores.append("nombre")
-
-    empresa = _linea(datos.get("empresa", ""), 120)
-
-    email = _linea(datos.get("email", ""), _LARGO_EMAIL + 1)
-    if len(email) > _LARGO_EMAIL or not _EMAIL.match(email):
-        errores.append("email")
-
-    celular = _linea(datos.get("celular", ""), 40)
-    if celular and sum(c.isdigit() for c in celular) < 8:
-        errores.append("celular")
-
+    nombre, empresa, email, celular = _validar_contacto(datos, errores)
     bolsas = _bolsas(datos, errores)
-    if not bolsas and not any(e.startswith("bolsas[") for e in errores):
-        errores.append("pedido")
-    elif not any(e.startswith("bolsas[") for e in errores) and (
-        sum(linea.cantidad for linea in bolsas) < CANTIDAD_MINIMA
-    ):
-        # Regla de MadyPack, sin excepciones: el mínimo es sobre el total de las líneas.
-        errores.append("minimo")
-
+    _validar_pedido(bolsas, errores)
     comentarios = _bloque(datos.get("mensaje", ""), 1000)
     acepta = datos.get("novedades", "") == "Sí"
 
@@ -187,3 +166,26 @@ def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
         comentarios=comentarios,
         acepta_promociones=acepta,
     )
+
+
+def _validar_contacto(datos: Mapping[str, str], errores: list[str]) -> tuple[str, str, str, str]:
+    nombre = _linea(datos.get("nombre", ""), 120)
+    if not nombre:
+        errores.append("nombre")
+    empresa = _linea(datos.get("empresa", ""), 120)
+    email = _linea(datos.get("email", ""), _LARGO_EMAIL + 1)
+    if len(email) > _LARGO_EMAIL or not _EMAIL.match(email):
+        errores.append("email")
+    celular = _linea(datos.get("celular", ""), 40)
+    if celular and sum(c.isdigit() for c in celular) < 8:
+        errores.append("celular")
+    return nombre, empresa, email, celular
+
+
+def _validar_pedido(bolsas: list[LineaBolsa] | tuple[LineaBolsa, ...], errores: list[str]) -> None:
+    hay_error_de_linea = any(e.startswith("bolsas[") for e in errores)
+    if not bolsas and not hay_error_de_linea:
+        errores.append("pedido")
+    elif not hay_error_de_linea and sum(linea.cantidad for linea in bolsas) < CANTIDAD_MINIMA:
+        # Regla de MadyPack, sin excepciones: el mínimo es sobre el total de las líneas.
+        errores.append("minimo")
