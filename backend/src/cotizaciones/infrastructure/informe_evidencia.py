@@ -24,6 +24,7 @@ import json
 import shutil
 import stat
 import subprocess
+import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -199,6 +200,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     ahora = args.ahora if args.ahora is not None else RelojSistema().ahora()
     if ahora.tzinfo is None:
         ahora = ahora.replace(tzinfo=UTC)
+    if args.salida is not None and _dentro_del_repo(args.salida):
+        print(
+            "el informe no se guarda dentro del repo: usá una ruta fuera de git (p. ej. /tmp)",
+            file=sys.stderr,
+        )
+        return 2
     texto = generar(RAIZ_REPO, ahora, args.db, args.plazo_meses, args.estado_respaldo, args.auditar)
     if args.salida is None:
         print(texto, end="")
@@ -206,6 +213,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.salida.write_text(texto, encoding="utf-8")
         print(f"informe escrito en {args.salida}")
     return 0
+
+
+def _dentro_del_repo(ruta: Path) -> bool:
+    """True si la ruta cae dentro del árbol del repo: no se guardan informes sin versionar."""
+    raiz = RAIZ_REPO.resolve()
+    destino = ruta.resolve()
+    return destino == raiz or raiz in destino.parents
 
 
 if __name__ == "__main__":
