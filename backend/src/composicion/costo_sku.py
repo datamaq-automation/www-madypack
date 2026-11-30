@@ -54,6 +54,12 @@ def costo_de_descartable(modelo: str, costos: CostosDeBolsa) -> Decimal | None:
     return costos.descartables.get(modelo)
 
 
+MARGEN_MINIMO = Decimal("0")
+MARGEN_MAXIMO = Decimal(
+    "0.30"
+)  # rango del margen de ganancia (sobre costo completo), según el dueño
+
+
 @dataclass(frozen=True, slots=True)
 class ParametrosDeMargen:
     """Margen fijo con piso y techo, y decimales del redondeo. Vienen del repositorio de valores."""
@@ -64,8 +70,13 @@ class ParametrosDeMargen:
     decimales: int = 2
 
     def __post_init__(self) -> None:
-        if not (Decimal(0) <= self.piso <= self.techo):
-            raise ValueError("el piso y el techo del margen deben cumplir 0 <= piso <= techo")
+        for nombre, valor in (("margen", self.margen), ("piso", self.piso), ("techo", self.techo)):
+            if not (MARGEN_MINIMO <= valor <= MARGEN_MAXIMO):
+                raise ValueError(
+                    f"el {nombre} de ganancia debe estar entre 0 % y 30 % (recibido {valor})"
+                )
+        if not (self.piso <= self.techo):
+            raise ValueError("el piso no puede superar al techo del margen")
         if self.decimales < 0:
             raise ValueError("los decimales del redondeo no pueden ser negativos")
 
