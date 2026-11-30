@@ -46,6 +46,21 @@ export function debeMedir(cfg, host, busqueda) {
   return hayEtiquetas && (enDominio || pruebaForzada(busqueda));
 }
 
+/* Para ?probar-medicion=1: por qué no se mide en esta página (null si sí se mide). Solo se muestra en consola. */
+export function motivoSinMedicion(cfg, host, busqueda) {
+  if (!(cfg.ga4 || cfg.pixel || cfg.ads || cfg.gtm)) return 'no hay etiquetas con ID válido en la configuración';
+  const enDominio = (cfg.dominios || []).some((d) => sinWww(d) === sinWww(host));
+  if (!enDominio && !pruebaForzada(busqueda)) return 'el dominio ' + host + ' no está en la lista de dominios';
+  return null;
+}
+
+/* Para ?probar-medicion=1: por qué un evento no sale (null si sale). */
+export function motivoSinEnvio({ cargado, nombreEvento, conocido }) {
+  if (!cargado) return 'sin consentimiento: el visitante no aceptó la medición (o todavía no respondió el aviso)';
+  if (!conocido) return 'evento desconocido: ' + nombreEvento;
+  return null;
+}
+
 /* Lo que se decide al entrar según la elección guardada:
  * 'si' carga la medición; 'no' no carga nada ni muestra el aviso; cualquier otra cosa muestra el aviso. */
 export function decisionGuardada(valorGuardado) {

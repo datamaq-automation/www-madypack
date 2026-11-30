@@ -77,7 +77,38 @@ GTM (con sus etiquetas). **Elegir una sola para cada plataforma.**
   conversiones ya salen directo desde el sitio.
 - Antes de publicar un cambio en GTM, revisar en la vista previa que cada evento aparezca una sola vez por plataforma.
 
-## 8. Qué falta decidir
+## 8. Qué hacer si no aparece `generate_lead`
+
+Regla de base: `generate_lead` sale **solo** cuando el servidor confirma la cotización. Si el formulario se envió y el
+evento no apareció, el envío no llegó al servidor o el servidor lo rechazó. Un clic en "Enviar" deja
+`gtm.formSubmit` en GTM, según el comportamiento habitual de GTM (es el evento de GTM, no el de la cotización): verlo no quiere decir que la cotización se guardó.
+
+### Causas, de la más probable a la menos probable
+
+| # | Causa | Qué se ve en pantalla | Cómo confirmarla |
+|---|---|---|---|
+| 1 | Validación del cliente: faltan campos o hay datos inválidos | Un mensaje debajo del campo | No hay llamada al servidor |
+| 2 | Pedido por debajo del mínimo: menos de 1.000 unidades en total | "El pedido mínimo es de 1.000 unidades en total…" | Sumar las cantidades de todas las líneas |
+| 3 | Casilla de verificación sin marcar (Turnstile) | "Confirmá que no sos un robot…" arriba del botón | Marcar la casilla y volver a enviar |
+| 4 | El servidor responde `ok: false` (rechazo general) | "No pudimos enviar tu solicitud…" | Red → la respuesta del envío |
+| 5 | Límite por hora por IP: respuesta 429 | El mismo mensaje de error | Red → código 429 |
+| 6 | Origen no permitido: respuesta 403 | El mismo mensaje de error | Red → código 403 |
+| 7 | Datos rechazados por el servidor: respuesta 422 | El mismo mensaje de error | Red → código 422 |
+
+**Advertencia importante:** las pruebas repetidas desde la **misma IP** disparan el límite por hora (causa 5). Después de
+varios envíos de prueba, el sitio rechaza los siguientes aunque estén bien. Hacer las pruebas desde una sola vez, y si hace
+falta, esperar la hora o probar desde otra red.
+
+### Cómo ver el mensaje y la respuesta, sin enviar nada nuevo
+
+1. Abrir `madypack.com.ar/?probar-medicion=1` y las **Herramientas de desarrollo** (F12).
+2. Pestaña **Consola**: con `?probar-medicion=1` aparece una línea que dice por qué no se envió el evento
+   (sin consentimiento, evento desconocido, sin GTM, dominio no permitido).
+3. Pestaña **Red** (*Network*): al enviar el formulario, buscar la solicitud de tipo POST. Su **código de estado** (200, 403,
+   422, 429) y su respuesta dicen qué pasó. Mirar sin enviar de nuevo: solo leer lo que ya salió.
+4. Si la respuesta es 200 con `"ok": true` y el evento no aparece, el problema está en GTM (activador o vista previa).
+
+## 9. Qué falta decidir
 
 Pendiente de marketing: decidir si las conversiones de Ads y Meta salen solo desde el sitio (recomendado hoy) o
 se mueven a GTM. Hasta entonces, no crear etiquetas de conversión en GTM para generate_lead.
