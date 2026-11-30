@@ -15,7 +15,7 @@ from enum import Enum
 
 
 class BaseDelMargen(Enum):
-    """Base del margen fijo al calcular el precio. Por defecto: a confirmar por el dueño."""
+    """Base sobre la que se aplica el margen fijo. El dueño fijó el costo completo (por defecto)."""
 
     COSTO_COMPLETO = "costo_completo"
     COSTO_VARIABLE = "costo_variable"

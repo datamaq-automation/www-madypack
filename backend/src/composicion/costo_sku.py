@@ -96,6 +96,11 @@ def con_iva(neto: Decimal, alicuota: Decimal) -> Decimal:
     return (neto * (Decimal(1) + alicuota)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def precio_con_piso_de_contribucion(precio: Decimal, costo_variable: Decimal) -> Decimal:
+    """Protección técnica: el precio no queda por debajo del costo variable."""
+    return max(precio, costo_variable)
+
+
 def precio_de_sku(costo: Decimal | None, parametros: ParametrosDeMargen | None) -> Decimal | None:
     """Precio neto del SKU. Sin costo o sin margen cargado, pendiente (None): nunca cero."""
     if costo is None or parametros is None:
