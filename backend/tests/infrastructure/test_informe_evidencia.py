@@ -100,3 +100,10 @@ def test_main_con_base_usa_el_plazo_indicado_sin_leer_la_configuracion(
     args = ["--db", str(ruta), "--plazo-meses", "6", "--salida", str(salida)]
     assert ie.main([*args, "--ahora", AHORA.isoformat()]) == 0
     assert "retención simulada (6 meses)" in salida.read_text()
+
+
+def test_el_informe_no_se_guarda_dentro_del_repo(capsys: pytest.CaptureFixture[str]) -> None:
+    dentro = RAIZ_REPO / "informe-de-prueba.md"
+    assert ie.main(["--salida", str(dentro), "--ahora", AHORA.isoformat()]) == 2
+    assert not dentro.exists()
+    assert "fuera de git" in capsys.readouterr().err
