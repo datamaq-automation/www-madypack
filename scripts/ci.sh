@@ -41,6 +41,6 @@ mkdir "$COV_DIR/home"
 # sumala también a PERMITIDAS en backend/tests/test_aislamiento.py.
 env -i PATH="$PATH" HOME="$COV_DIR/home" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
   PYTHONDONTWRITEBYTECODE=1 MADY_CI_AISLADO=1 COVERAGE_FILE="$COV_DIR/.coverage" \
-  "$PY" -m coverage run -m pytest -q
+  "$PY" -m pytest -q -n auto --cov --cov-report=
 COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
 echo "== CI local OK"
