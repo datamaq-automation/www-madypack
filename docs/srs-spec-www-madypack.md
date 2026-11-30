@@ -129,3 +129,9 @@ pydantic-settings, SQLite en pruebas, PyMySQL en producción (ver `AGENTS.md`).
 
 - Prueba de punta a punta del hito: `backend/tests/e2e/` (sin red). Se actualiza con rutas, SKU y gramaje (#302,
   en curso).
+
+## 11. Motor de costos y precios: contexto aislado (decisión del dueño)
+
+El motor de costos y precios vive dentro de www-madypack como contexto aislado, sin servicio aparte. Solo habla con
+Xubio por puertos (`docs/arquitectura-ddd.md`, sección 9). Lo que Xubio no cubre (costeo, rutas, capacidad, mano de
+obra, márgenes, competencia y formulario público) queda en el motor; lo que sí cubre se consume por puerto.
