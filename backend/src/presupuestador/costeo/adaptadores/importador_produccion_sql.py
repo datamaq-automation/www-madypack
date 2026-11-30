@@ -37,40 +37,8 @@ def importar(
     for registro in registros:
         bolsas[registro.periodo] += registro.cantidad_buena
     try:
-        for periodo in sorted(bolsas):
-            cur.execute(
-                "SELECT 1 FROM produccion_mensual "
-                f"WHERE periodo = {marcador} AND fuente = {marcador}",
-                (periodo, fuente),
-            )
-            if cur.fetchone() is not None:
-                raise ConflictoDeImportacion(
-                    f"el período {periodo} ya tiene datos de la fuente {fuente}"
-                )
-        for periodo in sorted(bolsas):
-            cur.execute(
-                "INSERT INTO produccion_mensual "
-                "(periodo, fuente, bolsas_buenas, version_importacion) "
-                f"VALUES ({marcador}, {marcador}, {marcador}, {marcador})",
-                (periodo, fuente, bolsas[periodo], version),
-            )
-        for indice, r in enumerate(registros):
-            cur.execute(
-                "INSERT INTO tirada (id_tirada, fecha, medida, papel, cantidad_buena, "
-                "cantidad_mala, kilos_papel, kilos_buenos, kilos_malos) "
-                f"VALUES ({', '.join([marcador] * 9)})",
-                (
-                    f"{version}-{indice}",
-                    r.fecha.isoformat(),
-                    r.medida,
-                    r.papel,
-                    r.cantidad_buena,
-                    r.cantidad_mala,
-                    str(r.kilos_papel),
-                    str(r.kilos_buenos),
-                    str(r.kilos_malos),
-                ),
-            )
+        _verificar_sin_conflicto(cur, sorted(bolsas), fuente, marcador)
+        _escribir(cur, registros, bolsas, version, fuente, marcador)
         cur.execute(
             "INSERT INTO importacion (version, fecha, huella_archivo, conteos) "
             f"VALUES ({marcador}, {marcador}, {marcador}, {marcador})",
@@ -81,3 +49,49 @@ def importar(
         conexion.rollback()
         raise
     return "importado"
+
+
+def _verificar_sin_conflicto(cur: Any, periodos: list[str], fuente: str, marcador: str) -> None:
+    for periodo in periodos:
+        cur.execute(
+            f"SELECT 1 FROM produccion_mensual WHERE periodo = {marcador} AND fuente = {marcador}",
+            (periodo, fuente),
+        )
+        if cur.fetchone() is not None:
+            raise ConflictoDeImportacion(
+                f"el período {periodo} ya tiene datos de la fuente {fuente}"
+            )
+
+
+def _escribir(
+    cur: Any,
+    registros: list[RegistroTirada],
+    bolsas: Counter[str],
+    version: str,
+    fuente: str,
+    marcador: str,
+) -> None:
+    for periodo in sorted(bolsas):
+        cur.execute(
+            "INSERT INTO produccion_mensual "
+            "(periodo, fuente, bolsas_buenas, version_importacion) "
+            f"VALUES ({marcador}, {marcador}, {marcador}, {marcador})",
+            (periodo, fuente, bolsas[periodo], version),
+        )
+    for indice, r in enumerate(registros):
+        cur.execute(
+            "INSERT INTO tirada (id_tirada, fecha, medida, papel, cantidad_buena, "
+            "cantidad_mala, kilos_papel, kilos_buenos, kilos_malos) "
+            f"VALUES ({', '.join([marcador] * 9)})",
+            (
+                f"{version}-{indice}",
+                r.fecha.isoformat(),
+                r.medida,
+                r.papel,
+                r.cantidad_buena,
+                r.cantidad_mala,
+                str(r.kilos_papel),
+                str(r.kilos_buenos),
+                str(r.kilos_malos),
+            ),
+        )

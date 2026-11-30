@@ -42,38 +42,52 @@ def traducir_asiento(
     codigo_haber: int,
     centros: Mapping[str, CentroDeCosto],
 ) -> list[RenglonDeGasto]:
-    for requerido in ("externalId", "nombre", "descripcion", "fecha", "numeroDocumento"):
+    _verificar_requeridos(bean)
+    periodo = date.fromisoformat(bean["fecha"][:10])
+    return [
+        RenglonDeGasto(
+            periodo=periodo,
+            cuenta_codigo=_cuenta(item),
+            centro=_centro(item, centros),
+            importe=_signo(item, codigo_debe, codigo_haber) * Decimal(str(item.get("importe", 0))),
+        )
+        for item in bean.get("asientoContableManualItem") or []
+    ]
+
+
+_REQUERIDOS = ("externalId", "nombre", "descripcion", "fecha", "numeroDocumento")
+
+
+def _verificar_requeridos(bean: Mapping[str, Any]) -> None:
+    for requerido in _REQUERIDOS:
         if not isinstance(bean.get(requerido), str):
             raise AsientoInvalido(f"falta el campo requerido {requerido}")
-    periodo = date.fromisoformat(bean["fecha"][:10])
-    renglones: list[RenglonDeGasto] = []
-    for item in bean.get("asientoContableManualItem") or []:
-        debe_haber = item.get("debeHaber")
-        if debe_haber == codigo_debe:
-            signo = 1
-        elif debe_haber == codigo_haber:
-            signo = -1
-        else:
-            raise AsientoInvalido("debeHaber sin código configurado")
-        cuenta = item.get("cuenta") or {}
-        if not isinstance(cuenta.get("codigo"), str):
-            raise AsientoInvalido("renglón sin cuenta.codigo")
-        centro = None
-        if item.get("centroCosto") is not None:
-            codigo_centro = (item["centroCosto"] or {}).get("codigo")
-            if not isinstance(codigo_centro, str) or codigo_centro not in centros:
-                raise AsientoInvalido("centro de costo sin mapear")
-            centro = centros[codigo_centro]
-        importe = Decimal(str(item.get("importe", 0)))
-        renglones.append(
-            RenglonDeGasto(
-                periodo=periodo,
-                cuenta_codigo=cuenta["codigo"],
-                centro=centro,
-                importe=signo * importe,
-            )
-        )
-    return renglones
+
+
+def _signo(item: Mapping[str, Any], codigo_debe: int, codigo_haber: int) -> int:
+    debe_haber = item.get("debeHaber")
+    if debe_haber == codigo_debe:
+        return 1
+    if debe_haber == codigo_haber:
+        return -1
+    raise AsientoInvalido("debeHaber sin código configurado")
+
+
+def _cuenta(item: Mapping[str, Any]) -> str:
+    cuenta = item.get("cuenta") or {}
+    codigo = cuenta.get("codigo")
+    if not isinstance(codigo, str):
+        raise AsientoInvalido("renglón sin cuenta.codigo")
+    return codigo
+
+
+def _centro(item: Mapping[str, Any], centros: Mapping[str, CentroDeCosto]) -> CentroDeCosto | None:
+    if item.get("centroCosto") is None:
+        return None
+    codigo = (item["centroCosto"] or {}).get("codigo")
+    if not isinstance(codigo, str) or codigo not in centros:
+        raise AsientoInvalido("centro de costo sin mapear")
+    return centros[codigo]
 
 
 class ClienteAsientosXubio:
