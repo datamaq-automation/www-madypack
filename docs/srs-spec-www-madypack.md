@@ -142,3 +142,7 @@ obra, márgenes, competencia y formulario público) queda en el motor; lo que s�
   las rutas GET públicas y falla si alguna respuesta trae costos, márgenes o versiones internas (#405).
 - Dependencias y secretos: auditoría con fecha 30/11 en docs/auditoria-dependencias-secretos-2026-11-30.md (#404).
 - Pruebas: ci.sh en paralelo con pytest-xdist y cobertura con pytest-cov (#395), umbral 90 % sin bajar.
+- Medición: `generate_lead` con parámetros descriptivos; intento y error solo a GA4 y dataLayer; la guía de GTM está en
+  `docs/medicion-gtm.md` (#409, #410).
+- Retención: la purga de la base tiene pruebas con datos sintéticos contra la API actual (#411): IP a 90 días, cotizaciones
+  vencidas según RETENCION_COTIZACIONES_MESES, intentos viejos y simulación sin cambios.
