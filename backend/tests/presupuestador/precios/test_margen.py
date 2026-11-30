@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from presupuestador.precios.dominio.margen import (
+from presupuestador.precios.domain.margen import (
     AjusteLineal,
     MargenDinamico,
     MargenFijo,

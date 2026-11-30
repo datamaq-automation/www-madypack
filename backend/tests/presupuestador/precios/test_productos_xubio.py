@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from presupuestador.precios.adaptadores.productos_xubio import (
+from presupuestador.precios.adapters.productos_xubio import (
     ErrorProductosXubio,
     ProductosXubioHttp,
 )

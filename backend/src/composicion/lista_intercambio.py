@@ -20,8 +20,8 @@ from decimal import Decimal
 from pathlib import Path
 
 from composicion.costo_sku import CostosDeBolsa, precios_por_sku
-from presupuestador.precios.aplicacion.lista_intercambio import generar_lista
-from presupuestador.precios.dominio.intercambio import DatosDeLista, ListaInvalida
+from presupuestador.precios.application.lista_intercambio import generar_lista
+from presupuestador.precios.domain.intercambio import DatosDeLista, ListaInvalida
 
 CARGO = "CARGO-001"
 

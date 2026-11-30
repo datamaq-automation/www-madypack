@@ -8,9 +8,9 @@ import pytest
 import yaml
 
 from catalogo.valores import Cantidad, Combinacion, todas_las_combinaciones
-from presupuestador.precios.adaptadores.parametros_precios import ParametrosDePrecios
-from presupuestador.precios.aplicacion.precios_costo_mas_margen import PreciosCostoMasMargen
-from presupuestador.precios.dominio.politica import precio_con_margen
+from presupuestador.precios.adapters.parametros_precios import ParametrosDePrecios
+from presupuestador.precios.application.precios_costo_mas_margen import PreciosCostoMasMargen
+from presupuestador.precios.domain.politica import precio_con_margen
 
 from ..costeo.test_costo_de_combinacion import DATOS
 

@@ -2,7 +2,7 @@
 
 import pytest
 
-from presupuestador.precios.dominio.sku import Sku, SkuInvalido
+from presupuestador.precios.domain.sku import Sku, SkuInvalido
 
 # Los 28 códigos de la hoja STOCK, tal como los entregó xubio-api (solo códigos de producto).
 SKUS_STOCK = [

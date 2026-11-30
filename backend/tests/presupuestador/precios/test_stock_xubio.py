@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from presupuestador.precios.adaptadores.stock_xubio import StockXubioHttp
+from presupuestador.precios.adapters.stock_xubio import StockXubioHttp
 
 
 class _Respuesta:

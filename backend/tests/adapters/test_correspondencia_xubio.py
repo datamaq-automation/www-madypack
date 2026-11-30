@@ -83,7 +83,7 @@ def test_codigo_repetido(tmp_path: Path) -> None:
 
 
 def test_el_sku_de_cada_combinacion_es_el_de_la_funcion_de_skus() -> None:
-    from presupuestador.precios.dominio.correspondencia_sku import sku_de_combinacion
+    from presupuestador.precios.domain.correspondencia_sku import sku_de_combinacion
 
     corr = cargar_correspondencia()
     for combinacion in todas_las_combinaciones():
