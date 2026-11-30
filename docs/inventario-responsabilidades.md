@@ -173,3 +173,8 @@ motor. Este inventario no cambia por esta decisión: la clasificación de cada m
 - Piso de contribución conectado a la fórmula de precio (#403).
 - Qué falta de acceso real a Xubio: confirmar los endpoints y los campos con la API real (#149); cargar los IDs reales de
   los maestros (dueño, #150 y #254); el cableado de presupuestos al flujo (#255 y #291); el mapa insumo → código (#373).
+- Medición (30/11): borrado de `cotizacion/envio.js` (#409, sin uso; el plan de migración lo recrea en su PR 4).
+  `generate_lead` suma `form_name`, `cantidad_items` y `tiene_precio`; `form_submit_attempt` y `generate_lead_error`
+  van solo a GA4 y dataLayer (#410). Guía: `docs/medicion-gtm.md`.
+- Retención (30/11): pruebas de la purga de la base con la API actual: vencidas, IP a 90 días, intentos y plazo en meses
+  (#411). Stash viejo del 12/11 respaldado en `~/respaldos/` (sha256 en el reporte) y descartado.
