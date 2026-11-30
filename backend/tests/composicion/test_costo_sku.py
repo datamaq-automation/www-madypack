@@ -10,6 +10,7 @@ from composicion.costo_sku import (
     con_iva,
     costo_de_descartable,
     costo_de_sku,
+    precio_con_piso_de_contribucion,
     precio_de_sku,
     precio_neto,
     precios_por_sku,
@@ -109,3 +110,8 @@ def test_un_margen_fuera_del_rango_de_cero_a_treinta_falla_con_mensaje_claro() -
         ParametrosDeMargen(Decimal("0.31"), Decimal("0"), Decimal("0.30"))
     with pytest.raises(ValueError, match="entre 0 % y 30 %"):
         ParametrosDeMargen(Decimal("-0.01"), Decimal("0"), Decimal("0.30"))
+
+
+def test_el_piso_de_contribucion_no_deja_el_precio_bajo_el_costo_variable() -> None:
+    assert precio_con_piso_de_contribucion(Decimal("9"), Decimal("10")) == Decimal("10")
+    assert precio_con_piso_de_contribucion(Decimal("13"), Decimal("10")) == Decimal("13")
