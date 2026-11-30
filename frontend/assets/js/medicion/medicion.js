@@ -26,7 +26,7 @@ const EVENTOS = {
 function leerConsentimiento() {
   try {
     return localStorage.getItem(CLAVE_CONSENTIMIENTO);
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -34,7 +34,7 @@ function leerConsentimiento() {
 function guardarConsentimiento(valor) {
   try {
     localStorage.setItem(CLAVE_CONSENTIMIENTO, valor);
-  } catch (e) {
+  } catch {
     /* sin almacenamiento, el aviso vuelve a aparecer en la próxima visita */
   }
 }

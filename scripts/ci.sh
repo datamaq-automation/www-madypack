@@ -43,4 +43,10 @@ env -i PATH="$PATH" HOME="$COV_DIR/home" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
   PYTHONDONTWRITEBYTECODE=1 MADY_CI_AISLADO=1 COVERAGE_FILE="$COV_DIR/.coverage" \
   "$PY" -m pytest -q -n auto --cov --cov-report=
 COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
+echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/frontend-lint.md)"
+if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/eslint" ]; then
+  (cd "$RAIZ" && node_modules/.bin/eslint frontend/assets/js)
+else
+  echo "   omitido: falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)"
+fi
 echo "== CI local OK"

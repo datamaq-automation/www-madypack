@@ -1,0 +1,16 @@
+{
+  "name": "www-madypack-lint",
+  "private": true,
+  "description": "Herramientas de desarrollo para el frontend (ESLint). No se empaquetan para el servidor.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "lint:js": "eslint frontend/assets/js"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.14.0"
+  }
+}
