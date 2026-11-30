@@ -1,5 +1,8 @@
 # Parámetros de costos y márgenes (archivo YAML fuera del repo)
 
+> **Provisorio:** los precios de insumos (papel por kilo, pegamento) se reemplazan por la lectura de compras de
+> Xubio. Hasta entonces, un valor faltante es «pendiente», nunca cero. Ver `docs/inventario-responsabilidades.md`.
+
 Decisión del dueño (14/11/2026): la fuente de los precios es **costos + margen** (SPEC 11 y 12) y los costos y el
 margen viven en un archivo YAML **que nunca se versiona**. En el repo solo hay un ejemplo con todo en `PENDIENTE`
 (`docs/parametros-costos.ejemplo.yaml`). Del sistema solo salen **precios**, nunca costos ni márgenes.

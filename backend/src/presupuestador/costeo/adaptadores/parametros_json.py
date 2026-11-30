@@ -26,6 +26,13 @@ def _acceso_maquina(clave: str) -> Callable[[ParametrosJson, str], Decimal]:
 
 
 class ParametrosJson:
+    """Parámetros de costo leídos del archivo.
+
+    PROVISORIO: los precios de insumos (papel por kilo, pegamento) se reemplazan por la lectura de
+    compras de Xubio (costo desde las facturas de compra). Hasta entonces, un valor faltante es
+    «pendiente», nunca cero. Ver docs/inventario-responsabilidades.md.
+    """
+
     def __init__(self, datos: dict[str, Any]) -> None:
         self._d = datos
         # Falla al arrancar y no en el primer presupuesto: lee todo una vez.
