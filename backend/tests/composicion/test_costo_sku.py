@@ -115,3 +115,23 @@ def test_un_margen_fuera_del_rango_de_cero_a_treinta_falla_con_mensaje_claro() -
 def test_el_piso_de_contribucion_no_deja_el_precio_bajo_el_costo_variable() -> None:
     assert precio_con_piso_de_contribucion(Decimal("9"), Decimal("10")) == Decimal("10")
     assert precio_con_piso_de_contribucion(Decimal("13"), Decimal("10")) == Decimal("13")
+
+
+def test_el_piso_de_contribucion_se_aplica_en_el_precio_del_sku_con_margen_cero() -> None:
+    cero = ParametrosDeMargen(Decimal("0"), Decimal("0"), Decimal("0.30"))
+    # Costo completo 10, costo variable 11 (sintético): sin piso, el precio sería 10.
+    assert precio_de_sku(Decimal("10"), cero, costo_variable=Decimal("11")) == Decimal("11")
+
+
+def test_el_piso_de_contribucion_se_aplica_con_margen_treinta() -> None:
+    treinta = ParametrosDeMargen(Decimal("0.30"), Decimal("0"), Decimal("0.30"))
+    # Costo completo 10 con 30 % = 13; costo variable 8: el piso no cambia el precio.
+    assert precio_de_sku(Decimal("10"), treinta, costo_variable=Decimal("8")) == Decimal("13.00")
+    # Costo variable 15 (sintético): el piso sube el precio a 15.
+    assert precio_de_sku(Decimal("10"), treinta, costo_variable=Decimal("15")) == Decimal("15")
+
+
+def test_sin_costo_variable_el_piso_no_se_aplica_y_sin_costo_sigue_pendiente() -> None:
+    treinta = ParametrosDeMargen(Decimal("0.30"), Decimal("0"), Decimal("0.30"))
+    assert precio_de_sku(Decimal("10"), treinta) == Decimal("13.00")
+    assert precio_de_sku(None, treinta, costo_variable=Decimal("8")) is None
