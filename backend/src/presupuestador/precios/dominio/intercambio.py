@@ -26,7 +26,8 @@ VERSIONES_VALIDAS = (1, 2)
 CODIGOS_V1 = frozenset([f"BOLSA-{n:03d}" for n in range(1, 89)] + ["CARGO-001"])
 # v2: SKU propio <modelo 6 dígitos><M|B><080|100><sufijo de 3 letras>, CARGO-001, o DESC-<MODELO>.
 PATRON_SKU_V2 = re.compile(r"^(\d{6})([MB])(080|100)([A-Z]{3})$")
-PATRON_DESCARTABLE_V2 = re.compile(r"^DESC-\d{6}$")
+PATRON_DESCARTABLE_V2 = re.compile(r"^DESC-[A-Z0-9-]+$")  # mismo regex que la réplica
+PATRON_CARGO_V2 = re.compile(r"^CARGO-\d{3}$")  # mismo regex que la réplica
 CARGO = "CARGO-001"
 
 
@@ -34,7 +35,7 @@ def codigo_valido(codigo: str, version: int) -> bool:
     """Si un código puede ir en la lista de esa versión del formato."""
     if version == 1:
         return codigo in CODIGOS_V1
-    if codigo == CARGO:
+    if PATRON_CARGO_V2.match(codigo):
         return True
     return bool(PATRON_SKU_V2.match(codigo) or PATRON_DESCARTABLE_V2.match(codigo))
 
