@@ -114,36 +114,46 @@ def _texto(valor: object, maximo: int) -> str:
 def _resenas_de(datos: Mapping[str, Any]) -> Resenas:
     items: list[Resena] = []
     for crudo in datos.get("reviews") or []:
-        if not isinstance(crudo, Mapping):
+        resena = _resena(crudo)
+        if resena is None:
             continue
-        atribucion = crudo.get("authorAttribution")
-        autor = _texto(
-            atribucion.get("displayName") if isinstance(atribucion, Mapping) else "", _MAX_AUTOR
-        )
-        cuerpo = crudo.get("text") or crudo.get("originalText")
-        texto = _texto(cuerpo.get("text") if isinstance(cuerpo, Mapping) else "", _MAX_TEXTO)
-        if not autor or not texto:
-            continue
-        puntaje = crudo.get("rating")
-        estrellas = round(puntaje) if isinstance(puntaje, (int, float)) else 0
-        items.append(
-            Resena(
-                autor=autor,
-                estrellas=max(0, min(5, estrellas)),
-                texto=texto,
-                fecha=_texto(crudo.get("relativePublishTimeDescription"), _MAX_FECHA),
-            )
-        )
+        items.append(resena)
         if len(items) == MAX_RESENAS:
             break
+    promedio, total, url = _resumen(datos)
+    return Resenas(promedio=promedio, total=total, url=url, resenas=tuple(items))
+
+
+def _resena(crudo: Any) -> Resena | None:
+    """Una reseña con autor y texto, o None si no sirve."""
+    if not isinstance(crudo, Mapping):
+        return None
+    atribucion = crudo.get("authorAttribution")
+    autor = _texto(
+        atribucion.get("displayName") if isinstance(atribucion, Mapping) else "", _MAX_AUTOR
+    )
+    cuerpo = crudo.get("text") or crudo.get("originalText")
+    texto = _texto(cuerpo.get("text") if isinstance(cuerpo, Mapping) else "", _MAX_TEXTO)
+    if not autor or not texto:
+        return None
+    puntaje = crudo.get("rating")
+    estrellas = round(puntaje) if isinstance(puntaje, (int, float)) else 0
+    return Resena(
+        autor=autor,
+        estrellas=max(0, min(5, estrellas)),
+        texto=texto,
+        fecha=_texto(crudo.get("relativePublishTimeDescription"), _MAX_FECHA),
+    )
+
+
+def _resumen(datos: Mapping[str, Any]) -> tuple[float | None, int, str]:
     promedio, total, url = (
         datos.get("rating"),
         datos.get("userRatingCount"),
         datos.get("googleMapsUri"),
     )
-    return Resenas(
-        promedio=float(promedio) if isinstance(promedio, (int, float)) else None,
-        total=total if isinstance(total, int) and total > 0 else 0,
-        url=url if isinstance(url, str) and url.startswith("https://") else "",
-        resenas=tuple(items),
+    return (
+        float(promedio) if isinstance(promedio, (int, float)) else None,
+        total if isinstance(total, int) and total > 0 else 0,
+        url if isinstance(url, str) and url.startswith("https://") else "",
     )
