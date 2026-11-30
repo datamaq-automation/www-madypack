@@ -63,17 +63,13 @@ def _violaciones() -> list[str]:
     return hallazgos
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="cotizaciones/adapters/persistencia/sqlite.py supera 400 líneas (deuda técnica)",
-)
 def test_no_hay_archivos_que_superen_el_umbral_de_lineas() -> None:
     assert not [h for h in _violaciones() if h.startswith("archivo")]
 
 
 @pytest.mark.xfail(
     strict=True,
-    reason="RepositorioSQLite tiene 17 métodos y supera 250 líneas; plan en issue de deuda técnica",
+    reason="clase ParametrosJson con 18 métodos (deuda técnica)",
 )
 def test_no_hay_clases_dios() -> None:
     assert not [h for h in _violaciones() if h.startswith("clase")]
