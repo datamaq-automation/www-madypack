@@ -13,7 +13,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from presupuestador.precios.dominio.intercambio import DatosDeLista, construir_lista_intercambio
+from presupuestador.precios.domain.intercambio import DatosDeLista, construir_lista_intercambio
 
 # Copia fijada de las reglas de la réplica (formato v2).
 CLAVES_DOCUMENTO = {

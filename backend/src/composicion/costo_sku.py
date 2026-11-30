@@ -14,11 +14,11 @@ from itertools import product
 
 from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from presupuestador.costeo.dominio.variantes.costo_por_variante import costo_de_variante
-from presupuestador.precios.dominio.correspondencia_sku import (
+from presupuestador.precios.domain.correspondencia_sku import (
     gramaje_de_combinacion,
     sku_de_combinacion,
 )
-from presupuestador.precios.dominio.sku import Sku
+from presupuestador.precios.domain.sku import Sku
 
 
 @dataclass(frozen=True, slots=True)

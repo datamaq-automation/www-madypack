@@ -16,7 +16,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from presupuestador.precios.dominio.referencias import (
+from presupuestador.precios.domain.referencias import (
     MINIMO_MUESTRA,
     BandaDeReferencia,
     Clave,

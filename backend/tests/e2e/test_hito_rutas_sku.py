@@ -15,9 +15,9 @@ from presupuestador.costeo.adaptadores.repositorio_valores_memoria import (
 from presupuestador.costeo.aplicacion.ruta_de_combinacion import costo_de_bolsa_por_ruta
 from presupuestador.costeo.dominio.produccion.rutas import Etapa, Ruta, TipoEtapa
 from presupuestador.costeo.dominio.variantes.costo_por_variante import costo_de_variante
-from presupuestador.precios.dominio.correspondencia_sku import sku_de_combinacion
-from presupuestador.precios.dominio.intercambio import DatosDeLista, construir_lista_intercambio
-from presupuestador.precios.dominio.sku import Sku
+from presupuestador.precios.domain.correspondencia_sku import sku_de_combinacion
+from presupuestador.precios.domain.intercambio import DatosDeLista, construir_lista_intercambio
+from presupuestador.precios.domain.sku import Sku
 
 AHORA = datetime(2026, 11, 29, 12)
 FECHA = date(2026, 12, 1)

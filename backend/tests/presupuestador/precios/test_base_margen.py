@@ -13,8 +13,8 @@ import yaml
 
 from catalogo.valores import Cantidad, Combinacion, Medida
 from presupuestador.composicion import precios_desde_archivo
-from presupuestador.precios.adaptadores.parametros_precios import ParametrosDePrecios
-from presupuestador.precios.aplicacion.precios_costo_mas_margen import PreciosCostoMasMargen
+from presupuestador.precios.adapters.parametros_precios import ParametrosDePrecios
+from presupuestador.precios.application.precios_costo_mas_margen import PreciosCostoMasMargen
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
 COMBINACION = Combinacion("Kraft marrón", "Sin manija", Medida("12 x 8 x 19 cm"), "Sin logo")

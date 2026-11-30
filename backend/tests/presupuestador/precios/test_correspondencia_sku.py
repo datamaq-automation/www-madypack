@@ -5,14 +5,14 @@ from itertools import product
 import pytest
 
 from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from presupuestador.precios.dominio.correspondencia_sku import (
+from presupuestador.precios.domain.correspondencia_sku import (
     GRAMAJE_POR_DEFECTO,
     MODELO_POR_MEDIDA,
     gramaje_de_combinacion,
     sku_de_combinacion,
 )
-from presupuestador.precios.dominio.gramaje_fijado import GRAMAJE_FIJADO
-from presupuestador.precios.dominio.sku import Sku
+from presupuestador.precios.domain.gramaje_fijado import GRAMAJE_FIJADO
+from presupuestador.precios.domain.sku import Sku
 
 COMBINACIONES = list(product(PAPELES, MEDIDAS, MANIJAS, LOGOS))
 

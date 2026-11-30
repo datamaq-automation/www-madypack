@@ -36,6 +36,9 @@ def _imports(paquete: str) -> Iterator[tuple[str, str]]:
                 yield origen, nodo.module
 
 
+# Nombres en inglés (#375) equivalentes a los de la regla: se normalizan antes de comparar.
+SINONIMOS_DE_CAPA = {"domain": "dominio", "application": "aplicacion", "adapters": "adaptadores"}
+
 CAPAS_PERMITIDAS = {
     "dominio": {"dominio"},
     "aplicacion": {"dominio", "aplicacion"},
@@ -62,15 +65,17 @@ def _infraccion_presupuestador(origen: str, destino: str) -> str | None:
     partes_o = origen.split(".")
     if len(partes_o) < 3:
         return None  # __init__ de la raíz o de un contexto: no importan nada
-    contexto, capa = partes_o[1], partes_o[2]
+    contexto = partes_o[1]
+    capa = SINONIMOS_DE_CAPA.get(partes_o[2], partes_o[2])
     partes_d = destino.split(".")
     if partes_d[0] == "cotizaciones":
         return _no(origen, destino, "el presupuestador no conoce cotizaciones")
     if partes_d[0] == "presupuestador":
         if len(partes_d) < 3 or partes_d[1] != contexto:
             return _no(origen, destino, "otro contexto del presupuestador")
-        if partes_d[2] not in CAPAS_PERMITIDAS.get(capa, {capa}):
-            return _no(origen, destino, f"la capa {capa} no importa la capa {partes_d[2]}")
+        capa_destino = SINONIMOS_DE_CAPA.get(partes_d[2], partes_d[2])
+        if capa_destino not in CAPAS_PERMITIDAS.get(capa, {capa}):
+            return _no(origen, destino, f"la capa {capa} no importa la capa {capa_destino}")
         return None
     if capa in CAPAS_PERMITIDAS and capa != "adaptadores":
         return _no(origen, destino, f"la capa {capa} no importa nada de afuera")
@@ -109,7 +114,7 @@ def test_la_regla_detecta_las_infracciones() -> None:
         is not None
     )
     assert (
-        infraccion("presupuestador.costeo.adaptadores.m", "presupuestador.precios.dominio")
+        infraccion("presupuestador.costeo.adaptadores.m", "presupuestador.precios.domain")
         is not None
     )
     assert infraccion("cotizaciones.domain.m", "presupuestador.costeo.dominio") is not None

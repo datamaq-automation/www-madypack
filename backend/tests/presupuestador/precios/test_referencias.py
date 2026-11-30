@@ -4,12 +4,12 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from presupuestador.precios.adaptadores.referencias import (
+from presupuestador.precios.adapters.referencias import (
     ReferenciaAutomatica,
     ReferenciaManual,
     normalizar_fila,
 )
-from presupuestador.precios.dominio.referencias import (
+from presupuestador.precios.domain.referencias import (
     BandaDeReferencia,
     Clave,
     Observacion,
