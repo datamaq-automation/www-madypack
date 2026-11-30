@@ -48,7 +48,7 @@ Lectura: con la base completa, el precio por bolsa **sube** en tiradas chicas, p
 
 ## 5. Costo variable como dato informativo (piso de contribución)
 - `CostoPorBolsa.costo_variable` ya existe y queda disponible para quien lo consulte (piso de contribución). **No define el precio** cuando la base es `completo`.
-- La salida pública de `generar_lista_precios` **no** incluye costos ni márgenes (lo verifica `tests/`). El costo variable se expone por la API interna del costeador, no en el JSON de la lista.
+- La salida pública de `generar_lista_precios` (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py) **no** incluye costos ni márgenes (lo verifica `tests/`). El costo variable se expone por la API interna del costeador, no en el JSON de la lista.
 
 ## 6. Cómo se verifica con las 80 combinaciones
 1. Con un YAML de prueba (datos ficticios en `tmp_path`), calcular para cada una de las 80 combinaciones el costo variable y el completo, a tirada de referencia (1.000).

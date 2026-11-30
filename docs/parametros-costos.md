@@ -57,7 +57,7 @@ de `xubio-api` (PR #46: productos `BOLSA-001` a `BOLSA-080`, mapeados por `codig
 
 ```
 PARAMETROS_COSTOS_RUTA=/ruta/parametros-costos.yaml \
-  ../.venv/bin/python -m presupuestador.generar_lista_precios \
+  ../.venv/bin/python -m presupuestador.generar_lista_precios  # (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py) \
   --plantilla /ruta/lista_precios.json --salida /ruta/lista_precios.generada.json
 ```
 

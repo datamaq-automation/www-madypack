@@ -21,7 +21,7 @@ Decisión del dueño (23/11/2026): la fuente de precios es **costos más margen*
 - **Del lado de madypack** (consumidor): `XUBIO_API_URL` (https, o http solo a loopback) y `XUBIO_API_TOKEN` (el mismo token que acepta la copia). Ya existen en `Ajustes` (`xubio_api_url`, `xubio_api_token`, `xubio_api_timeout_seg`).
 
 ## 3. Cómo se genera la lista desde el costeador
-1. `presupuestador.generar_lista_precios` (www-madypack) toma la plantilla `datos_simulados/lista_precios.json` de xubio-api, mapea cada producto por `codigo` (`BOLSA-001` a `BOLSA-080`) a su combinación (`combinacion_de_nombre`), y calcula el precio con `PreciosCostoMasMargen.lista_de_precios()` (costo + margen, sin IVA, cantidad de referencia).
+1. `presupuestador.generar_lista_precios` (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py) (www-madypack) toma la plantilla `datos_simulados/lista_precios.json` de xubio-api, mapea cada producto por `codigo` (`BOLSA-001` a `BOLSA-080`) a su combinación (`combinacion_de_nombre`), y calcula el precio con `PreciosCostoMasMargen.lista_de_precios()` (costo + margen, sin IVA, cantidad de referencia).
 2. La salida tiene `productos[].precio` y `estado` (`CARGADO` o `PENDIENTE`). **No incluye** el bloque `lista.iva` (`alicuota`, `precios_incluyen_iva`), que el sembrador exige antes de aceptar cualquier precio cargado.
 3. Ese archivo se commitea en `xubio-api` (solo precios, sin costos ni margen) y el sembrador lo carga en la copia. Hoy, según el archivo versionado, **0 de 80 están cargados** (`version: 2`).
 
@@ -37,7 +37,7 @@ Parámetros que necesita el costeador (fuera del repo, `PARAMETROS_COSTOS_RUTA`)
 | 4 | La copia en el servidor con la lista nueva | Despliegue de la copia (sembrador) | Dueño, con OK previo |
 | 5 | Que la API exponga la marca de IVA | `xubio-api` (hoy no lo expone) | Propuesta, no bloqueante si se confía en el contrato |
 
-**Punto 3, la clave de mapeo.** Hoy `PreciosXubio` busca por `producto_id` (entero). En la copia, el `producto_id` es el id simulado (`91001` a `91080`) y puede cambiar cuando se reemplace por datos reales. `xubio-api` recomienda mapear por **`codigo`** (`docs/SIMULACION-PRECIOS.md` §5: "conviene mapear por `codigo` de producto y no por `id`"). Propuesta: la correspondencia guarda el `codigo` (`BOLSA-001`…`BOLSA-080`) y `PreciosXubio` indexa por código. El `codigo` sale de la plantilla, por nombre, igual que en `generar_lista_precios`.
+**Punto 3, la clave de mapeo.** Hoy `PreciosXubio` busca por `producto_id` (entero). En la copia, el `producto_id` es el id simulado (`91001` a `91080`) y puede cambiar cuando se reemplace por datos reales. `xubio-api` recomienda mapear por **`codigo`** (`docs/SIMULACION-PRECIOS.md` §5: "conviene mapear por `codigo` de producto y no por `id`"). Propuesta: la correspondencia guarda el `codigo` (`BOLSA-001`…`BOLSA-080`) y `PreciosXubio` indexa por código. El `codigo` sale de la plantilla, por nombre, igual que en `generar_lista_precios` (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py).
 
 ## 5. Validaciones que propongo en la fuente `xubio`
 - Moneda `ARS` (ya lo exige `_precios_de`).
