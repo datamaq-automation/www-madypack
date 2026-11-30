@@ -49,21 +49,7 @@ def purgar_base(ruta_db: Path, ahora: datetime, plazo_meses: int, simular: bool)
         filas = con.execute(
             "SELECT id, creada_en, retencion_hasta, ip_hash_hasta, ip_hash FROM cotizaciones"
         ).fetchall()
-        vencidas: list[int] = []
-        ips: list[int] = []
-        sin_fecha = 0
-        for id_, creada_en, retencion, ip_hasta, ip_hash in filas:
-            creada = _fecha(creada_en)
-            if creada is None:
-                sin_fecha += 1
-                continue
-            vence_datos, vence_ip = vencimientos(creada, plazo_meses)
-            datos_hasta = _fecha(retencion) or vence_datos
-            ip_vence = _fecha(ip_hasta) or vence_ip
-            if datos_hasta <= ahora:
-                vencidas.append(id_)
-            elif ip_hash and ip_vence <= ahora:
-                ips.append(id_)
+        vencidas, ips, sin_fecha = _clasificar(filas, ahora, plazo_meses)
         corte_intentos = ahora - PLAZO_IP
         intentos = con.execute(
             "SELECT COUNT(*) FROM intentos WHERE marca < ?", (int(corte_intentos.timestamp()),)
@@ -73,6 +59,30 @@ def purgar_base(ruta_db: Path, ahora: datetime, plazo_meses: int, simular: bool)
     finally:
         con.close()
     return ConteosBase(len(vencidas), len(ips), int(intentos), sin_fecha)
+
+
+def _clasificar(
+    filas: list[tuple[int, str | None, str | None, str | None, str | None]],
+    ahora: datetime,
+    plazo_meses: int,
+) -> tuple[list[int], list[int], int]:
+    """Ids vencidos (datos) y con IP vencida, y la cantidad de filas con fecha ilegible."""
+    vencidas: list[int] = []
+    ips: list[int] = []
+    sin_fecha = 0
+    for id_, creada_en, retencion, ip_hasta, ip_hash in filas:
+        creada = _fecha(creada_en)
+        if creada is None:
+            sin_fecha += 1
+            continue
+        vence_datos, vence_ip = vencimientos(creada, plazo_meses)
+        datos_hasta = _fecha(retencion) or vence_datos
+        ip_vence = _fecha(ip_hasta) or vence_ip
+        if datos_hasta <= ahora:
+            vencidas.append(id_)
+        elif ip_hash and ip_vence <= ahora:
+            ips.append(id_)
+    return vencidas, ips, sin_fecha
 
 
 def _aplicar(
