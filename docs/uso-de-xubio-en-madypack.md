@@ -62,7 +62,7 @@ consulta no se pierda si Xubio no responde, y en qué etapas se migra. No cambia
 | Estado comercial y seguimiento | nueva, contactada, cotizada, ganada, perdida; primera respuesta | Columnas en `cotizaciones` | **Sí** (estado del presupuesto) |
 | Correo al cliente y a la fábrica | Confirmación y aviso por SMTP propio | `mensajes.py`, correo | **Parcial** (enviarTransaccionPorMail) |
 | Exportes comerciales | CSV diario (export v7) con estados y valores | `exportes`, `exportar_cotizaciones.py` | **Sí** (reportes de Xubio) |
-| Lista de precios | Generador por costo más margen; lectura de la lista de Xubio | `presupuestador/generar_lista_precios.py`, cliente oficial (#294) | No para el cálculo; **sí** para la lista publicada |
+| Lista de precios | Generador por costo más margen; lectura de la lista de Xubio | `presupuestador/generar_lista_precios (retirado; la lista v2 sale de composicion/lista_intercambio.py).py`, cliente oficial (#294) | No para el cálculo; **sí** para la lista publicada |
 | Costos de compra de insumos | Parámetros del YAML (precio del kilo de papel, etc.) | YAML fuera del repo, luego MySQL | Parcial (precioUltCompra, compras) |
 | Stock | No se guarda | — | No |
 | Costeo, sistemas de costo, capacidad, margen, remuneraciones | Cálculo interno | `presupuestador/`, `remuneraciones/` | No (Xubio no los tiene) |

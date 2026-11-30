@@ -6,7 +6,7 @@ sistema de costos**: no se carga a mano ni desde el histórico (decisión del du
 
 ## Cómo se genera hoy (verificado en el código)
 
-- `backend/src/presupuestador/generar_lista_precios.py` toma la plantilla de la lista (80 o 88 combinaciones según el
+- `backend/src/presupuestador/generar_lista_precios.py` (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py) toma la plantilla de la lista (80 o 88 combinaciones según el
   catálogo) y completa `precio` y `estado` para cada código `BOLSA-NNN`.
 - Una combinación sin costo cargado queda con `estado: PENDIENTE` y `precio: null`. **Esa es la lista parcial que ya
   existe**: no inventa valores, y cada bolsa tiene precio solo si todos sus insumos están cargados.
@@ -58,7 +58,7 @@ Nada de eso produce un precio por sí solo: el precio necesita costo, margen y c
    completo. Es el bloque que más tiempo lleva.
 4. **Capacidad normal**: cargar la producción mensual de 2026 para cerrar la ventana de 12 meses.
 5. **Margen y F**: decisiones del dueño. Sin margen no hay precio.
-6. **Generar la lista**: `generar_lista_precios` con el YAML de la versión y la fecha de la lista. Cada bolsa queda
+6. **Generar la lista**: `generar_lista_precios` (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py) con el YAML de la versión y la fecha de la lista. Cada bolsa queda
    `CARGADO` o `PENDIENTE`.
 
 ## Modo lista parcial
