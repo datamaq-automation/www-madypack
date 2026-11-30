@@ -49,14 +49,33 @@ class ClienteXubioOficialHttp:
         except urllib.error.HTTPError as error:
             if error.code == 404:
                 raise ErrorListaPrecios("sin dato: lista o ruta no disponible") from None
+            if error.code == 401:
+                raise ErrorListaPrecios("no autorizado (401): revisar XUBIO_API_TOKEN") from None
             raise ErrorListaPrecios(f"HTTP {error.code}") from None
         except Exception as error:  # red, JSON: sin lista; nunca se muestra el token
             raise ErrorListaPrecios(type(error).__name__) from None
-        return traducir_lista_precio_bean(bean)
+        return traducir_lista_precio_bean(bean, lista_id=lista_id)
 
 
-def traducir_lista_precio_bean(bean: Any) -> dict[str, Any]:
-    """Bean oficial (o envuelto en «datos») → forma normalizada. Sin datos válidos: error."""
+def traducir_lista_precio_bean(bean: Any, lista_id: int | None = None) -> dict[str, Any]:
+    """Bean oficial (o envuelto en «datos») → forma normalizada. Sin datos válidos: error.
+
+    La réplica devuelve un arreglo de listas (desvío conocido, a confirmar con #149): se toma la que
+    tenga listaPrecioID igual al pedido; si no está, es «sin dato».
+    """
+    if isinstance(bean, list):
+        bean = next(
+            (
+                b
+                for b in bean
+                if isinstance(b, Mapping)
+                and lista_id is not None
+                and b.get("listaPrecioID") == lista_id
+            ),
+            None,
+        )
+        if bean is None:
+            raise ErrorListaPrecios("sin dato: la lista pedida no está en la respuesta")
     datos = _datos(bean)
     moneda = datos.get("moneda")
     codigo_moneda = moneda.get("codigo") if isinstance(moneda, Mapping) else None
