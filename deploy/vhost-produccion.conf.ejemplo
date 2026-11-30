@@ -113,6 +113,12 @@
         Require ip 127.0.0.1 ::1
     </Location>
 
+    # Página de error propia (frontend/404.html, con noindex y rutas absolutas). Solo para el 404 del
+    # sitio estático: el 410 de las redirecciones de WordPress y el 403 no cambian, y /api/ se proxea al
+    # backend, que responde su propio 404. Va DESPUÉS de desplegar el release que trae 404.html. Rollback:
+    # quitar la línea y recargar.
+    ErrorDocument 404 /404.html
+
     # Tipos MIME que el frontend necesita (el .htaccess ya no se lee).
     <IfModule mod_mime.c>
         AddType image/webp .webp
