@@ -19,9 +19,9 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from composicion.costo_sku import CostosDeBolsa, precios_por_sku
 from presupuestador.precios.aplicacion.lista_intercambio import generar_lista
 from presupuestador.precios.dominio.intercambio import DatosDeLista, ListaInvalida
-from presupuestador.precios.dominio.skus_stock import SKUS_STOCK
 
 CARGO = "CARGO-001"
 
@@ -38,7 +38,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--solo-completa", action="store_true")
     parser.add_argument("--simulado", action="store_true")
     args = parser.parse_args(argv)
-    precios: dict[str, Decimal | None] = {sku: None for sku in SKUS_STOCK}
+    # Sin costos cargados, todos los SKU quedan pendientes (no se pone cero). Los costos y el margen
+    # los cargará el dueño; hasta entonces la lista sale sin precios.
+    precios: dict[str, Decimal | None] = precios_por_sku(
+        CostosDeBolsa(base={}, manijas=None, impresion=None, descartables={}), margen=None
+    )
     precios[CARGO] = None
     try:
         resultado = generar_lista(

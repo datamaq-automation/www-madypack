@@ -10,7 +10,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
+from itertools import product
 
+from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from presupuestador.costeo.dominio.variantes.costo_por_variante import costo_de_variante
 from presupuestador.precios.dominio.correspondencia_sku import (
     gramaje_de_combinacion,
@@ -63,3 +65,13 @@ def precio_de_sku(costo: Decimal | None, margen: Decimal | None) -> Decimal | No
 
 def _sufijo(sku: Sku) -> str:
     return sku.sufijo
+
+
+def precios_por_sku(costos: CostosDeBolsa, margen: Decimal | None) -> dict[str, Decimal | None]:
+    """Precio de cada SKU de las 88 combinaciones; pendiente si falta un dato."""
+    precios: dict[str, Decimal | None] = {}
+    for papel, medida, manija, logo in product(PAPELES, MEDIDAS, MANIJAS, LOGOS):
+        sku = sku_de_combinacion(papel=papel, medida=medida, manija=manija, logo=logo)
+        costo = costo_de_sku(papel, medida, manija, logo, costos)
+        precios[sku] = precio_de_sku(costo, margen)
+    return precios

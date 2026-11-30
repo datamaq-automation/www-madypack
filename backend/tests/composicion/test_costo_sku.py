@@ -62,3 +62,28 @@ def test_el_precio_queda_pendiente_sin_costo_o_sin_margen() -> None:
 def test_el_precio_con_costo_y_margen_no_tiene_formula_todavia() -> None:
     with pytest.raises(NotImplementedError):
         precio_de_sku(Decimal("10"), Decimal("0.3"))
+
+
+def test_la_lista_tiene_las_88_combinaciones_y_todas_pendientes_sin_costos() -> None:
+    from composicion.costo_sku import precios_por_sku
+
+    precios = precios_por_sku(
+        CostosDeBolsa(base={}, manijas=None, impresion=None, descartables={}), margen=None
+    )
+    assert len(precios) == 88
+    assert all(valor is None for valor in precios.values())
+
+
+def test_con_margen_y_costos_falla_hasta_fijar_la_formula() -> None:
+    import pytest as _pytest
+
+    from composicion.costo_sku import precios_por_sku
+
+    costos = CostosDeBolsa(
+        base={("Kraft marrón", "12,5 x 8 x 19 cm", 100): Decimal("10")},
+        manijas=Decimal("3"),
+        impresion=Decimal("5"),
+        descartables={},
+    )
+    with _pytest.raises(NotImplementedError):
+        precios_por_sku(costos, margen=Decimal("0.3"))
