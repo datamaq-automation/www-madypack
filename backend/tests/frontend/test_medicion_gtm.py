@@ -56,12 +56,20 @@ globalThis.window = globalThis;
 globalThis.MP_MEDICION = caso.config;
 globalThis.dataLayer = [];
 globalThis.gtag = (...a) => llamadas.gtag.push(a);
+const bloqueado = () => { throw new Error('bloqueado por el navegador'); };
+if (caso.gtagAlCargar) globalThis.gtag = bloqueado;
+let errorCarga = null;
 globalThis.fbq = (...a) => llamadas.fbq.push(a);
 globalThis.addEventListener = () => {};
-await import('./medicion.js');
+try {
+  await import('./medicion.js');
+} catch (e) {
+  errorCarga = String(e.message);
+}
+if (caso.gtagDespues) globalThis.gtag = bloqueado;
 if (caso.pedido) window.mpTrack('pedido', caso.pedido);
 for (const [n, d] of caso.eventos || []) window.mpTrack(n, d);
-const salida = { dataLayer: window.dataLayer, gtag: llamadas.gtag, fbq: llamadas.fbq };
+const salida = { dataLayer: window.dataLayer, gtag: llamadas.gtag, fbq: llamadas.fbq, errorCarga };
 salida.infos = infos;
 console.log(JSON.stringify(salida));
 """
@@ -292,3 +300,24 @@ def test_el_mensaje_de_consola_no_lleva_datos_personales(tmp_path: Path) -> None
         pedido={**PEDIDO_OK, "email": "ficticio@example.com"},
     )
     assert "ficticio@example.com" not in json.dumps(res["infos"])
+
+
+def test_si_un_destino_falla_dentro_de_mpTrack_el_dataLayer_igual_recibe_el_evento(
+    tmp_path: Path,
+) -> None:
+    # Regresión: antes, un gtag que lanzaba cortaba el try antes del empuje al dataLayer.
+    res = _correr(tmp_path, pedido=PEDIDO_OK, gtagDespues=True)
+    assert "generate_lead" in [e.get("event") for e in res["dataLayer"]]
+
+
+def test_si_una_etiqueta_falla_al_cargar_mpTrack_queda_definido_y_registra(tmp_path: Path) -> None:
+    # Regresión: antes, un error en cargar() abortaba iniciar() antes de definir mpTrack.
+    res = _correr(tmp_path, pedido=PEDIDO_OK, gtagAlCargar=True)
+    assert res["errorCarga"] == "bloqueado por el navegador"
+    assert "generate_lead" in [e.get("event") for e in res["dataLayer"]]
+
+
+def test_el_respaldo_del_formulario_no_pisa_el_mpTrack_real() -> None:
+    texto = INDEX.read_text(encoding="utf-8")
+    assert "window.mpTrack = window.mpTrack || function () {};" in texto
+    assert "window.mpTrack = function () {};" not in texto

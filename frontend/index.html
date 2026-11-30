@@ -760,8 +760,10 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
 
   /* --- Medición: en assets/js/medicion/medicion.js (módulo). Hasta que el formulario se migre,
      el módulo reemplaza este stub; mientras no cargó, el formulario no hace nada con la medición. */
-  window.mpTrack = function () {};
-  window.mpDebug = function () {};
+  /* Respaldo: medicion.js ya definió window.mpTrack (corre antes que este bloque). Esta línea solo
+     actúa si el módulo no cargó; nunca debe pisar el mpTrack real. */
+  window.mpTrack = window.mpTrack || function () {};
+  window.mpDebug = window.mpDebug || function () {};
 
   /* --- Reseñas de Google (las entrega el backend en JSON) ---------------- */
   (function () {
