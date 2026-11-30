@@ -80,3 +80,19 @@ solo lectura) y no borra archivos; lo prueban `test_retencion_cli.py` y `test_re
 - Si una purga real ya borró filas: volver al release anterior y restaurar el respaldo del paso 1. Lo borrado después
   del respaldo se pierde.
 - Quitar las columnas nuevas (`ALTER TABLE … DROP COLUMN`) solo si hace falta, con el SQLite del servidor que lo permita.
+
+**Verificación del rollback (30/11/2026, solo en una base sintética).** Se creó una base con el esquema de `develop` (las
+seis columnas) usando el código de `develop`, y después se corrió el código del release 4573738 sobre esa base:
+
+- Alta de dos cotizaciones (`POST /api/cotizaciones`): 200 con `ok: true`.
+- Lectura de las filas: sin errores. Exportación del día (`exportar_cotizaciones --fecha`): rc 0, 4 cotizaciones.
+- Respaldo (`respaldar_base`): rc 0, copia con `integrity_check` ok.
+- Retención con la unidad vigente (`retencion --simular --exportes … --respaldos …`): rc 0, sin borrar nada.
+- Restricciones de las columnas nuevas: ninguna es `NOT NULL` sin valor por defecto. `version_precios` y `estado_comercial`
+  son `NOT NULL` con default (`''` y `'nueva'`); las otras cuatro aceptan nulo. Integridad de la base: ok.
+- Las filas que escribió el release quedan con `retencion_hasta` e `ip_hash_hasta` en nulo. El `develop` las completa en
+  su próximo arranque (`completar_vencimientos`), y su purga las calcula en memoria mientras tanto.
+
+Conclusión: el rollback de código a 4573738 **no falla** con las seis columnas nuevas; no hace falta migración de
+reversión ni default adicional. Las columnas quedan ahí y el release anterior las ignora. El driver de la verificación
+quedó fuera del repo, en la carpeta de trabajo de la sesión.
