@@ -69,67 +69,71 @@ facturación o costos de insumos hasta que el dueño levante la postergación de
 | `presupuestador/precios/dominio/indicadores.py` | Margen de contribución y de ganancia | Ninguno | — | propio, Xubio no lo tiene | 70 |
 | `presupuestador/precios/dominio/margen.py`, `pedido_minimo.py`, `variable_competencia.py` | Políticas de margen, pedido mínimo y competencia | Valores con vigencia | — | propio | 141 + 132 + 35 |
 | `presupuestador/precios/dominio/referencias.py` | Bandas de referencia de competidores | Observaciones (manual o externas) | — | propio (la lista de competidores la fija el dueño) | 90 |
-| `presupuestador/precios/dominio/correspondencia_sku.py`, `gramaje_fijado.py`, `skus_stock.py`, `sku.py` | Código SKU propio, gramaje y tabla de stock | Código en el repo (datos de producto, no de stock) | Códigos de producto: el catálogo de Xubio es la fuente | **duplicado, migrar a Xubio** (ver 6.4) | 47 + 60 + 37 + 54 |
+| `presupuestador/precios/dominio/correspondencia_sku.py`, `gramaje_fijado.py`, `skus_stock.py`, `sku.py` | Código SKU propio, gramaje y tabla de stock | Código en el repo (datos de producto, no de stock) | `ProductoVentaBean.codigo` es la fuente del código | **partido** (ver 6.4): el código se lee de Xubio; los atributos técnicos quedan propios | 47 + 60 + 37 + 54 |
 | `presupuestador/precios/dominio/intercambio.py`, `precios/aplicacion/lista_intercambio.py`, `composicion/lista_intercambio.py` | Genera la lista de precios v2 que se carga en Xubio | Archivo de salida | La lista de precios es de Xubio | **duplicado, migrar a Xubio** | 132 + 66 + 78 |
 | `composicion/costo_sku.py`, `composicion/fuentes_precios.py` | Costo y precio por SKU; fuentes de precios | Ninguno | — | propio (el costo de insumos sale de parámetros provisorios) | 124 + 167 |
-| `catalogo/opciones.py`, `catalogo/formato.py` | Medidas, papeles, manijas y logos del sitio | Código | El maestro de productos es de Xubio | dudoso (6.4): el listado público es propio | 37 + 79 |
+| `catalogo/opciones.py`, `catalogo/formato.py` | Medidas, papeles, manijas y logos del sitio | Código | Xubio tiene código, nombre, unidad, categoría, IVA y estado | partido (6.4): atributos técnicos propios; código y nombre de Xubio | 37 + 79 |
 
 ## 5. Remuneraciones
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
-| `remuneraciones/dominio/escala.py`, `politicas.py` | Escala salarial y políticas de costo laboral | Valores (a cargar) | Xubio no tiene mano de obra | dudoso (6.2) | 66 + 105 |
+| `remuneraciones/dominio/escala.py`, `politicas.py` | Escala salarial y políticas de costo laboral | Valores (a cargar) | Xubio no tiene nómina ni sueldos | propio (6.2) | 66 + 105 |
 
 ## 6. Dudosos: opciones y recomendación
 
-Regla aplicada: propio si Xubio no lo cubre. Xubio no tiene producción, recetas, mano de obra ni valuación de stock.
+Regla aplicada: propio si Xubio no lo cubre. Certezas del swagger oficial fijado (63 rutas): Xubio **no tiene**
+órdenes de producción, recetas ni lotes; **no tiene** empleados, nómina ni sueldos; **sí tiene** `ProductoVentaBean`
+(codigo, usrcode, nombre, unidadMedida, categoria, tasaIva, precioUltCompra, activo).
 
-### 6.1 Producción mensual y tiradas
+### 6.1 Producción mensual y tiradas — PROPIO (certeza)
 
 | Opción | Ventajas | Desventajas |
 |---|---|---|
-| A. Propio en www-madypack (planilla importada a MySQL: `produccion_mensual`, `tirada`) | Xubio no la tiene; ya está hecho (#337 a #339) | Un dato más fuera de Xubio |
+| A. Propio en www-madypack (planilla importada a MySQL: `produccion_mensual`, `tirada`) | Xubio no tiene producción; ya está hecho (#337 a #339) | Un dato más fuera de Xubio |
 | B. Cargar producción como ajustes de stock en Xubio | Centraliza depósitos | `ajusteStockBean` no tiene costo; no reemplaza tiradas ni mermas |
 | C. Dejar la planilla como fuente externa, sin importar | Sin código que mantener | Pierde la capacidad normal y la calidad por tirada del costeo |
 
-**Recomendada: A.** Xubio no cubre producción; mantenerla propia no duplica nada.
+**Recomendada: A.** Integración futura posible, solo documentada: la tirada terminada podría reflejarse en Xubio como
+par de ajustes de stock (baja de papel, alta de bolsas) por la bandeja de salida, cuando haya acceso real.
 
-### 6.2 Escala salarial (mano de obra)
+### 6.2 Escala salarial (mano de obra) — PROPIO (certeza)
 
 | Opción | Ventajas | Desventajas |
 |---|---|---|
-| A. Propio (escala, convenio y costo laboral en www-madypack) | Xubio no tiene mano de obra ni horas | Hay que mantener la escala a mano |
-| B. Leer sueldos como asientos contables de Xubio | Una sola fuente si el contador ya los registra | Depende de cómo los cargue el contador; sin horas ni convenio |
+| A. Propio (escala FGB, convenio y política salarial en www-madypack) | Xubio no tiene nómina ni sueldos | Hay que mantener la escala a mano |
+| B. Leer sueldos como asientos contables de Xubio | Una sola fuente de costo si el contador los registra | Sin horas ni convenio; depende de cómo cargue el contador |
 | C. Eliminar el módulo | Menos código | Pierde el costo de mano de obra del costo completo |
 
-**Recomendada: A.** El costo laboral no está en Xubio. Si el contador registra sueldos, B sirve como conciliación, no
-como fuente; se decide cuando haya acceso real.
+**Recomendada: A.** El costo real de mano de obra, cuando se use, entra por los asientos por centro de costo (B como
+fuente de costo real, no como escala).
 
-### 6.3 Informe de evidencia y datos sintéticos
+### 6.3 Informe de evidencia y datos sintéticos — DUDA TÉCNICA (no es tema de Xubio)
 
 | Opción | Ventajas | Desventajas |
 |---|---|---|
-| A. Mantener fuera del camino de producción (operación y pruebas) | No afecta lo que ve el público | Código que hay que mantener |
-| B. Mover a una carpeta de herramientas de prueba | Separa responsabilidades | Cambia rutas internas |
+| A. Mantener dentro del producto, fuera del camino público | Sin cambios | Datos de prueba y código de auditoría en el producto |
+| B. Datos sintéticos solo en tests y fixtures; el informe de evidencia como script que lee datos reales y se ejecuta bajo demanda | El producto queda limpio; la evidencia sigue disponible | Cambia dónde corre el informe (PR aparte) |
 | C. Borrar | Menos código | Pierde la evidencia de auditoría (ISO 27001) |
 
-**Recomendada: A.** No se borra (hay requisito de evidencia); se congela fuera del camino de producción. Mover (B) se
-decide en un PR aparte.
+**Recomendada: B.** Los datos sintéticos nunca viven en el producto. El cambio de ubicación del informe se hace en un
+PR aparte, cuando tenga riesgo bajo; este documento no lo ejecuta.
 
-### 6.4 Maestro de productos
+### 6.4 Maestro de productos — PARTIDO (certeza)
 
-| Opción | Ventajas | Desventajas |
+| Parte | Dónde vive | Motivo |
 |---|---|---|
-| A. Xubio es la fuente: se lee el producto por puerto (`ProductoVentaBean`, `codigo`) | Cumple la regla de fuente única | Depende del acceso real a Xubio |
-| B. Mantener el espejo local (tabla de correspondencia y SKU) | Funciona hoy sin acceso | Es duplicado: dos maestros que pueden divergir |
-| C. Mantener ambos con sincronización | Sin dependencia en vivo | Doble mantenimiento |
+| Código (el SKU propio con gramaje), nombre, unidad, categoría, IVA y estado | **Xubio** (`ProductoVentaBean`) | Xubio ya los tiene: fuente única |
+| Atributos técnicos: papel, medidas, gramaje, manijas, impresión, ruta, descartable asociado | **www-madypack** (propio) | Xubio no los tiene |
+| Vínculo | El **código** | No se duplican nombre ni precio |
 
-**Recomendada: A.** El espejo local (B) queda congelado como respaldo hasta el acceso real; no se amplía.
+**Recomendada: partido.** El espejo local de nombres y precios (tabla de correspondencia) se congela; el código queda
+como clave. Cuando haya acceso real, el código se lee de Xubio por puerto.
 
-## 6b. Dudosos que hay que decidir con el dueño
+## 6b. Decisiones que quedan para el dueño
 
-- **Escala salarial:** si el contador registra sueldos en Xubio (conciliación, sección 6.2).
-- **Producción y tiradas:** si la producción la lleva Xubio en depósitos (sección 6.1).
+- Cuándo se levanta la postergación del acceso real a Xubio (plan de la sección 7).
+- Si el contador registra sueldos en Xubio para usarlos como conciliación del costo laboral (sección 6.2).
 
 ## 7. Plan de adelgazamiento (sin mover ni borrar nada todavía)
 
