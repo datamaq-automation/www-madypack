@@ -57,22 +57,31 @@ class ClienteXubioOficialHttp:
 
 def traducir_lista_precio_bean(bean: Any) -> dict[str, Any]:
     """Bean oficial (o envuelto en «datos») → forma normalizada. Sin datos válidos: error."""
+    datos = _datos(bean)
+    moneda = datos.get("moneda")
+    codigo_moneda = moneda.get("codigo") if isinstance(moneda, Mapping) else None
+    items = [item for linea in datos.get("listaPrecioItem") or [] if (item := _item(linea))]
+    return {"moneda": codigo_moneda, "iva": datos.get("iva"), "items": items}
+
+
+def _datos(bean: Any) -> Mapping[str, Any]:
     if not isinstance(bean, Mapping):
         raise ErrorListaPrecios("respuesta inesperada")
     datos = bean.get("datos", bean)
     if not isinstance(datos, Mapping):
         raise ErrorListaPrecios("respuesta inesperada")
-    moneda = datos.get("moneda")
-    codigo_moneda = moneda.get("codigo") if isinstance(moneda, Mapping) else None
-    items: list[dict[str, Any]] = []
-    for linea in datos.get("listaPrecioItem") or []:
-        if not isinstance(linea, Mapping):
-            continue
-        producto = linea.get("producto")
-        codigo = linea.get("codigo")
-        if codigo is None and isinstance(producto, Mapping):
-            codigo = producto.get("codigo")
-        precio = linea.get("precio")
-        if isinstance(codigo, str) and isinstance(precio, (int, float)) and precio > 0:
-            items.append({"codigo": codigo, "precio": precio})
-    return {"moneda": codigo_moneda, "iva": datos.get("iva"), "items": items}
+    return datos
+
+
+def _item(linea: Any) -> dict[str, Any] | None:
+    """Un renglón válido (código de texto, precio numérico positivo), o None si no sirve."""
+    if not isinstance(linea, Mapping):
+        return None
+    codigo = linea.get("codigo")
+    producto = linea.get("producto")
+    if codigo is None and isinstance(producto, Mapping):
+        codigo = producto.get("codigo")
+    precio = linea.get("precio")
+    if isinstance(codigo, str) and isinstance(precio, int | float) and precio > 0:
+        return {"codigo": codigo, "precio": precio}
+    return None
