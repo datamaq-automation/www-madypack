@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
     # Sin costos cargados, todos los SKU quedan pendientes (no se pone cero). Los costos y el margen
     # los cargará el dueño; hasta entonces la lista sale sin precios.
     precios: dict[str, Decimal | None] = precios_por_sku(
-        CostosDeBolsa(base={}, manijas=None, impresion=None, descartables={}), margen=None
+        CostosDeBolsa(base={}, manijas=None, impresion=None, descartables={}), parametros=None
     )
     precios[CARGO] = None
     try:

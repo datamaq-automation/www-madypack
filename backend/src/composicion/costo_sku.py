@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from itertools import product
 
 from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
@@ -54,24 +54,55 @@ def costo_de_descartable(modelo: str, costos: CostosDeBolsa) -> Decimal | None:
     return costos.descartables.get(modelo)
 
 
-def precio_de_sku(costo: Decimal | None, margen: Decimal | None) -> Decimal | None:
-    """Precio de lista. Sin costo o sin margen, pendiente (None). La fórmula la fija el dueño."""
-    if costo is None or margen is None:
+@dataclass(frozen=True, slots=True)
+class ParametrosDeMargen:
+    """Margen fijo con piso y techo, y decimales del redondeo. Vienen del repositorio de valores."""
+
+    margen: Decimal
+    piso: Decimal
+    techo: Decimal
+    decimales: int = 2
+
+    def __post_init__(self) -> None:
+        if not (Decimal(0) <= self.piso <= self.techo):
+            raise ValueError("el piso y el techo del margen deben cumplir 0 <= piso <= techo")
+        if self.decimales < 0:
+            raise ValueError("los decimales del redondeo no pueden ser negativos")
+
+    @property
+    def margen_aplicado(self) -> Decimal:
+        return min(max(self.margen, self.piso), self.techo)
+
+
+def precio_neto(costo: Decimal, parametros: ParametrosDeMargen) -> Decimal:
+    """Precio neto sin IVA: costo por (1 + margen acotado), redondeado a los decimales."""
+    bruto = costo * (Decimal(1) + parametros.margen_aplicado)
+    return bruto.quantize(Decimal(1).scaleb(-parametros.decimales), rounding=ROUND_HALF_UP)
+
+
+def con_iva(neto: Decimal, alicuota: Decimal) -> Decimal:
+    """Precio para presentar con IVA. Solo presentación: el neto es el que se guarda."""
+    return (neto * (Decimal(1) + alicuota)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def precio_de_sku(costo: Decimal | None, parametros: ParametrosDeMargen | None) -> Decimal | None:
+    """Precio neto del SKU. Sin costo o sin margen cargado, pendiente (None): nunca cero."""
+    if costo is None or parametros is None:
         return None
-    raise NotImplementedError(
-        "la fórmula de precio a partir del costo y el margen la fija el dueño"
-    )
+    return precio_neto(costo, parametros)
 
 
 def _sufijo(sku: Sku) -> str:
     return sku.sufijo
 
 
-def precios_por_sku(costos: CostosDeBolsa, margen: Decimal | None) -> dict[str, Decimal | None]:
+def precios_por_sku(
+    costos: CostosDeBolsa, parametros: ParametrosDeMargen | None
+) -> dict[str, Decimal | None]:
     """Precio de cada SKU de las 88 combinaciones; pendiente si falta un dato."""
     precios: dict[str, Decimal | None] = {}
     for papel, medida, manija, logo in product(PAPELES, MEDIDAS, MANIJAS, LOGOS):
         sku = sku_de_combinacion(papel=papel, medida=medida, manija=manija, logo=logo)
         costo = costo_de_sku(papel, medida, manija, logo, costos)
-        precios[sku] = precio_de_sku(costo, margen)
+        precios[sku] = precio_de_sku(costo, parametros)
     return precios
