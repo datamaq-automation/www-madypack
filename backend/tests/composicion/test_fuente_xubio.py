@@ -36,7 +36,7 @@ class ClienteFalso:
 def _lista_completa(precio: float = 100.0) -> dict[str, Any]:
     """Lista falsa con los 88 códigos de la correspondencia versionada."""
     corr = cargar_correspondencia()
-    codigos = [corr.codigo(c) for c in todas_las_combinaciones()]
+    codigos = [corr.sku(c) for c in todas_las_combinaciones()]
     return {"moneda": "ARS", "iva": 21, "items": [{"codigo": c, "precio": precio} for c in codigos]}
 
 
@@ -131,7 +131,7 @@ def test_si_xubio_api_no_responde_el_resumen_lo_dice_sin_precios() -> None:
 
 
 def test_una_lista_parcial_cuenta_solo_lo_que_trae() -> None:
-    parcial = {"moneda": "ARS", "iva": 21, "items": [{"codigo": "BOLSA-001", "precio": 10}]}
+    parcial = {"moneda": "ARS", "iva": 21, "items": [{"codigo": "120819M100CML", "precio": 10}]}
     datos = _fuente_con(ClienteFalso(parcial)).resumen()
     assert datos["combinaciones_con_valor"] == 1
 

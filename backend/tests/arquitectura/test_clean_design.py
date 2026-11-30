@@ -94,6 +94,9 @@ EXCEPCIONES_NOMBRADAS: dict[str, str] = {
     "cotizaciones/adapters/precios/correspondencia.py:Correspondencia.producto_id": (
         "consulta del índice de correspondencia"
     ),
+    "cotizaciones/adapters/precios/correspondencia.py:Correspondencia.sku": (
+        "consulta del índice de correspondencia por SKU"
+    ),
     "cotizaciones/adapters/xubio/clientes_presupuestos_memoria.py:ClientesEnMemoria.buscar": (
         "consulta por identificación del puerto de clientes"
     ),
