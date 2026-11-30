@@ -124,13 +124,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"no existe la base: {ruta_db}")
         return 1
     if args.orden == "listar":
-        if args.email is not None:
-            for id_, creada, estado in buscar_por_email(ruta_db, args.email):
-                print(f"id {id_} · {creada[:10]} · {estado}")
-            return 0
-        for estado, cantidad in contar_por_estado(ruta_db).items():
-            print(f"{estado}: {cantidad}")
+        return _listar(ruta_db, args.email)
+    return _marcar(ruta_db, args)
+
+
+def _listar(ruta_db: Path, email: str | None) -> int:
+    if email is not None:
+        for id_, creada, estado in buscar_por_email(ruta_db, email):
+            print(f"id {id_} · {creada[:10]} · {estado}")
         return 0
+    for estado, cantidad in contar_por_estado(ruta_db).items():
+        print(f"{estado}: {cantidad}")
+    return 0
+
+
+def _marcar(ruta_db: Path, args: argparse.Namespace) -> int:
     ahora = args.ahora if args.ahora is not None else RelojSistema().ahora()
     if ahora.tzinfo is None:
         ahora = ahora.replace(tzinfo=UTC)
