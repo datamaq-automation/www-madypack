@@ -129,3 +129,16 @@ vigencia. Los **datos confidenciales de planillas** entran por importación punt
 - Alcance del contexto de Presupuestos (`presupuestador/presupuestos/`), que no se revisó aquí.
 - Destino de los datos de planillas (recomendado: MySQL de www-madypack, por importación puntual).
 - Credenciales de MySQL y creación del esquema y del usuario en el servidor: plan de DevOps con OK del dueño.
+
+## 8. Convención de nombres de capas (decisión 29/11/2026, opción A del diagnóstico)
+
+Diagnóstico: `docs/diagnostico-estructura-carpetas.md`.
+
+- **Capas nuevas** usan los nombres en inglés de `cotizaciones`: `domain`, `application`, `adapters`,
+  `infrastructure`. Un módulo nuevo no usa `dominio`, `aplicacion` ni `adaptadores`.
+- **Lo existente en español** (`presupuestador`: `precios/dominio`, `costeo/dominio`, `costeo/adaptadores`,
+  `aplicacion`) se queda como está. No se mueve en masa.
+- **Unificar de a un paquete por PR**: cuando un paquete se toque por otra razón, sus capas pasan a los nombres en
+  inglés en ese mismo PR. Nunca en un movimiento masivo. Las rutas públicas y los contratos no cambian.
+- Las pruebas espejo siguen la misma regla: el nombre de la carpeta de prueba es el de la capa del código que prueba.
+- La regla se verifica en revisión de PR; una prueba automática que la imponga es un paso posterior, si hace falta.
