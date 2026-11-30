@@ -4,7 +4,7 @@ Contrato: docs/FORMATO-INTERCAMBIO-LISTA.md de xubio-api. Reglas:
 - Solo las claves del contrato. Ningún costo, margen ni cantidad de referencia puede entrar.
 - Precios: texto con dos decimales, mayores que cero, netos (sin IVA). No positivo es error.
 - Un producto pendiente (precio None) NO aparece: se informa aparte, nunca como cero.
-- Códigos: BOLSA-001 a BOLSA-088 y CARGO-001. Un código desconocido es error.
+- Códigos: SKU propio, CARGO-nnn y DESC-<MODELO> (v2). Un código desconocido es error.
 - hash: sha256 de los ítems {codigo, precio} ordenados por código, JSON compacto con claves
   ordenadas, UTF-8 sin escapar, prefijo «sha256:».
 """
@@ -22,8 +22,7 @@ from typing import Any
 
 FORMATO = "lista-precio-intercambio"
 VERSION_ACTUAL = 2  # desde la transición (29/11/2026): v2 con SKU; v1 queda solo como historial
-VERSIONES_VALIDAS = (1, 2)
-CODIGOS_V1 = frozenset([f"BOLSA-{n:03d}" for n in range(1, 89)] + ["CARGO-001"])
+VERSIONES_VALIDAS = (2,)  # solo v2: Xubio ya no acepta v1 (BOLSA-NNN retirado)
 # v2: SKU propio <modelo 6 dígitos><M|B><080|100><sufijo de 3 letras>, CARGO-001, o DESC-<MODELO>.
 PATRON_SKU_V2 = re.compile(r"^(\d{6})([MB])(080|100)([A-Z]{3})$")
 PATRON_DESCARTABLE_V2 = re.compile(r"^DESC-[A-Z0-9-]+$")  # mismo regex que la réplica
@@ -33,8 +32,6 @@ CARGO = "CARGO-001"
 
 def codigo_valido(codigo: str, version: int) -> bool:
     """Si un código puede ir en la lista de esa versión del formato."""
-    if version == 1:
-        return codigo in CODIGOS_V1
     if PATRON_CARGO_V2.match(codigo):
         return True
     return bool(PATRON_SKU_V2.match(codigo) or PATRON_DESCARTABLE_V2.match(codigo))

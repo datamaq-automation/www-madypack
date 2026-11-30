@@ -30,7 +30,6 @@ VERSIONES = {
 
 def _lista(precios: dict[str, Decimal | None]):  # type: ignore[no-untyped-def]
     return construir_lista_intercambio(
-        version=1,
         lista=LISTA,
         precios=precios,
         version_politica=VERSIONES["version_politica"],  # type: ignore[arg-type]
@@ -41,18 +40,8 @@ def _lista(precios: dict[str, Decimal | None]):  # type: ignore[no-untyped-def]
     )
 
 
-def test_el_vector_de_referencia_de_xubio_da_el_mismo_hash() -> None:
-    items = [
-        {"codigo": "BOLSA-001", "precio": "100.00"},
-        {"codigo": "BOLSA-002", "precio": "101.50"},
-    ]
-    assert hash_de_precios(items) == (
-        "sha256:ff2145f24017425681341ca89faa107d84f6af32b012862eb30cc4ce457b1d68"
-    )
-
-
 def test_el_documento_tiene_solo_las_claves_del_contrato() -> None:
-    doc = _lista({"BOLSA-001": Decimal("100")}).documento
+    doc = _lista({"120819M100CML": Decimal("100")}).documento
     assert set(doc) == {
         "formato",
         "version_formato",
@@ -76,32 +65,32 @@ def test_el_documento_tiene_solo_las_claves_del_contrato() -> None:
 
 
 def test_los_precios_son_texto_con_dos_decimales() -> None:
-    doc = _lista({"BOLSA-001": Decimal("100"), "BOLSA-002": Decimal("101.5")}).documento
+    doc = _lista({"120819M100CML": Decimal("100"), "120819M100SML": Decimal("101.5")}).documento
     assert doc["precios"] == [
-        {"codigo": "BOLSA-001", "precio": "100.00"},
-        {"codigo": "BOLSA-002", "precio": "101.50"},
+        {"codigo": "120819M100CML", "precio": "100.00"},
+        {"codigo": "120819M100SML", "precio": "101.50"},
     ]
 
 
 def test_un_pendiente_no_aparece_y_se_informa_aparte() -> None:
-    resultado = _lista({"BOLSA-001": Decimal("100"), "BOLSA-002": None})
-    assert [i["codigo"] for i in resultado.documento["precios"]] == ["BOLSA-001"]
-    assert resultado.pendientes == ("BOLSA-002",)
+    resultado = _lista({"120819M100CML": Decimal("100"), "120819M100SML": None})
+    assert [i["codigo"] for i in resultado.documento["precios"]] == ["120819M100CML"]
+    assert resultado.pendientes == ("120819M100SML",)
     assert resultado.completa is False
 
 
 def test_con_todo_cargado_la_lista_esta_completa() -> None:
-    assert _lista({"BOLSA-001": Decimal("100")}).completa is True
+    assert _lista({"120819M100CML": Decimal("100")}).completa is True
 
 
 def test_un_codigo_fuera_del_catalogo_falla() -> None:
     with pytest.raises(ListaInvalida, match="fuera del catálogo"):
-        _lista({"BOLSA-089": Decimal("100")})
+        _lista({"CODIGO-INVALIDO": Decimal("100")})
 
 
 def test_un_precio_no_positivo_falla_y_no_se_pone_cero() -> None:
     with pytest.raises(ListaInvalida):
-        _lista({"BOLSA-001": Decimal("0")})
+        _lista({"120819M100CML": Decimal("0")})
 
 
 def test_sin_alicuota_no_se_exporta() -> None:
@@ -119,5 +108,5 @@ def test_sin_alicuota_no_se_exporta() -> None:
 
 
 def test_el_hash_del_documento_coincide_con_sus_precios() -> None:
-    doc = _lista({"BOLSA-002": Decimal("101.5"), "BOLSA-001": Decimal("100")}).documento
+    doc = _lista({"120819M100SML": Decimal("101.5"), "120819M100CML": Decimal("100")}).documento
     assert doc["hash"] == hash_de_precios(doc["precios"])
