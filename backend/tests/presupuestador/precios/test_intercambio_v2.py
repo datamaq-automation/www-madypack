@@ -47,12 +47,7 @@ def test_v2_rechaza_codigos_mal_formados(codigo: str) -> None:
     assert not codigo_valido(codigo, 2)
 
 
-def test_v1_sigue_disponible_como_historial() -> None:
-    doc = _construir({"BOLSA-001": Decimal("100")}, version=1).documento
-    assert doc["version_formato"] == 1
-
-
-def test_un_sku_en_v1_se_rechaza() -> None:
+def test_la_version_1_ya_no_se_acepta() -> None:
     with pytest.raises(ListaInvalida):
         _construir({"120819M100SML": Decimal("100")}, version=1)
 

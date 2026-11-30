@@ -25,14 +25,13 @@ def _generar(precios: dict[str, Decimal | None], solo_completa: bool = False):  
         generador_version="prueba",
         fecha=FECHA,
         solo_completa=solo_completa,
-        version=1,
     )
 
 
 def test_los_precios_por_combinacion_pasan_a_su_codigo() -> None:
-    codigos = {COMB_A: "BOLSA-001", COMB_B: "BOLSA-002"}
+    codigos = {COMB_A: "120819M100CML", COMB_B: "120819M100SML"}
     por_codigo = precios_por_codigo({COMB_A: Decimal("100"), COMB_B: None}, codigos.get)
-    assert por_codigo == {"BOLSA-001": Decimal("100"), "BOLSA-002": None}
+    assert por_codigo == {"120819M100CML": Decimal("100"), "120819M100SML": None}
 
 
 def test_una_combinacion_sin_codigo_es_error() -> None:
@@ -41,27 +40,29 @@ def test_una_combinacion_sin_codigo_es_error() -> None:
 
 
 def test_modo_parcial_deja_los_pendientes_fuera_y_los_informa() -> None:
-    resultado = _generar({"BOLSA-001": Decimal("100"), "BOLSA-002": None, "CARGO-001": None})
-    assert [p["codigo"] for p in resultado.documento["precios"]] == ["BOLSA-001"]
-    assert resultado.pendientes == ("BOLSA-002", "CARGO-001")
+    resultado = _generar(
+        {"120819M100CML": Decimal("100"), "120819M100SML": None, "CARGO-001": None}
+    )
+    assert [p["codigo"] for p in resultado.documento["precios"]] == ["120819M100CML"]
+    assert resultado.pendientes == ("120819M100SML", "CARGO-001")
     assert resultado.completa is False
 
 
 def test_solo_completa_falla_si_queda_algun_pendiente() -> None:
     with pytest.raises(ListaInvalida, match="pendientes"):
-        _generar({"BOLSA-001": None}, solo_completa=True)
+        _generar({"120819M100CML": None}, solo_completa=True)
 
 
 def test_solo_completa_genera_si_todo_tiene_precio() -> None:
     resultado = _generar(
-        {"BOLSA-001": Decimal("100"), "CARGO-001": Decimal("50")}, solo_completa=True
+        {"120819M100CML": Decimal("100"), "CARGO-001": Decimal("50")}, solo_completa=True
     )
     assert resultado.completa is True
     assert resultado.documento["hash"].startswith("sha256:")
 
 
 def test_la_procedencia_del_documento_es_www_madypack() -> None:
-    doc = _generar({"BOLSA-001": Decimal("100")}).documento
+    doc = _generar({"120819M100CML": Decimal("100")}).documento
     assert doc["procedencia"] == {
         "generador": "www-madypack",
         "version_generador": "prueba",

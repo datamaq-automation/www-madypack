@@ -1,7 +1,7 @@
 """Cliente de la API oficial de Xubio 1.1 para la lista de precios (anticorrupción).
 
 Traduce el bean oficial `listaPrecioBean` a la forma normalizada que consume `PreciosXubio`:
-    {"moneda": "ARS", "iva": 21, "items": [{"codigo": "BOLSA-001", "precio": 100.0}, ...]}
+    {"moneda": "ARS", "iva": 21, "items": [{"codigo": "120819M100CML", "precio": 100.0}, ...]}
 Así, cuando cambie la fuente (simulador u API oficial), solo cambia XUBIO_API_URL.
 
 Reglas:
