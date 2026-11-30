@@ -35,12 +35,14 @@ def test_v2_es_la_version_por_defecto_y_usa_el_sku() -> None:
     assert doc["precios"] == [{"codigo": "120819M100SML", "precio": "100.00"}]
 
 
-@pytest.mark.parametrize("codigo", ["120819M100SML", "301643M100SML", "CARGO-001", "DESC-120819"])
+@pytest.mark.parametrize(
+    "codigo", ["120819M100SML", "301643M100SML", "CARGO-001", "DESC-120819", "DESC-MOD-A1"]
+)
 def test_v2_acepta_sku_cargo_y_descartables(codigo: str) -> None:
     assert codigo_valido(codigo, 2)
 
 
-@pytest.mark.parametrize("codigo", ["120819X100SML", "120819M090SML", "BOLSA-001", "DESC-12081"])
+@pytest.mark.parametrize("codigo", ["120819X100SML", "120819M090SML", "BOLSA-001", "DESC-ab_c"])
 def test_v2_rechaza_codigos_mal_formados(codigo: str) -> None:
     assert not codigo_valido(codigo, 2)
 
