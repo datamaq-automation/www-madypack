@@ -11,6 +11,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
 from catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
@@ -66,19 +67,37 @@ async def _recibir_cotizacion(
     """Lógica del formulario de /api/cotizaciones: validación, antispam, idempotencia y contador por
     hora. El caso de uso (SMTP y SQLite, bloqueantes) corre en el threadpool: un correo lento no
     frena a las demás peticiones del proceso."""
+    formulario = await _leer_formulario(request)
+    if isinstance(formulario, Response):
+        return formulario
+    datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
+    entrada = _entrada(request, datos, idempotency_key, ip_config)
+    resultado = await run_in_threadpool(caso.ejecutar, entrada)
+    if _quiere_json(request):
+        return _respuesta_json(resultado)
+    return _respuesta_sin_js(resultado)
+
+
+async def _leer_formulario(request: Request) -> FormData | Response:
+    """El formulario, o la respuesta de rechazo si Starlette no lo admite (campos o partes)."""
     try:
-        formulario = await request.form(
-            max_fields=MAX_CAMPOS, max_files=0, max_part_size=MAX_PARTE_BYTES
-        )
+        return await request.form(max_fields=MAX_CAMPOS, max_files=0, max_part_size=MAX_PARTE_BYTES)
     except ErrorHttpStarlette as exc:
-        # Starlette convierte MultiPartException en 400 dentro de FastAPI: demasiados campos,
-        # un archivo o una parte enorme. Lo que llegue por acá es un formulario que no admitimos.
+        # Starlette convierte MultiPartException en 400 dentro de FastAPI. Lo que llegue acá es un
+        # formulario que no admitimos.
         if exc.status_code != 400:
             raise
         if _quiere_json(request):
             return JSONResponse({"ok": False, "errores": ["campos"]}, status_code=422)
         return RedirectResponse(f"{_PAGINA}?error=1#cotizar", status_code=303)
-    datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
+
+
+def _entrada(
+    request: Request,
+    datos: dict[str, str],
+    idempotency_key: str | None,
+    ip_config: IpConfig,
+) -> Entrada:
     try:
         tiempo = int(datos.get("t", "0") or 0)
     except ValueError:
@@ -86,7 +105,7 @@ async def _recibir_cotizacion(
     clave = (
         idempotency_key if idempotency_key and _CLAVE_IDEMPOTENCIA.match(idempotency_key) else None
     )
-    entrada = Entrada(
+    return Entrada(
         datos=datos,
         ip=ip_del_cliente(
             request.client.host if request.client else "",
@@ -99,10 +118,6 @@ async def _recibir_cotizacion(
         token_verificacion=datos.get("cf-turnstile-response", ""),
         clave_idempotencia=clave,
     )
-    resultado = await run_in_threadpool(caso.ejecutar, entrada)
-    if _quiere_json(request):
-        return _respuesta_json(resultado)
-    return _respuesta_sin_js(resultado)
 
 
 def crear_router(
