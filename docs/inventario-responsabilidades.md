@@ -156,3 +156,9 @@ Lo que **no** se borra sin decisión del dueño: cotizaciones (datos personales)
 
 Lo que se puede hacer **ya, sin acceso a Xubio**: documentar (este inventario), mantener los parámetros marcados como
 provisorios, definir la interfaz de los puertos con adaptadores en memoria, y congelar lo propio (paso 5).
+
+## 8. Forma del motor (decisión del dueño)
+
+El motor de costos y precios vive en www-madypack como contexto aislado, sin servicio aparte. Sus fronteras con Xubio
+son puertos: lo que Xubio cubre se consume por puerto (y se migra según la sección 7), y lo que no cubre se queda en el
+motor. Este inventario no cambia por esta decisión: la clasificación de cada módulo sigue vigente.

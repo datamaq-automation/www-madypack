@@ -142,3 +142,11 @@ Diagnóstico: `docs/diagnostico-estructura-carpetas.md`.
   inglés en ese mismo PR. Nunca en un movimiento masivo. Las rutas públicas y los contratos no cambian.
 - Las pruebas espejo siguen la misma regla: el nombre de la carpeta de prueba es el de la capa del código que prueba.
 - La regla se verifica en revisión de PR; una prueba automática que la imponga es un paso posterior, si hace falta.
+
+## 9. Motor de costos y precios: contexto aislado dentro de www-madypack (decisión del dueño)
+
+- El motor de costos y precios **vive en www-madypack** como contexto aislado: no hay servicio aparte.
+- Sus fronteras: solo habla con Xubio **por puertos** (lectura de compras, productos, listas y stock; escritura de
+  presupuestos por la bandeja de salida). Ningún módulo del motor importa cliente HTTP ni base de datos de Xubio
+  directamente; los adaptadores viven en `adapters/` y se inyectan en la raíz de composición.
+- El motor no conoce el sitio público ni el formulario: cotizaciones consume el motor por sus puertos, no al revés.
