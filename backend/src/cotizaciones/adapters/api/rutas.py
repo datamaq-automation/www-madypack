@@ -128,8 +128,18 @@ def crear_router(
     precios: Mapping[str, object] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
+    _rutas_publicas(router, commit, resenas, precios)
+    _rutas_de_redireccion(router)
+    _rutas_de_cotizacion(router, caso, ip_config)
+    return router
 
-    # HEAD igual que GET (status y cabeceras, sin cuerpo): un monitor o `curl -I` no ve un 404.
+
+def _rutas_publicas(
+    router: APIRouter,
+    commit: str,
+    resenas: FuenteResenas | None,
+    precios: Mapping[str, object] | None,
+) -> None:
     @router.api_route("/salud", methods=["GET", "HEAD"])
     def salud() -> dict[str, object]:
         # Solo lo necesario para verificar un despliegue: sin rutas ni versiones de librerías.
@@ -161,6 +171,8 @@ def crear_router(
             "cantidad_minima": CANTIDAD_MINIMA,
         }
 
+
+def _rutas_de_redireccion(router: APIRouter) -> None:
     @router.get("/cotizaciones", include_in_schema=False)
     def sin_formulario() -> RedirectResponse:
         return RedirectResponse(f"{_PAGINA}#cotizar", status_code=303)
@@ -170,6 +182,8 @@ def crear_router(
         # El sitio enlaza acá; la URL con el mensaje predefinido se arma una sola vez en el backend.
         return RedirectResponse(url_whatsapp(), status_code=302)
 
+
+def _rutas_de_cotizacion(router: APIRouter, caso: RegistrarCotizacion, ip_config: IpConfig) -> None:
     @router.post("/cotizaciones")
     async def crear_cotizacion(
         request: Request,
@@ -182,5 +196,3 @@ def crear_router(
                 return JSONResponse({"ok": False, "errores": ["origen"]}, status_code=403)
             return RedirectResponse(f"{_PAGINA}?error=1#cotizar", status_code=303)
         return await _recibir_cotizacion(request, caso, ip_config, idempotency_key)
-
-    return router
