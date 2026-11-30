@@ -101,39 +101,14 @@ def construir_export(
     v7: `seguimiento` trae un elemento por cotización del día. Sin él, todas cuentan como «nueva»,
     sin responder 0 y sin mediana. `sin_responder` y la mediana son una FOTO al momento `ahora`:
     repetir la fecha más tarde puede dar otro valor (el resto del archivo no cambia)."""
-    por_estado: dict[str, int] = {estado: 0 for estado in ESTADOS_MAIL}
-    por_canal: dict[str, int] = {canal: 0 for canal in CANALES}
-    valor_total = Decimal(0)
-    sin_valor = 0
-    for fila in filas:
-        estado, canal = fila[0], fila[1]
-        valor = fila[2] if len(fila) > 2 else None
-        if valor is None:
-            sin_valor += 1
-        else:
-            valor_total += valor
-        if canal not in por_canal:
-            raise ValueError(f"canal desconocido: {canal!r}")
-        por_estado[estado] = por_estado.get(estado, 0) + 1
-        por_canal[canal] += 1
-    rechazados = {motivo: 0 for motivo in MOTIVOS_RECHAZO}
-    for motivo, cantidad in (rechazos or {}).items():
-        if motivo not in rechazados:
-            raise ValueError(f"motivo de rechazo desconocido: {motivo!r}")
-        rechazados[motivo] = cantidad
+    por_estado, por_canal, valor_total, sin_valor = _contar_filas(filas)
+    rechazados = _rechazos_validados(rechazos)
     total = sum(por_estado.values())
     if sum(por_canal.values()) != total:
         raise ValueError("el conteo por canal no coincide con el total")
-    if seguimiento is None:
-        comerciales = {estado: 0 for estado in ESTADOS_COMERCIALES}
-        comerciales["nueva"] = total
-        sin_responder, mediana = 0, None
-    else:
-        if ahora is None:
-            raise ValueError("con seguimiento hace falta `ahora`")
-        comerciales, sin_responder, mediana = _seguimiento(seguimiento, ahora, horas_sin_responder)
-        if sum(comerciales.values()) != total:
-            raise ValueError("el seguimiento no coincide con el total")
+    comerciales, sin_responder, mediana = _bloque_comercial(
+        total, seguimiento, ahora, horas_sin_responder
+    )
     return {
         "version": VERSION_ESQUEMA,
         "fecha": fecha.isoformat(),
@@ -152,3 +127,49 @@ def construir_export(
 def dia_de_ayer(ahora: datetime) -> date:
     """Día de negocio anterior al de `ahora`: el que cubre el export diario de las 06:00."""
     return dia_de_negocio(ahora) - timedelta(days=1)
+
+
+def _contar_filas(filas: Iterable[Fila]) -> tuple[dict[str, int], dict[str, int], Decimal, int]:
+    por_estado: dict[str, int] = {estado: 0 for estado in ESTADOS_MAIL}
+    por_canal: dict[str, int] = {canal: 0 for canal in CANALES}
+    valor_total = Decimal(0)
+    sin_valor = 0
+    for fila in filas:
+        estado, canal = fila[0], fila[1]
+        valor = fila[2] if len(fila) > 2 else None
+        if valor is None:
+            sin_valor += 1
+        else:
+            valor_total += valor
+        if canal not in por_canal:
+            raise ValueError(f"canal desconocido: {canal!r}")
+        por_estado[estado] = por_estado.get(estado, 0) + 1
+        por_canal[canal] += 1
+    return por_estado, por_canal, valor_total, sin_valor
+
+
+def _rechazos_validados(rechazos: Mapping[str, int] | None) -> dict[str, int]:
+    rechazados = {motivo: 0 for motivo in MOTIVOS_RECHAZO}
+    for motivo, cantidad in (rechazos or {}).items():
+        if motivo not in rechazados:
+            raise ValueError(f"motivo de rechazo desconocido: {motivo!r}")
+        rechazados[motivo] = cantidad
+    return rechazados
+
+
+def _bloque_comercial(
+    total: int,
+    seguimiento: Iterable[Seguimiento] | None,
+    ahora: datetime | None,
+    horas_sin_responder: int,
+) -> tuple[dict[str, int], int, float | None]:
+    if seguimiento is None:
+        comerciales = {estado: 0 for estado in ESTADOS_COMERCIALES}
+        comerciales["nueva"] = total
+        return comerciales, 0, None
+    if ahora is None:
+        raise ValueError("con seguimiento hace falta `ahora`")
+    comerciales, sin_responder, mediana = _seguimiento(seguimiento, ahora, horas_sin_responder)
+    if sum(comerciales.values()) != total:
+        raise ValueError("el seguimiento no coincide con el total")
+    return comerciales, sin_responder, mediana
