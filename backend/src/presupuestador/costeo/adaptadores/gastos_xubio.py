@@ -7,13 +7,28 @@ llegan configurados (Xubio no lo confirmó), y un debeHaber con otro valor falla
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import json
+import re
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping
 from datetime import date
 from decimal import Decimal
 from typing import Any
 
 from presupuestador.costeo.dominio.costos_fijos.fuente_de_gastos import RenglonDeGasto
 from presupuestador.costeo.dominio.costos_fijos.grupos import CentroDeCosto
+
+
+class ErrorGastosXubio(RuntimeError):
+    """La lectura falló por algo distinto de «sin dato»."""
+
+
+class NoAutorizado(ErrorGastosXubio):
+    """Token ausente o inválido (401). El cuerpo no se registra."""
+
+
+_ID_AAAAMM = re.compile(r"^\d{6}$")
 
 
 class AsientoInvalido(ValueError):
@@ -59,3 +74,48 @@ def traducir_asiento(
             )
         )
     return renglones
+
+
+class ClienteAsientosXubio:
+    """GET /API/1.1/asientoContableManualBean/{id}, con id AAAAMM (transaccionid de costos fijos).
+
+    404 → None («sin dato»). 401 → NoAutorizado. Otros códigos → ErrorGastosXubio, sin cuerpo.
+    Tolerante a los cuerpos de error de la réplica; la conformidad con Xubio real: #149.
+    """
+
+    def __init__(
+        self,
+        base_url: str,
+        token: str,
+        *,
+        timeout: float = 10.0,
+        abrir: Callable[..., Any] = urllib.request.urlopen,
+    ) -> None:
+        self._base = base_url.rstrip("/")
+        self._token = token
+        self._timeout = timeout
+        self._abrir = abrir
+
+    def asiento(self, id_aaaamm: str) -> Mapping[str, Any] | None:
+        if not _ID_AAAAMM.match(id_aaaamm):
+            raise ValueError("el id del asiento debe ser AAAAMM (seis dígitos)")
+        pedido = urllib.request.Request(
+            f"{self._base}/API/1.1/asientoContableManualBean/{id_aaaamm}",
+            headers={"Authorization": f"Bearer {self._token}", "Accept": "application/json"},
+        )
+        try:
+            with self._abrir(pedido, timeout=self._timeout) as respuesta:
+                cuerpo = respuesta.read().decode("utf-8")
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return None
+            if error.code == 401:
+                raise NoAutorizado("token ausente o inválido") from None
+            raise ErrorGastosXubio(f"respuesta HTTP {error.code}") from None
+        try:
+            datos = json.loads(cuerpo)
+        except json.JSONDecodeError:
+            raise ErrorGastosXubio("respuesta que no es JSON") from None
+        if not isinstance(datos, Mapping):
+            raise ErrorGastosXubio("respuesta inesperada")
+        return datos
