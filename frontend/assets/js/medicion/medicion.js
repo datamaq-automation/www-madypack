@@ -165,11 +165,12 @@ function iniciar() {
       datos = datos || {};
       /* Pedido: transaction_id siempre; value y currency solo si el servidor dio un valor (SPEC 09). */
       if (nombre === 'pedido') datos = datosDePedido(datos);
-      if (window.gtag && cfg.ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
-      if (window.fbq && cfg.pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
+      /* Envío directo a GA4, Meta y Ads. Con envioDirecto en false, lo cuenta GTM (evita el conteo doble). */
+      if (cfg.envioDirecto && window.gtag && cfg.ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
+      if (cfg.envioDirecto && window.fbq && cfg.pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
       const etiqueta = EVENTOS[nombre].ads && cfg.adsConversion && cfg.adsConversion[EVENTOS[nombre].ads];
       const extra = nombre === 'pedido' ? camposDeConversion(datos) : {};
-      if (window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', Object.assign({ send_to: cfg.ads + '/' + etiqueta }, extra));
+      if (cfg.envioDirecto && window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', Object.assign({ send_to: cfg.ads + '/' + etiqueta }, extra));
       /* Con GTM, el mismo evento va al dataLayer (solo campos de datosParaGtm) para que los activadores lo vean. */
       if (cfg.gtm && window.dataLayer) window.dataLayer.push(Object.assign({ event: EVENTOS[nombre].ga }, datosParaGtm(datos)));
     } catch (error) {
