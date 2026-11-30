@@ -95,3 +95,24 @@ def test_el_token_no_aparece_en_el_error_de_red() -> None:
 def test_una_respuesta_que_no_es_un_bean_es_error() -> None:
     with pytest.raises(ErrorListaPrecios):
         traducir_lista_precio_bean(["no", "es", "un", "bean"])
+
+
+def test_una_respuesta_en_arreglo_toma_la_lista_pedida() -> None:
+    # Forma de la réplica (desvío conocido): arreglo de listas. Datos sintéticos.
+    bean = [
+        {
+            "listaPrecioID": 9101,
+            "nombre": "Lista sintética",
+            "moneda": {"codigo": "ARS"},
+            "iva": 21,
+            "listaPrecioItem": [],
+        },
+        {"listaPrecioID": 9102, "nombre": "Otra sintética", "listaPrecioItem": []},
+    ]
+    traducida = traducir_lista_precio_bean(bean, lista_id=9101)
+    assert traducida["moneda"] == "ARS"
+
+
+def test_un_arreglo_sin_la_lista_pedida_es_sin_dato() -> None:
+    with pytest.raises(ErrorListaPrecios, match="sin dato"):
+        traducir_lista_precio_bean([{"listaPrecioID": 9102, "listaPrecioItem": []}], lista_id=9101)
