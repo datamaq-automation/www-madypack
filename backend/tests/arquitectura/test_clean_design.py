@@ -1,14 +1,13 @@
 """Diseño limpio (adaptado de la plantilla spec): herencia y métodos intermediarios.
 
-Umbrales de la plantilla, sin relajar. Lo que no los cumple es xfail estricto, con plan en un issue.
+Umbrales sin relajar. Los intermediarios que hoy existen son excepciones nombradas con motivo
+(plan en #335); un intermediario nuevo falla, y una excepción que ya no lo es también falla.
 """
 
 from __future__ import annotations
 
 import ast
 from pathlib import Path
-
-import pytest
 
 RAIZ = Path(__file__).resolve().parents[2] / "src"
 MAX_PROFUNDIDAD_HERENCIA = 2
@@ -82,9 +81,50 @@ def test_la_herencia_no_supera_la_profundidad_maxima() -> None:
     assert not profundas
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="hay métodos intermediarios que solo delegan (9); plan en issue de deuda técnica",
-)
-def test_no_hay_metodos_intermediarios() -> None:
-    assert not _intermediarios()
+# Excepciones nombradas (plan de #335): métodos que solo delegan y se quedan por diseño.
+# Las consultas a un diccionario de un adaptador o de un valor son la API del puerto; los
+# ajustes de margen delegan en el ajuste lineal compartido. Un intermediario nuevo falla.
+EXCEPCIONES_NOMBRADAS: dict[str, str] = {
+    "cotizaciones/adapters/bandeja/memoria.py:BandejaDeSalidaEnMemoria.obtener": (
+        "consulta por clave del puerto de la bandeja"
+    ),
+    "cotizaciones/adapters/precios/correspondencia.py:Correspondencia.codigo": (
+        "consulta del índice de correspondencia"
+    ),
+    "cotizaciones/adapters/precios/correspondencia.py:Correspondencia.producto_id": (
+        "consulta del índice de correspondencia"
+    ),
+    "cotizaciones/adapters/xubio/clientes_presupuestos_memoria.py:ClientesEnMemoria.buscar": (
+        "consulta por identificación del puerto de clientes"
+    ),
+    "presupuestador/costeo/adaptadores/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
+        "traduce la ruta a clave y contenido del repositorio de valores"
+    ),
+    "presupuestador/precios/dominio/margen.py:UtilizacionPlanta.ajuste": (
+        "variable de margen: delega en el ajuste lineal compartido"
+    ),
+    "presupuestador/precios/dominio/margen.py:RotacionStock.ajuste": (
+        "variable de margen: delega en el ajuste lineal compartido"
+    ),
+    "presupuestador/precios/dominio/margen.py:VariacionCostoPapel.ajuste": (
+        "variable de margen: delega en el ajuste lineal compartido"
+    ),
+    "remuneraciones/dominio/escala.py:EscalaSalarial.mensual": (
+        "consulta de la categoría en la escala"
+    ),
+}
+
+
+def _sin_prefijo() -> list[str]:
+    return [h.removeprefix("src/") for h in _intermediarios()]
+
+
+def test_no_hay_metodos_intermediarios_fuera_de_las_excepciones() -> None:
+    nuevos = [h for h in _sin_prefijo() if h not in EXCEPCIONES_NOMBRADAS]
+    assert not nuevos
+
+
+def test_las_excepciones_siguen_siendo_intermediarios() -> None:
+    vigentes = set(_sin_prefijo())
+    caducas = [e for e in EXCEPCIONES_NOMBRADAS if e not in vigentes]
+    assert not caducas
