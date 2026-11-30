@@ -8,6 +8,8 @@
 import {
   CLAVE_CONSENTIMIENTO,
   configValida,
+  motivoSinEnvio,
+  motivoSinMedicion,
   consentActualizado,
   consentPorDefecto,
   debeMedir,
@@ -139,6 +141,7 @@ function iniciar() {
 
   /* Sin medición configurada, o fuera de los dominios, no hay aviso ni etiquetas. */
   if (!debeMedir(cfg, location.hostname, location.search)) {
+    if (forzado) console.info('[medicion] no mide en esta página: ' + (motivoSinMedicion(cfg, location.hostname, location.search) || 'motivo desconocido'));
     window.mpTrack = function () {};
     return;
   }
@@ -163,6 +166,8 @@ function iniciar() {
 
   /* Un error de medición nunca llega al formulario: si falla, se registra y se sigue. */
   window.mpTrack = function (nombre, datos) {
+    const motivo = motivoSinEnvio({ cargado: cargado, nombreEvento: nombre, conocido: Boolean(EVENTOS[nombre]) });
+    if (forzado && motivo) console.info('[medicion] no envía ' + nombre + ': ' + motivo);
     if (!cargado || !EVENTOS[nombre]) return;
     try {
       datos = datos || {};
@@ -176,6 +181,7 @@ function iniciar() {
       if (cfg.envioDirecto && window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', Object.assign({ send_to: cfg.ads + '/' + etiqueta }, extra));
       /* Con GTM, el mismo evento va al dataLayer (solo campos de datosParaGtm) para que los activadores lo vean. */
       if (cfg.gtm && window.dataLayer) window.dataLayer.push(Object.assign({ event: EVENTOS[nombre].ga }, datosParaGtm(datos)));
+      else if (forzado) console.info('[medicion] ' + nombre + ': no va al dataLayer (no hay GTM configurado o no cargó)');
     } catch (error) {
       if (forzado) console.warn('[medicion] no se pudo registrar', nombre, error);
     }

@@ -38,6 +38,8 @@ CONFIG_FICTICIA = {
 RUNNER = r"""
 const caso = JSON.parse(process.argv[2]);
 const llamadas = { gtag: [], fbq: [] };
+const infos = [];
+console.info = (...a) => infos.push(a.join(' '));
 function el() {
   const e = { hidden: false, offsetHeight: 0, dataset: {}, style: { setProperty() {} } };
   Object.assign(e, { classList: { toggle() {} }, addEventListener() {}, focus() {},
@@ -59,6 +61,7 @@ await import('./medicion.js');
 if (caso.pedido) window.mpTrack('pedido', caso.pedido);
 for (const [n, d] of caso.eventos || []) window.mpTrack(n, d);
 const salida = { dataLayer: window.dataLayer, gtag: llamadas.gtag, fbq: llamadas.fbq };
+salida.infos = infos;
 console.log(JSON.stringify(salida));
 """
 
@@ -247,3 +250,44 @@ def test_los_payloads_de_la_pagina_solo_llevan_campos_permitidos() -> None:
         for cuerpo in cuerpos:
             claves = set(re.findall(r"(\w+)\s*:", cuerpo))
             assert claves <= permitidos, (nombre, claves - permitidos)
+
+
+PRUEBA = "?probar-medicion=1"
+SIN_ETIQUETAS = {**CONFIG_FICTICIA, "ga4": "", "metaPixel": "", "googleAds": "", "gtm": ""}
+
+
+def test_en_uso_normal_no_se_escribe_nada_en_consola(tmp_path: Path) -> None:
+    res = _correr(tmp_path, pedido=PEDIDO_OK, consentimiento="no")
+    assert res["infos"] == []
+
+
+def test_con_probar_sin_consentimiento_la_consola_dice_por_que(tmp_path: Path) -> None:
+    res = _correr(tmp_path, search=PRUEBA, consentimiento="no", pedido=PEDIDO_OK)
+    assert any("no envía pedido: sin consentimiento" in i for i in res["infos"])
+    assert res["dataLayer"] == [] and res["gtag"] == []  # el comportamiento no cambia
+
+
+def test_con_probar_un_evento_desconocido_se_dice(tmp_path: Path) -> None:
+    res = _correr(tmp_path, search=PRUEBA, eventos=[["evento_raro", {}]])
+    assert any("evento desconocido: evento_raro" in i for i in res["infos"])
+
+
+def test_con_probar_sin_etiquetas_se_dice_que_no_mide(tmp_path: Path) -> None:
+    res = _correr(tmp_path, search=PRUEBA, config=SIN_ETIQUETAS)
+    assert any("no mide en esta página: no hay etiquetas" in i for i in res["infos"])
+
+
+def test_con_probar_sin_GTM_se_avisa_que_no_hay_dataLayer_y_GA4_igual_sale(tmp_path: Path) -> None:
+    res = _correr(tmp_path, search=PRUEBA, config={**CONFIG_FICTICIA, "gtm": ""}, pedido=PEDIDO_OK)
+    assert any("generate_lead" not in i and "no va al dataLayer" in i for i in res["infos"])
+    assert [a for a in res["gtag"] if a[0] == "event" and a[1] == "generate_lead"]
+
+
+def test_el_mensaje_de_consola_no_lleva_datos_personales(tmp_path: Path) -> None:
+    res = _correr(
+        tmp_path,
+        search=PRUEBA,
+        consentimiento="no",
+        pedido={**PEDIDO_OK, "email": "ficticio@example.com"},
+    )
+    assert "ficticio@example.com" not in json.dumps(res["infos"])
