@@ -27,7 +27,7 @@ import tempfile
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from cotizaciones.domain.canales import canal_de
 from cotizaciones.domain.exportes import (
@@ -83,21 +83,7 @@ def leer_creaciones(
         )
         pedidas = ", ".join(c if c in columnas else "NULL" for c in opcionales)
         filas = con.execute(f"SELECT creada_en, estado_mail, {pedidas} FROM cotizaciones")
-        return [
-            (
-                str(creada),
-                str(estado),
-                str(fuente or ""),
-                str(medio or ""),
-                str(gclid or ""),
-                None if valor is None else Decimal(valor),
-                str(comercial or "nueva"),
-                None if primera is None else str(primera),
-            )
-            for creada, estado, fuente, medio, gclid, valor, comercial, primera in (
-                filas.fetchall()
-            )
-        ]
+        return [_normalizar_fila(*fila) for fila in filas.fetchall()]
     finally:
         con.close()
 
@@ -235,3 +221,29 @@ def main(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
+
+
+def _texto(valor: object, por_defecto: str = "") -> str:
+    return str(valor or por_defecto)
+
+
+def _normalizar_fila(
+    creada: Any,
+    estado: Any,
+    fuente: Any,
+    medio: Any,
+    gclid: Any,
+    valor: Any,
+    comercial: Any,
+    primera: Any,
+) -> tuple[str, str, str, str, str, Decimal | None, str, str | None]:
+    return (
+        str(creada),
+        str(estado),
+        _texto(fuente),
+        _texto(medio),
+        _texto(gclid),
+        None if valor is None else Decimal(valor),
+        _texto(comercial, "nueva"),
+        None if primera is None else str(primera),
+    )
