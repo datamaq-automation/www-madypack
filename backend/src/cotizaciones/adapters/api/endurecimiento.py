@@ -56,19 +56,32 @@ class LimiteCuerpo:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        for nombre, valor in scope.get("headers", []):
-            if nombre == b"content-length":
-                try:
-                    tamano = int(valor)
-                except ValueError:
-                    await _responder_json(send, 400, {"ok": False, "errores": ["cabecera"]})
-                    return
-                if tamano > self.max_bytes:
-                    await _responder_json(send, 413, {"ok": False, "errores": ["cuerpo"]})
-                    return
-
+        rechazo = self._rechazo_por_cabecera(scope)
+        if rechazo is not None:
+            await _responder_json(send, *rechazo)
+            return
         # Se lee el cuerpo completo (tope MAX_CUERPO_BYTES) antes de llamar a la app. Así un
         # cuerpo chunked grande responde 413 antes de que nadie lo procese.
+        datos = await self._leer_cuerpo(receive)
+        if datos is None:
+            await _responder_json(send, 413, {"ok": False, "errores": ["cuerpo"]})
+            return
+        await self.app(scope, _receive_repetido(datos, receive), send)
+
+    def _rechazo_por_cabecera(self, scope: Scope) -> tuple[int, dict[str, object]] | None:
+        for nombre, valor in scope.get("headers", []):
+            if nombre != b"content-length":
+                continue
+            try:
+                tamano = int(valor)
+            except ValueError:
+                return 400, {"ok": False, "errores": ["cabecera"]}
+            if tamano > self.max_bytes:
+                return 413, {"ok": False, "errores": ["cuerpo"]}
+        return None
+
+    async def _leer_cuerpo(self, receive: Receive) -> bytes | None:
+        """El cuerpo completo, o None si supera el tope. Una desconexión corta la lectura."""
         partes: list[bytes] = []
         total = 0
         while True:
@@ -78,24 +91,26 @@ class LimiteCuerpo:
             trozo = bytes(mensaje.get("body", b""))
             total += len(trozo)
             if total > self.max_bytes:
-                await _responder_json(send, 413, {"ok": False, "errores": ["cuerpo"]})
-                return
+                return None
             partes.append(trozo)
             if not mensaje.get("more_body", False):
                 break
-        datos = b"".join(partes)
-        entregado = False
+        return b"".join(partes)
 
-        async def receive_repetido() -> Mensaje:
-            # Una vez entregado el cuerpo, el canal real sigue: su próxima señal es la desconexión.
-            # (Devolver un http.disconnect aquí haría que FileResponse corte la respuesta.)
-            nonlocal entregado
-            if not entregado:
-                entregado = True
-                return {"type": "http.request", "body": datos, "more_body": False}
-            return await receive()
 
-        await self.app(scope, receive_repetido, send)
+def _receive_repetido(datos: bytes, receive: Receive) -> Receive:
+    """Entrega el cuerpo ya leído una vez; después, el canal real (su próxima señal es la
+    desconexión). Un http.disconnect aquí cortaría la respuesta de FileResponse."""
+    entregado = False
+
+    async def receive_repetido() -> Mensaje:
+        nonlocal entregado
+        if not entregado:
+            entregado = True
+            return {"type": "http.request", "body": datos, "more_body": False}
+        return await receive()
+
+    return receive_repetido
 
 
 class NoGuardarEnCache:
