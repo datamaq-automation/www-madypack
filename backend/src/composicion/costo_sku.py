@@ -101,11 +101,22 @@ def precio_con_piso_de_contribucion(precio: Decimal, costo_variable: Decimal) ->
     return max(precio, costo_variable)
 
 
-def precio_de_sku(costo: Decimal | None, parametros: ParametrosDeMargen | None) -> Decimal | None:
-    """Precio neto del SKU. Sin costo o sin margen cargado, pendiente (None): nunca cero."""
+def precio_de_sku(
+    costo: Decimal | None,
+    parametros: ParametrosDeMargen | None,
+    costo_variable: Decimal | None = None,
+) -> Decimal | None:
+    """Precio neto del SKU. Sin costo o sin margen cargado, pendiente (None): nunca cero.
+
+    Con costo variable, el piso de contribución aplica (el precio no baja de ese costo).
+    Sin costo variable, el piso espera ese dato.
+    """
     if costo is None or parametros is None:
         return None
-    return precio_neto(costo, parametros)
+    neto = precio_neto(costo, parametros)
+    if costo_variable is None:
+        return neto
+    return precio_con_piso_de_contribucion(neto, costo_variable)
 
 
 def _sufijo(sku: Sku) -> str:
