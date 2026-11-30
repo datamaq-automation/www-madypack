@@ -138,43 +138,20 @@ class RegistrarCotizacion:
         p = self._politica
         ahora = self._reloj.ahora()
         ip_hash = self._hash_ip(clave_de_limite(entrada.ip))
-        desde = ahora - VENTANA_LIMITE
-        if entrada.datos.get("web", "").strip():
-            return self._rechazar("honeypot", ahora, ip_hash)
-        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
-            return self._rechazar("rapido", ahora, ip_hash)
-        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
-            return self._rechazar("rapido", ahora, ip_hash)
-
-        token = entrada.token_verificacion.strip()
-        # Límite normal: cuenta todos los intentos de la IP (con token, sin token y rechazados).
-        bloqueo = self._pasa_el_limite(ip_hash, p.limite_por_hora, ahora, desde)
-        if bloqueo is None and self._verificador is not None and not token:
-            # Sin token (sin JavaScript): se acepta, pero con un tope más bajo que cuenta SOLO los
-            # intentos sin token, en una clave aparte. Un envío con token no lo consume.
-            bloqueo = self._pasa_el_limite(
-                ip_hash + CLAVE_SIN_TOKEN, p.limite_por_hora_sin_verificacion, ahora, desde
-            )
-        if bloqueo is not None:
-            return bloqueo
-
+        rechazo = self._chequeos_previos(entrada, ahora, ip_hash)
+        if rechazo is None:
+            rechazo = self._chequeo_de_limite(entrada, ahora, ip_hash)
+        if rechazo is not None:
+            return rechazo
         try:
             cotizacion = validar_cotizacion(entrada.datos)
         except ErroresDeValidacion as exc:
             if "minimo" in exc.campos:
                 self._contar("minimo", ahora)
             return Resultado(ok=False, codigo=422, errores=tuple(exc.campos))
-
-        if self._verificador is not None and token:
-            veredicto = self._verificador.verificar(token, entrada.ip)
-            if veredicto == "invalido":
-                self._contar("verificacion", ahora)
-                return Resultado(ok=False, codigo=422, errores=("verificacion",))
-            if veredicto == "no_disponible":
-                # Cloudflare no respondió: se deja pasar el envío (una cotización perdida cuesta
-                # más que un robot) y se cuenta aparte, para ver si el servicio falla.
-                self._contar("verificacion_no_disponible", ahora)
-
+        rechazo = self._verificar_humano(entrada, ahora)
+        if rechazo is not None:
+            return rechazo
         valor, version = self._estimar(cotizacion)
         nuevo = Registro(
             cotizacion=cotizacion,
@@ -192,23 +169,63 @@ class RegistrarCotizacion:
         registro, creada = self._repo.guardar_si_nueva(nuevo)
         if not creada:
             log.info("cotización repetida id=%s, no se duplica", registro.id)
-
         if registro.estado_mail != "enviado":
             resultado_mail = self._enviar_madypack(registro)
             if resultado_mail == "fallo":
                 return Resultado(ok=False, codigo=500, id=registro.id)
             if resultado_mail in ("deshabilitado", "en_curso"):
                 # "en_curso": otro proceso ya lo está enviando; no se manda dos veces.
-                return Resultado(
-                    ok=True,
-                    codigo=200,
-                    id=registro.id,
-                    valor_estimado=registro.valor_estimado,
-                    desglose=DesgloseIva.desde_neto(registro.valor_estimado, p.alicuota_iva),
-                )
+                return self._exito(registro)
             registro = replace(registro, estado_mail="enviado")
-
         self._enviar_confirmacion(registro)
+        return self._exito(registro)
+
+    def _chequeos_previos(
+        self, entrada: Entrada, ahora: datetime, ip_hash: str
+    ) -> Resultado | None:
+        """Trampa para robots (campo oculto) y envío demasiado rápido."""
+        p = self._politica
+        if entrada.datos.get("web", "").strip():
+            return self._rechazar("honeypot", ahora, ip_hash)
+        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
+            return self._rechazar("rapido", ahora, ip_hash)
+        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
+            return self._rechazar("rapido", ahora, ip_hash)
+        return None
+
+    def _chequeo_de_limite(
+        self, entrada: Entrada, ahora: datetime, ip_hash: str
+    ) -> Resultado | None:
+        """Límite por IP. Sin token (sin JavaScript) hay un tope más bajo en una clave aparte."""
+        p = self._politica
+        desde = ahora - VENTANA_LIMITE
+        token = entrada.token_verificacion.strip()
+        # Límite normal: cuenta todos los intentos de la IP (con token, sin token y rechazados).
+        bloqueo = self._pasa_el_limite(ip_hash, p.limite_por_hora, ahora, desde)
+        if bloqueo is None and self._verificador is not None and not token:
+            # Sin token: se acepta, pero con un tope más bajo que cuenta SOLO los intentos sin
+            # token, en una clave aparte. Un envío con token no lo consume.
+            bloqueo = self._pasa_el_limite(
+                ip_hash + CLAVE_SIN_TOKEN, p.limite_por_hora_sin_verificacion, ahora, desde
+            )
+        return bloqueo
+
+    def _verificar_humano(self, entrada: Entrada, ahora: datetime) -> Resultado | None:
+        token = entrada.token_verificacion.strip()
+        if self._verificador is None or not token:
+            return None
+        veredicto = self._verificador.verificar(token, entrada.ip)
+        if veredicto == "invalido":
+            self._contar("verificacion", ahora)
+            return Resultado(ok=False, codigo=422, errores=("verificacion",))
+        if veredicto == "no_disponible":
+            # Cloudflare no respondió: se deja pasar el envío (una cotización perdida cuesta más
+            # que un robot) y se cuenta aparte, para ver si el servicio falla.
+            self._contar("verificacion_no_disponible", ahora)
+        return None
+
+    def _exito(self, registro: Registro) -> Resultado:
+        p = self._politica
         return Resultado(
             ok=True,
             codigo=200,
