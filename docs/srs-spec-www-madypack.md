@@ -135,3 +135,10 @@ pydantic-settings, SQLite en pruebas, PyMySQL en producción (ver `AGENTS.md`).
 El motor de costos y precios vive dentro de www-madypack como contexto aislado, sin servicio aparte. Solo habla con
 Xubio por puertos (`docs/arquitectura-ddd.md`, sección 9). Lo que Xubio no cubre (costeo, rutas, capacidad, mano de
 obra, márgenes, competencia y formulario público) queda en el motor; lo que sí cubre se consume por puerto.
+
+## 12. Estado al 30/11/2026
+
+- Superficie HTTP: límite de cuerpo (413), límite de envíos (429), cabeceras de seguridad y una prueba que recorre todas
+  las rutas GET públicas y falla si alguna respuesta trae costos, márgenes o versiones internas (#405).
+- Dependencias y secretos: auditoría con fecha 30/11 en docs/auditoria-dependencias-secretos-2026-11-30.md (#404).
+- Pruebas: ci.sh en paralelo con pytest-xdist y cobertura con pytest-cov (#395), umbral 90 % sin bajar.
