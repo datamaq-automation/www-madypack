@@ -15,11 +15,15 @@ Estado: 30/11/2026. Vale para `madypack.com.ar`. Lo que el sitio manda y cómo s
 
 | Evento (nombre en el dataLayer) | Cuándo sale | Variables que trae |
 |---|---|---|
-| `generate_lead` | Cotización enviada y confirmada por el servidor | `transaction_id` (id de la cotización), `value` (ARS sin IVA, solo si hay precio), `currency` (`ARS`, solo con `value`), `content_name` ("Cotización web") |
+| `generate_lead` | Cotización enviada y confirmada por el servidor (**la única conversión del formulario**) | `transaction_id` (id de la cotización), `value` (ARS sin IVA, solo si hay precio), `currency` (`ARS`, solo con `value`), `content_name` ("Cotización web"), `form_name` ("cotizacion"), `cantidad_items` (cantidad de tipos de bolsa), `tiene_precio` (sí/no) |
+| `form_submit_attempt` | Cada clic en "Enviar", después de quitar las líneas vacías, aunque después falle | `form_name`, `cantidad_items` |
+| `generate_lead_error` | El envío falló: el servidor rechazó la cotización o no hubo respuesta | `form_name`, `motivo` (`rechazo_servidor` o `error_de_red`) |
 | `click_whatsapp` | Clic en cualquier botón de WhatsApp | `ubicacion` (flotante, o la sección donde está el botón) |
 | `file_download` | Clic en el catálogo PDF | `file_name` (catalogo-madypack.pdf), `content_name` ("Catálogo PDF") |
 
 Notas:
+- `form_submit_attempt` y `generate_lead_error` van solo a GA4 y al dataLayer. **No son conversiones**: no se
+  configuran en Google Ads ni en Meta.
 - `transaction_id` llega en cada cotización confirmada. `value` y `currency` llegan solo si el servidor calculó un
   valor; si no hay precio, el evento sale sin ellos.
 - Ningún evento trae nombre, correo, teléfono ni CUIT.
@@ -41,7 +45,27 @@ Notas:
 5. Para el formulario: completar y enviar una cotización de prueba. `generate_lead` aparece **solo** si el envío fue
    confirmado. Probar también con el formulario vacío: no debe aparecer nada.
 
-## 5. Regla anti-duplicación (muy importante)
+## 5. Qué registrar en GA4
+
+En GA4, *Administrar → Definiciones de datos → Dimensiones personalizadas*, crear una dimensión con **ámbito de evento**
+por cada parámetro que se quiera ver en los informes:
+
+| Nombre de la dimensión | Parámetro del evento | Eventos en los que sale |
+|---|---|---|
+| Formulario | `form_name` | `generate_lead`, `form_submit_attempt`, `generate_lead_error` |
+| Cantidad de tipos de bolsa | `cantidad_items` | `generate_lead`, `form_submit_attempt` |
+| Tiene precio | `tiene_precio` | `generate_lead` |
+| Motivo del error | `motivo` | `generate_lead_error` |
+
+Marcar como **conversiones** en GA4 solo `generate_lead`. Los demás eventos sirven para medir fricción, no para pujar.
+
+## 6. Límites de la prueba
+
+La prueba ejecuta `medicion.js` con Node y un DOM simulado. El bloque en línea de `index.html` (validación, `fetch`,
+mensajes) **no se ejecuta en un navegador en CI**: su orden de llamadas se verifica en el texto y el resto se prueba
+con el smoke manual de la sección 4. No se agregó jsdom ni ninguna dependencia nueva.
+
+## 7. Regla anti-duplicación (muy importante)
 
 Un mismo evento no puede contarse dos veces. Hay dos formas de enviar: directo desde el sitio (GA4, Meta, Ads) o desde
 GTM (con sus etiquetas). **Elegir una sola para cada plataforma.**
@@ -53,7 +77,7 @@ GTM (con sus etiquetas). **Elegir una sola para cada plataforma.**
   conversiones ya salen directo desde el sitio.
 - Antes de publicar un cambio en GTM, revisar en la vista previa que cada evento aparezca una sola vez por plataforma.
 
-## 6. Qué falta decidir
+## 8. Qué falta decidir
 
-El equipo técnico preparó opciones para la bandera de envío directo, un evento de intento de envío y parámetros más
-descriptivos del evento. Marketing decide cuál medir y desde dónde (GTM o sitio) antes de crear etiquetas nuevas.
+Pendiente de marketing: decidir si las conversiones de Ads y Meta salen solo desde el sitio (recomendado hoy) o
+se mueven a GTM. Hasta entonces, no crear etiquetas de conversión en GTM para generate_lead.

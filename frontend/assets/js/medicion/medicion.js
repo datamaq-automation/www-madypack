@@ -21,6 +21,9 @@ const EVENTOS = {
   pedido: { ga: 'generate_lead', meta: 'Lead', ads: 'formulario' },
   whatsapp: { ga: 'click_whatsapp', meta: 'Contact', ads: 'whatsapp' },
   catalogo: { ga: 'file_download', meta: 'ViewContent' },
+  /* Solo GA4 y dataLayer: no son conversiones, así que no van a Meta ni a Ads. */
+  form_submit_attempt: { ga: 'form_submit_attempt' },
+  generate_lead_error: { ga: 'generate_lead_error' },
 };
 
 function leerConsentimiento() {
@@ -167,7 +170,7 @@ function iniciar() {
       if (nombre === 'pedido') datos = datosDePedido(datos);
       /* Envío directo a GA4, Meta y Ads. Con envioDirecto en false, lo cuenta GTM (evita el conteo doble). */
       if (cfg.envioDirecto && window.gtag && cfg.ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
-      if (cfg.envioDirecto && window.fbq && cfg.pixel) window.fbq('track', EVENTOS[nombre].meta, datos);
+      if (cfg.envioDirecto && window.fbq && cfg.pixel && EVENTOS[nombre].meta) window.fbq('track', EVENTOS[nombre].meta, datos);
       const etiqueta = EVENTOS[nombre].ads && cfg.adsConversion && cfg.adsConversion[EVENTOS[nombre].ads];
       const extra = nombre === 'pedido' ? camposDeConversion(datos) : {};
       if (cfg.envioDirecto && window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', Object.assign({ send_to: cfg.ads + '/' + etiqueta }, extra));
