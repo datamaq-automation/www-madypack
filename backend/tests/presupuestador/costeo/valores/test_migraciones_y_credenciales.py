@@ -25,7 +25,7 @@ def test_aplicar_dos_veces_no_repite_nada(tmp_path: Path) -> None:
     con = sqlite3.connect(tmp_path / "x.db")
     primera = aplicar_migraciones(con, CARPETA_MIGRACIONES, marcador="?")
     segunda = aplicar_migraciones(con, CARPETA_MIGRACIONES, marcador="?")
-    assert primera == ["0001_valores_costeo"] and segunda == []
+    assert primera == ["0001_valores_costeo", "0002_produccion"] and segunda == []
     tablas = {f[0] for f in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"valores_costeo", "schema_migraciones"} <= tablas
 
