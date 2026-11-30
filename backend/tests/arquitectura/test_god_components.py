@@ -9,8 +9,6 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import pytest
-
 RAIZ = Path(__file__).resolve().parents[2] / "src"
 MAX_LINEAS_ARCHIVO = 400
 MAX_METODOS_CLASE = 15
@@ -71,9 +69,5 @@ def test_no_hay_clases_dios() -> None:
     assert not [h for h in _violaciones() if h.startswith("clase")]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="hay funciones de más de 60 líneas o complejidad mayor que 10 (deuda técnica)",
-)
 def test_no_hay_funciones_dios() -> None:
     assert not [h for h in _violaciones() if h.startswith("función")]

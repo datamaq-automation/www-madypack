@@ -166,6 +166,9 @@ class RegistrarCotizacion:
             origen=p.origen,
             atribucion=atribucion_desde(entrada.datos),
         )
+        return self._guardar_y_enviar(nuevo)
+
+    def _guardar_y_enviar(self, nuevo: Registro) -> Resultado:
         registro, creada = self._repo.guardar_si_nueva(nuevo)
         if not creada:
             log.info("cotización repetida id=%s, no se duplica", registro.id)
