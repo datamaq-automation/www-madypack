@@ -78,4 +78,5 @@ def _producto(crudo: Any) -> Producto | None:
         categoria=crudo.get("categoria") if isinstance(crudo.get("categoria"), str) else None,
         tasa_iva=str(porcentaje) if porcentaje is not None else None,
         activo=activo if isinstance(activo, bool) else None,
+        productoid=crudo.get("productoid") if isinstance(crudo.get("productoid"), int) else None,
     )

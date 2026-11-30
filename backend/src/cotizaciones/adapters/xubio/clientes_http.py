@@ -12,12 +12,23 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from cotizaciones.application.clientes_presupuestos import Cliente
 
 RUTA = "/v2/clienteBean"
 MAX_PAGINAS = 50
+
+
+@dataclass(frozen=True, slots=True)
+class ClienteLeido:
+    """Lo que la réplica devuelve de un cliente: cliente_id y usr_code (código de usuario)."""
+
+    cliente_id: int
+    nombre: str | None
+    cuit: str | None
+    usr_code: str | None
 
 
 class ErrorClientesXubio(RuntimeError):
@@ -41,13 +52,17 @@ class ClientesXubioHttp:
         self._abrir = abrir
 
     def buscar(self, identificacion: str) -> str | None:
-        objetivo = identificacion.strip()
+        encontrado = self.cliente_por_cuit(identificacion)
+        return None if encontrado is None else str(encontrado.cliente_id)
+
+    def cliente_por_cuit(self, cuit: str) -> ClienteLeido | None:
+        objetivo = cuit.strip()
         for pagina in range(1, MAX_PAGINAS + 1):
             datos = self._pedir(pagina)
             registros = datos.get("registros") or []
             for cliente in registros:
                 if isinstance(cliente, dict) and str(cliente.get("cuit", "")).strip() == objetivo:
-                    return str(cliente["cliente_id"])
+                    return _cliente_leido(cliente)
             paginado = datos.get("paginado") or {}
             total = paginado.get("totalDeRegistros", 0)
             if not registros or pagina * self._limite >= total:
@@ -75,3 +90,16 @@ class ClientesXubioHttp:
         if not isinstance(datos, dict):
             raise ErrorClientesXubio("respuesta inesperada")
         return datos
+
+
+def _cliente_leido(crudo: dict[str, Any]) -> ClienteLeido:
+    def texto(clave: str) -> str | None:
+        valor = crudo.get(clave)
+        return valor if isinstance(valor, str) else None
+
+    return ClienteLeido(
+        cliente_id=int(crudo["cliente_id"]),
+        nombre=texto("nombre"),
+        cuit=texto("cuit"),
+        usr_code=texto("usrCode"),
+    )

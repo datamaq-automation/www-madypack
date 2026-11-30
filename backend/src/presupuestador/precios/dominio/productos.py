@@ -17,6 +17,7 @@ class Producto:
     categoria: str | None
     tasa_iva: str | None  # porcentaje tal como lo declara la fuente
     activo: bool | None
+    productoid: int | None  # id de la réplica (productoid); no se inventa
 
 
 class ProductosPort(Protocol):
