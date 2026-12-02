@@ -8,6 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from catalogo.valores import Combinacion, Medida
+from domain.costeo.produccion.rutas import Etapa, Ruta, TipoEtapa
 from domain.costeo.variantes.costo_por_variante import costo_de_variante
 from domain.precios.correspondencia_sku import sku_de_combinacion
 from domain.precios.intercambio import DatosDeLista, construir_lista_intercambio
@@ -17,7 +18,6 @@ from presupuestador.costeo.adaptadores.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
 from presupuestador.costeo.aplicacion.ruta_de_combinacion import costo_de_bolsa_por_ruta
-from presupuestador.costeo.dominio.produccion.rutas import Etapa, Ruta, TipoEtapa
 
 AHORA = datetime(2026, 11, 29, 12)
 FECHA = date(2026, 12, 1)

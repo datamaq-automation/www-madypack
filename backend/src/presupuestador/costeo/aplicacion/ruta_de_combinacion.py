@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Protocol
 
 from catalogo.valores import Combinacion
-from presupuestador.costeo.dominio.produccion.rutas import Ruta, costo_de_ruta
+from domain.costeo.produccion.rutas import Ruta, costo_de_ruta
 
 CON_MANIJA = "Con manija"
 CON_LOGO = "Con logo"

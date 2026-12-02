@@ -10,7 +10,7 @@ from collections import Counter
 from datetime import datetime
 from typing import Any
 
-from presupuestador.costeo.dominio.produccion.tiradas import RegistroTirada
+from domain.costeo.produccion.tiradas import RegistroTirada
 
 
 class ConflictoDeImportacion(RuntimeError):
