@@ -17,7 +17,7 @@ from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from presupuestador.costeo.dominio.capacidad.produccion_historica import ProduccionMensual
+from domain.costeo.capacidad.produccion_historica import ProduccionMensual
 
 VARIABLE = "PRODUCCION_HISTORICA_RUTA"
 

@@ -13,8 +13,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from presupuestador.costeo.dominio.capacidad.capacidad_normal import CapacidadNormal
-from presupuestador.costeo.dominio.capacidad.produccion_historica import ProduccionMensual
+from domain.costeo.capacidad.capacidad_normal import CapacidadNormal
+from domain.costeo.capacidad.produccion_historica import ProduccionMensual
 
 
 class PoliticaDeCapacidadNormal(Protocol):

@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 
-from presupuestador.costeo.dominio.capacidad.capacidad_normal import CapacidadNormal
+from domain.costeo.capacidad.capacidad_normal import CapacidadNormal
 from presupuestador.costeo.dominio.produccion.rutas import Ruta
 
 
