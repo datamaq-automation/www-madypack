@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import sqlite3
@@ -61,7 +62,9 @@ def test_la_copia_queda_en_modo_delete_aunque_la_base_sea_wal(tmp_path: Path) ->
     with sqlite3.connect(ruta) as con:
         assert con.execute("PRAGMA journal_mode").fetchone()[0] == "delete"
         assert con.execute("SELECT COUNT(*) FROM cotizaciones").fetchone()[0] == 3
-    assert sorted(p.name for p in ruta.parent.iterdir()) == [ruta.name]
+    assert sorted(p.name for p in ruta.parent.iterdir()) == sorted(
+        [ruta.name, f"{ruta.name}.sha256"]
+    )
 
 
 def test_nombre_con_fecha_y_permisos_600(tmp_path: Path) -> None:
@@ -70,8 +73,10 @@ def test_nombre_con_fecha_y_permisos_600(tmp_path: Path) -> None:
     ruta, _ = respaldar(origen, tmp_path / "respaldos", AHORA)
     assert ruta.name == "madypack-20261022-150405.db"
     assert stat.S_IMODE(os.stat(ruta).st_mode) == 0o600
-    # Sin temporales a medio escribir.
-    assert [p.name for p in ruta.parent.iterdir()] == [ruta.name]
+    # Sin temporales a medio escribir: solo el respaldo y su .sha256.
+    assert sorted(p.name for p in ruta.parent.iterdir()) == sorted(
+        [ruta.name, f"{ruta.name}.sha256"]
+    )
 
 
 def test_no_pisa_un_respaldo_existente(tmp_path: Path) -> None:
@@ -228,10 +233,12 @@ def test_main_con_conservar_hace_el_respaldo_y_poda(
 
     monkeypatch.setattr(cli, "cargar_ajustes", lambda: _Ajustes())
     assert cli.main(["--destino", str(destino), "--conservar", "3"]) == 0
-    quedan = sorted(p.name for p in destino.iterdir())
+    quedan = sorted(p.name for p in destino.iterdir() if p.suffix == ".db")
     assert len(quedan) == 3
     assert quedan[:2] == ["madypack-20260104-030000.db", "madypack-20260105-030000.db"]
     assert quedan[2].startswith("madypack-2026") and quedan[2] > "madypack-20260105"
+    # Solo el respaldo nuevo trae .sha256; los de prueba no lo tenían y no se crean aquí.
+    assert sorted(p.name for p in destino.iterdir()) == sorted([*quedan, f"{quedan[2]}.sha256"])
     salida = capsys.readouterr().out
     assert "Respaldo listo" in salida and "borrados: 3" in salida
 
@@ -302,7 +309,9 @@ def test_cifrado_real_se_descifra_con_la_clave_privada(tmp_path: Path) -> None:
 
     assert cifrada.name == "madypack-20261022-150405.db.age"
     assert stat.S_IMODE(os.stat(cifrada).st_mode) == 0o640
-    assert [p.name for p in cifrados.iterdir()] == [cifrada.name]
+    assert sorted(p.name for p in cifrados.iterdir()) == sorted(
+        [cifrada.name, f"{cifrada.name}.sha256"]
+    )
     # Lo que sale del servidor no deja leer ni un dato personal.
     assert b"p0@ejemplo.test" not in cifrada.read_bytes()
     assert b"SQLite format 3" not in cifrada.read_bytes()
@@ -327,7 +336,9 @@ def test_cifrar_publica_con_nombre_y_permisos_y_sin_temporales(
     assert cifrada == cifrados / f"{respaldo.name}.age"
     assert stat.S_IMODE(os.stat(cifrada).st_mode) == 0o640
     assert cifrada.read_bytes().startswith(b"CIFRADO-FALSO\n")
-    assert [p.name for p in cifrados.iterdir()] == [cifrada.name]
+    assert sorted(p.name for p in cifrados.iterdir()) == sorted(
+        [cifrada.name, f"{cifrada.name}.sha256"]
+    )
 
 
 def test_cifrar_si_age_falla_no_deja_nada_y_el_mensaje_no_trae_datos(
@@ -432,8 +443,8 @@ def test_main_con_cifrado_guarda_las_dos_copias_y_poda_ambas_carpetas(
     argumentos += ["--destino-cifrado", str(cifrados), "--conservar", "2"]
     assert cli.main(argumentos) == 0
 
-    sin_cifrar = sorted(p.name for p in destino.iterdir())
-    cifradas = sorted(p.name for p in cifrados.iterdir())
+    sin_cifrar = sorted(p.name for p in destino.iterdir() if p.suffix == ".db")
+    cifradas = sorted(p.name for p in cifrados.iterdir() if p.name.endswith(".db.age"))
     assert len(sin_cifrar) == 2 and len(cifradas) == 2
     # Cada copia cifrada corresponde a un respaldo sin cifrar que sigue existiendo.
     assert [n.removesuffix(".age") for n in cifradas] == sin_cifrar
@@ -465,7 +476,7 @@ def test_main_si_falla_el_cifrado_sale_con_1_conserva_el_respaldo_y_no_poda(
     assert cli.main(argumentos) == 1
 
     # El respaldo sin cifrar nuevo está hecho, no se borró nada y no quedó copia cifrada nueva.
-    assert len(list(destino.iterdir())) == len(viejos) + 1
+    assert len([p for p in destino.iterdir() if p.suffix == ".db"]) == len(viejos) + 1
     assert sorted(p.name for p in cifrados.iterdir()) == viejos_cifrados
     error = capsys.readouterr().err
     assert "No se pudo cifrar el respaldo" in error and "sí se hizo" in error
@@ -485,3 +496,28 @@ def test_main_exige_las_dos_opciones_de_cifrado_juntas(
         cli.main(solo_carpeta)
     # Ninguna de las dos hizo un respaldo a medias.
     assert not (tmp_path / "r").exists()
+
+
+def test_el_sha256_del_respaldo_coincide_con_el_archivo_y_sirve_para_sha256sum(
+    tmp_path: Path,
+) -> None:
+    origen = tmp_path / "origen.db"
+    _base_con_cotizaciones(origen, 2)
+    ruta, _ = respaldar(origen, tmp_path / "respaldos", AHORA)
+    sha = ruta.with_name(f"{ruta.name}.sha256")
+    assert (
+        sha.read_text(encoding="utf-8")
+        == f"{hashlib.sha256(ruta.read_bytes()).hexdigest()}  {ruta.name}\n"
+    )
+    assert stat.S_IMODE(os.stat(sha).st_mode) == 0o600
+
+
+def test_conservar_borra_el_sha256_junto_con_su_respaldo(tmp_path: Path) -> None:
+    nombres = [f"madypack-202601{dia:02d}-030000.db" for dia in range(1, 5)]
+    _crear_respaldos(tmp_path, nombres)
+    for nombre in nombres:
+        (tmp_path / f"{nombre}.sha256").write_text("x  y\n", encoding="utf-8")
+    assert cli.conservar_ultimos(tmp_path, 2) == 2
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
+        [*nombres[2:], *(f"{n}.sha256" for n in nombres[2:])]
+    )
