@@ -1,7 +1,7 @@
 # Cotizaciones sintéticas para ensayar el release
 
 Para probar la migración y la retención en staging **sin datos reales ni copia de producción**. El generador
-(`backend/src/cotizaciones/infrastructure/datos_sinteticos.py`) crea cotizaciones ficticias:
+(`backend/tools/datos_sinteticos.py`; la ruta `cotizaciones.infrastructure.datos_sinteticos` queda deprecada por una versión) crea cotizaciones ficticias:
 
 - Correos en `@ejemplo.test` (dominio reservado), nombres «Persona Ficticia NNNN», teléfonos `+54 11 0000-NNNN`.
 - IPs de documentación (`198.51.100.0/24`, `203.0.113.0/24`): una por cotización.
@@ -19,13 +19,13 @@ respaldo de DevOps).
 1. Crear la base sintética, con el esquema **anterior** a `version_precios` y N cotizaciones:
 
        cd /opt/apache/staging-madypack/current/backend
-       PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m cotizaciones.infrastructure.datos_sinteticos \
+       PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m tools.datos_sinteticos \
            generar --ruta /var/lib/madypack-staging/sintetico.db --n 300 --meses 18 --semilla 1 --esquema-previo
 
 2. Verificar la migración con el código nuevo (la misma base sintética, con el release nuevo activo):
 
        cd /opt/apache/staging-madypack/current/backend
-       PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m cotizaciones.infrastructure.datos_sinteticos \
+       PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m tools.datos_sinteticos \
            verificar --ruta /var/lib/madypack-staging/sintetico.db --con-version 5
 
 Salida esperada del paso 2: `columna version_precios presente: True`, `sin versión (filas viejas): 300`,
@@ -36,3 +36,6 @@ Salida esperada del paso 2: `columna version_precios presente: True`, `sin versi
 - `generar` no sobrescribe una base existente: usar una ruta nueva.
 - La base sintética es aparte: `madypack.db` de staging no se toca. No se copian datos reales.
 - Los comandos no tocan el servidor de producción ni el vhost.
+- El generador viaja en el paquete de release (`git archive`) porque DevOps lo corre en staging desde `current/backend`.
+  Sacarlo del paquete de producción (con `export-ignore` o trasladándolo a otro lugar) cambia ese procedimiento: es una
+  decisión del dueño, no se hace en el código.
