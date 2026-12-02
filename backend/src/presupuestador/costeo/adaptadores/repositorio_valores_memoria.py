@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from presupuestador.costeo.dominio.valores.vigencia import (
+from domain.costeo.valores.vigencia import (
     ValorVigente,
     cerrar_vigente,
     validar_cambio,

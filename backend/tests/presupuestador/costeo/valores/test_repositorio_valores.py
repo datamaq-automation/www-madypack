@@ -5,7 +5,7 @@ from datetime import date, datetime
 
 import pytest
 
-from presupuestador.costeo.dominio.valores.vigencia import RepositorioDeValores, ValorNoAplicable
+from domain.costeo.valores.vigencia import RepositorioDeValores, ValorNoAplicable
 
 CLAVE = "costo_hora_variable/maquina_ejemplo"  # clave ficticia
 AHORA = datetime(2026, 11, 29, 12, 0)

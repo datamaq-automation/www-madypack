@@ -13,7 +13,7 @@ from collections.abc import Callable
 from datetime import date, datetime
 from typing import Any
 
-from presupuestador.costeo.dominio.valores.vigencia import ValorVigente, validar_cambio
+from domain.costeo.valores.vigencia import ValorVigente, validar_cambio
 
 TABLA = "valores_costeo"
 _FORMATO_MARCA = "%Y-%m-%d %H:%M:%S"

@@ -6,7 +6,7 @@ Valores de ejemplo, ficticios: ningún monto es real.
 from dataclasses import replace
 from decimal import Decimal
 
-from presupuestador.costeo.dominio.sistemas.sistemas import (
+from domain.costeo.sistemas.sistemas import (
     COMPLETO_INTEGRAL,
     COMPLETO_POR_ABSORCION,
     SISTEMA_VIGENTE,
