@@ -13,8 +13,8 @@ from decimal import Decimal
 
 from catalogo.formato import FormatoBolsa
 from catalogo.valores import Combinacion
-from presupuestador.costeo.dominio.costeador import Costeador, CostoPorBolsa
-from presupuestador.costeo.dominio.parametros import ParametrosDeCombinacion
+from domain.costeo.costeador import Costeador, CostoPorBolsa
+from domain.costeo.parametros import ParametrosDeCombinacion
 
 _MEDIDA = re.compile(r"^(\d+(?:,\d+)?) x (\d+) x (\d+) cm$")
 # Ancho real de la bolsa en mm, por medida del catálogo. Tabla explícita: el ancho no se deriva

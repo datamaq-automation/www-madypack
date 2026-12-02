@@ -10,13 +10,13 @@ from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
 
+from domain.costeo.costeador import Costeador
 from presupuestador.costeo.adaptadores.parametros_yaml import (
     cargar_costeo,
     leer_parametros,
     ruta_desde_entorno,
 )
 from presupuestador.costeo.aplicacion.costo_de_combinacion import CostoDeCombinacion
-from presupuestador.costeo.dominio.costeador import Costeador
 from presupuestador.precios.adapters.parametros_precios import ParametrosDePrecios
 from presupuestador.precios.application.precios_costo_mas_margen import PreciosCostoMasMargen
 

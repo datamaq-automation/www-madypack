@@ -5,7 +5,7 @@ from decimal import Decimal
 import pytest
 
 from catalogo.formato import FormatoBolsa
-from presupuestador.costeo.dominio.papel import (
+from domain.costeo.papel import (
     costo_papel,
     papel_comprado_g,
     peso_teorico_g,
