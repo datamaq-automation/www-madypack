@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from domain.costeo.capacidad.capacidad_normal import CapacidadNormal
-from presupuestador.costeo.dominio.produccion.rutas import Ruta
+from domain.costeo.produccion.rutas import Ruta
 
 
 @dataclass(frozen=True, slots=True)
