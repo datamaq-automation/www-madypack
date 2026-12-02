@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from presupuestador.costeo.dominio.costos_fijos.grupos import (
+from domain.costeo.costos_fijos.grupos import (
     CentroDeCosto,
     ElementoDelCosto,
     GastoMensualPromedio,
