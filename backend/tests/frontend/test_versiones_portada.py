@@ -30,6 +30,7 @@ def test_import_map_lleva_consentimiento_a_la_version_del_commit() -> None:
     ruta_valor = "/assets/js/medicion/valor.js"
     ruta_dominio = "/assets/js/cotizacion/dominio.js"
     ruta_lineas = "/assets/js/cotizacion/lineas.js"
+    ruta_formulario = "/assets/js/cotizacion/formulario.js"
     ruta_depuracion = "/assets/js/medicion/depuracion.js"
     assert mapa == {
         ruta: ruta + "?v=__VERSION__",
@@ -37,6 +38,7 @@ def test_import_map_lleva_consentimiento_a_la_version_del_commit() -> None:
         ruta_depuracion: ruta_depuracion + "?v=__VERSION__",
         ruta_dominio: ruta_dominio + "?v=__VERSION__",
         ruta_lineas: ruta_lineas + "?v=__VERSION__",
+        ruta_formulario: ruta_formulario + "?v=__VERSION__",
     }
 
 
