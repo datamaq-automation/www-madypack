@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from presupuestador.precios.domain.intercambio import (
+from domain.precios.intercambio import (
     DatosDeLista,
     ListaInvalida,
     codigo_valido,

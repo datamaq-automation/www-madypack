@@ -10,7 +10,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from catalogo.valores import Cantidad, Combinacion, todas_las_combinaciones
-from presupuestador.precios.domain.politica import (
+from domain.precios.politica import (
     BASES_DEL_MARGEN,
     CostoDeLaCombinacion,
     precio_con_margen,

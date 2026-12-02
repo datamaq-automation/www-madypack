@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from presupuestador.precios.domain.indicadores import (
+from domain.precios.indicadores import (
     margen_de_contribucion,
     margen_de_ganancia,
 )
