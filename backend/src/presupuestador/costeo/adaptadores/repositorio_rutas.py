@@ -12,8 +12,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
+from domain.costeo.valores.vigencia import RepositorioDeValores
 from presupuestador.costeo.dominio.produccion.rutas import Etapa, Ruta, TipoEtapa
-from presupuestador.costeo.dominio.valores.vigencia import RepositorioDeValores
 
 
 def _ruta_a_json(ruta: Ruta) -> str:
