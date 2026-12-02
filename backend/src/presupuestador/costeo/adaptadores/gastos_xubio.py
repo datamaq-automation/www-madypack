@@ -16,8 +16,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from presupuestador.costeo.dominio.costos_fijos.fuente_de_gastos import RenglonDeGasto
-from presupuestador.costeo.dominio.costos_fijos.grupos import CentroDeCosto
+from domain.costeo.costos_fijos.fuente_de_gastos import RenglonDeGasto
+from domain.costeo.costos_fijos.grupos import CentroDeCosto
 
 
 class ErrorGastosXubio(RuntimeError):
