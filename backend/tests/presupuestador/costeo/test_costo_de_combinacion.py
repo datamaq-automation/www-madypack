@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from catalogo.valores import Combinacion, Medida, todas_las_combinaciones
+from domain.costeo.costeador import Costeador
 from presupuestador.costeo.adaptadores.parametros_combinacion_json import (
     ParametrosDeCombinacionJson,
 )
@@ -14,7 +15,6 @@ from presupuestador.costeo.aplicacion.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,
 )
-from presupuestador.costeo.dominio.costeador import Costeador
 
 DATOS: dict[str, Any] = {
     "solapa_cm": "3",

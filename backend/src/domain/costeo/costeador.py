@@ -14,13 +14,13 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from catalogo.formato import FormatoBolsa, ancho_de_bobina_cm, motivos_de_rechazo
-from presupuestador.costeo.dominio.mano_de_obra import (
+from domain.costeo.mano_de_obra import (
     mano_de_obra_fija_absorbida,
     mano_de_obra_variable,
 )
-from presupuestador.costeo.dominio.papel import costo_papel
-from presupuestador.costeo.dominio.parametros import ParametrosDelCosteador
-from presupuestador.costeo.dominio.pegamento import costo_pegamento
+from domain.costeo.papel import costo_papel
+from domain.costeo.parametros import ParametrosDelCosteador
+from domain.costeo.pegamento import costo_pegamento
 
 ESCALA_DEL_DINERO = Decimal("0.0001")
 

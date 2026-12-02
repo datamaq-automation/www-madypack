@@ -11,7 +11,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from presupuestador.costeo.dominio.costo_compras import CostoCompras, CostoInsumo
+from domain.costeo.costo_compras import CostoCompras, CostoInsumo
 
 
 class FormatoCostoComprasInvalido(ValueError):

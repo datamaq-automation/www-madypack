@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from presupuestador.costeo.dominio.parametros import ParametrosDeCosteo, ParametrosDeManoDeObra
+from domain.costeo.parametros import ParametrosDeCosteo, ParametrosDeManoDeObra
 
 
 def bolsas_buenas_por_hora(
