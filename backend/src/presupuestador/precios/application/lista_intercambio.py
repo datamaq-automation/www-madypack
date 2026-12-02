@@ -14,7 +14,7 @@ from datetime import date
 from decimal import Decimal
 
 from catalogo.valores import Combinacion
-from presupuestador.precios.domain.intercambio import (
+from domain.precios.intercambio import (
     VERSION_ACTUAL,
     DatosDeLista,
     ListaDeIntercambio,

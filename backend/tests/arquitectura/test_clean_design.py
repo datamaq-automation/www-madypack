@@ -103,13 +103,13 @@ EXCEPCIONES_NOMBRADAS: dict[str, str] = {
     "presupuestador/costeo/adaptadores/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
         "traduce la ruta a clave y contenido del repositorio de valores"
     ),
-    "presupuestador/precios/domain/margen.py:UtilizacionPlanta.ajuste": (
+    "domain/precios/margen.py:UtilizacionPlanta.ajuste": (
         "variable de margen: delega en el ajuste lineal compartido"
     ),
-    "presupuestador/precios/domain/margen.py:RotacionStock.ajuste": (
+    "domain/precios/margen.py:RotacionStock.ajuste": (
         "variable de margen: delega en el ajuste lineal compartido"
     ),
-    "presupuestador/precios/domain/margen.py:VariacionCostoPapel.ajuste": (
+    "domain/precios/margen.py:VariacionCostoPapel.ajuste": (
         "variable de margen: delega en el ajuste lineal compartido"
     ),
     "remuneraciones/dominio/escala.py:EscalaSalarial.mensual": (

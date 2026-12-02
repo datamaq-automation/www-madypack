@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from presupuestador.precios.domain.referencias import Clave, ReferenciaDeMercado
+from domain.precios.referencias import Clave, ReferenciaDeMercado
 
 
 @dataclass(frozen=True, slots=True)

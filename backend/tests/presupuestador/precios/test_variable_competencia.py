@@ -5,8 +5,8 @@ from decimal import Decimal
 
 import pytest
 
-from presupuestador.precios.domain.referencias import BandaDeReferencia, Clave
-from presupuestador.precios.domain.variable_competencia import VariableCompetencia
+from domain.precios.referencias import BandaDeReferencia, Clave
+from domain.precios.variable_competencia import VariableCompetencia
 
 CLAVE = Clave("12,5 x 8 x 19 cm", "Kraft marrón", 1000)
 FECHA = date(2026, 12, 1)

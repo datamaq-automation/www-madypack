@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from catalogo.opciones import CANTIDAD_MINIMA
-from presupuestador.precios.domain.politica import BASE_POR_DEFECTO, BASES_DEL_MARGEN
+from domain.precios.politica import BASE_POR_DEFECTO, BASES_DEL_MARGEN
 
 MARGEN_MAXIMO = Decimal(10)
 

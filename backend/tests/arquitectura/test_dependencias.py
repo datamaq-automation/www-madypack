@@ -46,8 +46,17 @@ CAPAS_PERMITIDAS = {
 }
 
 
+def _canonico(modulo: str) -> str:
+    """`domain.<contexto>.x` es el dominio de `presupuestador.<contexto>`: se compara como tal."""
+    partes = modulo.split(".")
+    if partes[0] == "domain" and len(partes) >= 2:
+        return ".".join(["presupuestador", partes[1], "dominio", *partes[2:]])
+    return modulo
+
+
 def infraccion(origen: str, destino: str) -> str | None:
     """Motivo por el que `origen` no puede importar `destino`, o None si está permitido."""
+    origen, destino = _canonico(origen), _canonico(destino)
     top_origen = origen.split(".")[0]
     top_destino = destino.split(".")[0]
     if top_destino in sys.stdlib_module_names or top_destino == "catalogo":
@@ -102,8 +111,18 @@ def test_presupuestador_respeta_las_capas_y_los_contextos() -> None:
     assert _violaciones("presupuestador") == []
 
 
+def test_el_dominio_por_contexto_respeta_las_mismas_reglas() -> None:
+    assert _violaciones("domain") == []
+
+
 def test_cotizaciones_y_presupuestador_no_se_importan() -> None:
     assert [v for v in _violaciones("cotizaciones") if "presupuestador" in v] == []
+
+
+def test_la_regla_detecta_las_infracciones_del_dominio_por_contexto() -> None:
+    assert infraccion("domain.precios.margen", "presupuestador.costeo.dominio.papel") is not None
+    assert infraccion("domain.precios.margen", "cotizaciones.application.x") is not None
+    assert infraccion("domain.precios.margen", "domain.precios.sku") is None
 
 
 def test_la_regla_detecta_las_infracciones() -> None:
@@ -113,10 +132,7 @@ def test_la_regla_detecta_las_infracciones() -> None:
         infraccion("presupuestador.costeo.aplicacion.m", "presupuestador.costeo.adaptadores.x")
         is not None
     )
-    assert (
-        infraccion("presupuestador.costeo.adaptadores.m", "presupuestador.precios.domain")
-        is not None
-    )
+    assert infraccion("presupuestador.costeo.adaptadores.m", "domain.precios") is not None
     assert infraccion("cotizaciones.domain.m", "presupuestador.costeo.dominio") is not None
     assert infraccion("presupuestador.costeo.dominio.m", "cotizaciones.domain") is not None
     assert infraccion("catalogo.valores", "dataclasses") is None

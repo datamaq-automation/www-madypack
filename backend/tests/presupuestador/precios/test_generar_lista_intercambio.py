@@ -7,8 +7,8 @@ import pytest
 
 from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from catalogo.valores import Combinacion, Medida
+from domain.precios.intercambio import DatosDeLista, ListaInvalida
 from presupuestador.precios.application.lista_intercambio import generar_lista, precios_por_codigo
-from presupuestador.precios.domain.intercambio import DatosDeLista, ListaInvalida
 
 LISTA = DatosDeLista(9101, "Lista de prueba", date(2026, 12, 1), None, Decimal("21"))
 FECHA = date(2026, 12, 1)

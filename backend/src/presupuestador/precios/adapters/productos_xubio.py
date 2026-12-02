@@ -12,7 +12,7 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any
 
-from presupuestador.precios.domain.productos import Producto
+from domain.precios.productos import Producto
 
 RUTA = "/API/1.1/ProductoVentaBean"
 

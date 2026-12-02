@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from presupuestador.precios.domain.pedido_minimo import (
+from domain.precios.pedido_minimo import (
     TarifaDosPartes,
     cargo_fijo_por_pedido,
     pedido_minimo,

@@ -13,7 +13,7 @@ from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from presupuestador.precios.domain.stock import SaldoStock
+from domain.precios.stock import SaldoStock
 
 RUTA = "/API/1.1/productoStock"
 
