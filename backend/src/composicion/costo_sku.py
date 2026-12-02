@@ -13,12 +13,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from itertools import product
 
 from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.costeo.variantes.costo_por_variante import costo_de_variante
 from domain.precios.correspondencia_sku import (
     gramaje_de_combinacion,
     sku_de_combinacion,
 )
 from domain.precios.sku import Sku
-from presupuestador.costeo.dominio.variantes.costo_por_variante import costo_de_variante
 
 
 @dataclass(frozen=True, slots=True)
