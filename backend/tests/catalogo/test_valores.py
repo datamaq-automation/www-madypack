@@ -49,5 +49,5 @@ def test_combinacion_con_opcion_fuera_de_catalogo_falla(papel: str, manija: str,
 
 def test_hay_80_combinaciones_distintas_y_validas() -> None:
     combinaciones = list(todas_las_combinaciones())
-    assert len(combinaciones) == 80
-    assert len(set(combinaciones)) == 80
+    assert len(combinaciones) == 88
+    assert len(set(combinaciones)) == 88

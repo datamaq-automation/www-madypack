@@ -40,6 +40,10 @@ class EstrategiaFormulario:
         if faltantes:
             log.warning("sin precio para %d línea(s): %s", len(faltantes), faltantes)
             return None
+        # `version` es opcional en la fuente: las que no la informan (p. ej. Xubio) quedan "".
         return ValorEstimado(
-            monto=redondear_a_centena(total), canal=CANAL_FORMULARIO, origen=precios.origen
+            monto=redondear_a_centena(total),
+            canal=CANAL_FORMULARIO,
+            origen=precios.origen,
+            version=getattr(precios, "version", ""),
         )

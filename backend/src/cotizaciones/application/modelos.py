@@ -9,6 +9,7 @@ from typing import Literal
 
 from cotizaciones.domain.atribucion import Atribucion
 from cotizaciones.domain.cotizacion import Cotizacion
+from cotizaciones.domain.impuestos import DesgloseIva
 
 EstadoMail = Literal["pendiente", "enviado"]
 EstadoConfirmacion = Literal["pendiente", "enviada", "fallida", "no_aplica"]
@@ -41,6 +42,8 @@ class Registro:
     atribucion: Atribucion = field(default_factory=Atribucion)
     # Monto en ARS sin IVA. None si no hay precio para el pedido (SPEC 09).
     valor_estimado: Decimal | None = None
+    # Versión de la lista de precios usada para el valor. Interna (ISO 9001: trazabilidad).
+    version_precios: str = ""
     estado_comercial: EstadoComercial = "nueva"
     # Primera vez que alguien de MadyPack respondió al cliente. None mientras nadie respondió.
     primera_respuesta_en: datetime | None = None
@@ -68,6 +71,8 @@ class Resultado:
     retry_after_seg: int | None = None
     # Al guardar: monto estimado en ARS sin IVA, o None si no hay precio (SPEC 09).
     valor_estimado: Decimal | None = None
+    # Neto, alícuota, IVA y total por separado (decisión del 29/11). No se guarda: se recalcula.
+    desglose: DesgloseIva | None = None
 
     @staticmethod
     def silencioso() -> Resultado:

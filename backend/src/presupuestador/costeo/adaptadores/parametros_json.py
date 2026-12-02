@@ -8,6 +8,7 @@ convertirlos a `Decimal` sin pasar por float. Falla al cargar si falta algún va
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,23 @@ from typing import Any
 PENDIENTE = "PENDIENTE"
 
 
+def _acceso_maquina(clave: str) -> Callable[[ParametrosJson, str], Decimal]:
+    """Acceso a un parámetro de una máquina. Se asigna como atributo de clase."""
+
+    def acceso(self: ParametrosJson, maquina: str) -> Decimal:
+        return self._maquina(maquina, clave)
+
+    return acceso
+
+
 class ParametrosJson:
+    """Parámetros de costo leídos del archivo.
+
+    PROVISORIO: los precios de insumos (papel por kilo, pegamento) se reemplazan por la lectura de
+    compras de Xubio (costo desde las facturas de compra). Hasta entonces, un valor faltante es
+    «pendiente», nunca cero. Ver docs/inventario-responsabilidades.md.
+    """
+
     def __init__(self, datos: dict[str, Any]) -> None:
         self._d = datos
         # Falla al arrancar y no en el primer presupuesto: lee todo una vez.
@@ -69,6 +86,13 @@ class ParametrosJson:
             raise ValueError(f"máquina desconocida: {maquina!r}")
         return self._decimal(self._maquinas[maquina], clave)
 
+    costo_hora_variable = _acceso_maquina("costo_hora_variable")
+    costo_hora_fijo = _acceso_maquina("costo_hora_fijo")
+    velocidad_ideal_por_hora = _acceso_maquina("velocidad_ideal_por_hora")
+    disponibilidad = _acceso_maquina("disponibilidad")
+    performance = _acceso_maquina("performance")
+    horas_de_preparacion = _acceso_maquina("horas_de_preparacion")
+
     def precio_del_kilo_de_papel(self, color: str) -> Decimal:
         return self._decimal(self._precio_papel, color)
 
@@ -83,24 +107,6 @@ class ParametrosJson:
 
     def ancho_maximo_de_bobina_cm(self) -> Decimal:
         return self._bobina_maxima
-
-    def costo_hora_variable(self, maquina: str) -> Decimal:
-        return self._maquina(maquina, "costo_hora_variable")
-
-    def costo_hora_fijo(self, maquina: str) -> Decimal:
-        return self._maquina(maquina, "costo_hora_fijo")
-
-    def velocidad_ideal_por_hora(self, maquina: str) -> Decimal:
-        return self._maquina(maquina, "velocidad_ideal_por_hora")
-
-    def disponibilidad(self, maquina: str) -> Decimal:
-        return self._maquina(maquina, "disponibilidad")
-
-    def performance(self, maquina: str) -> Decimal:
-        return self._maquina(maquina, "performance")
-
-    def horas_de_preparacion(self, maquina: str) -> Decimal:
-        return self._maquina(maquina, "horas_de_preparacion")
 
     def cobertura_g_m2(self, aplicacion: str) -> Decimal:
         return self._decimal(self._pegamento[aplicacion], "cobertura_g_m2")

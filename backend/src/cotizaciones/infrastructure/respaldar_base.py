@@ -9,6 +9,11 @@ Decisiones técnicas tomadas aquí:
   recién entonces se publica con os.link sobre un nombre final libre. os.link no pisa un archivo
   existente, así que dos respaldos del mismo segundo no se reemplazan en silencio. Nunca queda un
   respaldo a medio escribir con nombre final, y los permisos son 600 desde que se crea.
+- Cada respaldo (y cada copia cifrada) tiene al lado un <nombre>.sha256 con el SHA-256 del archivo
+  final, en formato de sha256sum: se verifica con `sha256sum -c <nombre>.sha256` desde su carpeta.
+  El hash se calcula sobre el archivo ya publicado, así que es el de lo que queda en disco. El
+  .sha256 se crea con el mismo esquema (temporal + os.link, sin pisar nada) y con los mismos
+  permisos que su archivo. Con --conservar se borra junto con el respaldo que acompaña.
 - La salida muestra solo conteos y la ruta del respaldo. Nunca datos personales.
 - --conservar N (lo usa el timer diario): después de publicar un respaldo nuevo, deja los N más
   recientes de la carpeta y borra el resto. Se cuenta por cantidad y no por antigüedad: si el
@@ -32,6 +37,7 @@ mismo resultado sin SQL); copiar el archivo y el WAL por separado (frágil).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import sqlite3
@@ -40,8 +46,10 @@ import sys
 import tempfile
 from collections.abc import Sequence
 from contextlib import closing
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import BinaryIO
 
 from cotizaciones.infrastructure.config import RAIZ_REPO, cargar_ajustes
 from cotizaciones.infrastructure.reloj import RelojSistema
@@ -73,6 +81,35 @@ def _publicar(temporal: Path, destino: Path, ahora: datetime) -> Path:
         return candidato
 
 
+def _sha256_de(archivo: Path) -> str:
+    digest = hashlib.sha256()
+    with archivo.open("rb") as entrada:
+        for bloque in iter(lambda: entrada.read(1 << 20), b""):
+            digest.update(bloque)
+    return digest.hexdigest()
+
+
+def _escribir_sha256(archivo: Path, modo: int) -> Path:
+    """Escribe <archivo>.sha256 al lado de `archivo`, en formato de sha256sum. Igual que los
+    respaldos: temporal propio, permisos desde la creación y os.link, que no pisa un archivo que
+    ya exista. Devuelve la ruta del .sha256."""
+    linea = f"{_sha256_de(archivo)}  {archivo.name}\n".encode()
+    descriptor, nombre = tempfile.mkstemp(dir=archivo.parent, prefix=".madypack-", suffix=".tmp")
+    temporal = Path(nombre)
+    try:
+        with os.fdopen(descriptor, "wb") as salida:
+            salida.write(linea)
+        os.chmod(temporal, modo)
+        final = archivo.parent / f"{archivo.name}.sha256"
+        try:
+            os.link(temporal, final)
+        except FileExistsError:
+            raise OSError(f"ya existe {final.name}") from None
+        return final
+    finally:
+        temporal.unlink(missing_ok=True)
+
+
 def respaldar(origen: Path, destino: Path, ahora: datetime) -> tuple[Path, int]:
     """Copia consistente de `origen` en `destino` (carpeta). Devuelve (ruta final, cotizaciones)."""
     if not origen.is_file():
@@ -101,7 +138,31 @@ def respaldar(origen: Path, destino: Path, ahora: datetime) -> tuple[Path, int]:
         final = _publicar(temporal, destino, ahora)
     finally:
         temporal.unlink(missing_ok=True)
+    _escribir_sha256(final, 0o600)
     return final, cotizaciones
+
+
+def _ejecutar_age(respaldo: Path, destinatarios: Path, salida: BinaryIO) -> None:
+    """Corre age sin shell y deja el resultado cifrado en `salida`. Si age falla, lanza
+    ErrorDeCifrado con un mensaje que no trae datos personales."""
+    try:
+        resultado = subprocess.run(
+            [COMANDO_AGE, "-R", str(destinatarios), str(respaldo)],
+            stdin=subprocess.DEVNULL,
+            stdout=salida,
+            stderr=subprocess.PIPE,
+            timeout=_PLAZO_CIFRADO_SEGUNDOS,
+            check=False,
+        )
+    except FileNotFoundError:
+        raise ErrorDeCifrado("no se encontró el programa age") from None
+    except subprocess.TimeoutExpired:
+        raise ErrorDeCifrado("age tardó demasiado") from None
+    if resultado.returncode != 0:
+        detalle = resultado.stderr.decode("utf-8", "replace").strip().splitlines()[:1]
+        raise ErrorDeCifrado(
+            f"age terminó con código {resultado.returncode}: {(detalle or [''])[0][:200]}"
+        )
 
 
 def cifrar(respaldo: Path, destinatarios: Path, destino: Path) -> Path:
@@ -116,24 +177,7 @@ def cifrar(respaldo: Path, destinatarios: Path, destino: Path) -> Path:
     temporal = Path(nombre)
     try:
         with os.fdopen(descriptor, "wb") as salida:
-            try:
-                resultado = subprocess.run(
-                    [COMANDO_AGE, "-R", str(destinatarios), str(respaldo)],
-                    stdin=subprocess.DEVNULL,
-                    stdout=salida,
-                    stderr=subprocess.PIPE,
-                    timeout=_PLAZO_CIFRADO_SEGUNDOS,
-                    check=False,
-                )
-            except FileNotFoundError:
-                raise ErrorDeCifrado("no se encontró el programa age") from None
-            except subprocess.TimeoutExpired:
-                raise ErrorDeCifrado("age tardó demasiado") from None
-        if resultado.returncode != 0:
-            detalle = resultado.stderr.decode("utf-8", "replace").strip().splitlines()[:1]
-            raise ErrorDeCifrado(
-                f"age terminó con código {resultado.returncode}: {(detalle or [''])[0][:200]}"
-            )
+            _ejecutar_age(respaldo, destinatarios, salida)
         if temporal.stat().st_size == 0:
             raise ErrorDeCifrado("age no produjo salida")
         os.chmod(temporal, 0o640)
@@ -142,9 +186,14 @@ def cifrar(respaldo: Path, destinatarios: Path, destino: Path) -> Path:
             os.link(temporal, final)
         except FileExistsError:
             raise ErrorDeCifrado("ya existe una copia cifrada con ese nombre") from None
-        return final
     finally:
         temporal.unlink(missing_ok=True)
+    try:
+        _escribir_sha256(final, 0o640)
+    except OSError:
+        final.unlink(missing_ok=True)
+        raise ErrorDeCifrado("no se pudo escribir el .sha256 de la copia cifrada") from None
+    return final
 
 
 def conservar_ultimos(
@@ -164,6 +213,9 @@ def conservar_ultimos(
     sobrantes = respaldos[:-cantidad]
     for _, _, ruta in sobrantes:
         ruta.unlink()
+        sha = ruta.with_name(f"{ruta.name}.sha256")
+        if sha.is_file() and not sha.is_symlink():
+            sha.unlink()
     return len(sobrantes)
 
 
@@ -174,7 +226,16 @@ def _cantidad_positiva(texto: str) -> int:
     return valor
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+@dataclass(frozen=True, slots=True)
+class _Resultado:
+    ruta: Path
+    cotizaciones: int
+    cifrada: Path | None
+    borrados: int | None
+    borrados_cifrados: int | None
+
+
+def _construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Respaldo consistente de la base SQLite.")
     parser.add_argument(
         "--destino",
@@ -203,23 +264,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="CARPETA",
         help="carpeta (ya existente) donde se guarda la copia cifrada; va junto con --cifrar-para",
     )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = _construir_parser()
     args = parser.parse_args(argv)
     if (args.cifrar_para is None) != (args.destino_cifrado is None):
         parser.error("--cifrar-para y --destino-cifrado se usan juntos")
     origen = cargar_ajustes().ruta_base_datos
     try:
-        ruta, cotizaciones = respaldar(origen, args.destino, RelojSistema().ahora())
-        cifrada = None
-        if args.cifrar_para is not None:
-            cifrada = cifrar(ruta, args.cifrar_para, args.destino_cifrado)
-        borrados = (
-            conservar_ultimos(args.destino, args.conservar) if args.conservar is not None else None
-        )
-        borrados_cifrados = (
-            conservar_ultimos(args.destino_cifrado, args.conservar, _NOMBRE_CIFRADO)
-            if cifrada is not None and args.conservar is not None
-            else None
-        )
+        resultado = _respaldar_y_limpiar(args, origen)
     except ErrorDeCifrado as exc:
         # cifrar() solo corre después de respaldar(): el respaldo sin cifrar ya existe.
         print(
@@ -230,16 +285,37 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (OSError, sqlite3.Error) as exc:
         print(f"No se pudo respaldar la base: {type(exc).__name__}", file=sys.stderr)
         return 1
-    print(f"Respaldo listo: {ruta} ({cotizaciones} cotizaciones, integridad ok).")
-    if cifrada is not None:
-        print(f"Copia cifrada: {cifrada}")
-    if borrados is not None:
-        print(f"Respaldos viejos borrados: {borrados} (se conservan {args.conservar}).")
-    if borrados_cifrados is not None:
-        print(
-            f"Copias cifradas viejas borradas: {borrados_cifrados} (se conservan {args.conservar})."
-        )
+    _informar(resultado, args.conservar)
     return 0
+
+
+def _respaldar_y_limpiar(args: argparse.Namespace, origen: Path) -> _Resultado:
+    ruta, cotizaciones = respaldar(origen, args.destino, RelojSistema().ahora())
+    cifrada = None
+    if args.cifrar_para is not None:
+        cifrada = cifrar(ruta, args.cifrar_para, args.destino_cifrado)
+    borrados = (
+        conservar_ultimos(args.destino, args.conservar) if args.conservar is not None else None
+    )
+    borrados_cifrados = (
+        conservar_ultimos(args.destino_cifrado, args.conservar, _NOMBRE_CIFRADO)
+        if cifrada is not None and args.conservar is not None
+        else None
+    )
+    return _Resultado(ruta, cotizaciones, cifrada, borrados, borrados_cifrados)
+
+
+def _informar(resultado: _Resultado, conservar: int | None) -> None:
+    print(
+        f"Respaldo listo: {resultado.ruta} ({resultado.cotizaciones} cotizaciones, integridad ok)."
+    )
+    if resultado.cifrada is not None:
+        print(f"Copia cifrada: {resultado.cifrada}")
+    if resultado.borrados is not None:
+        print(f"Respaldos viejos borrados: {resultado.borrados} (se conservan {conservar}).")
+    if resultado.borrados_cifrados is not None:
+        cifradas = resultado.borrados_cifrados
+        print(f"Copias cifradas viejas borradas: {cifradas} (se conservan {conservar}).")
 
 
 if __name__ == "__main__":

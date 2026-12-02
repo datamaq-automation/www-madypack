@@ -30,7 +30,7 @@ echo "== ruff format --check"
 "$PY" -m ruff format --check --no-cache .
 echo "== mypy"
 "$PY" -m mypy --cache-dir=/dev/null
-echo "== pytest (entorno aislado, con cobertura: solo se informa, sin umbral)"
+echo "== pytest (entorno aislado, con cobertura y umbral mínimo de pyproject.toml)"
 # El archivo de datos de cobertura va a un directorio temporal: el CI no deja nada en el repo.
 COV_DIR="$(mktemp -d)"
 trap 'rm -rf "$COV_DIR"' EXIT
@@ -41,6 +41,12 @@ mkdir "$COV_DIR/home"
 # sumala también a PERMITIDAS en backend/tests/test_aislamiento.py.
 env -i PATH="$PATH" HOME="$COV_DIR/home" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
   PYTHONDONTWRITEBYTECODE=1 MADY_CI_AISLADO=1 COVERAGE_FILE="$COV_DIR/.coverage" \
-  "$PY" -m coverage run -m pytest -q
+  "$PY" -m pytest -q -n auto --cov --cov-report=
 COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
+echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/frontend-lint.md)"
+if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/eslint" ]; then
+  (cd "$RAIZ" && node_modules/.bin/eslint frontend/assets/js)
+else
+  echo "   omitido: falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)"
+fi
 echo "== CI local OK"

@@ -330,6 +330,13 @@ if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && [ -f "$cfg_formulario" ]; then
 fi
 # --- Versión de formulario-config.js: va después de Turnstile, porque la clave forma parte del contenido (#180).
 versionar_por_contenido "$cfg_formulario" "formulario-config.js"
+# --- Hash CSP del importmap: después de TODOS los reemplazos de HTML (el importmap lleva la versión y cambia
+# con cada release). El archivo queda en el release; DevOps lo usa en la cabecera script-src (sin 'unsafe-inline').
+# Lo calcula cotizaciones.infrastructure.csp_importmap sobre el texto exacto del bloque. Sin importmap, no escribe.
+csp_salida="$tmp/csp-importmap.txt"
+rm -f -- "$csp_salida"
+PYTHONPATH="$tmp/backend/src" "$MADY_PYTHON" -m cotizaciones.infrastructure.csp_importmap "$tmp/frontend" "$csp_salida" \
+  || die "no se pudo calcular el hash CSP del importmap"
 destino="$RELEASES/$commit"
 if [ -d "$destino" ] && diff -rq "$tmp" "$destino" >/dev/null 2>&1; then
   echo "== release $commit ya presente, con la misma indexación: se reutiliza"
@@ -356,6 +363,11 @@ ajustar_permisos() {
   fi
 }
 ajustar_permisos "$destino"
+# Hash CSP del importmap de este release (valor de cabecera, no es un secreto): se informa en la consola.
+if [ -f "$destino/csp-importmap.txt" ]; then
+  echo "== hash CSP del importmap de $commit (para script-src; lo aplica DevOps):"
+  cat -- "$destino/csp-importmap.txt"
+fi
 
 # --- Venv compartido, actualizado solo si cambian los requisitos ---------------------------------
 req="$destino/backend/requirements.txt"
@@ -390,6 +402,12 @@ activar "$commit"
 if reiniciar && verificar_salud "$commit"; then
   rm -f -- "$paquete" "$sumfile"
   podar
+  # Cabecera CSP con el hash del importmap (opt-in: solo si MADY_CSP_CONF está en instalar.env). Un fallo acá
+  # no revierte el despliegue, que ya quedó activo: avisa y el sitio sigue con la cabecera anterior.
+  if [ -n "${MADY_CSP_CONF:-}" ]; then
+    "$destino/deploy/csp-include.sh" "$destino/csp-importmap.txt" "$destino/deploy/csp-report-only.tmpl" \
+      "$MADY_CSP_CONF" || echo "!! la cabecera CSP no se aplicó; el despliegue sí quedó activo" >&2
+  fi
   echo "== despliegue de $commit OK"
   exit 0
 fi

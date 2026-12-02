@@ -36,6 +36,9 @@ def _imports(paquete: str) -> Iterator[tuple[str, str]]:
                 yield origen, nodo.module
 
 
+# Nombres en inglés (#375) equivalentes a los de la regla: se normalizan antes de comparar.
+SINONIMOS_DE_CAPA = {"domain": "dominio", "application": "aplicacion", "adapters": "adaptadores"}
+
 CAPAS_PERMITIDAS = {
     "dominio": {"dominio"},
     "aplicacion": {"dominio", "aplicacion"},
@@ -43,8 +46,17 @@ CAPAS_PERMITIDAS = {
 }
 
 
+def _canonico(modulo: str) -> str:
+    """`domain.<contexto>.x` es el dominio de `presupuestador.<contexto>`: se compara como tal."""
+    partes = modulo.split(".")
+    if partes[0] == "domain" and len(partes) >= 2:
+        return ".".join(["presupuestador", partes[1], "dominio", *partes[2:]])
+    return modulo
+
+
 def infraccion(origen: str, destino: str) -> str | None:
     """Motivo por el que `origen` no puede importar `destino`, o None si está permitido."""
+    origen, destino = _canonico(origen), _canonico(destino)
     top_origen = origen.split(".")[0]
     top_destino = destino.split(".")[0]
     if top_destino in sys.stdlib_module_names or top_destino == "catalogo":
@@ -62,15 +74,17 @@ def _infraccion_presupuestador(origen: str, destino: str) -> str | None:
     partes_o = origen.split(".")
     if len(partes_o) < 3:
         return None  # __init__ de la raíz o de un contexto: no importan nada
-    contexto, capa = partes_o[1], partes_o[2]
+    contexto = partes_o[1]
+    capa = SINONIMOS_DE_CAPA.get(partes_o[2], partes_o[2])
     partes_d = destino.split(".")
     if partes_d[0] == "cotizaciones":
         return _no(origen, destino, "el presupuestador no conoce cotizaciones")
     if partes_d[0] == "presupuestador":
         if len(partes_d) < 3 or partes_d[1] != contexto:
             return _no(origen, destino, "otro contexto del presupuestador")
-        if partes_d[2] not in CAPAS_PERMITIDAS.get(capa, {capa}):
-            return _no(origen, destino, f"la capa {capa} no importa la capa {partes_d[2]}")
+        capa_destino = SINONIMOS_DE_CAPA.get(partes_d[2], partes_d[2])
+        if capa_destino not in CAPAS_PERMITIDAS.get(capa, {capa}):
+            return _no(origen, destino, f"la capa {capa} no importa la capa {capa_destino}")
         return None
     if capa in CAPAS_PERMITIDAS and capa != "adaptadores":
         return _no(origen, destino, f"la capa {capa} no importa nada de afuera")
@@ -97,8 +111,18 @@ def test_presupuestador_respeta_las_capas_y_los_contextos() -> None:
     assert _violaciones("presupuestador") == []
 
 
+def test_el_dominio_por_contexto_respeta_las_mismas_reglas() -> None:
+    assert _violaciones("domain") == []
+
+
 def test_cotizaciones_y_presupuestador_no_se_importan() -> None:
     assert [v for v in _violaciones("cotizaciones") if "presupuestador" in v] == []
+
+
+def test_la_regla_detecta_las_infracciones_del_dominio_por_contexto() -> None:
+    assert infraccion("domain.precios.margen", "domain.costeo.papel") is not None
+    assert infraccion("domain.precios.margen", "cotizaciones.application.x") is not None
+    assert infraccion("domain.precios.margen", "domain.precios.sku") is None
 
 
 def test_la_regla_detecta_las_infracciones() -> None:
@@ -108,10 +132,7 @@ def test_la_regla_detecta_las_infracciones() -> None:
         infraccion("presupuestador.costeo.aplicacion.m", "presupuestador.costeo.adaptadores.x")
         is not None
     )
-    assert (
-        infraccion("presupuestador.costeo.adaptadores.m", "presupuestador.precios.dominio")
-        is not None
-    )
+    assert infraccion("presupuestador.costeo.adaptadores.m", "domain.precios") is not None
     assert infraccion("cotizaciones.domain.m", "presupuestador.costeo.dominio") is not None
     assert infraccion("presupuestador.costeo.dominio.m", "cotizaciones.domain") is not None
     assert infraccion("catalogo.valores", "dataclasses") is None

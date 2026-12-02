@@ -45,6 +45,7 @@ from cotizaciones.domain.cotizacion import (
     ErroresDeValidacion,
     validar_cotizacion,
 )
+from cotizaciones.domain.impuestos import DesgloseIva
 from cotizaciones.domain.limite_ip import clave_de_limite
 
 log = logging.getLogger("cotizaciones")
@@ -94,6 +95,8 @@ class Politica:
     # Tope por hora para quien no manda el token de verificación (sin JavaScript). Solo rige si hay
     # verificador. Cuenta solo los intentos sin token; el límite normal sigue contando todos.
     limite_por_hora_sin_verificacion: int = 2
+    # Alícuota de IVA (parámetro; 21 % por defecto en la configuración). None = pendiente.
+    alicuota_iva: Decimal | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,47 +138,25 @@ class RegistrarCotizacion:
         p = self._politica
         ahora = self._reloj.ahora()
         ip_hash = self._hash_ip(clave_de_limite(entrada.ip))
-        desde = ahora - VENTANA_LIMITE
-        if entrada.datos.get("web", "").strip():
-            return self._rechazar("honeypot", ahora, ip_hash)
-        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
-            return self._rechazar("rapido", ahora, ip_hash)
-        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
-            return self._rechazar("rapido", ahora, ip_hash)
-
-        token = entrada.token_verificacion.strip()
-        # Límite normal: cuenta todos los intentos de la IP (con token, sin token y rechazados).
-        bloqueo = self._pasa_el_limite(ip_hash, p.limite_por_hora, ahora, desde)
-        if bloqueo is None and self._verificador is not None and not token:
-            # Sin token (sin JavaScript): se acepta, pero con un tope más bajo que cuenta SOLO los
-            # intentos sin token, en una clave aparte. Un envío con token no lo consume.
-            bloqueo = self._pasa_el_limite(
-                ip_hash + CLAVE_SIN_TOKEN, p.limite_por_hora_sin_verificacion, ahora, desde
-            )
-        if bloqueo is not None:
-            return bloqueo
-
+        rechazo = self._chequeos_previos(entrada, ahora, ip_hash)
+        if rechazo is None:
+            rechazo = self._chequeo_de_limite(entrada, ahora, ip_hash)
+        if rechazo is not None:
+            return rechazo
         try:
             cotizacion = validar_cotizacion(entrada.datos)
         except ErroresDeValidacion as exc:
             if "minimo" in exc.campos:
                 self._contar("minimo", ahora)
             return Resultado(ok=False, codigo=422, errores=tuple(exc.campos))
-
-        if self._verificador is not None and token:
-            veredicto = self._verificador.verificar(token, entrada.ip)
-            if veredicto == "invalido":
-                self._contar("verificacion", ahora)
-                return Resultado(ok=False, codigo=422, errores=("verificacion",))
-            if veredicto == "no_disponible":
-                # Cloudflare no respondió: se deja pasar el envío (una cotización perdida cuesta
-                # más que un robot) y se cuenta aparte, para ver si el servicio falla.
-                self._contar("verificacion_no_disponible", ahora)
-
-        valor = self._estimar(cotizacion)
+        rechazo = self._verificar_humano(entrada, ahora)
+        if rechazo is not None:
+            return rechazo
+        valor, version = self._estimar(cotizacion)
         nuevo = Registro(
             cotizacion=cotizacion,
             valor_estimado=valor,
+            version_precios=version,
             clave=self._clave(entrada, cotizacion.contenido(), ahora),
             creada_en=ahora,
             consentimiento_at=ahora,
@@ -185,24 +166,75 @@ class RegistrarCotizacion:
             origen=p.origen,
             atribucion=atribucion_desde(entrada.datos),
         )
+        return self._guardar_y_enviar(nuevo)
+
+    def _guardar_y_enviar(self, nuevo: Registro) -> Resultado:
         registro, creada = self._repo.guardar_si_nueva(nuevo)
         if not creada:
             log.info("cotización repetida id=%s, no se duplica", registro.id)
-
         if registro.estado_mail != "enviado":
             resultado_mail = self._enviar_madypack(registro)
             if resultado_mail == "fallo":
                 return Resultado(ok=False, codigo=500, id=registro.id)
             if resultado_mail in ("deshabilitado", "en_curso"):
                 # "en_curso": otro proceso ya lo está enviando; no se manda dos veces.
-                return Resultado(
-                    ok=True, codigo=200, id=registro.id, valor_estimado=registro.valor_estimado
-                )
+                return self._exito(registro)
             registro = replace(registro, estado_mail="enviado")
-
         self._enviar_confirmacion(registro)
+        return self._exito(registro)
+
+    def _chequeos_previos(
+        self, entrada: Entrada, ahora: datetime, ip_hash: str
+    ) -> Resultado | None:
+        """Trampa para robots (campo oculto) y envío demasiado rápido."""
+        p = self._politica
+        if entrada.datos.get("web", "").strip():
+            return self._rechazar("honeypot", ahora, ip_hash)
+        if entrada.exige_tiempo and entrada.tiempo_relleno_ms <= 0:
+            return self._rechazar("rapido", ahora, ip_hash)
+        if 0 < entrada.tiempo_relleno_ms < p.tiempo_minimo_ms:
+            return self._rechazar("rapido", ahora, ip_hash)
+        return None
+
+    def _chequeo_de_limite(
+        self, entrada: Entrada, ahora: datetime, ip_hash: str
+    ) -> Resultado | None:
+        """Límite por IP. Sin token (sin JavaScript) hay un tope más bajo en una clave aparte."""
+        p = self._politica
+        desde = ahora - VENTANA_LIMITE
+        token = entrada.token_verificacion.strip()
+        # Límite normal: cuenta todos los intentos de la IP (con token, sin token y rechazados).
+        bloqueo = self._pasa_el_limite(ip_hash, p.limite_por_hora, ahora, desde)
+        if bloqueo is None and self._verificador is not None and not token:
+            # Sin token: se acepta, pero con un tope más bajo que cuenta SOLO los intentos sin
+            # token, en una clave aparte. Un envío con token no lo consume.
+            bloqueo = self._pasa_el_limite(
+                ip_hash + CLAVE_SIN_TOKEN, p.limite_por_hora_sin_verificacion, ahora, desde
+            )
+        return bloqueo
+
+    def _verificar_humano(self, entrada: Entrada, ahora: datetime) -> Resultado | None:
+        token = entrada.token_verificacion.strip()
+        if self._verificador is None or not token:
+            return None
+        veredicto = self._verificador.verificar(token, entrada.ip)
+        if veredicto == "invalido":
+            self._contar("verificacion", ahora)
+            return Resultado(ok=False, codigo=422, errores=("verificacion",))
+        if veredicto == "no_disponible":
+            # Cloudflare no respondió: se deja pasar el envío (una cotización perdida cuesta más
+            # que un robot) y se cuenta aparte, para ver si el servicio falla.
+            self._contar("verificacion_no_disponible", ahora)
+        return None
+
+    def _exito(self, registro: Registro) -> Resultado:
+        p = self._politica
         return Resultado(
-            ok=True, codigo=200, id=registro.id, valor_estimado=registro.valor_estimado
+            ok=True,
+            codigo=200,
+            id=registro.id,
+            valor_estimado=registro.valor_estimado,
+            desglose=DesgloseIva.desde_neto(registro.valor_estimado, p.alicuota_iva),
         )
 
     def _pasa_el_limite(
@@ -240,17 +272,20 @@ class RegistrarCotizacion:
             log.warning("no se pudo contar el intento rechazado: %s", type(exc).__name__)
         return Resultado.silencioso()
 
-    def _estimar(self, cotizacion: Cotizacion) -> Decimal | None:
-        """Valor estimado del pedido (SPEC 09). Es un extra: si la estimación falla, la
-        cotización se guarda igual, sin valor, y el envío no cambia. El log no lleva datos."""
+    def _estimar(self, cotizacion: Cotizacion) -> tuple[Decimal | None, str]:
+        """Valor estimado del pedido (SPEC 09) y la versión de precios con que se calculó.
+        Es un extra: si la estimación falla, la cotización se guarda igual, sin valor, y el envío
+        no cambia. El log no lleva datos."""
         if self._estimador is None:
-            return None
+            return None, ""
         try:
             valor = self._estimador.ejecutar(CANAL_FORMULARIO, cotizacion.lineas_pedido())
         except Exception as exc:
             log.warning("no se pudo estimar el valor: %s", type(exc).__name__)
-            return None
-        return None if valor is None else valor.monto
+            return None, ""
+        if valor is None:
+            return None, ""
+        return valor.monto, valor.version
 
     def _enviar_madypack(
         self, registro: Registro

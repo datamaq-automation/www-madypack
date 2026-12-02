@@ -101,6 +101,14 @@ def test_ninguna_plantilla_enruta_el_formulario_php_anterior(plantilla: Path) ->
     assert not restos, f"quedó la ruta del formulario PHP anterior en {plantilla.name}: {restos}"
 
 
+def test_el_404_usa_la_pagina_de_error_propia_del_frontend() -> None:
+    cuerpo = _virtualhost(VHOST, "443")
+    assert cuerpo.count("ErrorDocument 404 /404.html") == 1
+    assert (DEPLOY.parent / "frontend" / "404.html").is_file()
+    assert not [x for x in cuerpo if x.startswith("ErrorDocument") and "404" not in x]
+    assert "ErrorDocument 404 /404.html" not in _virtualhost(VHOST, "80")
+
+
 def test_es_publico_y_se_indexa() -> None:
     texto = "\n".join(_efectivas(VHOST))
     for prohibido in (

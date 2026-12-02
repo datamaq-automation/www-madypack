@@ -79,7 +79,7 @@ def test_salud_informa_el_commit_y_el_resumen_de_precios_sin_costos(tmp_path: Pa
         "precios": {
             "fuente": "sin_precios",
             "combinaciones_con_valor": 0,
-            "combinaciones": 80,
+            "combinaciones": 88,
         },
     }
 
@@ -470,7 +470,7 @@ def test_respuesta_del_post_trae_el_valor_en_pesos_con_precio(
         precios = PreciosFijos()
 
         def resumen(self) -> dict[str, object]:
-            return {"fuente": "fija", "combinaciones_con_valor": 80, "combinaciones": 80}
+            return {"fuente": "fija", "combinaciones_con_valor": 80, "combinaciones": 88}
 
     cliente, _, ajustes = _cliente(tmp_path, fuente_precios=Configuracion())
     cuerpo = _envio(cliente, headers=JSON).json()

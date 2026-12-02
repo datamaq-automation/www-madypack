@@ -49,7 +49,13 @@ def cargar(valor: str | None) -> Callable[[], object] | None:
     """Función constructora según la variable, o None si está vacía. Lanza ConstructorInvalido."""
     if valor is None or not valor.strip():
         return None
-    modulo, separador, funcion = valor.strip().partition(":")
+    modulo, funcion = _separar(valor.strip())
+    return _invocable(modulo, funcion)
+
+
+def _separar(valor: str) -> tuple[str, str]:
+    """«modulo:funcion», dentro del paquete permitido. Lanza ConstructorInvalido."""
+    modulo, separador, funcion = valor.partition(":")
     if not separador or not modulo or not funcion:
         raise ConstructorInvalido(f"{VARIABLE} debe tener la forma 'modulo:funcion'")
     if modulo != PAQUETE_PERMITIDO and not modulo.startswith(PAQUETE_PERMITIDO + "."):
@@ -57,6 +63,11 @@ def cargar(valor: str | None) -> Callable[[], object] | None:
             f"{VARIABLE}: el módulo '{modulo}' está fuera del paquete "
             f"permitido '{PAQUETE_PERMITIDO}'"
         )
+    return modulo, funcion
+
+
+def _invocable(modulo: str, funcion: str) -> Callable[[], object]:
+    """La función importada, que existe, es invocable y se puede llamar sin argumentos."""
     try:
         mod = importlib.import_module(modulo)
     except ImportError:

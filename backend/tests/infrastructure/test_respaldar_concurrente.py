@@ -48,4 +48,6 @@ def test_respaldos_concurrentes_en_el_mismo_segundo_no_se_pisan(tmp_path: Path) 
     assert len(set(rutas)) == HILOS, "dos respaldos terminaron con el mismo nombre"
     assert all(ruta.exists() for ruta in rutas), "se perdió algún respaldo"
     # Solo los respaldos, sin temporales a medio escribir.
-    assert sorted(p.name for p in destino.iterdir()) == sorted(r.name for r in rutas)
+    assert sorted(p.name for p in destino.iterdir()) == sorted(
+        [r.name for r in rutas] + [f"{r.name}.sha256" for r in rutas]
+    )

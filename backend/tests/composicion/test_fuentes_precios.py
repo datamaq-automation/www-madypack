@@ -13,7 +13,7 @@ import yaml
 
 from composicion import fuentes_precios as fp
 from cotizaciones.adapters.precios.sin_precios import SinPrecios
-from presupuestador.precios.aplicacion.precios_costo_mas_margen import PreciosCostoMasMargen
+from presupuestador.precios.application.precios_costo_mas_margen import PreciosCostoMasMargen
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
 CLAVES_DEL_RESUMEN = {"fuente", "combinaciones_con_valor", "combinaciones"}
@@ -85,7 +85,7 @@ def test_un_yaml_con_permisos_abiertos_cae_a_sin_precios(tmp_path: Path) -> None
 def test_resumen_de_sin_precios_no_tiene_valores() -> None:
     datos = fp.elegir({}).resumen()
     assert set(datos) == CLAVES_DEL_RESUMEN
-    assert datos == {"fuente": "sin_precios", "combinaciones_con_valor": 0, "combinaciones": 80}
+    assert datos == {"fuente": "sin_precios", "combinaciones_con_valor": 0, "combinaciones": 88}
 
 
 @pytest.mark.skipif(os.name != "posix", reason="permisos POSIX")
@@ -95,8 +95,8 @@ def test_resumen_del_costeador_cuenta_combinaciones_sin_revelar_costos(tmp_path:
     )
     datos = fuente.resumen()
     assert set(datos) == CLAVES_DEL_RESUMEN
-    assert datos["combinaciones"] == 80
-    assert datos["combinaciones_con_valor"] == 80  # con datos ficticios completos
+    assert datos["combinaciones"] == 88
+    assert datos["combinaciones_con_valor"] == 88  # con datos ficticios completos
     assert "0.3" not in str(datos) and "margen" not in str(datos)
 
 

@@ -34,9 +34,9 @@ class ClienteFalso:
 
 
 def _lista_completa(precio: float = 100.0) -> dict[str, Any]:
-    """Lista falsa con los 80 códigos de la correspondencia versionada."""
+    """Lista falsa con los 88 códigos de la correspondencia versionada."""
     corr = cargar_correspondencia()
-    codigos = [corr.codigo(c) for c in todas_las_combinaciones()]
+    codigos = [corr.sku(c) for c in todas_las_combinaciones()]
     return {"moneda": "ARS", "iva": 21, "items": [{"codigo": c, "precio": precio} for c in codigos]}
 
 
@@ -106,13 +106,13 @@ def test_el_token_no_aparece_en_la_fuente_ni_en_el_resumen_ni_en_el_log(
         assert TOKEN not in texto
 
 
-def test_lista_completa_da_precio_a_las_80_y_consulta_ok() -> None:
+def test_lista_completa_da_precio_a_las_88_y_consulta_ok() -> None:
     fuente = _fuente_con(ClienteFalso(_lista_completa()))
     datos = fuente.resumen()
     assert datos == {
         "fuente": "xubio",
-        "combinaciones_con_valor": 80,
-        "combinaciones": 80,
+        "combinaciones_con_valor": 88,
+        "combinaciones": 88,
         "consulta": "ok",
     }
 
@@ -131,7 +131,7 @@ def test_si_xubio_api_no_responde_el_resumen_lo_dice_sin_precios() -> None:
 
 
 def test_una_lista_parcial_cuenta_solo_lo_que_trae() -> None:
-    parcial = {"moneda": "ARS", "iva": 21, "items": [{"codigo": "BOLSA-001", "precio": 10}]}
+    parcial = {"moneda": "ARS", "iva": 21, "items": [{"codigo": "120819M100CML", "precio": 10}]}
     datos = _fuente_con(ClienteFalso(parcial)).resumen()
     assert datos["combinaciones_con_valor"] == 1
 

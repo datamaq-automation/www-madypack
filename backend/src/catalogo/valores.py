@@ -9,7 +9,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from catalogo.opciones import CANTIDAD_MAXIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
+from catalogo.opciones import (
+    CANTIDAD_MAXIMA,
+    LOGOS,
+    MANIJAS,
+    MEDIDAS,
+    PAPELES,
+    TEXTOS_ANTERIORES,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +26,9 @@ class Medida:
     texto: str
 
     def __post_init__(self) -> None:
+        # Compatibilidad: un texto anterior (p. ej. de una cotización guardada) se lleva al actual.
+        if self.texto in TEXTOS_ANTERIORES:
+            object.__setattr__(self, "texto", TEXTOS_ANTERIORES[self.texto])
         if self.texto not in MEDIDAS:
             raise ValueError(f"medida fuera de catálogo: {self.texto!r}")
 

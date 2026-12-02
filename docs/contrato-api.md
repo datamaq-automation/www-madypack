@@ -129,7 +129,7 @@ y el PHP. Donde no coinciden, se indica.
 el error es `pedido`. Los errores de una línea se informan con su `name`, por ejemplo `bolsas[1][cantidad]`.
 
 Medidas válidas de `medida` (deben coincidir en el HTML y en el backend):
-`12 x 8 x 19 cm`, `12 x 8 x 26 cm`, `12 x 8 x 41 cm`, `16 x 10 x 24 cm`, `22 x 10 x 30 cm`,
+`12,5 x 8 x 19 cm`, `12,5 x 8 x 26 cm`, `12,5 x 8 x 41 cm`, `16 x 10 x 24 cm`, `22 x 10 x 30 cm`,
 `22 x 10 x 41 cm`, `26 x 12 x 36 cm`, `28 x 16 x 38 cm`, `30 x 12 x 32 cm`, `30 x 12 x 41 cm`.
 
 Notas de comportamiento actual:

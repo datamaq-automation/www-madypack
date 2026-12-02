@@ -117,41 +117,11 @@ def verificar(
     with tempfile.TemporaryDirectory(prefix="verificar-respaldo-") as carpeta_texto:
         carpeta = Path(carpeta_texto)
         carpeta.chmod(0o700)
-        origen = respaldo
-        if respaldo.suffix == ".age":
-            if identidad is None:
-                raise ErrorDeRestauracion("una copia .age necesita --identidad")
-            origen = carpeta / "descifrado.db"
-            _descifrar(respaldo, identidad, origen)
+        origen = _origen(respaldo, identidad, carpeta)
         restaurada = carpeta / "restaurada.db"
-        try:
-            with (
-                closing(sqlite3.connect(f"{origen.as_uri()}?mode=ro", uri=True)) as fuente,
-                closing(sqlite3.connect(restaurada)) as destino,
-            ):
-                fuente.backup(destino)
-        except sqlite3.DatabaseError as error:
-            raise ErrorDeRestauracion(f"no se pudo abrir el respaldo: {error}") from None
+        _restaurar(origen, restaurada)
         problemas: list[str] = []
-        with closing(sqlite3.connect(restaurada)) as con:
-            integridad = str(con.execute("PRAGMA integrity_check").fetchone()[0])
-            if integridad != "ok":
-                problemas.append("integrity_check no dio ok")
-            existentes = {
-                f[0] for f in con.execute("SELECT name FROM sqlite_master WHERE type='table'")
-            }
-            faltan = [t for t in TABLAS if t not in existentes]
-            if faltan:
-                problemas.append("faltan tablas: " + ", ".join(faltan))
-            filas, reciente = 0, None
-            faltantes: tuple[str, ...] = ()
-            if "cotizaciones" in existentes:
-                filas, reciente = con.execute(
-                    "SELECT COUNT(*), MAX(creada_en) FROM cotizaciones"
-                ).fetchone()
-                faltantes = tuple(
-                    sorted(_columnas_actuales(carpeta) - _columnas(con, "cotizaciones"))
-                )
+        integridad, filas, reciente, faltantes = _revisar(restaurada, carpeta, problemas)
         momento = tomado_en(respaldo)
         edad = (ahora - momento).total_seconds() / 3600 if momento is not None else None
         if edad_maxima_horas is not None and (edad is None or edad > edad_maxima_horas):
@@ -160,6 +130,69 @@ def verificar(
         if base_viva is not None:
             diferencia = _contar_vivas(base_viva) - filas
     return Informe(integridad, filas, reciente, edad, faltantes, diferencia, tuple(problemas))
+
+
+def _origen(respaldo: Path, identidad: Path | None, carpeta: Path) -> Path:
+    """La copia en claro, o la descifrada a la carpeta temporal si es .age."""
+    if respaldo.suffix != ".age":
+        return respaldo
+    if identidad is None:
+        raise ErrorDeRestauracion("una copia .age necesita --identidad")
+    origen = carpeta / "descifrado.db"
+    _descifrar(respaldo, identidad, origen)
+    return origen
+
+
+def _restaurar(origen: Path, restaurada: Path) -> None:
+    try:
+        with (
+            closing(sqlite3.connect(f"{origen.as_uri()}?mode=ro", uri=True)) as fuente,
+            closing(sqlite3.connect(restaurada)) as destino,
+        ):
+            fuente.backup(destino)
+    except sqlite3.DatabaseError as error:
+        raise ErrorDeRestauracion(f"no se pudo abrir el respaldo: {error}") from None
+
+
+def _revisar(
+    restaurada: Path, carpeta: Path, problemas: list[str]
+) -> tuple[str, int, str | None, tuple[str, ...]]:
+    """Integridad, cotizaciones, la más reciente y columnas que faltan. Fallos a `problemas`."""
+    with closing(sqlite3.connect(restaurada)) as con:
+        integridad = str(con.execute("PRAGMA integrity_check").fetchone()[0])
+        if integridad != "ok":
+            problemas.append("integrity_check no dio ok")
+        existentes = {
+            f[0] for f in con.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        faltan = [t for t in TABLAS if t not in existentes]
+        if faltan:
+            problemas.append("faltan tablas: " + ", ".join(faltan))
+        filas, reciente = 0, None
+        faltantes: tuple[str, ...] = ()
+        if "cotizaciones" in existentes:
+            filas, reciente = con.execute(
+                "SELECT COUNT(*), MAX(creada_en) FROM cotizaciones"
+            ).fetchone()
+            faltantes = tuple(sorted(_columnas_actuales(carpeta) - _columnas(con, "cotizaciones")))
+    return integridad, filas, reciente, faltantes
+
+
+def _imprimir(informe: Informe) -> None:
+    print(f"integridad: {informe.integridad}")
+    print(f"cotizaciones restauradas: {informe.filas}")
+    print(f"cotización más reciente: {informe.mas_reciente or 'ninguna'}")
+    if informe.edad_horas is not None:
+        print(f"antigüedad del respaldo (horas): {informe.edad_horas:.1f}")
+    if informe.columnas_faltantes:
+        print(f"columnas que el esquema actual agrega: {len(informe.columnas_faltantes)}")
+    if informe.diferencia_con_base is not None:
+        print(
+            f"cotizaciones de la base viva que el respaldo no tiene: {informe.diferencia_con_base}"
+        )
+    for problema in informe.problemas:
+        print(f"PROBLEMA: {problema}")
+    print("RESTAURACIÓN CORRECTA" if informe.correcto else "RESTAURACIÓN CON PROBLEMAS")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -182,20 +215,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ErrorDeRestauracion as error:
         print(f"RESTAURACIÓN FALLIDA: {error}")
         return 1
-    print(f"integridad: {informe.integridad}")
-    print(f"cotizaciones restauradas: {informe.filas}")
-    print(f"cotización más reciente: {informe.mas_reciente or 'ninguna'}")
-    if informe.edad_horas is not None:
-        print(f"antigüedad del respaldo (horas): {informe.edad_horas:.1f}")
-    if informe.columnas_faltantes:
-        print(f"columnas que el esquema actual agrega: {len(informe.columnas_faltantes)}")
-    if informe.diferencia_con_base is not None:
-        print(
-            f"cotizaciones de la base viva que el respaldo no tiene: {informe.diferencia_con_base}"
-        )
-    for problema in informe.problemas:
-        print(f"PROBLEMA: {problema}")
-    print("RESTAURACIÓN CORRECTA" if informe.correcto else "RESTAURACIÓN CON PROBLEMAS")
+    _imprimir(informe)
     return 0 if informe.correcto else 1
 
 

@@ -50,6 +50,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 git archive --format=tar "$sha" | tar -xf - -C "$tmp"
 printf '%s\n' "$sha" > "$tmp/VERSION"
+# SHA256 del instalador del propio release (deploy/instalar.sh): DevOps lo compara con el instalador que corre
+# en el servidor antes de reemplazarlo (Issue #68). Va dentro del paquete y en la salida.
+[ -f "$tmp/deploy/instalar.sh" ] || { echo "empaquetar: falta deploy/instalar.sh en el commit" >&2; exit 1; }
+(cd "$tmp" && sha256sum deploy/instalar.sh > instalador.sha256)
 # LASTMOD: fecha real del último commit que tocó cada página (para el lastmod del sitemap).
 # El archivo no se versiona; el generador de indexación lo lee del release. Sin él, no hay lastmod.
 : > "$tmp/LASTMOD"
@@ -66,3 +70,4 @@ tar -czf "$salida/$nombre" -C "$tmp" .
 echo "Paquete listo: $salida/$nombre"
 echo "Commit: $sha"
 echo "SHA256: $(cut -d' ' -f1 "$salida/$nombre.sha256")"
+echo "SHA256 instalador (deploy/instalar.sh): $(cut -d' ' -f1 "$tmp/instalador.sha256")"

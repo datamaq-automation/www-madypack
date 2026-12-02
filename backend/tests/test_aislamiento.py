@@ -13,6 +13,10 @@ from cotizaciones.infrastructure import config
 # agregala acá: es lo que la suite puede ver. Las últimas cuatro las ponen pytest y coverage.
 PERMITIDAS = frozenset(
     {
+        # Las pone pytest-xdist en sus workers (-n auto), no el usuario.
+        "PYTEST_XDIST_WORKER",
+        "PYTEST_XDIST_WORKER_COUNT",
+        "PYTEST_XDIST_TESTRUNUID",
         "PATH",
         "HOME",
         "LANG",

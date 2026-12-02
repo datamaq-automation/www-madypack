@@ -41,3 +41,58 @@ Todo paso que toca el servidor lleva OK previo del dueño y `curl -4` a `https:/
 3. **Borrado real**: quitar `--simular` del servicio, con OK del dueño.
 - **Rollback**: `systemctl disable --now madypack-retencion.timer`, borrar las unidades, `daemon-reload`. Volver a simulación: restituir `--simular`.
 - **Recuperar datos borrados por error**: no hay forma desde la base. Solo desde un respaldo previo, deteniendo `madypack.service`, y decidido caso por caso (contradice la política).
+
+## Retención en el release
+
+Qué cambia al salir el release con la retención nueva (`develop`) frente al release actual (4573738), y el orden seguro.
+
+**Qué cambia en el esquema.** La migración corre sola al arrancar el backend (`RepositorioSQLite` llama a `esquema.migrar`).
+Agrega seis columnas: `version_precios`, `retencion_hasta`, `ip_hash_hasta`, `purgada_en`, `estado_comercial` y
+`primera_respuesta_en`. Para las filas que ya existen completa `retencion_hasta` e `ip_hash_hasta` a partir de `creada_en`
+(12 meses y 90 días); no borra ni reescribe ningún dato. `estado_comercial` queda en `nueva` por defecto.
+
+**Qué cambia en el borrado.** La purga real (sin `--simular`) borra las cotizaciones vencidas, vacía el hash de IP
+vencido (90 días), borra los intentos de límite de más de 90 días y borra exportes y respaldos anteriores al corte.
+El release actual borra cotizaciones por `creada_en` y no trata el hash de IP. Los borrados no se pueden deshacer.
+
+**Compatibilidad de la CLI.** `--exportes` y `--respaldos` siguen aceptados en `develop` y en el release actual, así que
+la unidad vigente (`--simular --exportes … --respaldos …`) no falla con el release. La prueba
+`test_retencion_cli.py` lo verifica. El modo `--simular` no borra ni anonimiza nada: no escribe en la base (conexión de
+solo lectura) y no borra archivos; lo prueban `test_retencion_cli.py` y `test_retencion_base.py`.
+
+**Orden seguro:**
+
+1. **Respaldo.** Antes del release, tomar un respaldo de la base con `cotizaciones.infrastructure.respaldar_base` (API de
+   backup de SQLite, con `integrity_check`), guardado fuera del repo. Es la única vía de vuelta si la purga borra de más.
+2. **Migración.** Es el primer arranque del backend con el release nuevo. Verificar que las seis columnas existen
+   (`PRAGMA table_info(cotizaciones)`) y que el backend responde `curl -4` a `madypack.com.ar`.
+3. **Release.** Cambiar `current` al release nuevo con OK del dueño. Rollback: volver al release anterior.
+4. **Ajuste de la unidad.** No hace falta para que corra. La unidad sigue con `--simular`.
+5. **Simulación.** Dejar la unidad en `--simular` durante al menos una corrida nocturna. Revisar los conteos de la salida:
+   cotizaciones, hashes de IP, intentos, exportes y respaldos que se borrarían.
+6. **Decisión del dueño.** Solo con los conteos revisados y el respaldo del paso 1, el dueño decide quitar `--simular`
+   de la unidad. Desde esa corrida, la purga borra de verdad.
+
+**Rollback.**
+
+- Antes de cualquier purga real: volver al release anterior (`current`). Las columnas nuevas quedan y no afectan al código
+  anterior, porque las inserciones usan lista explícita de columnas y todas tienen valor por defecto o aceptan nulo.
+- Si una purga real ya borró filas: volver al release anterior y restaurar el respaldo del paso 1. Lo borrado después
+  del respaldo se pierde.
+- Quitar las columnas nuevas (`ALTER TABLE … DROP COLUMN`) solo si hace falta, con el SQLite del servidor que lo permita.
+
+**Verificación del rollback (30/11/2026, solo en una base sintética).** Se creó una base con el esquema de `develop` (las
+seis columnas) usando el código de `develop`, y después se corrió el código del release 4573738 sobre esa base:
+
+- Alta de dos cotizaciones (`POST /api/cotizaciones`): 200 con `ok: true`.
+- Lectura de las filas: sin errores. Exportación del día (`exportar_cotizaciones --fecha`): rc 0, 4 cotizaciones.
+- Respaldo (`respaldar_base`): rc 0, copia con `integrity_check` ok.
+- Retención con la unidad vigente (`retencion --simular --exportes … --respaldos …`): rc 0, sin borrar nada.
+- Restricciones de las columnas nuevas: ninguna es `NOT NULL` sin valor por defecto. `version_precios` y `estado_comercial`
+  son `NOT NULL` con default (`''` y `'nueva'`); las otras cuatro aceptan nulo. Integridad de la base: ok.
+- Las filas que escribió el release quedan con `retencion_hasta` e `ip_hash_hasta` en nulo. El `develop` las completa en
+  su próximo arranque (`completar_vencimientos`), y su purga las calcula en memoria mientras tanto.
+
+Conclusión: el rollback de código a 4573738 **no falla** con las seis columnas nuevas; no hace falta migración de
+reversión ni default adicional. Las columnas quedan ahí y el release anterior las ignora. El driver de la verificación
+quedó fuera del repo, en la carpeta de trabajo de la sesión.

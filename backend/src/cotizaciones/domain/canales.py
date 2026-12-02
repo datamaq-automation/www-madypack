@@ -77,6 +77,10 @@ def canal_de(fuente: str, medio: str, gclid: str) -> str:
     """Canal de una cotización según su fuente, medio y clic de Google Ads."""
     f = _normalizar(fuente)
     m = _normalizar(medio)
+    return _canal_pago(f, m, gclid) or _canal_no_pago(f, m)
+
+
+def _canal_pago(f: str, m: str, gclid: str) -> str | None:
     if (gclid or "").strip():
         return "google_ads"
     if f in META_FUENTES:
@@ -85,6 +89,10 @@ def canal_de(fuente: str, medio: str, gclid: str) -> str:
         return "ia"
     if f in GOOGLE_FUENTES and m in MEDIOS_PAGO_GOOGLE:
         return "google_ads"
+    return None
+
+
+def _canal_no_pago(f: str, m: str) -> str:
     if m == "organic" or (f in BUSCADORES and m not in MEDIOS_PAGO):
         return "organico"
     if f in FUENTES_DIRECTAS:
