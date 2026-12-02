@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from presupuestador.costeo.dominio.capacidad.capacidad_normal import CapacidadNormal
+from domain.costeo.capacidad.capacidad_normal import CapacidadNormal
 from presupuestador.costeo.dominio.produccion.capacidad_etapas import capacidad_de_ruta
 from presupuestador.costeo.dominio.produccion.rutas import Etapa, Ruta, TipoEtapa
 

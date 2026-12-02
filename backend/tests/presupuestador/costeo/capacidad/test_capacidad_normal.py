@@ -7,19 +7,19 @@ from pathlib import Path
 
 import pytest
 
+from domain.costeo.capacidad.capacidad_normal import CapacidadNormal
+from domain.costeo.capacidad.politica import (
+    VIGENTE,
+    PromedioMovil,
+    version_capacidad,
+)
+from domain.costeo.capacidad.produccion_historica import ProduccionMensual
 from presupuestador.costeo.adaptadores.produccion_csv import (
     VARIABLE,
     ProduccionDesdeCsv,
     ProduccionInvalida,
     ruta_desde_entorno,
 )
-from presupuestador.costeo.dominio.capacidad.capacidad_normal import CapacidadNormal
-from presupuestador.costeo.dominio.capacidad.politica import (
-    VIGENTE,
-    PromedioMovil,
-    version_capacidad,
-)
-from presupuestador.costeo.dominio.capacidad.produccion_historica import ProduccionMensual
 
 HOY = date(2026, 11, 29)  # el mes en curso (2026-11) no cuenta: se usan los 12 completos anteriores
 

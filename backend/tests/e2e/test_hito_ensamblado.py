@@ -9,6 +9,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
+from domain.costeo.capacidad.capacidad_normal import CapacidadNormal
+from domain.costeo.capacidad.politica import PromedioMovil
+from domain.costeo.capacidad.produccion_historica import ProduccionMensual
 from domain.costeo.sistemas.sistemas import (
     SISTEMA_VIGENTE,
     VARIABLE_RESULTANTE,
@@ -16,9 +19,6 @@ from domain.costeo.sistemas.sistemas import (
     ElementosDelCosto,
     elementos_del_alcance,
 )
-from presupuestador.costeo.dominio.capacidad.capacidad_normal import CapacidadNormal
-from presupuestador.costeo.dominio.capacidad.politica import PromedioMovil
-from presupuestador.costeo.dominio.capacidad.produccion_historica import ProduccionMensual
 
 HOY = date(2026, 12, 1)
 MESES_12 = [f"2025-{m:02d}" for m in range(12, 13)] + [f"2026-{m:02d}" for m in range(1, 12)]
