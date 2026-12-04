@@ -78,7 +78,7 @@ facturación o costos de insumos hasta que el dueño levante la postergación de
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
-| `remuneraciones/dominio/escala.py`, `politicas.py` | Escala salarial y políticas de costo laboral | Valores (a cargar) | Xubio no tiene nómina ni sueldos | propio (6.2) | 66 + 105 |
+| `domain/remuneraciones/escala.py`, `politicas.py` | Escala salarial y políticas de costo laboral | Valores (a cargar) | Xubio no tiene nómina ni sueldos | propio (6.2) | 66 + 105 |
 
 ## 6. Dudosos: opciones y recomendación
 

@@ -14,7 +14,7 @@ contrato de su simulador. No contiene valores reales: ni costos, ni márgenes, n
 | **Cotización** | Pedido del cliente: validación, valor estimado, desglose de IVA, correo, consentimiento, retención, seguimiento | `backend/src/cotizaciones/` | Núcleo (el que está de cara al público) |
 | **Referencias de mercado** | Banda de precios de competidores directos (solo referencia) | Todavía no existe (puerto previsto) | Soporte |
 | **Integración Xubio** | Traducir la API de Xubio (beans oficiales) al lenguaje de Precios y de Costeo | `cotizaciones/adapters/precios/precios_xubio.py` y `presupuestador/integracion_xubio/` | Anticorrupción |
-| **Remuneraciones** | Cuánto cuesta un puesto por categoría: escala salarial, costo laboral por mes y hora, política salarial (Real, Convenio, Convenio más porcentaje) | `backend/src/remuneraciones/` | Núcleo (fuente de la mano de obra) |
+| **Remuneraciones** | Cuánto cuesta un puesto por categoría: escala salarial, costo laboral por mes y hora, política salarial (Real, Convenio, Convenio más porcentaje) | `backend/src/domain/remuneraciones/` | Núcleo (fuente de la mano de obra) |
 | **Composición** | Armar las piezas: elegir fuentes, cargar valores, conectar contextos | `backend/src/composicion/`, `presupuestador/composicion.py`, `cotizaciones/infrastructure/app.py` | Raíz de composición (única que conoce varios contextos) |
 
 Existe también `backend/src/presupuestador/presupuestos/` (`adapters` y `application`, con el dominio en `backend/src/domain/presupuestos/`). Su alcance no se
@@ -136,8 +136,8 @@ Diagnóstico: `docs/diagnostico-estructura-carpetas.md`.
 
 - **Capas nuevas** usan los nombres en inglés de `cotizaciones`: `domain`, `application`, `adapters`,
   `infrastructure`. Un módulo nuevo no usa `dominio`, `aplicacion` ni `adaptadores`.
-- **Lo existente en español** (`remuneraciones/dominio`) se queda como está. No se mueve en masa. Ya pasaron al
-  inglés: `precios`, `costeo`, `presupuestos` e `integracion_xubio` (#375).
+- **Todos los contextos ya usan los nombres en inglés** (#375): `precios`, `costeo`, `presupuestos`,
+  `integracion_xubio` y `remuneraciones`, con su dominio puro en `backend/src/domain/<contexto>/`.
 - **Unificar de a un paquete por PR**: cuando un paquete se toque por otra razón, sus capas pasan a los nombres en
   inglés en ese mismo PR. Nunca en un movimiento masivo. Las rutas públicas y los contratos no cambian.
 - Las pruebas espejo siguen la misma regla: el nombre de la carpeta de prueba es el de la capa del código que prueba.

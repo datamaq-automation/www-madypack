@@ -5,9 +5,9 @@ from decimal import Decimal
 
 import pytest
 
-from remuneraciones.dominio.convenio_mas_porcentaje import ConvenioMasPorcentaje
-from remuneraciones.dominio.escala import BaseHoraria, Categoria, EscalaSalarial
-from remuneraciones.dominio.politicas import PoliticaConvenio
+from domain.remuneraciones.convenio_mas_porcentaje import ConvenioMasPorcentaje
+from domain.remuneraciones.escala import BaseHoraria, Categoria, EscalaSalarial
+from domain.remuneraciones.politicas import PoliticaConvenio
 
 # Ejemplo (ficticio): escala de prueba de 1 000 000 mensual para la categoría 1.
 ESCALA = EscalaSalarial(desde=date(2026, 10, 1), mensuales={1: Decimal("1000000")})
