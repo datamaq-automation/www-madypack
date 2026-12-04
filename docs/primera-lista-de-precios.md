@@ -6,8 +6,9 @@ sistema de costos**: no se carga a mano ni desde el histórico (decisión del du
 
 ## Cómo se genera hoy (verificado en el código)
 
-- `backend/src/presupuestador/generar_lista_precios.py` (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py) toma la plantilla de la lista (80 o 88 combinaciones según el
-  catálogo) y completa `precio` y `estado` para cada código `BOLSA-NNN`.
+- `backend/src/composicion/lista_intercambio.py` genera la lista de intercambio v2 para xubio-api: un precio por SKU
+  de las 88 combinaciones del catálogo. El generador anterior (`presupuestador/generar_lista_precios.py`, por código
+  `BOLSA-NNN`) se retiró.
 - Una combinación sin costo cargado queda con `estado: PENDIENTE` y `precio: null`. **Esa es la lista parcial que ya
   existe**: no inventa valores, y cada bolsa tiene precio solo si todos sus insumos están cargados.
 - Los insumos viven en el YAML de parámetros, fuera del repo (`docs/parametros-costos.ejemplo.yaml`). La migración a
