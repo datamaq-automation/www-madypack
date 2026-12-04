@@ -35,3 +35,14 @@ catalogo:
 precios:
   margen: PENDIENTE                     # fracción sobre el costo variable (0.30 = 30 %)
   cantidad_de_referencia: PENDIENTE     # unidades de la tirada con la que se calcula el precio unitario (mínimo 1000)
+
+# Valores de la lista v2 (#289), opcional. Respaldo de la base de valores con vigencia: una clave
+# que no está en la base se toma de acá. Claves: docs/primera-lista-de-precios.md. Sin valor, la
+# bolsa queda PENDIENTE (nunca cero).
+valores_lista:
+  "lista/manijas": PENDIENTE            # $ por bolsa con manija
+  "lista/impresion": PENDIENTE          # $ por bolsa con logo
+  "lista/margen": PENDIENTE             # fracción de ganancia (0 a 0.30)
+  "lista/margen_piso": PENDIENTE
+  "lista/margen_techo": PENDIENTE
+  # "lista/base/<papel>/<medida>/<gramaje>": $ por bolsa sin manija ni logo

@@ -31,6 +31,7 @@ SECCIONES = frozenset(
         "pegamento",
         "catalogo",
         "precios",
+        "valores_lista",
     }
 )
 
