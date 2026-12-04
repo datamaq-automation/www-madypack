@@ -32,6 +32,35 @@ vigencia (`--valores-mysql`, configuración `MADY_MYSQL_*`) y, para la clave que
 Ejemplo de clave base: `lista/base/Kraft marrón/12,5 x 8 x 19 cm/100`. Las ternas salen de
 `bases_del_catalogo()` (`presupuestador/precios/application/valores_de_lista.py`).
 
+## Cómo carga el dueño los valores
+
+La herramienta `composicion.registrar_valor_lista` da de alta un valor por vez en la base de valores con vigencia.
+Se corre donde está configurada la base (`MADY_MYSQL_*`, o `MADY_MYSQL_OPCIONES` con un archivo 0600). La carga en
+la base de producción la hacen el dueño y DevOps, con el plan y el OK del dueño.
+
+1. Elegir la clave (tabla de arriba) y la fecha desde la que rige. Una fecha no puede ser anterior ni igual a la del
+   último valor de esa clave: el pasado no se cambia.
+2. Probar en seco, que no escribe nada. El valor se tipea sin que se vea y no queda en el historial de la terminal:
+
+   ```bash
+   cd backend
+   read -rs VALOR   # tipear el valor y Enter
+   printf '%s\n' "$VALOR" | .venv/bin/python -m composicion.registrar_valor_lista \
+       --clave "lista/manijas" --desde 2026-12-01 --por "Nombre Apellido"
+   ```
+
+   La salida dice qué haría («primer valor» o «cierra el que regía desde …»), sin mostrar el valor.
+3. Si está bien, repetir el mismo comando con `--aplicar` y después `unset VALOR`.
+4. Para el margen se cargan las tres claves (`lista/margen`, `lista/margen_piso`, `lista/margen_techo`), cada una
+   entre 0 y 0,30 (0 % a 30 %). El piso no puede quedar por encima del techo.
+5. Generar la lista en seco con `--valores-mysql` y revisar los pendientes:
+   `python -m composicion.lista_intercambio ... --valores-mysql --simulado`.
+
+Qué rechaza (sale con código 1 y no escribe): una clave que la lista no usa, un valor que no es número o es negativo,
+un margen fuera de 0 a 0,30, un piso por encima del techo y una fecha que cambia el pasado. Sin configuración de la
+base sale con código 2. Ningún mensaje muestra el valor. Cada alta guarda quién la hizo y cuándo; nunca se borra un
+valor (ISO 9001).
+
 ## Tabla de insumos
 
 Estado: **disponible** (hay dato o se calcula con lo que hay), **parcial** (hay dato con límites), **falta** (no hay
