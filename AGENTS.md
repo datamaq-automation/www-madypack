@@ -84,5 +84,5 @@ Se rige por la sección «Canal de comunicación» de `/home/<usuario>/proyectos
 - Ningún endpoint público devuelve costo, margen ni la versión de la lista: lo garantiza `backend/tests/api/test_publico_sin_costos.py`.
 - El YAML de costos va fuera del repo, con permisos 0600. El cargador se niega a leerlo si los permisos no son esos.
 - Cada cotización guarda la versión de la lista de precios con la que se calculó (columna `version_precios`, PR #262). Un cambio que agrega una columna a la base se anota en los riesgos del PR `develop` → `main` y pide respaldo previo al despliegue: el instalador no migra ni respalda.
-- Las medidas del costeo salen de una tabla explícita (`_ANCHO_REAL_MM` en `presupuestador/costeo/aplicacion/costo_de_combinacion.py`). No se deriva nada del texto de la medida. Las bolsas «12» miden 12,5 cm de ancho. El texto público del catálogo no cambia sin decisión del dueño.
+- Las medidas del costeo salen de una tabla explícita (`_ANCHO_REAL_MM` en `presupuestador/costeo/application/costo_de_combinacion.py`). No se deriva nada del texto de la medida. Las bolsas «12» miden 12,5 cm de ancho. El texto público del catálogo no cambia sin decisión del dueño.
 

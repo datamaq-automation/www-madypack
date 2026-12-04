@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from presupuestador.costeo.adaptadores.costo_compras_json import (
+from presupuestador.costeo.adapters.costo_compras_json import (
     FormatoCostoComprasInvalido,
     leer_costo_compras,
 )

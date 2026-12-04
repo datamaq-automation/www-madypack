@@ -14,7 +14,7 @@ from domain.costeo.capacidad.politica import (
     version_capacidad,
 )
 from domain.costeo.capacidad.produccion_historica import ProduccionMensual
-from presupuestador.costeo.adaptadores.produccion_csv import (
+from presupuestador.costeo.adapters.produccion_csv import (
     VARIABLE,
     ProduccionDesdeCsv,
     ProduccionInvalida,

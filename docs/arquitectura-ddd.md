@@ -104,13 +104,13 @@ Solo donde hay trazabilidad que pide ISO 9001 o un efecto en otro contexto:
 2. `cotizaciones/infrastructure/config.py` guarda `alicuota_iva`, un valor de **Precios**, en la configuración de
    **Cotización**. Debería venir de la tabla de valores con vigencia.
 3. `catalogo/opciones.py` tiene `CANTIDAD_MINIMA` (1 000), una regla de **Precios y Cotización** dentro del **Catálogo**.
-4. `presupuestador/costeo/adaptadores/parametros_yaml.py` lee la sección `precios` del mismo archivo que los costos:
+4. `presupuestador/costeo/adapters/parametros_yaml.py` lee la sección `precios` del mismo archivo que los costos:
    **Costeo y Precios comparten un YAML**. Cada contexto debería tener su tabla.
 5. `catalogo/valores.py` normaliza textos de medidas anteriores (`TEXTOS_ANTERIORES`): es **compatibilidad de
    Cotizaciones guardadas**, pero vive en el Catálogo.
 6. `cotizaciones/application/presentacion.py` decide qué precio se publica: es **política de Cotización** y no tiene
    valores propios.
-7. `presupuestador/costeo/aplicacion/costo_de_combinacion.py` tiene `_ANCHO_REAL_MM` (la tabla de anchos): es **dato de
+7. `presupuestador/costeo/application/costo_de_combinacion.py` tiene `_ANCHO_REAL_MM` (la tabla de anchos): es **dato de
    Catálogo** dentro de **Costeo**.
 
 Ninguno rompe las reglas de dependencia de la sección 1 (el test de arquitectura lo verifica), pero sí dejan valores en
@@ -136,8 +136,9 @@ Diagnóstico: `docs/diagnostico-estructura-carpetas.md`.
 
 - **Capas nuevas** usan los nombres en inglés de `cotizaciones`: `domain`, `application`, `adapters`,
   `infrastructure`. Un módulo nuevo no usa `dominio`, `aplicacion` ni `adaptadores`.
-- **Lo existente en español** (`presupuestador`: `precios/dominio`, `costeo/dominio`, `costeo/adaptadores`,
-  `aplicacion`) se queda como está. No se mueve en masa.
+- **Lo existente en español** (`presupuestador/presupuestos`, `presupuestador/integracion_xubio`,
+  `remuneraciones/dominio`) se queda como está. No se mueve en masa. Ya pasaron al inglés: `precios` y `costeo`
+  (#375).
 - **Unificar de a un paquete por PR**: cuando un paquete se toque por otra razón, sus capas pasan a los nombres en
   inglés en ese mismo PR. Nunca en un movimiento masivo. Las rutas públicas y los contratos no cambian.
 - Las pruebas espejo siguen la misma regla: el nombre de la carpeta de prueba es el de la capa del código que prueba.

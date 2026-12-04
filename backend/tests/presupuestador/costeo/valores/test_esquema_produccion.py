@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from presupuestador.costeo.adaptadores.migraciones import aplicar_migraciones
+from presupuestador.costeo.adapters.migraciones import aplicar_migraciones
 
 CARPETA = (
     Path(__file__).resolve().parents[4]
     / "src"
     / "presupuestador"
     / "costeo"
-    / "adaptadores"
+    / "adapters"
     / "migraciones_sql"
 )
 

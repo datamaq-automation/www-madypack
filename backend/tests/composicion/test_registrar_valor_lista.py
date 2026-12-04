@@ -8,10 +8,10 @@ import pytest
 
 from composicion.costo_sku import MARGEN_MAXIMO
 from composicion.registrar_valor_lista import main
-from presupuestador.costeo.adaptadores.repositorio_valores_memoria import (
+from presupuestador.costeo.adapters.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from presupuestador.costeo.adaptadores.repositorio_valores_sql import (
+from presupuestador.costeo.adapters.repositorio_valores_sql import (
     RepositorioDeValoresSQL,
     esquema_valores,
 )

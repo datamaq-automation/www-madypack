@@ -47,19 +47,19 @@ facturación o costos de insumos hasta que el dueño levante la postergación de
 | `cotizaciones/application/puertos.py` | Puertos: repositorio, correo, reloj, fuente de precios | — | — | propio (contrato) | 122 |
 | `cotizaciones/adapters/xubio/clientes_presupuestos_memoria.py` | `ClientesPort` y `PresupuestosPort` en memoria | Memoria | Clientes y presupuestos son de Xubio | consumo de Xubio por puerto (sin cablear) | 47 |
 | `cotizaciones/adapters/precios/cliente_xubio_oficial.py`, `precios_xubio.py` | Lee listas de precios de Xubio | Ninguno propio | Listas de precios de Xubio | consumo de Xubio por puerto | 87 + 120 |
-| `presupuestador/costeo/adaptadores/gastos_xubio.py` | Traduce asientos contables de Xubio a renglones de gasto | Ninguno propio | Asientos contables: sí (lectura) | consumo de Xubio por puerto (cliente HTTP pendiente de endpoint, #149) | 135 |
+| `presupuestador/costeo/adapters/gastos_xubio.py` | Traduce asientos contables de Xubio a renglones de gasto | Ninguno propio | Asientos contables: sí (lectura) | consumo de Xubio por puerto (cliente HTTP pendiente de endpoint, #149) | 135 |
 
 ## 3. Costeo (costos, márgenes, capacidad, rutas, producción)
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
 | `presupuestador/costeo/dominio/valores/vigencia.py` + `adaptadores/repositorio_valores_sql.py`, `repositorio_valores_memoria.py` | Valores con historial y vigencia (margen, piso, techo, costos) | MySQL (`valores_costeo`) / memoria | Margen y piso: no. Insumos: sí (detalle de compras) | propio para margen y rutas; insumos, ver fila siguiente | 81 + 102 + 52 |
-| `presupuestador/costeo/adaptadores/config_mysql.py`, `verificar_mysql.py` | Conexión y verificación de MySQL | Credenciales (archivo 0600) | — | propio (infraestructura) | 113 + 89 |
-| `presupuestador/costeo/adaptadores/parametros_json.py`, `parametros_yaml.py`, `parametros_combinacion_json.py` | Parámetros de costo desde archivos fuera del repo | Archivo 0600 | Sí: detalle de compras con ítems; `precioUltCompra` solo como último precio | **duplicado, migrar a Xubio cuando haya acceso** (papel y pegamento provisorios; ver `docs/parametros-costos.md`) | 118 + 74 + 54 |
+| `presupuestador/costeo/adapters/config_mysql.py`, `verificar_mysql.py` | Conexión y verificación de MySQL | Credenciales (archivo 0600) | — | propio (infraestructura) | 113 + 89 |
+| `presupuestador/costeo/adapters/parametros_json.py`, `parametros_yaml.py`, `parametros_combinacion_json.py` | Parámetros de costo desde archivos fuera del repo | Archivo 0600 | Sí: detalle de compras con ítems; `precioUltCompra` solo como último precio | **duplicado, migrar a Xubio cuando haya acceso** (papel y pegamento provisorios; ver `docs/parametros-costos.md`) | 118 + 74 + 54 |
 | `presupuestador/costeo/dominio/costos_fijos/grupos.py`, `fuente_de_gastos.py` | Agrupa gastos fijos por grupo y centro | Gastos desde Xubio (asientos) | Asientos: sí (lectura); informes contables: no | consumo de Xubio por puerto; la agrupación es propia | 123 + 66 |
 | `presupuestador/costeo/dominio/sistemas/sistemas.py` | Sistema de costo (completo normalizado integral y variable) | Ninguno | — | propio, Xubio no lo tiene | 130 |
 | `presupuestador/costeo/dominio/capacidad/*`, `dominio/produccion/rutas.py`, `adaptadores/repositorio_rutas.py`, `aplicacion/ruta_de_combinacion.py` | Capacidad normal, rutas por etapa, ruta por defecto | Valores con vigencia | — | propio, Xubio no lo tiene | 23 + 60 + 75 + 54 |
-| `presupuestador/costeo/adaptadores/produccion_csv.py`, `tiradas_csv.py`, `importador_produccion_sql.py` | Importa producción y tiradas de las planillas | MySQL (`produccion_mensual`, `tirada`, `importacion`) | No tiene producción | propio (ver 6.1) | 64 + 75 + 97 |
+| `presupuestador/costeo/adapters/produccion_csv.py`, `tiradas_csv.py`, `importador_produccion_sql.py` | Importa producción y tiradas de las planillas | MySQL (`produccion_mensual`, `tirada`, `importacion`) | No tiene producción | propio (ver 6.1) | 64 + 75 + 97 |
 | `presupuestador/costeo/dominio/variantes/costo_por_variante.py` | Costo por variante (manijas e impresión) | Ninguno | — | propio | 31 |
 
 ## 4. Precios, márgenes y listas

@@ -40,7 +40,7 @@ Cada requisito enlaza con su prueba o con su issue. Lo que no aplica se marca «
 
 | ID | Requisito | Verificación |
 |---|---|---|
-| FR-01 | Ingesta validada: el lector de la planilla de producción y la lista de precios de Xubio validan el esquema y rechazan lo inválido (`ProduccionInvalida`, `ListaInvalida`). | `backend/tests/presupuestador/costeo/adaptadores/`, `backend/tests/presupuestador/precios/test_intercambio*.py` |
+| FR-01 | Ingesta validada: el lector de la planilla de producción y la lista de precios de Xubio validan el esquema y rechazan lo inválido (`ProduccionInvalida`, `ListaInvalida`). | `backend/tests/presupuestador/costeo/adapters/`, `backend/tests/presupuestador/precios/test_intercambio*.py` |
 | FR-02 | Persistencia: valores de costo con historial y vigencia; rutas y costos por etapa como datos con vigencia; MySQL (PyMySQL) con migraciones versionadas. | `backend/tests/presupuestador/costeo/valores/`, #319 |
 | FR-03 | Salida hacia Xubio con bandeja de salida: encolar idempotente por clave externa, reintentos con backoff, confirmación que purga el cuerpo. | `backend/tests/domain/test_bandeja_salida.py`, `docs/uso-de-xubio-en-madypack.md` |
 | FR-04 | Control de acceso: el cotizador interno requiere autenticación; los endpoints públicos no devuelven costos, márgenes ni versiones internas. | `backend/tests/api/`, issue de seguridad vigente |
@@ -111,8 +111,8 @@ pydantic-settings, SQLite en pruebas, PyMySQL en producción (ver `AGENTS.md`).
 ## 8. Persistencia MySQL
 
 - Driver: PyMySQL (aprobado por el dueño). Conexión por variables de entorno o archivo de opciones con permisos 0600
-  (`backend/src/presupuestador/costeo/adaptadores/config_mysql.py`).
-- Migraciones versionadas en SQL: `backend/src/presupuestador/costeo/adaptadores/migraciones_sql/` (primera:
+  (`backend/src/presupuestador/costeo/adapters/config_mysql.py`).
+- Migraciones versionadas en SQL: `backend/src/presupuestador/costeo/adapters/migraciones_sql/` (primera:
   `0001_valores_costeo.sql`).
 - Las pruebas corren contra SQLite como doble de la API DB-API; la verificación contra MySQL real es local y no usa
   credenciales del servidor.

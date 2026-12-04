@@ -10,7 +10,7 @@ import pytest
 
 from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from catalogo.valores import Combinacion, Medida
-from presupuestador.costeo.aplicacion.costo_de_combinacion import (
+from presupuestador.costeo.application.costo_de_combinacion import (
     _ANCHO_REAL_MM,
     formato_de_combinacion,
 )

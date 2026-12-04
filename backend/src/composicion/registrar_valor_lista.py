@@ -19,8 +19,8 @@ from datetime import date, datetime
 from typing import TextIO
 
 from domain.costeo.valores.vigencia import RepositorioDeValores, validar_cambio
-from presupuestador.costeo.adaptadores.config_mysql import conectar, desde_entorno
-from presupuestador.costeo.adaptadores.repositorio_valores_sql import RepositorioDeValoresSQL
+from presupuestador.costeo.adapters.config_mysql import conectar, desde_entorno
+from presupuestador.costeo.adapters.repositorio_valores_sql import RepositorioDeValoresSQL
 from presupuestador.precios.application.valores_de_lista import (
     CLAVE_MARGEN_PISO,
     CLAVE_MARGEN_TECHO,

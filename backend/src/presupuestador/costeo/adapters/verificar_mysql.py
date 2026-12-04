@@ -2,7 +2,7 @@
 
 Uso (DevOps, como el usuario de la app, desde current/backend con el venv del release):
 
-    PYTHONPATH=src <raiz>/venv/bin/python -m presupuestador.costeo.adaptadores.verificar_mysql
+    PYTHONPATH=src <raiz>/venv/bin/python -m presupuestador.costeo.adapters.verificar_mysql
     (credenciales: MADY_MYSQL_OPCIONES=/ruta/opciones.cnf, o las variables MADY_MYSQL_*)
 
 Qué hace: aplica las migraciones pendientes (solo esquema), escribe una clave de prueba con prefijo
@@ -18,14 +18,14 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-import presupuestador.costeo.adaptadores as adaptadores
-from presupuestador.costeo.adaptadores.config_mysql import (
+import presupuestador.costeo.adapters as adaptadores
+from presupuestador.costeo.adapters.config_mysql import (
     ConfiguracionMysqlInvalida,
     conectar,
     desde_entorno,
 )
-from presupuestador.costeo.adaptadores.migraciones import aplicar_migraciones
-from presupuestador.costeo.adaptadores.repositorio_valores_sql import (
+from presupuestador.costeo.adapters.migraciones import aplicar_migraciones
+from presupuestador.costeo.adapters.repositorio_valores_sql import (
     TABLA,
     RepositorioDeValoresSQL,
 )
