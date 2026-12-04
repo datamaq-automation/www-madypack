@@ -85,6 +85,13 @@ def test_con_el_yaml_completo_la_lista_tiene_precios(tmp_path: Path) -> None:
     assert codigo == 0
     texto = (tmp_path / "lista.json").read_text(encoding="utf-8")
     assert "12.00" in texto  # costo base 10 con 20 % de margen, sin manija ni logo
+    politica = json.loads(texto)["politica"]["version_politica"]
+    assert politica.startswith(f"valores;vigencia={DESDE.isoformat()};huella=")
+
+
+def test_sin_valores_la_politica_queda_pendiente(tmp_path: Path) -> None:
+    _, documento = _main(tmp_path)
+    assert documento["politica"]["version_politica"] == "pendiente"
 
 
 def test_un_valor_invalido_corta_sin_mostrar_el_valor(

@@ -11,6 +11,8 @@ no es un número es error, y el mensaje nombra la clave, nunca el valor.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
@@ -136,3 +138,38 @@ def leer_valores_de_lista(fuente: FuenteDeValores, fecha: date) -> ValoresDeList
             else MargenDeLista(margen, piso, techo)
         ),
     )
+
+
+def _usados(valores: ValoresDeLista) -> dict[str, Decimal]:
+    usados = {clave_base(*t): costo for t, costo in valores.base.items() if costo is not None}
+    if valores.manijas is not None:
+        usados[CLAVE_MANIJAS] = valores.manijas
+    if valores.impresion is not None:
+        usados[CLAVE_IMPRESION] = valores.impresion
+    if valores.margen is not None:
+        m = valores.margen
+        usados |= {CLAVE_MARGEN: m.margen, CLAVE_MARGEN_PISO: m.piso, CLAVE_MARGEN_TECHO: m.techo}
+    return usados
+
+
+def version_de_valores(valores: ValoresDeLista, fecha: date) -> str:
+    """Versión de la política de la lista (ISO 9001: trazabilidad), sin ningún valor.
+
+    Lleva la fecha de vigencia y una huella SHA-256 de la vigencia y de las claves y valores usados
+    (claves ordenadas, decimales en formato fijo sin ceros sobrantes). Como la base de valores
+    nunca borra, con la fecha se reconstruye el conjunto y se comprueba la huella.
+    El mismo valor escrito distinto (12.5 o 12.50) da la misma huella. Sin valores, «pendiente»."""
+    usados = _usados(valores)
+    if not usados:
+        return "pendiente"
+    canonico = json.dumps(
+        {
+            "vigencia": fecha.isoformat(),
+            "valores": {clave: format(numero.normalize(), "f") for clave, numero in usados.items()},
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+    huella = hashlib.sha256(canonico.encode("utf-8")).hexdigest()[:16]
+    return f"valores;vigencia={fecha.isoformat()};huella={huella}"

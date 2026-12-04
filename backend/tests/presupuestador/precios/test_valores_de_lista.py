@@ -18,6 +18,7 @@ from presupuestador.precios.application.valores_de_lista import (
     bases_del_catalogo,
     clave_base,
     leer_valores_de_lista,
+    version_de_valores,
 )
 
 FECHA = date(2026, 12, 1)
@@ -96,3 +97,41 @@ def test_el_yaml_sin_seccion_no_tiene_valores() -> None:
 def test_el_yaml_mal_formado_es_error(datos: dict[str, object]) -> None:
     with pytest.raises(ValueError):
         valores_desde_yaml(datos)
+
+
+MARGEN_COMPLETO = {CLAVE_MARGEN: "0.2", CLAVE_MARGEN_PISO: "0.1", CLAVE_MARGEN_TECHO: "0.3"}
+HUELLA_FIJA = "ca3f612b3c9684e0"
+
+
+def _con_manijas(valor: str) -> ValoresEnMemoria:
+    return ValoresEnMemoria({CLAVE_MANIJAS: valor, clave_base(*PRIMERA): "10", **MARGEN_COMPLETO})
+
+
+def _version(fuente: ValoresEnMemoria, fecha: date = FECHA) -> str:
+    return version_de_valores(leer_valores_de_lista(fuente, fecha), fecha)
+
+
+def test_sin_valores_la_version_es_pendiente() -> None:
+    assert _version(ValoresEnMemoria()) == "pendiente"
+
+
+def test_el_mismo_conjunto_da_la_misma_huella_y_no_muestra_valores() -> None:
+    version = _version(_con_manijas("3.5"))
+    assert version == _version(_con_manijas("3.50"))  # mismo número, otra escritura
+    assert version.startswith(f"valores;vigencia={FECHA.isoformat()};huella=")
+    assert len(version.rsplit("=", 1)[1]) == 16 and "3.5" not in version
+
+
+def test_un_valor_cambiado_da_otra_huella() -> None:
+    assert _version(_con_manijas("3.5")) != _version(_con_manijas("3.6"))
+
+
+def test_otra_vigencia_da_otra_huella() -> None:
+    otra = date(2027, 1, 1)
+    huella = _version(_con_manijas("3.5")).rsplit("=", 1)[1]
+    assert huella != _version(_con_manijas("3.5"), otra).rsplit("=", 1)[1]
+
+
+def test_la_huella_es_estable_entre_versiones_del_codigo() -> None:
+    # Valor fijo: si cambia el formato canónico, cambia la huella y este test lo avisa.
+    assert _version(_con_manijas("3.5")) == "valores;vigencia=2026-12-01;huella=" + HUELLA_FIJA
