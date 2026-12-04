@@ -94,26 +94,38 @@ class ValoresDeLista:
         return pendientes
 
 
-def _numero(fuente: FuenteDeValores, clave: str, fecha: date) -> Decimal | None:
-    contenido = fuente.contenido(clave, fecha)
-    if contenido is None:
-        return None
+CLAVES_DE_MARGEN = (CLAVE_MARGEN, CLAVE_MARGEN_PISO, CLAVE_MARGEN_TECHO)
+MARGEN_TOPE = Decimal("0.30")  # decisión del dueño: margen de ganancia de 0 a 30 %
+
+
+def claves_de_lista() -> frozenset[str]:
+    """Las únicas claves que lee la lista v2. Otra clave no se puede registrar."""
+    bases = {clave_base(*t) for t in bases_del_catalogo()}
+    return frozenset({*bases, CLAVE_MANIJAS, CLAVE_IMPRESION, *CLAVES_DE_MARGEN})
+
+
+def validar_contenido(clave: str, contenido: str) -> Decimal:
+    """Número finito y no negativo; el margen, de 0 a 0,30. Los mensajes nunca traen el valor."""
     try:
         numero = Decimal(contenido.strip())
     except InvalidOperation:
         raise ValorDeListaInvalido(f"el valor de '{clave}' no es un número") from None
     if not numero.is_finite() or numero < 0:
         raise ValorDeListaInvalido(f"el valor de '{clave}' debe ser un número no negativo")
+    if clave in CLAVES_DE_MARGEN and numero > MARGEN_TOPE:
+        raise ValorDeListaInvalido(f"el valor de '{clave}' debe estar entre 0 y 0.30 (0 % a 30 %)")
     return numero
+
+
+def _numero(fuente: FuenteDeValores, clave: str, fecha: date) -> Decimal | None:
+    contenido = fuente.contenido(clave, fecha)
+    return None if contenido is None else validar_contenido(clave, contenido)
 
 
 def leer_valores_de_lista(fuente: FuenteDeValores, fecha: date) -> ValoresDeLista:
     """Lee de la fuente los valores vigentes en la fecha. Lo que falta queda en None."""
     base = {t: _numero(fuente, clave_base(*t), fecha) for t in bases_del_catalogo()}
-    margen, piso, techo = (
-        _numero(fuente, clave, fecha)
-        for clave in (CLAVE_MARGEN, CLAVE_MARGEN_PISO, CLAVE_MARGEN_TECHO)
-    )
+    margen, piso, techo = (_numero(fuente, clave, fecha) for clave in CLAVES_DE_MARGEN)
     return ValoresDeLista(
         base=base,
         manijas=_numero(fuente, CLAVE_MANIJAS, fecha),
