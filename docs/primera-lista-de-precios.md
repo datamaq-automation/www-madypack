@@ -16,6 +16,22 @@ sistema de costos**: no se carga a mano ni desde el histórico (decisión del du
 - La cantidad de referencia para el precio unitario es 1 000 bolsas (`CANTIDAD_DE_REFERENCIA`). Es un parámetro
   de presentación, no de costo.
 
+## Valores de la lista v2 (claves)
+
+`python -m composicion.lista_intercambio` lee los valores vigentes en `--vigencia-desde` de la base de valores con
+vigencia (`--valores-mysql`, configuración `MADY_MYSQL_*`) y, para la clave que no esté ahí, de la sección
+`valores_lista` del YAML de parámetros (`--valores-yaml`). Sin valor, el SKU queda `PENDIENTE`, nunca en cero.
+
+| Clave | Qué es |
+|---|---|
+| `lista/base/<papel>/<medida>/<gramaje>` | Costo por bolsa sin manija ni logo (24 ternas del catálogo) |
+| `lista/manijas` | Costo agregado por bolsa con manija |
+| `lista/impresion` | Costo agregado por bolsa con logo |
+| `lista/margen`, `lista/margen_piso`, `lista/margen_techo` | Margen de ganancia, piso y techo (0 a 0,30); sin los tres, el margen queda pendiente |
+
+Ejemplo de clave base: `lista/base/Kraft marrón/12,5 x 8 x 19 cm/100`. Las ternas salen de
+`bases_del_catalogo()` (`presupuestador/precios/application/valores_de_lista.py`).
+
 ## Tabla de insumos
 
 Estado: **disponible** (hay dato o se calcula con lo que hay), **parcial** (hay dato con límites), **falta** (no hay
