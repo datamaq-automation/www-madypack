@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from presupuestador.costeo.adaptadores.gastos_xubio import (
+from presupuestador.costeo.adapters.gastos_xubio import (
     ClienteAsientosXubio,
     ErrorGastosXubio,
     NoAutorizado,

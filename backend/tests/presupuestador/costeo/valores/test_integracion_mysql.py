@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-import presupuestador.costeo.adaptadores as adaptadores
-from presupuestador.costeo.adaptadores.config_mysql import conectar, desde_entorno
-from presupuestador.costeo.adaptadores.migraciones import aplicar_migraciones
-from presupuestador.costeo.adaptadores.repositorio_valores_sql import RepositorioDeValoresSQL
+import presupuestador.costeo.adapters as adaptadores
+from presupuestador.costeo.adapters.config_mysql import conectar, desde_entorno
+from presupuestador.costeo.adapters.migraciones import aplicar_migraciones
+from presupuestador.costeo.adapters.repositorio_valores_sql import RepositorioDeValoresSQL
 
 PREFIJO = "test-integracion/"
 CARPETA = Path(adaptadores.__file__).parent / "migraciones_sql"

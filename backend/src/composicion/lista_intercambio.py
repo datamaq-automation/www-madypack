@@ -25,8 +25,8 @@ from composicion.costo_sku import precios_por_sku
 from composicion.valores_lista import a_costos_y_margen, armar_fuente
 from domain.costeo.valores.vigencia import RepositorioDeValores
 from domain.precios.intercambio import DatosDeLista, ListaInvalida
-from presupuestador.costeo.adaptadores.config_mysql import conectar, desde_entorno
-from presupuestador.costeo.adaptadores.repositorio_valores_sql import RepositorioDeValoresSQL
+from presupuestador.costeo.adapters.config_mysql import conectar, desde_entorno
+from presupuestador.costeo.adapters.repositorio_valores_sql import RepositorioDeValoresSQL
 from presupuestador.precios.application.lista_intercambio import generar_lista
 from presupuestador.precios.application.valores_de_lista import (
     leer_valores_de_lista,

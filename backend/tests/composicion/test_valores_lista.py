@@ -10,7 +10,7 @@ import yaml
 
 from composicion.lista_intercambio import main
 from composicion.valores_lista import a_costos_y_margen, armar_fuente
-from presupuestador.costeo.adaptadores.repositorio_valores_memoria import (
+from presupuestador.costeo.adapters.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
 from presupuestador.precios.application.valores_de_lista import (

@@ -7,8 +7,8 @@ from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from catalogo.valores import Combinacion, Medida
 from domain.costeo.produccion.rutas import Etapa, Ruta, TipoEtapa
 from domain.costeo.valores.vigencia import RepositorioDeValores
-from presupuestador.costeo.adaptadores.repositorio_rutas import RepositorioDeRutas
-from presupuestador.costeo.aplicacion.ruta_de_combinacion import (
+from presupuestador.costeo.adapters.repositorio_rutas import RepositorioDeRutas
+from presupuestador.costeo.application.ruta_de_combinacion import (
     costo_de_bolsa_por_ruta,
     nombre_ruta_por_defecto,
 )

@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import yaml
 
-from presupuestador.costeo.adaptadores.parametros_yaml import (
+from presupuestador.costeo.adapters.parametros_yaml import (
     ParametrosInvalidos,
     cargar_costeo,
     leer_parametros,
