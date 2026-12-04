@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from enum import Enum
 
-from presupuestador.presupuestos.dominio.errores import TransicionInvalida
+from domain.presupuestos.errores import TransicionInvalida
 
 
 class EstadoPresupuesto(Enum):

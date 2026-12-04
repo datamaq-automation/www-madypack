@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from presupuestador.presupuestos.dominio.errores import ErrorDeDominio
+from domain.presupuestos.errores import ErrorDeDominio
 
 _CENTAVO = Decimal("0.01")
 
