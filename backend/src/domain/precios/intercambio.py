@@ -67,6 +67,11 @@ def _precio_texto(precio: Decimal) -> str:
     return str(precio.quantize(CENTAVO, rounding=ROUND_HALF_UP))
 
 
+def _alicuota_numero(iva: Decimal) -> int | float:
+    """El formato pide la alícuota como número JSON (21, no "21"): entera si no tiene decimales."""
+    return int(iva) if iva == iva.to_integral_value() else float(iva)
+
+
 def hash_de_precios(items: list[dict[str, str]]) -> str:
     ordenados = sorted(items, key=lambda i: i["codigo"])
     serializado = json.dumps(ordenados, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -115,7 +120,7 @@ def construir_lista_intercambio(
                 None if lista.vigencia_hasta is None else lista.vigencia_hasta.isoformat()
             ),
             "moneda": "ARS",
-            "iva": lista.iva,
+            "iva": _alicuota_numero(lista.iva),
             "precios_incluyen_iva": False,
         },
         "politica": {"version_politica": version_politica, "version_capacidad": version_capacidad},

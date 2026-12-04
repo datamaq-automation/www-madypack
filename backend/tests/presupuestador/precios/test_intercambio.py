@@ -1,5 +1,6 @@
 """Formato de intercambio: vector de hash, claves del contrato, pendientes y errores. Ficticios."""
 
+import json
 from datetime import date
 from decimal import Decimal
 
@@ -110,3 +111,10 @@ def test_sin_alicuota_no_se_exporta() -> None:
 def test_el_hash_del_documento_coincide_con_sus_precios() -> None:
     doc = _lista({"120819M100SML": Decimal("101.5"), "120819M100CML": Decimal("100")}).documento
     assert doc["hash"] == hash_de_precios(doc["precios"])
+
+
+def test_la_alicuota_es_un_numero_json_como_pide_el_formato() -> None:
+    documento = _lista({})
+    assert documento.documento["lista"]["iva"] == 21
+    assert isinstance(documento.documento["lista"]["iva"], int)
+    assert '"iva": 21' in json.dumps(documento.documento)
