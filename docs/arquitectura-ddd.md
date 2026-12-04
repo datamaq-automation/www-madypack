@@ -17,7 +17,7 @@ contrato de su simulador. No contiene valores reales: ni costos, ni márgenes, n
 | **Remuneraciones** | Cuánto cuesta un puesto por categoría: escala salarial, costo laboral por mes y hora, política salarial (Real, Convenio, Convenio más porcentaje) | `backend/src/remuneraciones/` | Núcleo (fuente de la mano de obra) |
 | **Composición** | Armar las piezas: elegir fuentes, cargar valores, conectar contextos | `backend/src/composicion/`, `presupuestador/composicion.py`, `cotizaciones/infrastructure/app.py` | Raíz de composición (única que conoce varios contextos) |
 
-Existe también `backend/src/presupuestador/presupuestos/` (adaptadores, aplicación y dominio). Su alcance no se
+Existe también `backend/src/presupuestador/presupuestos/` (`adapters` y `application`, con el dominio en `backend/src/domain/presupuestos/`). Su alcance no se
 revisó en este documento: se define en el próximo paso, junto con el mapa definitivo.
 
 Dependencias permitidas (siempre hacia el núcleo):
@@ -136,9 +136,8 @@ Diagnóstico: `docs/diagnostico-estructura-carpetas.md`.
 
 - **Capas nuevas** usan los nombres en inglés de `cotizaciones`: `domain`, `application`, `adapters`,
   `infrastructure`. Un módulo nuevo no usa `dominio`, `aplicacion` ni `adaptadores`.
-- **Lo existente en español** (`presupuestador/presupuestos`, `presupuestador/integracion_xubio`,
-  `remuneraciones/dominio`) se queda como está. No se mueve en masa. Ya pasaron al inglés: `precios` y `costeo`
-  (#375).
+- **Lo existente en español** (`presupuestador/integracion_xubio`, `remuneraciones/dominio`) se queda como está.
+  No se mueve en masa. Ya pasaron al inglés: `precios`, `costeo` y `presupuestos` (#375).
 - **Unificar de a un paquete por PR**: cuando un paquete se toque por otra razón, sus capas pasan a los nombres en
   inglés en ese mismo PR. Nunca en un movimiento masivo. Las rutas públicas y los contratos no cambian.
 - Las pruebas espejo siguen la misma regla: el nombre de la carpeta de prueba es el de la capa del código que prueba.
