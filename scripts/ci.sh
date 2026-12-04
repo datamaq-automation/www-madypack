@@ -49,4 +49,6 @@ if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/eslint" ]; t
 else
   echo "   omitido: falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)"
 fi
+echo "== peso de la portada (informe, sin topes ni falla; #247)"
+(cd "$RAIZ/backend" && "$PY" -m tools.peso_portada)
 echo "== CI local OK"

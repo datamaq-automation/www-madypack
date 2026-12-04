@@ -43,3 +43,11 @@ pruebas de pytest que solo leen los archivos de `frontend/`:
 
 ESLint sigue opcional en `./scripts/ci.sh`. Pasa a obligatorio (el gate falla si falta Node) cuando todas las máquinas
 que corren el gate tengan Node 20 y `npm ci`. Ese cambio es una línea en `scripts/ci.sh` y se avisa antes.
+
+## Peso de la portada (#240, ítem 4, opción A; #247)
+
+`./scripts/ci.sh` imprime, al final, el peso sin comprimir de `index.html` y de lo que la portada carga (CSS, JS con
+los módulos del import map, imágenes con la variante más grande de cada `srcset`, íconos y fuentes). Es solo un
+informe: no tiene topes y nunca hace fallar el gate. No cuenta los enlaces que se descargan a pedido (el catálogo PDF)
+ni las imágenes que se piden desde el CSS. A mano: `cd backend && .venv/bin/python -m tools.peso_portada`.
+Los topes (opción B) los decide el dueño.
