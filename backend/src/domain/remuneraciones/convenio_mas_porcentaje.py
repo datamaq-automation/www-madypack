@@ -11,8 +11,8 @@ from __future__ import annotations
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from remuneraciones.dominio.escala import CENTAVO, BaseHoraria, Categoria, CostoLaboral
-from remuneraciones.dominio.politicas import PoliticaConvenio
+from domain.remuneraciones.escala import CENTAVO, BaseHoraria, Categoria, CostoLaboral
+from domain.remuneraciones.politicas import PoliticaConvenio
 
 
 class ConvenioMasPorcentaje:

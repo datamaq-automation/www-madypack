@@ -16,7 +16,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
-from remuneraciones.dominio.escala import (
+from domain.remuneraciones.escala import (
     CENTAVO,
     BaseHoraria,
     Categoria,
