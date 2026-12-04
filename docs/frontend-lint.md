@@ -29,3 +29,17 @@ Editar `package.json`, correr `npm install --package-lock-only --ignore-scripts`
 Está prohibido escribir con `console` en `frontend/assets/js`, con una única excepción: `medicion/depuracion.js`, que
 expone `mpDebug` para la depuración controlada (ver `docs/medicion-gtm.md`, sección de depuración). Para depurar, usar
 `mpDebug` y no `console.log`.
+
+## HTML y CSS sin Node (#240, ítem 2, opción C)
+
+Decisión técnica de la orquestadora (04/12/2026). Lo que no necesita Node corre siempre, en cualquier máquina, como
+pruebas de pytest que solo leen los archivos de `frontend/`:
+
+- `backend/tests/frontend/test_validacion_html_css.py` (#421): etiquetas sin cerrar o de más, `<img>` sin `alt`, `id`
+  repetidos, y llaves o comentarios desbalanceados en el CSS.
+- `backend/tests/frontend/test_referencias_internas.py`: cada `href`, `src` y `srcset` local de `index.html`,
+  `404.html` y `politica-de-privacidad.html` apunta a un archivo que existe.
+- `test_versiones*.py`: todo JS y CSS local lleva `?v=__VERSION__`.
+
+ESLint sigue opcional en `./scripts/ci.sh`. Pasa a obligatorio (el gate falla si falta Node) cuando todas las máquinas
+que corren el gate tengan Node 20 y `npm ci`. Ese cambio es una línea en `scripts/ci.sh` y se avisa antes.
