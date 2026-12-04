@@ -28,7 +28,10 @@ from domain.precios.intercambio import DatosDeLista, ListaInvalida
 from presupuestador.costeo.adaptadores.config_mysql import conectar, desde_entorno
 from presupuestador.costeo.adaptadores.repositorio_valores_sql import RepositorioDeValoresSQL
 from presupuestador.precios.application.lista_intercambio import generar_lista
-from presupuestador.precios.application.valores_de_lista import leer_valores_de_lista
+from presupuestador.precios.application.valores_de_lista import (
+    leer_valores_de_lista,
+    version_de_valores,
+)
 
 CARGO = "CARGO-001"
 
@@ -62,7 +65,8 @@ def main(argv: list[str] | None = None) -> int:
 def _generar(args: argparse.Namespace, repositorio: RepositorioDeValores | None) -> int:
     try:
         fuente = armar_fuente(repositorio, args.valores_yaml)
-        costos, margen = a_costos_y_margen(leer_valores_de_lista(fuente, args.vigencia_desde))
+        valores = leer_valores_de_lista(fuente, args.vigencia_desde)
+        costos, margen = a_costos_y_margen(valores)
     except ValueError as error:  # los mensajes nombran la clave o el parámetro, nunca el valor
         print(f"lista_intercambio: {error}", file=sys.stderr)
         return 1
@@ -78,7 +82,7 @@ def _generar(args: argparse.Namespace, repositorio: RepositorioDeValores | None)
                 iva=args.iva,
             ),
             precios=precios,
-            version_politica="pendiente",
+            version_politica=version_de_valores(valores, args.vigencia_desde),
             version_capacidad=args.version_capacidad,
             generador_version="composicion.lista_intercambio",
             fecha=args.fecha,

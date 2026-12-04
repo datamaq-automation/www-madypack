@@ -32,6 +32,11 @@ vigencia (`--valores-mysql`, configuración `MADY_MYSQL_*`) y, para la clave que
 Ejemplo de clave base: `lista/base/Kraft marrón/12,5 x 8 x 19 cm/100`. Las ternas salen de
 `bases_del_catalogo()` (`presupuestador/precios/application/valores_de_lista.py`).
 
+La lista lleva en `politica.version_politica` la versión de los valores usados:
+`valores;vigencia=<fecha>;huella=<16 hex>`. La huella es un SHA-256 de la vigencia y de las claves con sus valores
+(claves ordenadas, decimales en formato fijo), nunca los valores. Con la fecha y la base de valores, que nunca borra,
+se reconstruye el conjunto y se comprueba que la huella coincide (ISO 9001). Sin valores cargados dice `pendiente`.
+
 ## Cómo carga el dueño los valores
 
 La herramienta `composicion.registrar_valor_lista` da de alta un valor por vez en la base de valores con vigencia.
