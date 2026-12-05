@@ -224,6 +224,16 @@ Con `TURNSTILE_SECRET`:
 - Un token sirve una sola vez: el frontend reinicia el widget después de cada intento.
 - La clave secreta no se escribe en ningún log ni respuesta. Orden de activación: `docs/activacion-turnstile.md`.
 
+### 4.6 `POST /api/consultas` («Escribinos», SPEC 20)
+- Mismos campos de contacto que el formulario (`nombre`, `empresa`, `email`, `celular`, `novedades`), más `mensaje`, que es
+  **obligatorio** (hasta 2000 caracteres; lo que sobra se recorta). Los campos `bolsas[i][…]` se ignoran.
+- Mismas protecciones y respuestas que `/api/cotizaciones`: `Sec-Fetch-Site`, honeypot `web`, tiempo `t`, Turnstile, límite
+  por IP (compartido con el formulario) e `Idempotency-Key`. Errores 422 con `["email", "mensaje", "nombre", …]`.
+- Sin JavaScript vuelve a `/index.html?enviado=1#escribinos` (o `?error=1#escribinos`).
+- Se guarda en `cotizaciones` con `canal_entrada = 'correo'`, sin bolsas ni valor estimado.
+- Ventas recibe «Consulta web (Escribinos) · <nombre>», con `Reply-To` al cliente. **Todavía no se envía confirmación al
+  cliente** (`estado_confirmacion = 'no_aplica'`): su texto es público y espera la aprobación del dueño (issue #448).
+
 ## 5. Antispam
 
 1. **Honeypot `web`**: el campo está oculto (`aria-hidden`, `tabindex=-1`, fuera de la vista). Si viene

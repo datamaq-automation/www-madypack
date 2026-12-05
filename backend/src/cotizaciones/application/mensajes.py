@@ -126,6 +126,8 @@ def _pedido_html(cot: Cotizacion) -> str:
 
 def mensaje_madypack(registro: Registro, destino: str) -> Mensaje:
     """Mail interno con todo el detalle, comentarios incluidos."""
+    if registro.canal_entrada == "correo":
+        return _mensaje_consulta(registro, destino)
     cot = registro.cotizacion
     fecha = registro.creada_en.astimezone(ZONA_LOCAL).strftime("%d/%m/%Y %H:%M")
     filas = [
@@ -151,6 +153,36 @@ def mensaje_madypack(registro: Registro, destino: str) -> Mensaje:
     return Mensaje(
         destinatario=destino,
         asunto=asunto,
+        texto=texto,
+        html=html,
+        responder_a=cot.email,
+    )
+
+
+def _mensaje_consulta(registro: Registro, destino: str) -> Mensaje:
+    """Mail interno de «Escribinos» (SPEC 20): datos de contacto y el mensaje, sin pedido."""
+    cot = registro.cotizacion
+    fecha = registro.creada_en.astimezone(ZONA_LOCAL).strftime("%d/%m/%Y %H:%M")
+    filas = [
+        *_datos_contacto(cot),
+        _fila("Mensaje", cot.comentarios),
+        _fila("Acepta promociones", cot.acepta_promociones),
+    ]
+    html = (
+        '<!DOCTYPE html><html lang="es"><body style="font-family:Arial,sans-serif;color:#0f172a;">'
+        '<h2 style="color:#1e3a7b;font-size:20px;">Nueva consulta (Escribinos)</h2>'
+        f'<p style="font-size:13px;color:#4b5563;">Enviada desde la web el {fecha} h</p>'
+        f"{_tabla(filas)}"
+        '<p style="font-size:13px;color:#4b5563;">'
+        "Respondé este mail para contestarle al cliente.</p>"
+        "</body></html>"
+    )
+    texto = f"Nueva consulta (Escribinos) ({fecha})\n\n" + "".join(
+        f"{etiqueta}: {valor}\n" for etiqueta, valor in filas
+    )
+    return Mensaje(
+        destinatario=destino,
+        asunto=f"Consulta web (Escribinos) · {cot.nombre}",
         texto=texto,
         html=html,
         responder_a=cot.email,
