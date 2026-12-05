@@ -7,6 +7,7 @@ Qué hace:
 - Cotizaciones: al vencer `retencion_hasta`, la fila se BORRA (secure_delete y -wal truncado).
 - Hash de IP: al vencer `ip_hash_hasta` (90 días), la columna se vacía.
 - Intentos de límite por IP de más de 90 días: se borran.
+- Asistente (SPEC 20): conversaciones y mensajes no entendidos con la retención vencida.
 - Exportes diarios: se borra el AAAA-MM-DD.json de los días anteriores al día del corte.
 - Respaldos de la base: se borran los tomados antes del corte. Un respaldo tomado después del
   corte puede contener datos ya vencidos hasta que él mismo venza.
@@ -143,6 +144,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"hashes de IP vaciados ({verbo}): {b.ips_vaciadas}")
     print(f"intentos de IP borrados ({verbo}): {b.intentos_borrados}")
     print(f"filas con fecha ilegible, sin tocar: {b.sin_fecha}")
+    print(f"filas del asistente {verbo}: {b.asistente_borradas}")
     print(f"exportes {verbo}: {resumen.exportes}")
     print(f"respaldos {verbo}: {resumen.respaldos}")
     if resumen.simulado:
