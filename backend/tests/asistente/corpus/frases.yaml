@@ -1,0 +1,52 @@
+# Corpus sintético de regresión del asistente (SPEC 20). Solo frases inventadas: ninguna sale de
+# conversaciones reales. Cada caso fija la intención y los datos (slots) que se esperan; un slot
+# que no figura tiene que quedar vacío. Sirve también como material de la práctica (datos
+# sintéticos, sin precios).
+- frase: "500 bolsas kraft de 30x40 con manija retorcida"
+  intencion: cotizar
+  slots: {cantidad: 500, medida_fuera_de_catalogo: "30 x 40 cm", manija: "Con manija"}
+- frase: "Necesito dos mil quinientas bolsitas blancas 22x30 sin manija con logo a 2 colores"
+  intencion: cotizar
+  slots: {cantidad: 2500, medida: "22 x 10 x 30 cm", papel: "Kraft blanco", manija: "Sin manija", logo: "Con logo", colores: 2}
+- frase: "1000 u de 12x8x19 lisas"
+  intencion: cotizar
+  slots: {cantidad: 1000, medida: "12,5 x 8 x 19 cm", logo: "Sin logo"}
+- frase: "3k bolsas madera 26x12x36 impresas 1 color"
+  intencion: cotizar
+  slots: {cantidad: 3000, medida: "26 x 12 x 36 cm", papel: "Kraft marrón", logo: "Con logo", colores: 1}
+- frase: "Hola! Cotizame mil bolsas craft marrones de 16 x 24 cm"
+  intencion: cotizar
+  slots: {cantidad: 1000, medida: "16 x 10 x 24 cm", papel: "Kraft marrón"}
+- frase: "Precio de 2.000 bolsas 28x16x38 con asas, sin impresión"
+  intencion: cotizar
+  slots: {cantidad: 2000, medida: "28 x 16 x 38 cm", manija: "Con manija", logo: "Sin logo"}
+- frase: "bolsas de 300 x 120 x 410 mm con cordón"
+  intencion: cotizar
+  slots: {medida: "30 x 12 x 41 cm", manija: "Con manija"}
+- frase: "quiero 1000 bolsas marrones y 2000 blancas"
+  intencion: cotizar
+  slots: {cantidad: 1000, papel: "Kraft marrón"}
+  conflictos: [cantidad, papel]
+- frase: "cuanto sale?"
+  intencion: cotizar
+- frase: "quiero hablar con alguien"
+  intencion: persona
+- frase: "prefiero que me llame un vendedor, son 500 bolsas"
+  intencion: persona
+  slots: {cantidad: 500}
+- frase: "cual es el pedido minimo?"
+  intencion: pedido_minimo
+- frase: "Cuántas bolsas como mínimo?"
+  intencion: pedido_minimo
+- frase: "cuantos dias demoran"
+  intencion: plazos
+- frase: "es urgente, para cuando entregan?"
+  intencion: plazos
+- frase: "hacen envios a cordoba?"
+  intencion: envios
+- frase: "que gramaje tiene el papel?"
+  intencion: materiales
+- frase: "hola"
+  intencion: otro
+- frase: "tienen bolsas de plastico?"
+  intencion: otro

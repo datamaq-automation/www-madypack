@@ -62,14 +62,15 @@ def _cantidades(palabras: tuple[str, ...]) -> list[int]:
     encontradas: list[int] = []
     i = 0
     while i < len(palabras):
-        valor, consumidas = _numero_en(palabras, i)
+        valor, consumidas = numero_en(palabras, i)
         if valor is not None and valor > 0:
             encontradas.append(valor)
         i += max(consumidas, 1)
     return encontradas
 
 
-def _numero_en(palabras: tuple[str, ...], i: int) -> tuple[int | None, int]:
+def numero_en(palabras: tuple[str, ...], i: int) -> tuple[int | None, int]:
+    """(entero o None, palabras consumidas) del número que empieza en `i`."""
     leido = leer_numero(palabras, i)
     if leido is not None:
         return leido
