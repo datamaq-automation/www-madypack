@@ -17,11 +17,12 @@ from cotizaciones.domain.exportes import (
 )
 
 CLAVES_NUEVAS_V7 = ("por_estado_comercial", "sin_responder", "primera_respuesta_horas_mediana")
+CLAVES_NUEVAS_V8 = ("por_canal_entrada", "clics_whatsapp")
 
 
 def _como_v6(datos: dict[str, object]) -> dict[str, object]:
-    """Lo que ve un lector v6: el mismo archivo sin las claves que agrega la v7."""
-    return {k: v for k, v in datos.items() if k not in CLAVES_NUEVAS_V7}
+    """Lo que ve un lector v6: el mismo archivo sin las claves que agregan la v7 y la v8."""
+    return {k: v for k, v in datos.items() if k not in CLAVES_NUEVAS_V7 + CLAVES_NUEVAS_V8}
 
 
 def test_export_vacio_tiene_la_estructura_completa() -> None:
@@ -94,7 +95,7 @@ def test_por_canal_tiene_las_seis_claves_y_suma_el_total() -> None:
         date(2026, 10, 22),
         [("enviado", "google_ads"), ("pendiente", "meta"), ("enviado", "directo")],
     )
-    assert datos["version"] == 7 == VERSION_ESQUEMA
+    assert datos["version"] == 8 == VERSION_ESQUEMA
     por_canal = cast(dict[str, int], datos["por_canal"])
     assert set(por_canal) == set(CANALES)
     assert por_canal["google_ads"] == 1 and por_canal["meta"] == 1 and por_canal["directo"] == 1
@@ -161,7 +162,7 @@ def test_v7_es_aditiva_un_lector_v6_ve_lo_mismo() -> None:
         DIA_ARG, filas, seguimiento=[_seg("nueva", 15), _seg("ganada", 16, 2)], ahora=AHORA
     )
     assert _como_v6(sin) == _como_v6(con)
-    assert set(con) - set(_como_v6(con)) == set(CLAVES_NUEVAS_V7)
+    assert set(con) - set(_como_v6(con)) == set(CLAVES_NUEVAS_V7 + CLAVES_NUEVAS_V8)
 
 
 def test_por_estado_comercial_trae_los_cinco_y_suma_el_total() -> None:

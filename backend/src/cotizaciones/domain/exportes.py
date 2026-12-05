@@ -15,7 +15,11 @@ from typing import Final
 
 from cotizaciones.domain.canales import CANALES
 
-VERSION_ESQUEMA: Final = 7
+VERSION_ESQUEMA: Final = 8
+
+# Canal de entrada (v8, SPEC 20). Mismos valores que `application.modelos.CANALES_ENTRADA`; se
+# repiten acá porque `domain/` no importa de `application/`. Siempre aparecen, aunque valgan 0.
+CANALES_ENTRADA: Final[tuple[str, ...]] = ("formulario", "correo", "asistente")
 
 # Seguimiento comercial (v7, ISO 9001). Mismos estados que `application.modelos`; se repiten acá
 # porque `domain/` no importa de `application/`. Siempre aparecen en el archivo, aunque valgan 0.
@@ -92,6 +96,8 @@ def construir_export(
     seguimiento: Iterable[Seguimiento] | None = None,
     ahora: datetime | None = None,
     horas_sin_responder: int = HORAS_SIN_RESPONDER_POR_DEFECTO,
+    canales_entrada: Iterable[str] | None = None,
+    clics_whatsapp: Mapping[str, int] | None = None,
 ) -> dict[str, object]:
     """Arma el agregado de un día. `filas` trae (estado_mail, canal[, valor_estimado]) por cada
     cotización de ese día. Los canales siempre aparecen (aunque valgan 0) y su suma es el total.
@@ -100,7 +106,11 @@ def construir_export(
 
     v7: `seguimiento` trae un elemento por cotización del día. Sin él, todas cuentan como «nueva»,
     sin responder 0 y sin mediana. `sin_responder` y la mediana son una FOTO al momento `ahora`:
-    repetir la fecha más tarde puede dar otro valor (el resto del archivo no cambia)."""
+    repetir la fecha más tarde puede dar otro valor (el resto del archivo no cambia).
+
+    v8 (SPEC 20, solo aditiva): `canales_entrada` trae el canal de entrada de cada cotización del
+    día (sin él, todas cuentan como «formulario»). `clics_whatsapp` trae los clics del día por canal
+    de atribución; un canal ausente vale 0 y uno desconocido es un error."""
     por_estado, por_canal, valor_total, sin_valor = _contar_filas(filas)
     rechazados = _rechazos_validados(rechazos)
     total = sum(por_estado.values())
@@ -121,6 +131,8 @@ def construir_export(
         "por_estado_comercial": comerciales,
         "sin_responder": sin_responder,
         "primera_respuesta_horas_mediana": mediana,
+        "por_canal_entrada": _por_canal_entrada(total, canales_entrada),
+        "clics_whatsapp": _clics_validados(clics_whatsapp),
     }
 
 
@@ -146,6 +158,29 @@ def _contar_filas(filas: Iterable[Fila]) -> tuple[dict[str, int], dict[str, int]
         por_estado[estado] = por_estado.get(estado, 0) + 1
         por_canal[canal] += 1
     return por_estado, por_canal, valor_total, sin_valor
+
+
+def _por_canal_entrada(total: int, canales: Iterable[str] | None) -> dict[str, int]:
+    conteo = {canal: 0 for canal in CANALES_ENTRADA}
+    if canales is None:
+        conteo["formulario"] = total
+        return conteo
+    for canal in canales:
+        if canal not in conteo:
+            raise ValueError(f"canal de entrada desconocido: {canal!r}")
+        conteo[canal] += 1
+    if sum(conteo.values()) != total:
+        raise ValueError("el conteo por canal de entrada no coincide con el total")
+    return conteo
+
+
+def _clics_validados(clics: Mapping[str, int] | None) -> dict[str, int]:
+    conteo = {canal: 0 for canal in CANALES}
+    for canal, cantidad in (clics or {}).items():
+        if canal not in conteo:
+            raise ValueError(f"canal de clic desconocido: {canal!r}")
+        conteo[canal] = cantidad
+    return conteo
 
 
 def _rechazos_validados(rechazos: Mapping[str, int] | None) -> dict[str, int]:

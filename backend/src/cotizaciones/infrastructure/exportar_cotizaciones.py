@@ -58,11 +58,13 @@ def nombre_del_dia(fecha: date) -> str:
     return f"{fecha.isoformat()}.json"
 
 
-def leer_creaciones(
-    ruta_db: Path,
-) -> list[tuple[str, str, str, str, str, Decimal | None, str, str | None]]:
+Creacion = tuple[str, str, str, str, str, Decimal | None, str, str | None, str]
+
+
+def leer_creaciones(ruta_db: Path) -> list[Creacion]:
     """(creada_en, estado_mail, fuente, medio, gclid, valor_estimado, estado_comercial,
-    primera_respuesta_en) de cada cotización.
+    primera_respuesta_en, canal_entrada) de cada cotización. Sin `canal_entrada` (base anterior a
+    la SPEC 20), la cotización es del formulario.
     Solo lectura: no crea ni modifica la base. Las columnas que una base anterior no tiene
     (origen, valor_estimado, seguimiento) van vacías: fuente, medio y gclid cuentan como directo,
     el valor como ausente y el estado comercial como «nueva» sin primera respuesta."""
@@ -80,10 +82,29 @@ def leer_creaciones(
             "valor_estimado",
             "estado_comercial",
             "primera_respuesta_en",
+            "canal_entrada",
         )
         pedidas = ", ".join(c if c in columnas else "NULL" for c in opcionales)
         filas = con.execute(f"SELECT creada_en, estado_mail, {pedidas} FROM cotizaciones")
         return [_normalizar_fila(*fila) for fila in filas.fetchall()]
+    finally:
+        con.close()
+
+
+def leer_clics_whatsapp(ruta_db: Path, fecha: date) -> dict[str, int]:
+    """Clics a WhatsApp de ese día de negocio, por canal de atribución (SPEC 20). Solo lectura.
+    Una base anterior, sin la tabla `clics_whatsapp`, no tiene clics: vacío (todos en 0)."""
+    con = sqlite3.connect(f"{ruta_db.as_uri()}?mode=ro", uri=True)
+    try:
+        hay = con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'clics_whatsapp'"
+        ).fetchone()
+        if hay is None:
+            return {}
+        filas = con.execute(
+            "SELECT canal, cantidad FROM clics_whatsapp WHERE dia = ?", (fecha.isoformat(),)
+        )
+        return {str(canal): int(cantidad) for canal, cantidad in filas.fetchall()}
     finally:
         con.close()
 
@@ -158,7 +179,7 @@ def exportar(
     ]
     filas = [
         (estado, canal_de(fuente, medio, gclid), valor)
-        for _, estado, fuente, medio, gclid, valor, _, _ in del_dia
+        for _, estado, fuente, medio, gclid, valor, _, _, _ in del_dia
     ]
     seguimiento = [
         Seguimiento(
@@ -166,7 +187,7 @@ def exportar(
             datetime.fromisoformat(creada),
             None if primera is None else datetime.fromisoformat(primera),
         )
-        for creada, _, _, _, _, _, comercial, primera in del_dia
+        for creada, _, _, _, _, _, comercial, primera, _ in del_dia
     ]
     datos = construir_export(
         fecha,
@@ -175,6 +196,8 @@ def exportar(
         seguimiento,
         ahora if ahora is not None else RelojSistema().ahora(),
         horas_sin_responder,
+        canales_entrada=[fila[8] for fila in del_dia],
+        clics_whatsapp=leer_clics_whatsapp(ruta_db, fecha),
     )
     ruta = directorio / nombre_del_dia(fecha)
     escribir_atomico(
@@ -236,7 +259,8 @@ def _normalizar_fila(
     valor: Any,
     comercial: Any,
     primera: Any,
-) -> tuple[str, str, str, str, str, Decimal | None, str, str | None]:
+    canal_entrada: Any,
+) -> Creacion:
     return (
         str(creada),
         str(estado),
@@ -246,4 +270,5 @@ def _normalizar_fila(
         None if valor is None else Decimal(valor),
         _texto(comercial, "nueva"),
         None if primera is None else str(primera),
+        _texto(canal_entrada, "formulario"),
     )
