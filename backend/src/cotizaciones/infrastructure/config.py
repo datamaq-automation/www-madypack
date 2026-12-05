@@ -39,6 +39,10 @@ class Ajustes(BaseSettings):
     # Plazo de retención de los datos personales de las cotizaciones, en meses (SPEC 14; el dueño
     # confirmó 12 el 26/11/2026). Se fija en cada fila al guardarla. Ver docs/retencion-plazos.md.
     retencion_cotizaciones_meses: int = Field(default=12, ge=1)
+    # Asistente «Cotizá online» (SPEC 20). Apagado: no se montan sus rutas. Encenderlo en
+    # producción lo decide el dueño (texto público y privacidad pendientes).
+    asistente_habilitado: bool = False
+    limite_conversaciones_hora: int = Field(default=10, ge=1)
 
     mail_habilitado: bool = False
     mail_confirmacion: bool = True

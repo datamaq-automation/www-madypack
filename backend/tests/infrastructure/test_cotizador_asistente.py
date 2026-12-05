@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from catalogo.valores import Cantidad, Combinacion, Medida
-from composicion.cotizador_asistente import CotizadorConFuentePrecios
+from cotizaciones.infrastructure.cotizador_asistente import CotizadorConFuentePrecios
 from domain.asistente.gramatica import Slots
 from tests.application.fakes import PreciosFalsos
 

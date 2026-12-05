@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import Final
 
 from asistente.application.puertos import CotizadorDePedido, Reloj, RepositorioConversaciones
 from domain.asistente.dialogo import Conversacion, Paso, Respuesta, con_precio, responder
@@ -19,6 +20,8 @@ from domain.asistente.gramatica import extraer
 from domain.asistente.intencion import clasificar
 from domain.asistente.lexico import Lexico
 from domain.asistente.normalizacion import normalizar
+
+MAXIMO_MENSAJES: Final = 30
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,9 +58,12 @@ class Conversar:
         conversacion = self._repo.obtener(id_)
         if conversacion is None:
             return None
+        if conversacion.mensajes >= MAXIMO_MENSAJES:
+            return Turno(id_, Respuesta("limite_mensajes"), conversacion.estado)
         paso = self._avanzar(conversacion, texto)
-        self._repo.guardar(id_, paso.conversacion, self._reloj.ahora())
-        return Turno(id_, paso.respuesta, paso.conversacion.estado)
+        siguiente = replace(paso.conversacion, mensajes=conversacion.mensajes + 1)
+        self._repo.guardar(id_, siguiente, self._reloj.ahora())
+        return Turno(id_, paso.respuesta, siguiente.estado)
 
     def _avanzar(self, conversacion: Conversacion, texto: str) -> Paso:
         analizado = normalizar(enmascarar(texto))

@@ -49,6 +49,8 @@ class Conversacion:
     fallos: int = 0
     precio: Decimal | None = None
     motivo_derivacion: str | None = None
+    # Mensajes recibidos: el caso de uso corta la conversación al llegar al máximo.
+    mensajes: int = 0
 
 
 @dataclass(frozen=True, slots=True)

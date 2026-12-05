@@ -1,0 +1,67 @@
+"""API del asistente (SPEC 20, §4): crear una conversación y mandarle mensajes. Solo JSON.
+
+    POST /api/asistente/conversaciones                → {ok, id, estado, respuesta}
+    POST /api/asistente/conversaciones/{id}/mensajes  → {ok, id, estado, respuesta}
+
+`respuesta` es {clave, opciones, dato}: claves fijas, nunca el texto del cliente. Las
+protecciones (Turnstile, límite por IP) entran como `admitir`, que arma la composición: este
+módulo no conoce el resto del sitio.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Annotated
+
+from fastapi import APIRouter, Body, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from asistente.application.conversar import Conversar, Turno
+
+LARGO_MAXIMO_MENSAJE = 500
+# admitir(request, token) -> None si pasa, o el código HTTP del rechazo (422, 429).
+Admitir = Callable[[Request, str], int | None]
+
+
+class NuevaConversacion(BaseModel):
+    token: str = Field(default="", max_length=4096)
+
+
+class Mensaje(BaseModel):
+    texto: str = Field(min_length=1, max_length=LARGO_MAXIMO_MENSAJE)
+
+
+def crear_router_asistente(conversar: Conversar, admitir: Admitir) -> APIRouter:
+    router = APIRouter(prefix="/api/asistente")
+
+    @router.post("/conversaciones")
+    def nueva(
+        request: Request,
+        datos: Annotated[NuevaConversacion, Body()] = NuevaConversacion(),  # noqa: B008
+    ) -> JSONResponse:
+        rechazo = admitir(request, datos.token)
+        if rechazo is not None:
+            return JSONResponse({"ok": False}, status_code=rechazo)
+        return _json(conversar.iniciar())
+
+    @router.post("/conversaciones/{id_}/mensajes")
+    def mensaje(id_: str, datos: Mensaje) -> JSONResponse:
+        turno = conversar.mensaje(id_, datos.texto)
+        if turno is None:
+            return JSONResponse({"ok": False}, status_code=404)
+        return _json(turno)
+
+    return router
+
+
+def _json(turno: Turno) -> JSONResponse:
+    r = turno.respuesta
+    return JSONResponse(
+        {
+            "ok": True,
+            "id": turno.id,
+            "estado": turno.estado,
+            "respuesta": {"clave": r.clave, "opciones": list(r.opciones), "dato": r.dato},
+        }
+    )
