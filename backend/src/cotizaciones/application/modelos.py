@@ -17,6 +17,10 @@ TipoEnvio = Literal["mail", "confirmacion"]
 # Seguimiento comercial del lead (ISO 9001 8.2 y 9.1.2). Es independiente de `estado_mail`, que
 # solo dice si el aviso interno salió. Toda cotización nace «nueva».
 EstadoComercial = Literal["nueva", "contactada", "cotizada", "ganada", "perdida"]
+# Por dónde entró la consulta (SPEC 20). Es otro eje que `canal_de` (atribución: google_ads, meta…).
+# Las filas anteriores a la columna son del formulario, el único canal que existía.
+CanalEntrada = Literal["formulario", "correo", "asistente"]
+CANALES_ENTRADA: tuple[CanalEntrada, ...] = ("formulario", "correo", "asistente")
 ESTADOS_COMERCIALES: tuple[EstadoComercial, ...] = (
     "nueva",
     "contactada",
@@ -47,6 +51,7 @@ class Registro:
     estado_comercial: EstadoComercial = "nueva"
     # Primera vez que alguien de MadyPack respondió al cliente. None mientras nadie respondió.
     primera_respuesta_en: datetime | None = None
+    canal_entrada: CanalEntrada = "formulario"
     id: int | None = None
 
 

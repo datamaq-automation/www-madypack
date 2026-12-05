@@ -79,7 +79,7 @@ _COLUMNAS: Final = (
     "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
     "estado_mail, estado_confirmacion, ip_hash, origen, bolsas, "
     "fuente, medio, campana, pagina_entrada, gclid, valor_estimado, "
-    "estado_comercial, primera_respuesta_en, version_precios"
+    "estado_comercial, primera_respuesta_en, version_precios, canal_entrada"
 )
 
 
@@ -133,8 +133,8 @@ class RepositorioSQLite:
                 "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
                 "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
                 "ip_hash, origen, bolsas, fuente, medio, campana, pagina_entrada, gclid, "
-                "valor_estimado, retencion_hasta, ip_hash_hasta, version_precios) "
-                "VALUES (" + ", ".join(["?"] * 29) + ") "
+                "valor_estimado, retencion_hasta, ip_hash_hasta, version_precios, canal_entrada) "
+                "VALUES (" + ", ".join(["?"] * 30) + ") "
                 "ON CONFLICT (clave) DO NOTHING",
                 (
                     registro.clave,
@@ -168,6 +168,7 @@ class RepositorioSQLite:
                     _iso_fijo(vence_datos),
                     _iso_fijo(vence_ip),
                     registro.version_precios,
+                    registro.canal_entrada,
                 ),
             )
             insertada = cursor.rowcount == 1
