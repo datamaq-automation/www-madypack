@@ -31,7 +31,7 @@ from typing import Literal
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO
 from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
-from cotizaciones.application.modelos import Registro, Resultado
+from cotizaciones.application.modelos import CanalEntrada, Registro, Resultado
 from cotizaciones.application.puertos import (
     Correo,
     ErrorDeEnvio,
@@ -43,6 +43,7 @@ from cotizaciones.domain.atribucion import atribucion_desde
 from cotizaciones.domain.cotizacion import (
     Cotizacion,
     ErroresDeValidacion,
+    validar_consulta,
     validar_cotizacion,
 )
 from cotizaciones.domain.impuestos import DesgloseIva
@@ -110,6 +111,8 @@ class Entrada:
     exige_tiempo: bool = False
     # Respuesta del widget de Turnstile (`cf-turnstile-response`). Vacía si no hubo widget.
     token_verificacion: str = ""
+    # Por dónde entró (SPEC 20). «correo» es «Escribinos»: mensaje libre, sin bolsas ni precio.
+    canal_entrada: CanalEntrada = "formulario"
 
 
 class RegistrarCotizacion:
@@ -143,8 +146,9 @@ class RegistrarCotizacion:
             rechazo = self._chequeo_de_limite(entrada, ahora, ip_hash)
         if rechazo is not None:
             return rechazo
+        consulta = entrada.canal_entrada == "correo"
         try:
-            cotizacion = validar_cotizacion(entrada.datos)
+            cotizacion = (validar_consulta if consulta else validar_cotizacion)(entrada.datos)
         except ErroresDeValidacion as exc:
             if "minimo" in exc.campos:
                 self._contar("minimo", ahora)
@@ -152,7 +156,10 @@ class RegistrarCotizacion:
         rechazo = self._verificar_humano(entrada, ahora)
         if rechazo is not None:
             return rechazo
-        valor, version = self._estimar(cotizacion)
+        valor, version = (None, "") if consulta else self._estimar(cotizacion)
+        # La confirmación al cliente de una consulta espera el texto aprobado por el dueño (es texto
+        # público, SPEC 20): hasta entonces no se envía.
+        confirma = p.mail_confirmacion and not consulta
         nuevo = Registro(
             cotizacion=cotizacion,
             valor_estimado=valor,
@@ -162,9 +169,10 @@ class RegistrarCotizacion:
             consentimiento_at=ahora,
             consentimiento_version=p.consentimiento_version,
             ip_hash=ip_hash,
-            estado_confirmacion="pendiente" if p.mail_confirmacion else "no_aplica",
+            estado_confirmacion="pendiente" if confirma else "no_aplica",
             origen=p.origen,
             atribucion=atribucion_desde(entrada.datos),
+            canal_entrada=entrada.canal_entrada,
         )
         return self._guardar_y_enviar(nuevo)
 

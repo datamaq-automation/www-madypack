@@ -20,6 +20,9 @@ from cotizaciones.domain.valor import LineaPedido
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _LARGO_EMAIL = 160
+# Mensaje libre de «Escribinos» (SPEC 20). Más largo que los comentarios del formulario: es todo
+# lo que la persona cuenta.
+LARGO_MENSAJE_CONSULTA = 2000
 
 
 class ErroresDeValidacion(Exception):
@@ -165,6 +168,27 @@ def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
         bolsas=bolsas,
         comentarios=comentarios,
         acepta_promociones=acepta,
+    )
+
+
+def validar_consulta(datos: Mapping[str, str]) -> Cotizacion:
+    """«Escribinos» (SPEC 20): los mismos datos de contacto y un mensaje obligatorio, sin bolsas.
+    Lanza ErroresDeValidacion."""
+    errores: list[str] = []
+    nombre, empresa, email, celular = _validar_contacto(datos, errores)
+    mensaje = _bloque(datos.get("mensaje", ""), LARGO_MENSAJE_CONSULTA)
+    if not mensaje:
+        errores.append("mensaje")
+    if errores:
+        raise ErroresDeValidacion(errores)
+    return Cotizacion(
+        nombre=nombre,
+        empresa=empresa,
+        email=email,
+        celular=celular,
+        bolsas=(),
+        comentarios=mensaje,
+        acepta_promociones=datos.get("novedades", "") == "Sí",
     )
 
 
