@@ -13,6 +13,7 @@ from collections.abc import Callable
 from fastapi import APIRouter, Request
 
 from asistente.adapters.api import crear_router_asistente
+from asistente.adapters.faq_yaml import cargar_faq
 from asistente.adapters.sqlite import RepositorioConversacionesSQLite
 from asistente.application.conversar import Conversar
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
@@ -45,7 +46,9 @@ def router_asistente(
     conversaciones = RepositorioConversacionesSQLite(
         ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, meses)
     )
-    conversar = Conversar(conversaciones, CotizadorConFuentePrecios(precios), reloj)
+    conversar = Conversar(
+        conversaciones, CotizadorConFuentePrecios(precios), reloj, faq=cargar_faq()
+    )
 
     def admitir(request: Request, token: str) -> int | None:
         ip = ip_del_cliente(

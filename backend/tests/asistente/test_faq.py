@@ -1,0 +1,113 @@
+"""Preguntas frecuentes por TF-IDF (SPEC 20, PR 11). Preguntas sintéticas de prueba."""
+
+from __future__ import annotations
+
+from dataclasses import fields
+from pathlib import Path
+
+import pytest
+import yaml
+
+from asistente.adapters.faq_yaml import CONTENIDO, cargar_faq
+from asistente.application.conversar import Conversar
+from domain.asistente.dialogo import REQUERIDOS
+from domain.asistente.faq import IndiceFaq, PreguntaFrecuente
+from domain.asistente.gramatica import Slots
+from domain.asistente.normalizacion import normalizar
+from tests.application.fakes import RelojFijo
+from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
+
+INDICE = IndiceFaq(
+    [
+        PreguntaFrecuente("envios", ("hacen envios al interior", "mandan a domicilio")),
+        PreguntaFrecuente("plazo", ("cuanto tardan en entregar", "en cuantos dias entregan")),
+        PreguntaFrecuente("reciclado", ("el papel es reciclado", "son bolsas reciclables")),
+    ]
+)
+
+
+@pytest.mark.parametrize(
+    ("texto", "id_"),
+    [
+        ("Hacen envíos a Córdoba?", "envios"),
+        ("en cuántos días me las entregan", "plazo"),
+        ("las bolsas son recicladas?", "reciclado"),
+        ("hola", None),
+        ("tienen bolsas de plástico?", None),
+        ("", None),
+    ],
+)
+def test_busca_la_pregunta_mas_parecida_sobre_el_umbral(texto: str, id_: str | None) -> None:
+    coincidencia = INDICE.buscar(normalizar(texto))
+    assert (coincidencia.id if coincidencia else None) == id_
+
+
+def test_un_umbral_alto_no_acepta_coincidencias_parciales() -> None:
+    estricto = IndiceFaq([PreguntaFrecuente("envios", ("hacen envios al interior",))], umbral=0.99)
+    assert estricto.buscar(normalizar("hacen envios?")) is None
+
+
+def test_indice_vacio_nunca_responde() -> None:
+    assert IndiceFaq([]).buscar(normalizar("hacen envios?")) is None
+
+
+@pytest.mark.parametrize("umbral", [0, 1.5])
+def test_umbral_invalido(umbral: float) -> None:
+    with pytest.raises(ValueError):
+        IndiceFaq([], umbral)
+
+
+def test_ids_repetidos_fallan() -> None:
+    with pytest.raises(ValueError):
+        IndiceFaq([PreguntaFrecuente("a", ("x",)), PreguntaFrecuente("a", ("y",))])
+
+
+def test_el_yaml_del_repo_esta_vacio_y_carga() -> None:
+    datos = yaml.safe_load((CONTENIDO / "preguntas_frecuentes.yaml").read_text(encoding="utf-8"))
+    assert datos["preguntas"] == []
+    assert cargar_faq().buscar(normalizar("hacen envios?")) is None
+
+
+def test_cargar_un_yaml_con_preguntas(tmp_path: Path) -> None:
+    ruta = tmp_path / "faq.yaml"
+    ruta.write_text(
+        "umbral: 0.4\npreguntas:\n  - id: envios\n    formas: [hacen envios al interior]\n",
+        encoding="utf-8",
+    )
+    coincidencia = cargar_faq(ruta).buscar(normalizar("hacen envios?"))
+    assert coincidencia is not None and coincidencia.id == "envios"
+
+
+def test_la_conversacion_responde_la_pregunta_frecuente_sin_cambiar_el_estado() -> None:
+    repo = RepoEnMemoria()
+    caso = Conversar(repo, CotizadorFijo(None), RelojFijo(), faq=INDICE)
+    id_ = caso.iniciar().id
+    caso.mensaje(id_, "2000 bolsas")
+    turno = caso.mensaje(id_, "hacen envios al interior?")
+    assert turno is not None and turno.respuesta.clave == "faq_envios"
+    assert repo.conversaciones[id_].slots.cantidad == 2000
+    assert repo.conversaciones[id_].fallos == 0
+
+
+def test_los_datos_del_pedido_ganan_sobre_la_pregunta_frecuente() -> None:
+    caso = Conversar(RepoEnMemoria(), CotizadorFijo(None), RelojFijo(), faq=INDICE)
+    turno = caso.mensaje(caso.iniciar().id, "2000 bolsas, hacen envios?")
+    assert turno is not None and turno.respuesta.clave == "preguntar_medida"
+
+
+def test_textos_yaml_tiene_todas_las_claves_y_van_vacios_hasta_la_aprobacion() -> None:
+    textos = yaml.safe_load((CONTENIDO / "textos.yaml").read_text(encoding="utf-8"))
+    campos = [f.name for f in fields(Slots) if f.name != "conflictos"]
+    esperadas = {
+        "bienvenida", "saludo", "confirmar", "que_cambiar", "calculando_precio", "precio",
+        "cierre", "pregunta_frecuente", "limite_mensajes",
+        *(f"preguntar_{c}" for c in REQUERIDOS),
+        *(f"aclarar_{c}" for c in campos),
+        *(f"derivar_{m}" for m in (
+            "pedido_del_cliente", "fuera_de_catalogo", "bajo_el_minimo", "sin_precio",
+            "no_entiende",
+        )),
+        *(f"estado_{e}" for e in ("precio", "contacto", "cierre", "derivada")),
+    }  # fmt: skip
+    assert set(textos) == esperadas
+    assert all(v == "" for v in textos.values())

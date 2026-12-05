@@ -16,12 +16,15 @@ from typing import Final
 from asistente.application.puertos import CotizadorDePedido, Reloj, RepositorioConversaciones
 from domain.asistente.dialogo import Conversacion, Paso, Respuesta, con_precio, responder
 from domain.asistente.enmascarado import enmascarar
+from domain.asistente.faq import IndiceFaq
 from domain.asistente.gramatica import extraer
 from domain.asistente.intencion import clasificar
 from domain.asistente.lexico import Lexico
 from domain.asistente.normalizacion import normalizar
 
 MAXIMO_MENSAJES: Final = 30
+# Estados en los que una pregunta frecuente se responde sin cambiar el estado.
+_CON_FAQ: Final = frozenset({"saludo", "pedido", "confirmacion"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,12 +42,14 @@ class Conversar:
         reloj: Reloj,
         *,
         lexico: Lexico | None = None,
+        faq: IndiceFaq | None = None,
         nuevo_id: Callable[[], str] = lambda: secrets.token_urlsafe(16),
     ) -> None:
         self._repo = repositorio
         self._cotizador = cotizador
         self._reloj = reloj
         self._lexico = lexico or Lexico()
+        self._faq = faq or IndiceFaq([])
         self._nuevo_id = nuevo_id
 
     def iniciar(self) -> Turno:
@@ -68,7 +73,12 @@ class Conversar:
     def _avanzar(self, conversacion: Conversacion, texto: str) -> Paso:
         analizado = normalizar(enmascarar(texto))
         slots = extraer(analizado, self._lexico)
-        paso = responder(conversacion, analizado, slots, clasificar(analizado, slots))
+        intencion = clasificar(analizado, slots)
+        if slots.vacio() and intencion != "persona" and conversacion.estado in _CON_FAQ:
+            coincidencia = self._faq.buscar(analizado)
+            if coincidencia is not None:
+                return Paso(conversacion, Respuesta(f"faq_{coincidencia.id}"))
+        paso = responder(conversacion, analizado, slots, intencion)
         if paso.conversacion.fallos > conversacion.fallos:
             self._repo.registrar_no_entendido(enmascarar(analizado.original), self._reloj.ahora())
         if paso.conversacion.estado == "precio":

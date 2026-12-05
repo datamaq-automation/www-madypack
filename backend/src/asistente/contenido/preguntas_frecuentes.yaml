@@ -1,0 +1,7 @@
+# Preguntas frecuentes del asistente (SPEC 20, §5). Arranca VACÍO: el contenido es texto público y
+# lo aprueba el dueño. Cada entrada: un id y las formas en que un cliente la pregunta. La respuesta
+# que se muestra sale de textos.yaml, con la clave «faq_<id>».
+#   - id: envios
+#     formas: ["hacen envios al interior", "mandan a domicilio"]
+umbral: 0.5
+preguntas: []
