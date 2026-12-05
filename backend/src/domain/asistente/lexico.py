@@ -3,7 +3,8 @@
 Los valores salen de `catalogo.opciones` (fuente de verdad única). Las formas son las palabras
 que usa la gente para pedirlos. La búsqueda es por raíz (`morfologia.raiz`), así que alcanza con
 una forma por palabra. Si una palabra no aparece, se corrige un error de tipeo contra el léxico:
-distancia de edición 1 (2 en palabras de más de 7 letras) y solo si el mejor candidato es único.
+distancia de edición 1 (2 en palabras de más de 7 letras), con la misma última letra y solo si
+el mejor candidato es único.
 """
 
 from __future__ import annotations
@@ -76,8 +77,11 @@ class Lexico:
         return self._corregir(clave)
 
     def _corregir(self, clave: str) -> Termino | None:
+        """Solo candidatos con la misma última letra: «cordoba» no es «cordon»."""
         tope = 2 if len(clave) > 7 else 1
-        distancias = {c: distancia(clave, c) for c in self._por_raiz}
+        distancias = {c: distancia(clave, c) for c in self._por_raiz if c[-1] == clave[-1]}
+        if not distancias:
+            return None
         mejor = min(distancias.values())
         candidatos = {self._por_raiz[c] for c, d in distancias.items() if d == mejor}
         if mejor > tope or len(candidatos) != 1:
