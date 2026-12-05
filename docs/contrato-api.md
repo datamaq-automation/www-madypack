@@ -234,6 +234,11 @@ Con `TURNSTILE_SECRET`:
 - Ventas recibe «Consulta web (Escribinos) · <nombre>», con `Reply-To` al cliente. **Todavía no se envía confirmación al
   cliente** (`estado_confirmacion = 'no_aplica'`): su texto es público y espera la aprobación del dueño (issue #448).
 
+### 4.7 `GET /api/whatsapp` (SPEC 20)
+- Redirige (302) al enlace de WhatsApp con el mensaje predefinido. Cada **GET** suma un clic en `clics_whatsapp`
+  (día de negocio y canal de atribución calculado con `canal_de` a partir de `utm_source`, `utm_medium` y `gclid`, todos
+  opcionales). HEAD no cuenta. No se guarda IP, hash ni contenido. Si el conteo falla, la redirección sigue.
+
 ## 5. Antispam
 
 1. **Honeypot `web`**: el campo está oculto (`aria-hidden`, `tabindex=-1`, fuera de la vista). Si viene

@@ -17,6 +17,7 @@ from starlette.exceptions import HTTPException as ErrorHttpStarlette
 from catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
+from cotizaciones.application.clics_whatsapp import ContarClicWhatsapp
 from cotizaciones.application.mensajes import url_whatsapp
 from cotizaciones.application.modelos import CanalEntrada, Resultado
 from cotizaciones.application.presentacion import PRESENTACION_VIGENTE
@@ -135,10 +136,11 @@ def crear_router(
     commit: str,
     resenas: FuenteResenas | None = None,
     precios: Mapping[str, object] | None = None,
+    clics: ContarClicWhatsapp | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
     _rutas_publicas(router, commit, resenas, precios)
-    _rutas_de_redireccion(router)
+    _rutas_de_redireccion(router, clics)
     _rutas_de_cotizacion(router, caso, ip_config)
     return router
 
@@ -181,14 +183,18 @@ def _rutas_publicas(
         }
 
 
-def _rutas_de_redireccion(router: APIRouter) -> None:
+def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsapp | None) -> None:
     @router.get("/cotizaciones", include_in_schema=False)
     def sin_formulario() -> RedirectResponse:
         return RedirectResponse(f"{_PAGINA}#cotizar", status_code=303)
 
     @router.api_route("/whatsapp", methods=["GET", "HEAD"], include_in_schema=False)
-    def whatsapp() -> RedirectResponse:
+    def whatsapp(request: Request) -> RedirectResponse:
         # El sitio enlaza acá; la URL con el mensaje predefinido se arma una sola vez en el backend.
+        # Solo GET cuenta un clic (SPEC 20): HEAD lo usan las vistas previas y los verificadores.
+        if clics is not None and request.method == "GET":
+            q = request.query_params
+            clics.ejecutar(q.get("utm_source", ""), q.get("utm_medium", ""), q.get("gclid", ""))
         return RedirectResponse(url_whatsapp(), status_code=302)
 
 
