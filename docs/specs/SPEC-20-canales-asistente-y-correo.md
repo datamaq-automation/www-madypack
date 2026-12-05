@@ -35,10 +35,11 @@ contradicción con los requisitos, valen los requisitos y se corrige este archiv
   escapado. Confirmación al cliente y verificación como en SPEC 16.
 
 ### 2.3 `GET /api/whatsapp`
-- Hoy el sitio enlaza directo a `api.whatsapp.com`. El botón pasa a enlazar a `/api/whatsapp?c=<canal>`. El backend
-  suma un clic y redirige igual que ahora. El canal se calcula con `canal_de` a partir de los parámetros UTM que
-  `index.html` ya captura (`utm_source`, `utm_medium`, `utm_campaign`, `gclid`). Hay tres enlaces `js-whatsapp`
-  (contacto, fila de contacto y botón flotante `mp-wa-float`): cambian los tres.
+- Hoy el sitio enlaza directo a `api.whatsapp.com`. El botón pasa a enlazar a
+  `/api/whatsapp?utm_source=…&utm_medium=…&gclid=…`, con los valores que `index.html` ya captura. El backend calcula el
+  canal con `canal_de` (la clasificación no se duplica en JS), suma un clic en `clics_whatsapp` y redirige igual que
+  ahora. Solo cuenta GET: HEAD (vistas previas, verificadores) no suma. Si el conteo falla, la redirección sigue.
+- Hay tres enlaces `js-whatsapp` (contacto, fila de contacto y botón flotante `mp-wa-float`): cambian los tres en el PR 4.
 
 ### 2.4 Frontend (lleva el OK del dueño en el issue antes del merge)
 - El botón flotante de WhatsApp (`mp-wa-float`) es el de mayor visibilidad hoy. Se propone quitarlo o reducirlo; lo
@@ -95,7 +96,7 @@ intención, o «derivar»). Solo hay datos sintéticos: sirve también para la p
 |---|---|---|---|
 | 1 | 1 | `canal_entrada` (esquema y registro) | No |
 | 2 | 1 | `POST /api/consultas` («Escribinos») con las protecciones compartidas | No |
-| 3 | 1 | Tabla `clics_whatsapp` y `GET /api/whatsapp?c=` cuenta clics | No |
+| 3 | 1 | Tabla `clics_whatsapp` y `GET /api/whatsapp` cuenta clics por canal | No |
 | 3 bis | 1 | Export diario por `canal_entrada` y clics de WhatsApp (cambia el contrato que lee `mady-hub`: versión nueva del export) | No |
 | 4 | 1 | Formulario «Escribinos», orden de botones y enlace a `/api/whatsapp` | **Sí: OK del dueño en el issue** |
 | 5 | 2 | Normalización (números en letras, medidas) | No |

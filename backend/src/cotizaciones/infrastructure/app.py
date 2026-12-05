@@ -25,6 +25,7 @@ from cotizaciones.adapters.resenas.google_places import (
     SinResenas,
 )
 from cotizaciones.adapters.verificacion.turnstile import VerificadorTurnstile
+from cotizaciones.application.clics_whatsapp import ContarClicWhatsapp
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from cotizaciones.application.puertos import (
@@ -124,6 +125,7 @@ def crear_app(
         ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
     )
     fuente = fuente_precios or SinConfiguracion()
+    reloj = reloj or RelojSistema()
     caso = _caso(ajustes, repo, correo, reloj, fuente)
     app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
@@ -138,6 +140,7 @@ def crear_app(
             commit=commit,
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
+            clics=ContarClicWhatsapp(repo, reloj),
         )
     )
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).

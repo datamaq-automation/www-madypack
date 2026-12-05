@@ -72,6 +72,12 @@ CREATE TABLE IF NOT EXISTS rechazos (
     cantidad INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (dia, motivo)
 );
+CREATE TABLE IF NOT EXISTS clics_whatsapp (
+    dia      TEXT    NOT NULL,
+    canal    TEXT    NOT NULL,
+    cantidad INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (dia, canal)
+);
 """
 
 _COLUMNAS: Final = (
@@ -277,6 +283,16 @@ class RepositorioSQLite:
                 "INSERT INTO rechazos (dia, motivo, cantidad) VALUES (?, ?, 1) "
                 "ON CONFLICT (dia, motivo) DO UPDATE SET cantidad = cantidad + 1",
                 (dia, motivo),
+            )
+
+    @_con_reintento_si_bloqueada
+    def contar_clic_whatsapp(self, canal: str, momento: datetime) -> None:
+        dia = dia_de_negocio(momento).isoformat()
+        with closing(self._conectar()) as con, con:
+            con.execute(
+                "INSERT INTO clics_whatsapp (dia, canal, cantidad) VALUES (?, ?, 1) "
+                "ON CONFLICT (dia, canal) DO UPDATE SET cantidad = cantidad + 1",
+                (dia, canal),
             )
 
     def contar_intentos(self, ip_hash: str, desde: datetime) -> int:

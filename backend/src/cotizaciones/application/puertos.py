@@ -59,6 +59,11 @@ class RepositorioCotizaciones(Protocol):
         guarda IP, hash ni contenido."""
         ...
 
+    def contar_clic_whatsapp(self, canal: str, momento: datetime) -> None:
+        """Suma 1 a los clics a WhatsApp del día de negocio de `momento` para ese canal de
+        atribución (SPEC 20). Solo cuenta: no guarda IP, hash ni contenido."""
+        ...
+
     def contar_intentos(self, ip_hash: str, desde: datetime) -> int:
         """Intentos de esa IP desde `desde`, sin registrar ninguno (solo lectura)."""
         ...
