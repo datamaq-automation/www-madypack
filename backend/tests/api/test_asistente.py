@@ -1,0 +1,109 @@
+"""API del asistente (SPEC 20, PR 10b): apagada por defecto, Turnstile, límite por IP y tope."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Literal
+
+import pytest
+from fastapi.testclient import TestClient
+
+from asistente.application.conversar import MAXIMO_MENSAJES
+from tests.api.test_rutas import _ajustes, _cliente
+
+URL = "/api/asistente/conversaciones"
+
+
+def _con_asistente(tmp_path: Path, **cambios: Any) -> TestClient:
+    ajustes = _ajustes(tmp_path, asistente_habilitado=True, **cambios)
+    return _cliente(tmp_path, ajustes=ajustes)[0]
+
+
+def _iniciar(cliente: TestClient) -> str:
+    respuesta = cliente.post(URL, json={})
+    assert respuesta.status_code == 200
+    return str(respuesta.json()["id"])
+
+
+def _decir(cliente: TestClient, id_: str, texto: str) -> Any:
+    return cliente.post(f"{URL}/{id_}/mensajes", json={"texto": texto})
+
+
+def test_apagado_por_defecto_no_hay_rutas(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    assert cliente.post(URL, json={}).status_code == 404
+
+
+def test_una_conversacion_de_punta_a_punta_sin_precio_deriva(tmp_path: Path) -> None:
+    cliente = _con_asistente(tmp_path)
+    inicio = cliente.post(URL, json={}).json()
+    assert inicio["ok"] is True
+    assert inicio["respuesta"] == {"clave": "bienvenida", "opciones": [], "dato": None}
+    id_ = inicio["id"]
+    pedido = _decir(cliente, id_, "2000 bolsas blancas 22x30 con manija sin logo").json()
+    assert (pedido["estado"], pedido["respuesta"]["clave"]) == ("confirmacion", "confirmar")
+    assert pedido["respuesta"]["opciones"] == ["si", "no"]
+    # Sin fuente de precios configurada (pruebas): el pedido confirmado se deriva.
+    cierre = _decir(cliente, id_, "si").json()
+    assert (cierre["estado"], cierre["respuesta"]["clave"]) == ("derivada", "derivar_sin_precio")
+
+
+def test_la_respuesta_nunca_repite_el_texto_del_cliente(tmp_path: Path) -> None:
+    cliente = _con_asistente(tmp_path)
+    id_ = _iniciar(cliente)
+    respuesta = _decir(cliente, id_, "<script>alert(1)</script> ana@ejemplo.test")
+    assert "script" not in respuesta.text and "ejemplo" not in respuesta.text
+
+
+def test_un_id_desconocido_da_404(tmp_path: Path) -> None:
+    assert _decir(_con_asistente(tmp_path), "no-existe", "hola").status_code == 404
+
+
+@pytest.mark.parametrize("texto", ["", "x" * 501])
+def test_un_mensaje_vacio_o_largo_da_422(tmp_path: Path, texto: str) -> None:
+    cliente = _con_asistente(tmp_path)
+    assert _decir(cliente, _iniciar(cliente), texto).status_code == 422
+
+
+def test_limite_de_conversaciones_por_hora(tmp_path: Path) -> None:
+    cliente = _con_asistente(tmp_path, limite_conversaciones_hora=2)
+    codigos = [cliente.post(URL, json={}).status_code for _ in range(3)]
+    assert codigos == [200, 200, 429]
+
+
+def test_el_limite_del_asistente_no_consume_el_del_formulario(tmp_path: Path) -> None:
+    cliente = _con_asistente(tmp_path, limite_conversaciones_hora=1, limite_envios_hora=1)
+    cliente.post(URL, json={})
+    from tests.api.test_rutas import JSON, _envio
+
+    assert _envio(cliente, headers=JSON).status_code == 200
+
+
+def test_tope_de_mensajes_por_conversacion(tmp_path: Path) -> None:
+    cliente = _con_asistente(tmp_path)
+    id_ = _iniciar(cliente)
+    for _ in range(MAXIMO_MENSAJES):
+        _decir(cliente, id_, "hola")
+    ultimo = _decir(cliente, id_, "2000 bolsas").json()
+    assert ultimo["respuesta"]["clave"] == "limite_mensajes"
+
+
+class _Turnstile:
+    def __init__(self, veredicto: Literal["valido", "invalido", "no_disponible"]) -> None:
+        self.veredicto = veredicto
+
+    def verificar(self, token: str, ip: str) -> Literal["valido", "invalido", "no_disponible"]:
+        return self.veredicto
+
+
+@pytest.mark.parametrize(
+    ("veredicto", "codigo"), [("valido", 200), ("no_disponible", 200), ("invalido", 422)]
+)
+def test_turnstile_al_crear_la_conversacion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, veredicto: Any, codigo: int
+) -> None:
+    from cotizaciones.infrastructure import app as modulo_app
+
+    monkeypatch.setattr(modulo_app, "construir_verificador", lambda _a: _Turnstile(veredicto))
+    cliente = _con_asistente(tmp_path)
+    assert cliente.post(URL, json={"token": "t"}).status_code == codigo

@@ -38,6 +38,7 @@ from cotizaciones.application.puertos import (
 )
 from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
 from cotizaciones.infrastructure import constructor_precios
+from cotizaciones.infrastructure.asistente import router_asistente
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
 from cotizaciones.infrastructure.constructor_precios import SinConfiguracion
 from cotizaciones.infrastructure.reloj import RelojSistema
@@ -143,6 +144,18 @@ def crear_app(
             clics=ContarClicWhatsapp(repo, reloj),
         )
     )
+    if ajustes.asistente_habilitado:
+        app.include_router(
+            router_asistente(
+                ajustes,
+                repo,
+                reloj,
+                fuente.precios,
+                crear_hash_ip(_secreto(ajustes)),
+                construir_verificador(ajustes),
+                ip_config,
+            )
+        )
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)

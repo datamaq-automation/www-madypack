@@ -239,6 +239,21 @@ Con `TURNSTILE_SECRET`:
   (día de negocio y canal de atribución calculado con `canal_de` a partir de `utm_source`, `utm_medium` y `gclid`, todos
   opcionales). HEAD no cuenta. No se guarda IP, hash ni contenido. Si el conteo falla, la redirección sigue.
 
+### 4.8 Asistente «Cotizá online» (SPEC 20)
+Solo existe con `ASISTENTE_HABILITADO=true` (por defecto está apagado y las rutas dan 404). Solo JSON.
+- `POST /api/asistente/conversaciones` con `{"token": "<cf-turnstile-response>"}`. Límite de
+  `LIMITE_CONVERSACIONES_HORA` por IP, en una clave aparte de la del formulario: 429 al superarlo. Con Turnstile
+  configurado, un token inválido da 422 y si Cloudflare no responde se deja pasar.
+  Responde `{"ok": true, "id", "estado", "respuesta"}`.
+- `POST /api/asistente/conversaciones/{id}/mensajes` con `{"texto": "..."}` (de 1 a 500 caracteres; si no, 422).
+  Un id desconocido o ya purgado da 404. Después de 30 mensajes la respuesta es `limite_mensajes` y la conversación
+  no avanza.
+- `respuesta` es `{"clave", "opciones", "dato"}`: una clave fija (`preguntar_medida`, `confirmar`, `precio`,
+  `derivar_<motivo>`…), las opciones del catálogo para los botones y un dato (resumen del pedido o precio sin IVA).
+  Nunca repite el texto del cliente. Los textos que ve el cliente salen de las claves y los aprueba el dueño.
+- Guarda la conversación sin texto libre y los mensajes no entendidos enmascarados. Entran en la purga diaria
+  (12 meses).
+
 ## 5. Antispam
 
 1. **Honeypot `web`**: el campo está oculto (`aria-hidden`, `tabindex=-1`, fuera de la vista). Si viene

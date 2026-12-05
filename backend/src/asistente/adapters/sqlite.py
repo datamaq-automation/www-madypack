@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS asistente_conversaciones (
     fallos            INTEGER NOT NULL,
     precio            TEXT,
     motivo_derivacion TEXT,
+    mensajes          INTEGER NOT NULL DEFAULT 0,
     creada_en         TEXT NOT NULL,
     actualizada_en    TEXT NOT NULL,
     retencion_hasta   TEXT NOT NULL
@@ -53,17 +54,23 @@ class RepositorioConversacionesSQLite:
         ruta.parent.mkdir(parents=True, exist_ok=True)
         with closing(self._conectar()) as con, con:
             con.executescript(_ESQUEMA)
+            columnas = {f[1] for f in con.execute("PRAGMA table_info(asistente_conversaciones)")}
+            if "mensajes" not in columnas:  # tabla creada antes del PR 10b (solo desarrollo)
+                con.execute(
+                    "ALTER TABLE asistente_conversaciones "
+                    "ADD COLUMN mensajes INTEGER NOT NULL DEFAULT 0"
+                )
 
     def guardar(self, id: str, conversacion: Conversacion, momento: datetime) -> None:
         ahora = momento.isoformat()
         with closing(self._conectar()) as con, con:
             con.execute(
                 "INSERT INTO asistente_conversaciones (id, estado, slots, fallos, precio, "
-                "motivo_derivacion, creada_en, actualizada_en, retencion_hasta) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET "
+                "motivo_derivacion, mensajes, creada_en, actualizada_en, retencion_hasta) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET "
                 "estado = excluded.estado, slots = excluded.slots, fallos = excluded.fallos, "
                 "precio = excluded.precio, motivo_derivacion = excluded.motivo_derivacion, "
-                "actualizada_en = excluded.actualizada_en",
+                "mensajes = excluded.mensajes, actualizada_en = excluded.actualizada_en",
                 (
                     id,
                     conversacion.estado,
@@ -71,6 +78,7 @@ class RepositorioConversacionesSQLite:
                     conversacion.fallos,
                     None if conversacion.precio is None else str(conversacion.precio),
                     conversacion.motivo_derivacion,
+                    conversacion.mensajes,
                     ahora,
                     ahora,
                     self._vence(momento).isoformat(),
@@ -80,19 +88,20 @@ class RepositorioConversacionesSQLite:
     def obtener(self, id: str) -> Conversacion | None:
         with closing(self._conectar()) as con:
             fila = con.execute(
-                "SELECT estado, slots, fallos, precio, motivo_derivacion "
+                "SELECT estado, slots, fallos, precio, motivo_derivacion, mensajes "
                 "FROM asistente_conversaciones WHERE id = ?",
                 (id,),
             ).fetchone()
         if fila is None:
             return None
-        estado, slots, fallos, precio, motivo = fila
+        estado, slots, fallos, precio, motivo, mensajes = fila
         return Conversacion(
             estado=str(estado),
             slots=_slots(json.loads(slots)),
             fallos=int(fallos),
             precio=None if precio is None else Decimal(precio),
             motivo_derivacion=None if motivo is None else str(motivo),
+            mensajes=int(mensajes),
         )
 
     def registrar_no_entendido(self, texto: str, momento: datetime) -> None:
