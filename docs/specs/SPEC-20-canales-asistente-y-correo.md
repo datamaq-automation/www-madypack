@@ -93,9 +93,10 @@ intención, o «derivar»). Solo hay datos sintéticos: sirve también para la p
 
 | PR | Etapa | Contenido | ¿Toca `frontend/`? |
 |---|---|---|---|
-| 1 | 1 | `canal_entrada` (esquema, registro, export) y tabla `clics_whatsapp` | No |
+| 1 | 1 | `canal_entrada` (esquema y registro) | No |
 | 2 | 1 | `POST /api/consultas` («Escribinos») con las protecciones compartidas | No |
-| 3 | 1 | `GET /api/whatsapp?c=` cuenta clics | No |
+| 3 | 1 | Tabla `clics_whatsapp` y `GET /api/whatsapp?c=` cuenta clics | No |
+| 3 bis | 1 | Export diario por `canal_entrada` y clics de WhatsApp (cambia el contrato que lee `mady-hub`: versión nueva del export) | No |
 | 4 | 1 | Formulario «Escribinos», orden de botones y enlace a `/api/whatsapp` | **Sí: OK del dueño en el issue** |
 | 5 | 2 | Normalización (números en letras, medidas) | No |
 | 6 | 2 | Morfología y léxico desde el catálogo, con corrección de tipeo | No |
