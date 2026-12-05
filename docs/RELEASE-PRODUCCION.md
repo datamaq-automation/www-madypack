@@ -37,7 +37,7 @@ El plan no pide cambiar ningún valor que no esté ya en las plantillas de `depl
 | `MAIL_HABILITADO` | `true` | produccion.env | ya cargado (probado el 05/11) |
 | `MAIL_REMITENTE` / `SMTP_USUARIO` | `cotizacion@madypack.com.ar` | produccion.env | ya cargado |
 | `MAIL_DESTINO` / `MAIL_RESPUESTAS` | `contacto@madypack.com.ar` | produccion.env | ya cargado |
-| `SMTP_HOST` / `SMTP_PUERTO` / `SMTP_STARTTLS` | `vps-5455262-x.dattaweb.com` / `587` / `true` | produccion.env | ya cargado |
+| `SMTP_HOST` / `SMTP_PUERTO` / `SMTP_STARTTLS` | `<host-del-servidor>` / `587` / `true` | produccion.env | ya cargado |
 | `SMTP_CONTRASENA` | cargada | produccion.env | dueño (nunca por chat) |
 | `CONSENTIMIENTO_VERSION` | **bloqueante del dueño**: hoy `sin-definir` en la plantilla | produccion.env | dueño decide el texto y la versión |
 | `ORIGEN_COTIZACIONES` | `sin-marcar` (plantilla) o el valor que decida el dueño | produccion.env | **bloqueante del dueño** |

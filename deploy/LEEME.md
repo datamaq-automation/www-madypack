@@ -288,7 +288,7 @@ cabeceras de seguridad y sin `X-Robots-Tag`; `http://` -> 301 a `https://madypac
 -> 301; `/prize` y `/wp-json/` -> 410; `robots.txt` y `sitemap.xml` 200; `/api/salud` desde afuera -> 403 y local -> 200; los
 atajos del panel, `/staging` y `/testing` siguen andando. Ese día se vieron tres defectos, corregidos en las plantillas de
 este repo (#58) y **aplicados en el servidor el 05/11/2026 por la tarde** (DevOps, con el release `ddb93e3`): las URL `.php`
-respondían **503** (el Apache de Ferozo las manda a un FastCGI inactivo; ahora la regla de redirecciones les da 410), `www`
+respondían **503** (el Apache del panel de hosting las manda a un FastCGI inactivo; ahora la regla de redirecciones les da 410), `www`
 respondía 200 en vez de redirigir al apex (ahora redirige con 301) y en los 301 con `?gclid=` o `?utm_*` la consulta quedaba
 después del ancla (`/#contacto?gclid=X`, donde las campañas la pierden; ahora queda antes: `/?gclid=X#contacto`). Respaldos
 de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.conf.bak-20261105`. Verificado con
@@ -298,7 +298,7 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
 1. Hay un primer despliegue sano: `readlink /opt/apache/madypack/current` apunta al commit esperado,
    `systemctl status madypack.service` está activo y `curl -s http://127.0.0.1:8001/api/salud` devuelve ese commit.
 2. Contraseña SMTP cargada y prueba de envío a una casilla propia del dueño con código 0.
-3. Respaldo completo del WordPress (cuenta `c2041801`, a confirmar antes de tocar) **con restauración probada**.
+3. Respaldo completo del WordPress (cuenta `<cuenta-del-hosting>`, a confirmar antes de tocar) **con restauración probada**.
 4. El archivo de redirecciones está en la ruta del `Include` (a confirmar por DevOps; por defecto
    `/opt/apache/conf/redirecciones-madypack.conf`), armado con `deploy/redirecciones-apache.conf.ejemplo` **en la versión
    con barra inicial (PR #53)**: la anterior no funciona dentro de un VirtualHost.
@@ -306,7 +306,7 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
    `curl --resolve prueba-corte.madypack.com.ar:443:127.0.0.1`: portada, `/contacto/` -> 301 a `/#contacto`,
    `/quienes-somos/` -> 301 a `/`, `/prize` y `/wp-json/` -> 410, `/robots.txt` y `/sitemap.xml`, y el formulario
    (`POST /api/cotizaciones` con `Accept: application/json`).
-6. Regla operativa del panel (confirmada por DevOps): Ferozo administra los vhosts de `/opt/apache/conf/vhosts/` y **puede
+6. Regla operativa del panel (confirmada por DevOps): El panel de hosting administra los vhosts de `/opt/apache/conf/vhosts/` y **puede
    sobrescribir `madypack.com.ar.conf`** si alguien cambia ese dominio desde su interfaz web (versión de PHP, certificados
    SSL, opciones de redirección). Después del corte **no se toca ese dominio desde el panel**: si pasara, se perdería la
    configuración del sitio nuevo hasta restaurarla (el WordPress ya no está para volver a mostrarse). El staging se mantiene
@@ -372,10 +372,10 @@ del corte), `/opt/apache/bin/httpd -t` y `systemctl reload httpd`.
 
 **Qué se verificó y qué no.** La plantilla se validó con `apache2 -t` (Apache 2.4.69 de Debian, certificado autofirmado y las
 redirecciones reales incluidas), y las reglas de redirección (`.php` -> 410, `www` -> apex, consulta antes del ancla) se
-probaron además con un Apache 2.4 real antes de aplicarlas. El 05/11/2026 DevOps las aplicó en el servidor de DonWeb
+probaron además con un Apache 2.4 real antes de aplicarlas. El 05/11/2026 DevOps las aplicó en el servidor del proveedor
 (`/opt/apache/bin/httpd -t` dio `Syntax OK` y la recarga no dio errores) y `scripts/verificar-sitio.sh` dio 37 correctas y 0
 con falla, tanto desde el servidor como desde afuera. Las líneas SSL, los alias y los atajos del panel del vhost real no se
-copian de la plantilla: se conservan del vhost de DonWeb.
+copian de la plantilla: se conservan del vhost del proveedor.
 
 ### Formato de log con la IP de la conexión (`combined_cip`)
 
@@ -400,7 +400,7 @@ Cloudflare de lo que llega directo a la IP del VPS: según DevOps, los puertos 8
 toma el apodo como texto y cada línea del access log sale como la palabra `combined_cip` (probado con Apache 2.4.69). El log quedaría
 inservible, también para mady-hub, sin ningún aviso. Por eso la verificación del paso 5 de abajo no es opcional.
 
-**Si Ferozo regenera el vhost.** El panel puede sobrescribir `madypack.com.ar.conf` (ver "Corte", punto 6). Si pasa, los dos `CustomLog`
+**Si el panel de hosting regenera el vhost.** El panel puede sobrescribir `madypack.com.ar.conf` (ver "Corte", punto 6). Si pasa, los dos `CustomLog`
 vuelven a `combined`: el sitio y el log siguen válidos, pero el log deja de traer `%{c}a`. El include no se pierde: queda en `conf.d`,
 sin uso. Para recuperar el campo (DevOps, con OK del dueño, porque es un cambio en el servidor), con `curl -4 -sI https://madypack.com.ar/`
 antes y después:
@@ -409,7 +409,7 @@ antes y después:
 2. Respaldar el vhost: `cp -p <vhost de madypack.com.ar> <vhost>.bak-<fecha>`.
 3. En los dos `CustomLog` del access log de madypack (80 y 443), cambiar `combined` por `combined_cip`. Nada más.
 4. `/opt/apache/bin/httpd -t` y `systemctl reload httpd`.
-5. Verificar con una petición de prueba y mirar el access log de madypack (el que lee mady-hub, `/opt/apache/domlogs/c2041801-access_log`):
+5. Verificar con una petición de prueba y mirar el access log de madypack (el que lee mady-hub, `/opt/apache/domlogs/<cuenta-del-hosting>-access_log`):
    `curl -4 -s -o /dev/null "https://madypack.com.ar/?prueba-cip=1"` y `grep prueba-cip <access log> | tail -n 1`. La línea tiene que ser la de
    siempre con una IP al final; si dice solo `combined_cip` o no tiene la IP, volver atrás.
 
@@ -419,7 +419,7 @@ antes y después:
 **Qué se verificó y qué no.** Con un Apache 2.4.69 de Debian y peticiones de prueba se vio que, con el include, la línea del log es la de
 `combined` más la IP de la conexión; que sin el include el log sale como `combined_cip` (y `httpd -t` no avisa); y que el orden de carga no
 importa. La prueba `backend/tests/deploy/test_logformat.py` ata el formato a `combined` + `%{c}a` y valida la línea con `apache2 -t`. No
-se verificó en este repo qué hace Ferozo al regenerar el vhost: es lo que informó DevOps.
+se verificó en este repo qué hace el panel de hosting al regenerar el vhost: es lo que informó DevOps.
 
 ## Respaldo y restauración de la base (producción)
 **Estado: PROPUESTA, sin aplicar en el servidor.** El 05/11/2026 DevOps confirmó que no hay ningún respaldo programado de
@@ -477,7 +477,7 @@ respaldos ya hechos quedan). Un respaldo que falla no avisa a nadie todavía: se
   `restrict,from="<IP de vps-datamaq>",command="rrsync -ro /var/lib/madypack-cifrados" ssh-ed25519 AAAA… bkp-madypack@vps-datamaq`.
   La llave privada nace en `vps-datamaq` y no sale de ahí.
 - **En `vps-datamaq`:** un timer diario (04:30, después del respaldo de las 03:30) que trae los `.age`, con permisos 600, y deja 14. La retención de 12 meses (Issue #11) no se alarga: nada se guarda más de 14 días.
-- **Qué cubre y qué no.** Cubre falla de disco o compromiso de uno de los dos servidores, y borrados por error. No cubre un problema de la cuenta o de DonWeb, porque ambos servidores son del mismo proveedor.
+- **Qué cubre y qué no.** Cubre falla de disco o compromiso de uno de los dos servidores, y borrados por error. No cubre un problema de la cuenta o del proveedor, porque ambos servidores son del mismo proveedor.
 
 El aviso por Telegram vive ahora en el repo mady-hub.
 
@@ -538,9 +538,9 @@ age -d -i ~/.config/madypack/respaldo-age.txt -o madypack-AAAAMMDD-HHMMSS.db mad
 | Servicio | `madypack.service`, `enabled` y activo; 2 workers de uvicorn en `127.0.0.1:8001` |
 | Usuario del servicio | `madypack` |
 | Carpeta de releases | `/opt/apache/madypack` (`releases/<commit>`, `current` atómico, venv en `/opt/apache/madypack/venv`) |
-| Archivo de entorno | `/etc/madypack/produccion.env` (root:root 0600: systemd lee el `EnvironmentFile` como root antes de arrancar el servicio; el usuario de la aplicación no necesita leerlo; `ENTORNO=prod`, correo habilitado, SMTP por `vps-5455262-x.dattaweb.com:587` con STARTTLS) |
+| Archivo de entorno | `/etc/madypack/produccion.env` (root:root 0600: systemd lee el `EnvironmentFile` como root antes de arrancar el servicio; el usuario de la aplicación no necesita leerlo; `ENTORNO=prod`, correo habilitado, SMTP por `<host-del-servidor>:587` con STARTTLS) |
 | Redirecciones de WordPress | `/opt/apache/conf/redirecciones-madypack.conf` (copia de `deploy/redirecciones-apache.conf.ejemplo`, incluida con `Include` desde el vhost) |
-| Vhost | `/opt/apache/conf/vhosts/madypack.com.ar.conf`, **administrado por Ferozo**: no tocar ese dominio desde el panel (puede sobrescribirlo). Plantilla: `deploy/vhost-produccion.conf.ejemplo` |
+| Vhost | `/opt/apache/conf/vhosts/madypack.com.ar.conf`, **administrado por el panel de hosting**: no tocar ese dominio desde el panel (puede sobrescribirlo). Plantilla: `deploy/vhost-produccion.conf.ejemplo` |
 | Vhost de ensayo | `prueba-corte.madypack.com.ar` (solo localhost, hacia el 8001) |
 | Handler PHP global | `/opt/apache/conf.d/05-handler.conf` manda todo `.php` a un FastCGI inactivo: por eso la regla de redirecciones da 410 a los `.php` (sin ella, 503) |
 | Correo | el servidor de correo (Exim) pide `AUTH LOGIN` tras STARTTLS en el 587; la casilla `cotizacion@madypack.com.ar` es un buzón real, no un alias |

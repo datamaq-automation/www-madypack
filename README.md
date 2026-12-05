@@ -52,7 +52,7 @@ Los puntos principales:
   "pendiente" (en el log queda constancia).
 - `SMTP_*`, `MAIL_REMITENTE`, `MAIL_DESTINO`: correo por SMTP autenticado.
   - Remitente y usuario: `cotizacion@madypack.com.ar` (decidido por el dueño). Destino provisorio: `contacto@madypack.com.ar`.
-  - `SMTP_HOST` debe ser `vps-5455262-x.dattaweb.com` (puerto 587, STARTTLS). El certificado TLS es de ese
+  - `SMTP_HOST` debe ser `<host-del-servidor>` (puerto 587, STARTTLS). El certificado TLS es de ese
     nombre (Let's Encrypt); con `mail.madypack.com.ar` la verificación TLS falla. No desactivar la verificación.
 - `RUTA_BASE_DATOS`: SQLite fuera de `frontend/`.
 - `SECRETO_IP`: clave para el hash de IP. Obligatoria en prod.

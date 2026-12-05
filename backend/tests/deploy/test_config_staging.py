@@ -38,7 +38,7 @@ def test_staging_env_tiene_los_valores_decididos() -> None:
     assert valores["CONFIAR_PROXY"] == "true"
     assert valores["MAIL_HABILITADO"] == "false"
     assert valores["RUTA_BASE_DATOS"] == "/var/lib/madypack-staging/madypack.db"
-    assert valores["SMTP_HOST"] == "vps-5455262-x.dattaweb.com"
+    assert valores["SMTP_HOST"] == "<host-del-servidor>"
     assert valores["SMTP_PUERTO"] == "587"
     assert valores["SMTP_STARTTLS"] == "true"
     # Sin secretos reales en el ejemplo: la contraseña queda vacía.
