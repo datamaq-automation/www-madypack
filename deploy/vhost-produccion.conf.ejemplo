@@ -23,7 +23,7 @@
 #   mod_mime, mod_deflate y mod_expires son opcionales (sus bloques solo actúan si están cargados).
 #
 # CONSERVAR del vhost real (no se copian aquí; DevOps lo tiene respaldado). Del vhost actual de
-# madypack.com.ar, que administra el panel de hosting (cuenta c2041801):
+# madypack.com.ar, que administra el panel de hosting (cuenta <cuenta-del-hosting>):
 # - SSL: SSLCertificateChainFile, SSLCertificateFile y SSLCertificateKeyFile (certificado de origen de
 #   Cloudflare), y el envoltorio <IfDefine SSL> del bloque 443.
 # - ServerAdmin, los CustomLog/LogFormat de domlogs (los usa el panel y el análisis de tráfico) y
@@ -34,8 +34,8 @@
 #   (`%{c}a`); lo define el include deploy/97-madypack-logformat.conf.ejemplo, que tiene que estar cargado. Los
 #   demás logs del vhost no se tocan. Si el panel regenera el vhost y los CustomLog vuelven a `combined`, hay que
 #   volver a poner `combined_cip` (deploy/LEEME.md, "Formato de log con la IP de la conexión").
-# - Los atajos del panel (/ferozo, /dpanel, /webmail y similares) y las redirecciones /staging/ y /testing/.
-# NO copiar: DocumentRoot /home/<usuario>/public_html, SuexecUserGroup ni ScriptAlias /cgi-sys/ (son del WordPress).
+# - Los atajos del panel (administración, webmail y similares) y las redirecciones /staging/ y /testing/.
+# NO copiar: DocumentRoot /home/<cuenta-del-hosting>/public_html, SuexecUserGroup ni ScriptAlias /cgi-sys/ (son del WordPress).
 # Validar con /opt/apache/bin/httpd -t antes de recargar.
 
 # --- Puerto 80: solo redirige a HTTPS ----------------------------------------------------------------

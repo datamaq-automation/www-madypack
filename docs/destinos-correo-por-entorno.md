@@ -13,7 +13,7 @@ Documento de requisito y de estado. No cambia código ni configuración.
 
 | Entorno | Qué corre | `MAIL_DESTINO` | Estado |
 |---|---|---|---|
-| Producción (`madypack.com.ar`) | backend FastAPI, desde `main` | `contacto@madypack.com.ar` | **Verificado el 05/11/2026** en `/etc/madypack/produccion.env`: correo habilitado, remitente y usuario SMTP `cotizacion@madypack.com.ar`, servidor `vps-5455262-x.dattaweb.com:587` con STARTTLS. Una cotización de prueba por `POST /api/cotizaciones` devolvió `{"ok":true}` (si el SMTP falla, el backend responde `500`) |
+| Producción (`madypack.com.ar`) | backend FastAPI, desde `main` | `contacto@madypack.com.ar` | **Verificado el 05/11/2026** en `/etc/madypack/produccion.env`: correo habilitado, remitente y usuario SMTP `cotizacion@madypack.com.ar`, servidor `<host-del-servidor>:587` con STARTTLS. Una cotización de prueba por `POST /api/cotizaciones` devolvió `{"ok":true}` (si el SMTP falla, el backend responde `500`) |
 | Staging (`staging.madypack.com.ar`) | backend FastAPI, desde `develop` | **a confirmar por DevOps** | El ejemplo del repo (`deploy/staging.env.ejemplo`) trae `MAIL_HABILITADO=false` y `MAIL_DESTINO=contacto@madypack.com.ar`, que es el destino de producción: si alguien habilitara el correo en staging con ese ejemplo, las pruebas llegarían a la casilla real |
 | Testing (`testing.madypack.com.ar`) | **a confirmar por DevOps** | a confirmar | El 27/10 se documentó que corría PHP. El PHP es legado y no debe vivir en `main` ni en `develop`; si testing todavía lo ejecuta, hay que retirarlo o reemplazarlo |
 

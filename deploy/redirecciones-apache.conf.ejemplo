@@ -22,7 +22,7 @@
     RewriteRule ^/wp-cron\.php$ - [G,L]
     RewriteRule ^/wp-admin/admin-ajax\.php$ - [G,L]
     # El sitio nuevo no tiene PHP: cualquier .php (xmlrpc.php, wp-login.php, el viejo enviar.php) es 410.
-    # Sin esta regla, el Apache de Ferozo manda los .php a un FastCGI inactivo y responde 503.
+    # Sin esta regla, el Apache del panel de hosting manda los .php a un FastCGI inactivo y responde 503.
     RewriteRule ^/.*\.php$ - [G,L]
 
     # Checkout y cuentas de WooCommerce legacy

@@ -23,7 +23,7 @@ contrato y registra qué está decidido por el dueño y qué son supuestos.
 | **P12** Serving | Opción A: Apache sirve `frontend/` estático y hace proxy de `/api/` a FastAPI en `127.0.0.1`. `SERVIR_FRONTEND` queda en false en producción. | `README.md`, `infrastructure/config.py` |
 | **P5** Remitente y usuario SMTP | `cotizacion@madypack.com.ar` (casilla existente). Las respuestas del cliente llegan a esa misma casilla. | `MAIL_REMITENTE`, `SMTP_USUARIO`, `MAIL_RESPUESTAS` |
 | **P5** Destino de los mails | Provisorio: `contacto@madypack.com.ar`, como hoy en el PHP. Pregunta abierta. | `MAIL_DESTINO` |
-| **P5** Servidor SMTP | `SMTP_HOST=vps-5455262-x.dattaweb.com`, puerto 587, STARTTLS. El certificado es `CN=vps-5455262-x.dattaweb.com` (Let's Encrypt), no `mail.madypack.com.ar`. La verificación TLS compara ese nombre con el host, así que no se cambió. IP 200.58.103.24. | `SMTP_HOST`, `SMTP_PUERTO` |
+| **P5** Servidor SMTP | `SMTP_HOST=<host-del-servidor>`, puerto 587, STARTTLS. El certificado es `CN=<host-del-servidor>` (Let's Encrypt), no `mail.madypack.com.ar`. La verificación TLS compara ese nombre con el host, así que no se cambió. IP <ip-del-servidor>. | `SMTP_HOST`, `SMTP_PUERTO` |
 | **P14** URL de producción | `https://madypack.com.ar/`. Aplicado en `frontend/` (canonical, og:url, datos estructurados y sitemap) en el commit `518b56d`. | `frontend/` |
 
 Abierto tras P14: `frontend/robots.txt` tiene `Disallow: /` y `frontend/.htaccess` envía `X-Robots-Tag: noindex, nofollow`. Hay que decidir ambos antes de publicar en madypack.com.ar, porque bloquean la indexación.
