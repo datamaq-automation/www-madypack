@@ -1,0 +1,60 @@
+"""Puerto de precio del asistente sobre la FuentePrecios del sitio (SPEC 20, T6)."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+from catalogo.valores import Cantidad, Combinacion, Medida
+from composicion.cotizador_asistente import CotizadorConFuentePrecios
+from domain.asistente.gramatica import Slots
+from tests.application.fakes import PreciosFalsos
+
+COMBINACION = Combinacion(
+    papel="Kraft blanco", manija="Con manija", medida=Medida("22 x 10 x 30 cm"), logo="Sin logo"
+)
+COMPLETOS = Slots(
+    cantidad=2000,
+    medida="22 x 10 x 30 cm",
+    papel="Kraft blanco",
+    manija="Con manija",
+    logo="Sin logo",
+)
+
+
+def test_calcula_el_total_redondeado_con_la_fuente_del_sitio() -> None:
+    precios = PreciosFalsos({COMBINACION: Decimal("61.237")})
+    assert CotizadorConFuentePrecios(precios).precio(COMPLETOS) == Decimal(122500)
+    assert precios.consultas == [(COMBINACION, 2000)]
+
+
+def test_sin_precio_para_la_combinacion_da_none() -> None:
+    assert CotizadorConFuentePrecios(PreciosFalsos({})).precio(COMPLETOS) is None
+
+
+def test_slots_incompletos_dan_none_sin_consultar() -> None:
+    precios = PreciosFalsos({COMBINACION: Decimal(1)})
+    incompletos = Slots(cantidad=2000, medida="22 x 10 x 30 cm")
+    assert CotizadorConFuentePrecios(precios).precio(incompletos) is None
+    assert precios.consultas == []
+
+
+class FuenteQueFalla:
+    origen = "falla"
+
+    def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
+        raise RuntimeError("caída")
+
+
+def test_un_error_de_la_fuente_no_se_propaga() -> None:
+    assert CotizadorConFuentePrecios(FuenteQueFalla()).precio(COMPLETOS) is None
+
+
+def test_un_valor_fuera_del_catalogo_da_none() -> None:
+    raros = Slots(
+        cantidad=2000,
+        medida="99 x 99 cm",
+        papel="Kraft blanco",
+        manija="Con manija",
+        logo="Sin logo",
+    )
+    assert CotizadorConFuentePrecios(PreciosFalsos({})).precio(raros) is None
