@@ -4,7 +4,7 @@
 Description=MadyPack: subida diaria de las copias cifradas a Cloudflare R2
 
 [Timer]
-OnCalendar=*-*-* 04:00:00
+OnCalendar=*-*-* 04:00:00 America/Argentina/Buenos_Aires
 Persistent=true
 
 [Install]
