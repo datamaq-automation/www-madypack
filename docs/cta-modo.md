@@ -33,7 +33,8 @@ Todo lo que solo existe con `MADY_CTA_FILTRO=true` (botones nuevos, sección «E
 `instalar.sh` deja solo los bloques del valor elegido (las marcas `original` y `filtro` son internas: false y true) y quita las marcas, así que en «original» el HTML instalado es el de siempre, sin rastro del modo «filtro». Un bloque sin cerrar, anidado o con otro nombre aborta la instalación. El CSS y el JS propios del modo «filtro» van en archivos aparte, enlazados solo desde un bloque `filtro`. Cada PR de frontend lleva una prueba que compara el HTML resuelto en «original» con el actual.
 
 ## Qué cambia con `MADY_CTA_FILTRO=true` (#476, #479)
-- Hero: «Cotizá online» (a `#cotizar`) y «Escribinos» (a `#escribinos`) en lugar de «Cotizá tu pedido» y «Ver productos».
+- Hero: «Cotizá online» (a `#escribinos`; abre el asistente si está encendido) y «Escribinos» (a `#escribinos`) en lugar de «Cotizá tu pedido» y «Ver productos».
+- Formulario «Pedí tu cotización» (`#cotizar`): con el filtro queda en el HTML pero `hidden` (decisión del dueño, 06/12/2026, opción A): «Escribinos» es el único formulario más el asistente. Las cards del catálogo enlazan a `#escribinos`. Con `false` nada cambia.
 - Sección «Escribinos» (formulario corto a `POST /api/consultas`, funciona sin JavaScript), con su CSS en `assets/css/escribinos.css`.
 - **Sin ningún acceso directo a WhatsApp**: no están el botón flotante, la fila de contacto ni el botón de la pantalla de éxito; los mensajes de error del formulario apuntan a «Escribinos». El número se entrega después del filtro (#477).
 - No cambia, porque es estructura de datos para buscadores: el teléfono del JSON-LD, el texto «Escribinos por WhatsApp o vía mail» de Contacto y la frase de la pantalla de éxito sobre WhatsApp. Si el dueño quiere ocultarlos también en «filtro», se agrega como bloques `filtro`.
