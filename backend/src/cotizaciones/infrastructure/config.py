@@ -44,6 +44,13 @@ class Ajustes(BaseSettings):
     asistente_habilitado: bool = False
     limite_conversaciones_hora: int = Field(default=10, ge=1)
 
+    # Modo del CTA del sitio (épica #474): «original» (WhatsApp principal) o «filtro» (Escribinos y
+    # asistente; el WhatsApp se entrega por correo al pasar el filtro). Debe coincidir con
+    # MADY_CTA_MODO del instalador. Un valor inválido hace fallar el arranque.
+    cta_modo: Literal["original", "filtro"] = "original"
+    # Correo con el WhatsApp tras el filtro. Apagado hasta el OK del dueño (es texto público).
+    mail_whatsapp_consultas: bool = False
+
     mail_habilitado: bool = False
     mail_confirmacion: bool = True
     mail_remitente: str = ""

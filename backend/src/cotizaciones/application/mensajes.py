@@ -245,3 +245,51 @@ def mensaje_confirmacion(registro: Registro, respuestas: str) -> Mensaje:
         html=html,
         responder_a=respuestas,
     )
+
+
+def mensaje_whatsapp_consulta(registro: Registro, respuestas: str) -> Mensaje:
+    """Correo al cliente que escribió por «Escribinos» y pasó el filtro (#474, #477): le da el
+    enlace de WhatsApp. NO repite su mensaje ni sus datos: evita usar el formulario para mandar
+    texto libre a terceros. Texto público: se enciende recién con el OK del dueño."""
+    cot = registro.cotizacion
+    nombre = cot.nombre.split(" ")[0][:40]
+    pie = (
+        f"MadyPack · Cooperativa de trabajo<br>{DIRECCION}<br>{CONTACTO}<br><br>"
+        "Recibiste este mail porque nos escribiste desde nuestra web. Si no fuiste vos, podés "
+        "ignorarlo. Para pedir acceso, corrección o eliminación de tus datos, respondé este mail."
+    )
+    html = (
+        '<!DOCTYPE html><html lang="es"><body style="font-family:Arial,sans-serif;color:#0f172a;">'
+        '<p style="font-size:22px;font-weight:bold;color:#1e3a7b;">MADYPACK</p>'
+        '<h1 style="font-size:22px;color:#1e3a7b;">'
+        f"¡Gracias por escribirnos, {escape(nombre)}!</h1>"
+        '<p style="font-size:15px;color:#4b5563;">Recibimos tu consulta. Para hablar con un asesor '
+        "al instante, escribinos por WhatsApp:</p>"
+        f'<p style="margin:0 0 24px;"><a href="{escape(url_whatsapp())}"'
+        ' style="display:inline-block;'
+        "padding:12px 24px;background:#0b6bcb;color:#ffffff;text-decoration:none;font-weight:bold;"
+        'font-size:14px;border-radius:8px;">Consultar por WhatsApp</a></p>'
+        f'<p style="font-size:12px;color:#4b5563;">{pie}</p>'
+        "</body></html>"
+    )
+    texto = (
+        f"¡Gracias por escribirnos, {nombre}!\n\n"
+        "Recibimos tu consulta. Para hablar con un asesor al instante, escribinos por WhatsApp:\n"
+        f"{url_whatsapp()}\n\n"
+        f"MadyPack · Cooperativa de trabajo\n{DIRECCION}\n{CONTACTO}\n"
+    )
+    return Mensaje(
+        destinatario=cot.email,
+        asunto="Recibimos tu consulta · MadyPack",
+        texto=texto,
+        html=html,
+        responder_a=respuestas,
+    )
+
+
+def mensaje_al_cliente(registro: Registro, respuestas: str) -> Mensaje:
+    """El correo que corresponde al canal de entrada: «correo» (Escribinos) recibe el del WhatsApp;
+    el formulario, la confirmación de cotización."""
+    if registro.canal_entrada == "correo":
+        return mensaje_whatsapp_consulta(registro, respuestas)
+    return mensaje_confirmacion(registro, respuestas)
