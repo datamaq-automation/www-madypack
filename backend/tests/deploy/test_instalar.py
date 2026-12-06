@@ -1167,7 +1167,7 @@ def test_cta_filtro_invalido_aborta_sin_activar_nada(
     assert _activo(entorno) is None
 
 
-# --- Bloques por modo del CTA (#474): queda solo el bloque del modo; los marcadores se quitan ---
+# --- Bloques del CTA (#474): queda solo el bloque del valor de MADY_CTA_FILTRO; sin marcas ---
 ROBOTS = b'<meta name="robots" content="index, follow">\n'
 HTML_CON_BLOQUES = (
     b"<h1>base</h1>\n"
@@ -1185,15 +1185,15 @@ def _index_instalado(e: Entorno) -> bytes:
     ("modo", "quedan", "salen"),
     [
         (None, b"solo original", b"solo filtro"),
-        ("original", b"solo original", b"solo filtro"),
-        ("filtro", b"solo filtro", b"solo original"),
+        ("false", b"solo original", b"solo filtro"),
+        ("true", b"solo filtro", b"solo original"),
     ],
 )
 def test_bloques_cta_dejan_solo_el_del_modo(
     entorno: Entorno, systemctl: Path, modo: str | None, quedan: bytes, salen: bytes
 ) -> None:
     _paquete(entorno, A, extra={"frontend/index.html": HTML_CON_BLOQUES})
-    extra = {} if modo is None else {"MADY_CTA_MODO": modo}
+    extra = {} if modo is None else {"MADY_CTA_FILTRO": modo}
     resultado = _instalar(entorno, A, systemctl, INDEXABLE="true", **extra)
     assert resultado.returncode == 0, resultado.stderr
     html = _index_instalado(entorno)
@@ -1203,7 +1203,7 @@ def test_bloques_cta_dejan_solo_el_del_modo(
 def test_bloques_cta_en_original_dan_el_html_sin_marcadores_byte_a_byte(
     entorno: Entorno, systemctl: Path
 ) -> None:
-    """Modo original: el HTML es el mismo que sin bloques (la portada no cambia)."""
+    """Con false: el HTML es el mismo que sin bloques (la portada no cambia)."""
     original = (
         HTML_CON_BLOQUES.replace(b"<!-- mp-cta:original -->\n", b"")
         .replace(b"<!-- mp-cta:filtro -->\n<p>solo filtro</p>\n<!-- /mp-cta -->\n", b"")
@@ -1241,6 +1241,6 @@ def test_bloques_cta_tambien_con_marcas_de_comentario_js(entorno: Entorno, syste
     )
     _paquete(entorno, A, extra={"frontend/index.html": js})
     assert (
-        _instalar(entorno, A, systemctl, INDEXABLE="true", MADY_CTA_MODO="filtro").returncode == 0
+        _instalar(entorno, A, systemctl, INDEXABLE="true", MADY_CTA_FILTRO="true").returncode == 0
     )
     assert _index_instalado(entorno) == b"<script>\nvar a = 2;\n</script>\n" + ROBOTS

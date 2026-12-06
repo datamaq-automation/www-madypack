@@ -1,4 +1,4 @@
-"""Portada por modo del CTA (#474): «original» es idéntica a la de antes; «filtro» trae lo nuevo.
+"""Portada según el filtro del CTA (#474): con false es la de antes; con true trae lo nuevo.
 
 El HTML se resuelve con el mismo programa awk que usa deploy/instalar.sh (se extrae del script),
 así que lo que se prueba es lo que se instala.
@@ -16,7 +16,7 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[3]
 INDEX = RAIZ / "frontend" / "index.html"
-# SHA-256 de la portada de develop del 06/12/2026 (antes del modo del CTA). Si cambiás a propósito
+# SHA-256 de la portada de develop del 06/12/2026 (antes del filtro del CTA). Si cambiás a propósito
 # la portada «original», actualizá este valor en el mismo PR y dejá escrito el motivo.
 HUELLA_ORIGINAL = "b81def317789bcb891b6d29ecf89e2721f747d191975e0b7b62fb9f9c8435283"
 INSTALAR = RAIZ / "deploy" / "instalar.sh"
@@ -41,7 +41,7 @@ def _resolver(modo: str, tmp_path: Path) -> str:
 
 
 def test_original_es_identico_a_la_portada_de_antes(tmp_path: Path) -> None:
-    """Regla del dueño (06/12/2026): sin MADY_CTA_MODO=filtro la portada no cambia ni un byte."""
+    """Regla del dueño (06/12/2026): con MADY_CTA_FILTRO=false la portada no cambia ni un byte."""
     html = _resolver("original", tmp_path).encode("utf-8")
     assert hashlib.sha256(html).hexdigest() == HUELLA_ORIGINAL
 
