@@ -197,6 +197,7 @@ def _politica(ajustes: Ajustes) -> Politica:
         origen=ajustes.origen_cotizaciones,
         limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
         alicuota_iva=ajustes.alicuota_iva,
+        consulta_exige_necesidad=ajustes.cta_modo == "filtro",
         entrega_whatsapp_por_correo=(
             ajustes.cta_modo == "filtro" and ajustes.mail_whatsapp_consultas
         ),

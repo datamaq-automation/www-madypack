@@ -82,6 +82,8 @@ def test_filtro_trae_el_formulario_con_los_campos_del_backend(tmp_path: Path) ->
         "empresa",
         "email",
         "celular",
+        "tipo_bolsa",
+        "cantidad_aprox",
         "mensaje",
         "web",
     }

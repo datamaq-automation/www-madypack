@@ -46,3 +46,33 @@ def test_errores_de_validacion(cambios: dict[str, str], errores: list[str]) -> N
 
 def test_acepta_novedades_como_el_formulario() -> None:
     assert validar_consulta({**BASE, "novedades": "Sí"}).acepta_promociones is True
+
+
+NECESIDAD = {"tipo_bolsa": "Kraft con manija 24x32", "cantidad_aprox": "unas 3000"}
+
+
+def test_sin_exigirla_la_necesidad_es_opcional_y_no_cambia_el_mensaje() -> None:
+    assert validar_consulta(BASE).comentarios == BASE["mensaje"]
+
+
+def test_en_filtro_se_exige_tipo_de_bolsa_y_cantidad_con_un_numero() -> None:
+    with pytest.raises(ErroresDeValidacion) as exc:
+        validar_consulta(BASE, exigir_necesidad=True)
+    assert exc.value.campos == ["cantidad_aprox", "tipo_bolsa"]
+    with pytest.raises(ErroresDeValidacion) as exc:
+        validar_consulta({**BASE, **NECESIDAD, "cantidad_aprox": "muchas"}, exigir_necesidad=True)
+    assert exc.value.campos == ["cantidad_aprox"]
+
+
+def test_la_necesidad_se_antepone_al_mensaje() -> None:
+    consulta = validar_consulta({**BASE, **NECESIDAD}, exigir_necesidad=True)
+    assert consulta.comentarios == (
+        "Tipo de bolsa: Kraft con manija 24x32\nCantidad aproximada: unas 3000\n\n"
+        + BASE["mensaje"]
+    )
+
+
+def test_una_cantidad_sin_numero_se_rechaza_aunque_no_se_exija() -> None:
+    with pytest.raises(ErroresDeValidacion) as exc:
+        validar_consulta({**BASE, "cantidad_aprox": "muchas"})
+    assert exc.value.campos == ["cantidad_aprox"]
