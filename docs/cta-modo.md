@@ -47,3 +47,6 @@ Garantía de `false`: `tests/frontend/test_cta_modos.py` resuelve el HTML con el
 - Sin cambio con los valores por defecto: a las consultas no se les envía nada; el formulario de cotización conserva su confirmación.
 - Pendiente (frontend, otro PR): campos explícitos «tipo de bolsa» y «cantidad aproximada» en «Escribinos»; hoy esa información viaja en el mensaje.
 - Pendiente del dueño: aprobar el texto del correo («Recibimos tu consulta · MadyPack») antes de encender `MAIL_WHATSAPP_CONSULTAS`.
+
+## Qué necesita el cliente en «Escribinos» (`CTA_FILTRO=true`, #480 opción A)
+Con el filtro activo el formulario pide **Tipo de bolsa*** (ayuda «Por ejemplo: kraft con manija, 24 x 32 cm.») y **Cantidad aproximada*** (ayuda «Por ejemplo: 3000 unidades.»), además de nombre, e-mail y mensaje. El backend las valida en `validar_consulta` cuando `CTA_FILTRO=true` (tipo no vacío; cantidad con al menos un número) y las antepone al mensaje guardado («Tipo de bolsa: …\nCantidad aproximada: …»), sin cambiar el esquema ni el export. Con `false` el formulario no existe en la portada y la API no las exige.

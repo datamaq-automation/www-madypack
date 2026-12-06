@@ -101,6 +101,13 @@ class Politica:
     # CTA_FILTRO=true (#474, #477): la consulta de «Escribinos» que pasó la validación y las
     # protecciones recibe por correo el enlace de WhatsApp. Apagado por defecto: lo decide el dueño.
     entrega_whatsapp_por_correo: bool = False
+    # CTA_FILTRO=true: «Escribinos» exige tipo de bolsa y cantidad aprox. (criterio #480, opción A).
+    consulta_exige_necesidad: bool = False
+
+    def confirma_al_cliente(self, consulta: bool) -> bool:
+        """Si se le manda correo al cliente: el WhatsApp a «Escribinos» (CTA_FILTRO=true) o la
+        confirmación de cotización al formulario."""
+        return self.entrega_whatsapp_por_correo if consulta else self.mail_confirmacion
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,6 +123,12 @@ class Entrada:
     token_verificacion: str = ""
     # Por dónde entró (SPEC 20). «correo» es «Escribinos»: mensaje libre, sin bolsas ni precio.
     canal_entrada: CanalEntrada = "formulario"
+
+
+def _validar(entrada: Entrada, politica: Politica) -> Cotizacion:
+    if entrada.canal_entrada == "correo":
+        return validar_consulta(entrada.datos, exigir_necesidad=politica.consulta_exige_necesidad)
+    return validar_cotizacion(entrada.datos)
 
 
 class RegistrarCotizacion:
@@ -151,7 +164,7 @@ class RegistrarCotizacion:
             return rechazo
         consulta = entrada.canal_entrada == "correo"
         try:
-            cotizacion = (validar_consulta if consulta else validar_cotizacion)(entrada.datos)
+            cotizacion = _validar(entrada, p)
         except ErroresDeValidacion as exc:
             if "minimo" in exc.campos:
                 self._contar("minimo", ahora)
@@ -162,7 +175,7 @@ class RegistrarCotizacion:
         valor, version = (None, "") if consulta else self._estimar(cotizacion)
         # A una consulta no se le envía la confirmación de cotización: solo, con CTA_FILTRO=true y
         # el dueño lo habilitaron, el correo con el WhatsApp (texto público: apagado por defecto).
-        confirma = p.entrega_whatsapp_por_correo if consulta else p.mail_confirmacion
+        confirma = p.confirma_al_cliente(consulta)
         nuevo = Registro(
             cotizacion=cotizacion,
             valor_estimado=valor,
@@ -329,12 +342,7 @@ class RegistrarCotizacion:
             return
         # Con MAIL_CONFIRMACION=false no se envía nada, tampoco en una repetición cuya fila ya
         # estaba en "pendiente" (creada antes del cambio de la variable).
-        consulta = registro.canal_entrada == "correo"
-        if not (
-            self._politica.entrega_whatsapp_por_correo
-            if consulta
-            else self._politica.mail_confirmacion
-        ):
+        if not self._politica.confirma_al_cliente(registro.canal_entrada == "correo"):
             return
         if not self._politica.mail_habilitado or self._correo is None:
             return

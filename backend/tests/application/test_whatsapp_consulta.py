@@ -98,3 +98,19 @@ def test_el_reenvio_respeta_el_interruptor_y_el_canal() -> None:
 
     assert reenviar(False) == (0, 0)  # interruptor apagado: no se reenvía
     assert reenviar(True) == (1, 1)
+
+
+def test_en_filtro_una_consulta_sin_la_necesidad_se_rechaza_y_con_ella_se_guarda() -> None:
+    caso, repo, _, _ = _caso(
+        _politica(consulta_exige_necesidad=True, entrega_whatsapp_por_correo=True)
+    )
+    sin = caso.ejecutar(_consulta())
+    assert not sin.ok and sin.codigo == 422
+    assert set(sin.errores) == {"tipo_bolsa", "cantidad_aprox"} and repo.registros == {}
+    datos = {**CONSULTA, "tipo_bolsa": "Kraft con manija", "cantidad_aprox": "3000"}
+    con = caso.ejecutar(
+        Entrada(datos=datos, ip="203.0.113.7", tiempo_relleno_ms=5000, canal_entrada="correo")
+    )
+    assert con.ok
+    guardado = next(iter(repo.registros.values())).cotizacion.comentarios
+    assert guardado.startswith("Tipo de bolsa: Kraft con manija\nCantidad aproximada: 3000")
