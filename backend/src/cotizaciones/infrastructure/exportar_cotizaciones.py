@@ -242,10 +242,6 @@ def main(argv: list[str]) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
-
-
 def _texto(valor: object, por_defecto: str = "") -> str:
     return str(valor or por_defecto)
 
@@ -272,3 +268,7 @@ def _normalizar_fila(
         None if primera is None else str(primera),
         _texto(canal_entrada, "formulario"),
     )
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
