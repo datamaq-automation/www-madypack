@@ -4,12 +4,15 @@ Regresión del 04/12/2026: el export diario fallaba con NameError porque su bloq
 corría antes de definir funciones, algo que los tests por importación no ven. Acá cada módulo que
 una unidad de `deploy/` ejecuta corre con entorno aislado y una SQLite temporal, y debe salir con 0.
 El export tiene su propia prueba en tests/infrastructure/test_exportar_cotizaciones.py.
+Los comandos que se corren a mano (`suprimir`, `verificar_respaldo`, `reenviar_pendientes`) no
+tienen unidad, pero el mismo error de arranque los dejaría inservibles el día que se necesiten.
 """
 
 from __future__ import annotations
 
 import os
 import shlex
+import sqlite3
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -149,3 +152,33 @@ def test_el_ejemplo_de_retencion_encuentra_el_codigo_como_los_servicios_reales()
         ]
         assert real, f"el export no define {clave}"
         assert ejemplo == real
+
+
+def test_suprimir_en_simulacion_arranca_como_proceso(base: Path, tmp_path: Path) -> None:
+    resultado = _correr(
+        "cotizaciones.infrastructure.suprimir",
+        ["--email", "ana@ejemplo.test", "--simular", "--respaldos", str(tmp_path)],
+        base,
+        tmp_path,
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    assert "ana@ejemplo.test" not in resultado.stdout  # solo conteos, nunca el correo
+
+
+def test_verificar_respaldo_arranca_como_proceso(base: Path, tmp_path: Path) -> None:
+    respaldo = tmp_path / "madypack-20261206-030000.db"
+    origen = sqlite3.connect(base)
+    destino = sqlite3.connect(respaldo)
+    with destino:
+        origen.backup(destino)
+    destino.close()
+    origen.close()
+    resultado = _correr(
+        "cotizaciones.infrastructure.verificar_respaldo", [str(respaldo)], base, tmp_path
+    )
+    assert resultado.returncode == 0, resultado.stderr
+
+
+def test_reenviar_pendientes_sin_confirmar_arranca_como_proceso(base: Path, tmp_path: Path) -> None:
+    resultado = _correr("cotizaciones.infrastructure.reenviar_pendientes", [], base, tmp_path)
+    assert resultado.returncode == 0, resultado.stderr
