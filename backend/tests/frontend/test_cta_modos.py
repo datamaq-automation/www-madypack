@@ -90,3 +90,13 @@ def test_filtro_trae_el_formulario_con_los_campos_del_backend(tmp_path: Path) ->
 def test_el_css_del_filtro_va_aparte_y_estilos_no_cambia() -> None:
     assert (RAIZ / "frontend" / "assets" / "css" / "escribinos.css").is_file()
     assert "mp-escribinos" not in (RAIZ / "frontend" / "assets" / "css" / "estilos.css").read_text()
+
+
+def test_el_asistente_solo_esta_en_filtro_y_apagado_y_su_css_va_aparte(tmp_path: Path) -> None:
+    original = _resolver("original", tmp_path)
+    assert "mp-asistente" not in original and "asistente.js" not in original
+    assert "asistente.css" not in original
+    filtro = _resolver("filtro", tmp_path)
+    assert 'id="mp-asistente"' in filtro and 'data-habilitado="false"' in filtro
+    assert "assets/js/asistente/asistente.js" in filtro and "assets/css/asistente.css" in filtro
+    assert "mp-asistente" not in (RAIZ / "frontend" / "assets" / "css" / "estilos.css").read_text()

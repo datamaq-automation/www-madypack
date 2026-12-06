@@ -38,7 +38,12 @@ def test_una_conversacion_de_punta_a_punta_sin_precio_deriva(tmp_path: Path) -> 
     cliente = _con_asistente(tmp_path)
     inicio = cliente.post(URL, json={}).json()
     assert inicio["ok"] is True
-    assert inicio["respuesta"] == {"clave": "bienvenida", "opciones": [], "dato": None}
+    assert inicio["respuesta"] == {
+        "clave": "bienvenida",
+        "opciones": [],
+        "dato": None,
+        "texto": "",  # textos.yaml vacío hasta la aprobación del dueño
+    }
     id_ = inicio["id"]
     pedido = _decir(cliente, id_, "2000 bolsas blancas 22x30 con manija sin logo").json()
     assert (pedido["estado"], pedido["respuesta"]["clave"]) == ("confirmacion", "confirmar")
@@ -107,3 +112,26 @@ def test_turnstile_al_crear_la_conversacion(
     monkeypatch.setattr(modulo_app, "construir_verificador", lambda _a: _Turnstile(veredicto))
     cliente = _con_asistente(tmp_path)
     assert cliente.post(URL, json={"token": "t"}).status_code == codigo
+
+
+def test_el_texto_sale_de_textos_yaml_con_el_dato() -> None:
+    from fastapi import FastAPI
+
+    from asistente.adapters.api import crear_router_asistente
+    from asistente.application.conversar import Conversar
+    from tests.application.fakes import RelojFijo
+    from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
+
+    app = FastAPI()
+    textos = {"bienvenida": "Hola", "confirmar": "Pedido: {dato}. ¿Va?"}
+    conversar = Conversar(RepoEnMemoria(), CotizadorFijo(None), RelojFijo())
+    app.include_router(crear_router_asistente(conversar, lambda _r, _t: None, textos))
+    cliente = TestClient(app)
+    inicio = cliente.post(URL, json={}).json()
+    assert inicio["respuesta"]["texto"] == "Hola"
+    pedido = _decir(cliente, inicio["id"], "2000 bolsas blancas 22x30 con manija sin logo").json()
+    assert pedido["respuesta"]["texto"] == (
+        "Pedido: 2000 bolsas · Kraft blanco · 22 x 10 x 30 cm · Con manija · Sin logo. ¿Va?"
+    )
+    sin_texto = _decir(cliente, inicio["id"], "no").json()
+    assert sin_texto["respuesta"]["texto"] == ""

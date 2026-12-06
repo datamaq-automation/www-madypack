@@ -13,7 +13,7 @@ from collections.abc import Callable
 from fastapi import APIRouter, Request
 
 from asistente.adapters.api import crear_router_asistente
-from asistente.adapters.faq_yaml import cargar_faq
+from asistente.adapters.faq_yaml import cargar_faq, cargar_textos
 from asistente.adapters.sqlite import RepositorioConversacionesSQLite
 from asistente.application.conversar import Conversar
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
@@ -66,4 +66,4 @@ def router_asistente(
             return 422
         return None
 
-    return crear_router_asistente(conversar, admitir)
+    return crear_router_asistente(conversar, admitir, cargar_textos())

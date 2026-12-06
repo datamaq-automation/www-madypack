@@ -1,4 +1,4 @@
-"""Carga las preguntas frecuentes del asistente desde YAML (SPEC 20, T8)."""
+"""Carga el contenido del asistente desde YAML (SPEC 20, T8): preguntas frecuentes y textos."""
 
 from __future__ import annotations
 
@@ -11,6 +11,13 @@ from domain.asistente.faq import UMBRAL_POR_DEFECTO, IndiceFaq, PreguntaFrecuent
 
 CONTENIDO: Final = Path(__file__).resolve().parents[1] / "contenido"
 RUTA_POR_DEFECTO: Final = CONTENIDO / "preguntas_frecuentes.yaml"
+RUTA_TEXTOS: Final = CONTENIDO / "textos.yaml"
+
+
+def cargar_textos(ruta: Path = RUTA_TEXTOS) -> dict[str, str]:
+    """Texto aprobado por clave. Vacío o ausente: el widget no muestra la burbuja."""
+    datos: dict[str, Any] = yaml.safe_load(ruta.read_text(encoding="utf-8")) or {}
+    return {str(clave): str(texto or "") for clave, texto in datos.items()}
 
 
 def cargar_faq(ruta: Path = RUTA_POR_DEFECTO) -> IndiceFaq:
