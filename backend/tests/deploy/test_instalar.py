@@ -1263,6 +1263,17 @@ def test_un_marcador_de_cta_sin_reemplazar_fuera_de_la_configuracion_aborta(
     assert _activo(entorno) is None
 
 
+def test_una_mencion_de_mp_cta_en_cualquier_tipo_de_archivo_aborta(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    css = b"/* se enlaza desde un bloque mp-cta:filtro */\n.a { color: red; }\n"
+    _paquete(entorno, A, extra={"frontend/assets/css/otro.css": css})
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "mención de mp-cta sin resolver" in resultado.stderr and "otro.css" in resultado.stderr
+    assert _activo(entorno) is None
+
+
 def test_bloques_cta_tambien_con_marcas_de_comentario_js(entorno: Entorno, systemctl: Path) -> None:
     """Dentro de un <script> las marcas son /* mp-cta:modo */ (un <!-- rompería el módulo)."""
     js = (

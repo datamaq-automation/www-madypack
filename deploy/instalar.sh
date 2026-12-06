@@ -380,8 +380,8 @@ fi
 if grep -rlE '__CTA_FILTRO__' "$tmp/frontend" >/dev/null 2>&1; then
   die "quedó __CTA_FILTRO__ sin reemplazar en el frontend ($(cd "$tmp" && grep -rlE '__CTA_FILTRO__' frontend | head -3 | tr '\n' ' '))"
 fi
-if find "$tmp/frontend" -type f -name '*.html' -exec grep -lE 'mp-cta:|/mp-cta' {} + 2>/dev/null | grep -q .; then
-  die "quedaron marcadores mp-cta sin resolver en el HTML del frontend"
+if grep -rlE 'mp-cta' "$tmp/frontend" >/dev/null 2>&1; then
+  die "quedó una mención de mp-cta sin resolver en el frontend ($(cd "$tmp" && grep -rlE 'mp-cta' frontend | head -3 | tr '\n' ' '))"
 fi
 # --- Versión de formulario-config.js: va después de Turnstile, porque la clave forma parte del contenido (#180).
 versionar_por_contenido "$cfg_formulario" "formulario-config.js"
