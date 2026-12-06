@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.infrastructure import informe_evidencia as ie
 from cotizaciones.infrastructure.config import RAIZ_REPO
 from tests.adapters.test_sqlite import _registro
+from tools import informe_evidencia as ie
 
 AHORA = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)
 RAIZ = RAIZ_REPO

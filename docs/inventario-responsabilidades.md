@@ -36,7 +36,7 @@ facturación o costos de insumos hasta que el dueño levante la postergación de
 | `cotizaciones/adapters/api/*` | Rutas HTTP, endurecimiento, IP del cliente | No guarda | — | propio | 198 + 137 + 83 |
 | `cotizaciones/adapters/verificacion/turnstile.py`, `adapters/resenas/google_places.py` | Verificación humana y reseñas | Externo | — | propio | 81 + 159 |
 | `cotizaciones/infrastructure/*` (app, config, respaldo, purga, export, estado comercial, verificación de respaldo) | Operación del servicio | Archivos de respaldo y export | — | propio (operación) | ~2 654 en total |
-| `cotizaciones/infrastructure/informe_evidencia.py`, `datos_sinteticos.py` | Informe de evidencia y datos de prueba | Sin datos reales | — | dudoso (6.3) | 212 + 210 |
+| `backend/tools/informe_evidencia.py`, `backend/tools/datos_sinteticos.py` | Informe de evidencia y datos de prueba: herramientas bajo demanda, fuera del producto (#382) | Sin datos reales | — | propio (herramienta; 6.3 opción B, hecho) | 226 + 210 |
 | `frontend/` | Sitio público estático | Ninguno | — | propio | 72 archivos |
 
 ## 2. Bandeja de salida y puertos hacia Xubio

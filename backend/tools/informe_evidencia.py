@@ -1,6 +1,6 @@
 """Informe de evidencia de controles técnicos (ISO 27001 cláusulas 9.1 y 9.2, A.8.8; SGSI opción A).
 
-Uso: python -m cotizaciones.infrastructure.informe_evidencia [--db RUTA] [--estado-respaldo ARCHIVO]
+Uso: PYTHONPATH=src python -m tools.informe_evidencia [--db RUTA] [--estado-respaldo ARCHIVO]
      [--plazo-meses N] [--auditar] [--salida ARCHIVO] [--ahora ISO]
 
 Junta en un informe Markdown fechado lo que el repo y, si se indican, la base y el estado del
