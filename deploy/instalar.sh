@@ -129,6 +129,11 @@ fi
 if [ -n "${MADY_GTM:-}" ] && ! [[ "$MADY_GTM" =~ ^GTM-[A-Z0-9]+$ ]]; then
   die "MADY_GTM debe tener formato GTM-[A-Z0-9]+"
 fi
+# Modo del CTA del sitio (épica #474): «original» (WhatsApp principal, el valor por defecto) o «filtro»
+# (Escribinos y asistente). Sin valor, queda «original». Otro valor aborta la instalación.
+if [ -n "${MADY_CTA_MODO:-}" ] && ! [[ "$MADY_CTA_MODO" =~ ^(original|filtro)$ ]]; then
+  die "MADY_CTA_MODO debe ser original o filtro"
+fi
 # Clave PÚBLICA (site key) del widget de Cloudflare Turnstile. Opcional. Claves reales 0x…; las de
 # prueba de Cloudflare empiezan con 1x, 2x o 3x. La clave secreta NO va acá: vive en el backend.
 if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && ! [[ "$MADY_TURNSTILE_SITEKEY" =~ ^[0-3]x[A-Za-z0-9_-]{10,}$ ]]; then
@@ -327,6 +332,11 @@ cfg_formulario="$tmp/frontend/assets/js/formulario-config.js"
 if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && [ -f "$cfg_formulario" ]; then
   sed -i "s/__TURNSTILE_SITEKEY__/${MADY_TURNSTILE_SITEKEY}/g" "$cfg_formulario" \
     || die "no se pudo configurar Turnstile en $cfg_formulario"
+fi
+# --- Modo del CTA: el marcador siempre se reemplaza (sin MADY_CTA_MODO, por «original»). Sin el archivo, no hace nada.
+if [ -f "$cfg_formulario" ]; then
+  sed -i "s/__CTA_MODO__/${MADY_CTA_MODO:-original}/g" "$cfg_formulario" \
+    || die "no se pudo configurar el modo del CTA en $cfg_formulario"
 fi
 # --- Versión de formulario-config.js: va después de Turnstile, porque la clave forma parte del contenido (#180).
 versionar_por_contenido "$cfg_formulario" "formulario-config.js"

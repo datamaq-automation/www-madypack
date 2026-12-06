@@ -1124,3 +1124,39 @@ def test_formulario_config_sigue_versionado_junto_a_medicion(
         f"medicion-config.js?v={_hash12(frontend / 'assets' / 'js' / 'medicion-config.js')}" in html
     )
     assert "__VERSION__" not in html
+
+
+# --- Modo del CTA (épica #474, #475): MADY_CTA_MODO reemplaza __CTA_MODO__; sin valor, «original» ---
+CONFIG_CON_MODO = (
+    b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
+    b"  ctaModo: '__CTA_MODO__'\n};\n"
+)
+
+
+@pytest.mark.parametrize("modo", ["original", "filtro"])
+def test_cta_modo_valido_reemplaza_el_marcador(
+    entorno: Entorno, systemctl: Path, modo: str
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_MODO})
+    resultado = _instalar(entorno, A, systemctl, MADY_CTA_MODO=modo)
+    assert resultado.returncode == 0, resultado.stderr
+    cfg = _formulario(entorno)
+    assert f"ctaModo: '{modo}'" in cfg and "__CTA_MODO__" not in cfg
+
+
+def test_sin_cta_modo_queda_original(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_MODO})
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0, resultado.stderr
+    assert "ctaModo: 'original'" in _formulario(entorno)
+
+
+@pytest.mark.parametrize("valor", ["Filtro", "whatsapp", "true", "original;x", "a b"])
+def test_cta_modo_invalido_aborta_sin_activar_nada(
+    entorno: Entorno, systemctl: Path, valor: str
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_MODO})
+    resultado = _instalar(entorno, A, systemctl, MADY_CTA_MODO=valor)
+    assert resultado.returncode == 1
+    assert "MADY_CTA_MODO debe ser original o filtro" in resultado.stderr
+    assert _activo(entorno) is None
