@@ -31,3 +31,18 @@ def test_las_credenciales_son_un_archivo_opcional_y_no_hay_valores_en_la_unidad(
 def test_el_timer_corre_a_las_4_despues_del_respaldo_de_las_3_30() -> None:
     assert "OnCalendar=*-*-* 04:00:00" in _lineas(TEMPORIZADOR)
     assert "OnCalendar=*-*-* 03:30:00" in (DEPLOY / "madypack-respaldo.timer").read_text()
+
+
+def test_grupos_origen_y_endurecimiento_como_pidio_devops() -> None:
+    lineas = _lineas(UNIDAD)
+    for esperada in (
+        "SupplementaryGroups=madypack-exportes",
+        "Environment=EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes",
+        "Environment=R2_ORIGEN=/var/lib/respaldo-externo/madypack",
+        "PrivateDevices=true",
+        "MemoryMax=256M",
+        "ReadOnlyPaths=/var/lib/respaldo-externo/madypack",
+        "ProtectSystem=full",
+    ):
+        assert esperada in lineas
+    assert not any(linea.startswith("OnFailure=") for linea in lineas)

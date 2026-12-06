@@ -13,7 +13,7 @@
 Description=MadyPack: subida de las copias cifradas del respaldo a Cloudflare R2
 After=madypack-respaldo.service network-online.target
 Wants=network-online.target
-# OnFailure=<alerta existente>.service   (DevOps decide a qué alerta apunta)
+# Sin OnFailure=: la alerta es el parte diario (lee ultimo-respaldo-r2.json: ok, alerta, apagado, sin_origen).
 
 [Service]
 Type=oneshot
@@ -21,9 +21,9 @@ User=madypack
 Group=madypack
 WorkingDirectory=/opt/apache/madypack/current/backend
 Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src
-# Carpeta de las copias cifradas. DevOps confirma la real (deploy/LEEME.md dice /var/lib/madypack-cifrados;
-# el 04/12 se leyó /var/lib/respaldo-externo/madypack).
-Environment=R2_ORIGEN=/var/lib/madypack-cifrados
+# Carpeta de las copias cifradas (madypack:respaldo-externo 2750). Es también el default del módulo.
+Environment=R2_ORIGEN=/var/lib/respaldo-externo/madypack
+SupplementaryGroups=respaldo-externo
 # Carpeta del export y grupo que lee el hub: los mismos valores que madypack-respaldo.service.
 Environment=EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes
 Environment=EXPORT_COTIZACIONES_GRUPO=madypack-exportes
@@ -32,6 +32,11 @@ SupplementaryGroups=madypack-exportes
 EnvironmentFile=-/etc/madypack/r2.env
 ExecStart=/opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.subir_respaldo_r2
 NoNewPrivileges=true
+PrivateDevices=true
+MemoryMax=256M
+Nice=10
+TimeoutStartSec=15min
+ReadOnlyPaths=/var/lib/respaldo-externo/madypack
 ProtectHome=true
 ProtectSystem=full
 PrivateTmp=true
