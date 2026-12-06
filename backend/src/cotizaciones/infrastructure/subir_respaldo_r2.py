@@ -5,9 +5,10 @@ Uso: python -m cotizaciones.infrastructure.subir_respaldo_r2. Solo biblioteca es
 
 - Sube SOLO los `.db.age` (ya cifrados). Nunca borra ni sobrescribe: `HEAD` primero y `PUT` con
   `If-None-Match: *`; el bloqueo de 14 días del bucket es la segunda barrera.
-- Apagado por defecto: sin las variables R2_* (`/etc/madypack/r2.env`) sale con 0 sin hacer nada.
-- Escribe `ultimo-respaldo-r2.json` (edad en horas y estado ok o alerta a más de 36 h) en la
-  carpeta del export. Nunca imprime credenciales ni la firma.
+- Apagado por defecto: sin las variables R2_* (`/etc/madypack/r2.env`) sale con 0 sin subir nada
+  y deja el estado `apagado`. Sin carpeta de origen o sin copias: sale con 1 y estado `sin_origen`.
+- Escribe `ultimo-respaldo-r2.json` (edad en horas; estado ok, alerta a más de 36 h, apagado o
+  sin_origen) en la carpeta del export. Nunca imprime credenciales ni la firma.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ from cotizaciones.infrastructure.exportar_cotizaciones import (
 )
 
 NOMBRE_ESTADO: Final = "ultimo-respaldo-r2.json"
-ORIGEN_POR_DEFECTO: Final = "/var/lib/madypack-cifrados"
+ORIGEN_POR_DEFECTO: Final = "/var/lib/respaldo-externo/madypack"
 UMBRAL_ALERTA_HORAS: Final = 36
 _NOMBRE: Final = re.compile(r"^madypack-\d{8}-\d{6}(?:-\d+)?\.db\.age$")
 _VARIABLES: Final = ("R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY")
@@ -164,17 +165,27 @@ def subir_si_falta(
     return "subido"
 
 
-def estado(ultima: datetime | None, ahora: datetime) -> dict[str, object]:
-    """Contenido de ultimo-respaldo-r2.json. Sin copia en R2: alerta."""
+def estado(
+    ultima: datetime | None, ahora: datetime, forzado: str | None = None
+) -> dict[str, object]:
+    """Contenido de ultimo-respaldo-r2.json. Estados: `ok`; `alerta` (a más de 36 h o sin copia en
+    R2); `apagado` (falta la configuración de R2); `sin_origen` (la carpeta de copias no existe o
+    no tiene ningún `.db.age`). `forzado` fija `apagado` o `sin_origen`."""
     edad = None if ultima is None else round((ahora - ultima).total_seconds() / 3600, 1)
     ok = edad is not None and edad <= UMBRAL_ALERTA_HORAS
     return {
         "version": 1,
+        "generado_utc": ahora.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "ultima_copia_utc": None if ultima is None else ultima.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "edad_horas": edad,
-        "estado": "ok" if ok else "alerta",
+        "estado": forzado or ("ok" if ok else "alerta"),
         "umbral_horas": UMBRAL_ALERTA_HORAS,
     }
+
+
+def _escribir_estado(datos: dict[str, object], carpeta: Path, grupo: str | None) -> None:
+    texto = json.dumps(datos, indent=2, sort_keys=True) + "\n"
+    escribir_atomico(carpeta / NOMBRE_ESTADO, texto, resolver_grupo(grupo))
 
 
 def ejecutar(
@@ -185,8 +196,17 @@ def ejecutar(
     carpeta_estado: Path,
     grupo: str | None,
 ) -> int:
-    """Sube lo que falte. Devuelve 0 si todas las copias están en R2, 1 si alguna falló."""
-    copias = sorted(p for p in origen.iterdir() if p.is_file() and _NOMBRE.match(p.name))
+    """Sube lo que falte. Devuelve 0 si todas las copias están en R2; 1 si alguna falló o si la
+    carpeta de origen no existe o no tiene ninguna copia (estado `sin_origen`, nunca un 0 mudo)."""
+    copias = (
+        sorted(p for p in origen.iterdir() if p.is_file() and _NOMBRE.match(p.name))
+        if origen.is_dir()
+        else []
+    )
+    if not copias:
+        print(f"subir_respaldo_r2: no hay copias madypack-*.db.age en {origen}", file=sys.stderr)
+        _escribir_estado(estado(None, ahora, "sin_origen"), carpeta_estado, grupo)
+        return 1
     en_r2: list[Path] = []
     fallos = 0
     for copia in copias:
@@ -200,8 +220,7 @@ def ejecutar(
         if resultado == "subido":
             print(f"subido {copia.name}")
     mtimes = [datetime.fromtimestamp(p.stat().st_mtime, UTC) for p in en_r2]
-    texto = json.dumps(estado(max(mtimes, default=None), ahora), indent=2, sort_keys=True) + "\n"
-    escribir_atomico(carpeta_estado / NOMBRE_ESTADO, texto, resolver_grupo(grupo))
+    _escribir_estado(estado(max(mtimes, default=None), ahora), carpeta_estado, grupo)
     return 1 if fallos else 0
 
 
@@ -209,19 +228,15 @@ def main(argv: Sequence[str] | None = None, transporte: Transporte = transporte_
     del argv  # todo viene del entorno de la unidad
     try:
         cred = cargar_credenciales(os.environ)
+        carpeta = resolver_directorio(os.environ.get("EXPORT_COTIZACIONES_RUTA"))
+        grupo = os.environ.get("EXPORT_COTIZACIONES_GRUPO")
+        ahora = datetime.now(UTC)
         if cred is None:
             print("subir_respaldo_r2: R2 no está configurado; no se hace nada")
+            _escribir_estado(estado(None, ahora, "apagado"), carpeta, grupo)
             return 0
         origen = Path(os.environ.get("R2_ORIGEN") or ORIGEN_POR_DEFECTO)
-        carpeta = resolver_directorio(os.environ.get("EXPORT_COTIZACIONES_RUTA"))
-        return ejecutar(
-            origen,
-            cred,
-            transporte,
-            datetime.now(UTC),
-            carpeta,
-            os.environ.get("EXPORT_COTIZACIONES_GRUPO"),
-        )
+        return ejecutar(origen, cred, transporte, ahora, carpeta, grupo)
     except (ErrorR2, OSError, ValueError) as error:
         print(f"subir_respaldo_r2: {error}", file=sys.stderr)
         return 1
