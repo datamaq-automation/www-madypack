@@ -9,6 +9,7 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -33,7 +34,7 @@ process.stdout.write(JSON.stringify({ modo: contexto.MP_CTA_MODO, atributos }));
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node no está instalado")
 
 
-def _modo(literal: str) -> dict:
+def _modo(literal: str) -> dict[str, Any]:
     salida = subprocess.run(
         [NODE or "node", "-e", RUNNER, str(CONFIG), literal],
         capture_output=True,
@@ -41,7 +42,8 @@ def _modo(literal: str) -> dict:
         check=True,
         timeout=30,
     )
-    return json.loads(salida.stdout)
+    resultado: dict[str, Any] = json.loads(salida.stdout)
+    return resultado
 
 
 def test_el_repo_trae_el_marcador_y_sin_reemplazar_es_original() -> None:
