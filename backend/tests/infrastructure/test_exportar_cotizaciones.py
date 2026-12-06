@@ -5,6 +5,8 @@ import json
 import os
 import re
 import sqlite3
+import subprocess
+import sys
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -447,3 +449,34 @@ def test_v8_con_una_base_anterior_sin_columna_ni_tabla(base: Path, tmp_path: Pat
     _, datos = exportar(base, tmp_path / "salida", DIA)
     assert datos["por_canal_entrada"] == {"formulario": 3, "correo": 0, "asistente": 0}
     assert set(cast(dict[str, int], datos["clics_whatsapp"]).values()) == {0}
+
+
+def test_el_modulo_corre_como_script(base: Path, tmp_path: Path) -> None:
+    """Regresión 04/12/2026: con `python -m` el bloque `__main__` corría antes de definir
+    `_normalizar_fila` y fallaba con NameError, algo que los tests por importación no ven."""
+    carpeta = tmp_path / "script"
+    carpeta.mkdir()
+    entorno = {
+        "PATH": os.environ.get("PATH", ""),
+        "PYTHONPATH": str(RAIZ_REPO / "backend" / "src"),
+        "ENTORNO": "dev",
+        "RUTA_BASE_DATOS": str(base),
+        "EXPORT_COTIZACIONES_RUTA": str(carpeta),
+    }
+    resultado = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "cotizaciones.infrastructure.exportar_cotizaciones",
+            "--fecha",
+            "2026-10-22",
+        ],
+        env=entorno,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    exportado = json.loads((carpeta / "2026-10-22.json").read_text(encoding="utf-8"))
+    assert exportado["total"] == 3
