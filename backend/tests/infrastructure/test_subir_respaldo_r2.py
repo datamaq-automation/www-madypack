@@ -182,3 +182,19 @@ def test_main_de_punta_a_punta_con_transporte_simulado(
     assert r2.main(transporte=falso) == 0
     assert "madypack-20261206-033000.db.age" in falso.objetos
     assert (salida / r2.NOMBRE_ESTADO).is_file()
+
+
+@pytest.mark.parametrize("codigo", [401, 403, 500])
+def test_un_head_que_no_es_200_ni_404_es_error_y_no_hay_put(tmp_path: Path, codigo: int) -> None:
+    archivo = _copia(tmp_path, "madypack-20261206-033000.db.age")
+    pedidos: list[str] = []
+
+    def transporte(
+        metodo: str, url: str, cabeceras: Mapping[str, str], cuerpo: bytes
+    ) -> tuple[int, Mapping[str, str]]:
+        pedidos.append(metodo)
+        return codigo, {}
+
+    with pytest.raises(r2.ErrorR2, match=f"HEAD respondió {codigo}"):
+        r2.subir_si_falta(archivo, CRED, transporte, AHORA)
+    assert pedidos == ["HEAD"]
