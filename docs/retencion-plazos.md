@@ -96,3 +96,7 @@ seis columnas) usando el código de `develop`, y después se corrió el código 
 Conclusión: el rollback de código a 4573738 **no falla** con las seis columnas nuevas; no hace falta migración de
 reversión ni default adicional. Las columnas quedan ahí y el release anterior las ignora. El driver de la verificación
 quedó fuera del repo, en la carpeta de trabajo de la sesión.
+
+## Asistente e intentos (06/12/2026)
+- **Conversaciones del asistente y mensajes no entendidos:** 12 meses desde la creación (decisión del dueño, 06/12/2026). El plazo es propio (`PLAZO_ASISTENTE_MESES` en `domain/retencion.py`) y no depende de `RETENCION_COTIZACIONES_MESES`. Cada fila lleva `retencion_hasta`; el job diario de purga las **borra** al vencer (desde `4e56f79`, en `develop`; el release `1ea63fe` de producción todavía no la trae, pero el asistente está apagado allá).
+- **Tabla `intentos`:** solo `ip_hash` (HMAC-SHA256 de la IP, con clave, más un sufijo `|asistente` para el contador del asistente) y `marca`; **nunca la IP en claro** (test en `tests/infrastructure/test_plazos_retencion.py`). Se vacía con el plazo de 90 días en la purga y, además, cada escritura borra lo anterior a la ventana de una hora.
