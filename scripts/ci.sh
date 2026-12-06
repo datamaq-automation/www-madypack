@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # CI local de www-madypack: formato, lint, tipos y tests del backend.
+# Opciones: --rapido (solo la revision de scripts, ruff y mypy; para el hook pre-push). Variable CI_ESTRICTO=1:
+# omitir esa revision de scripts o eslint es un error (scripts/pre-merge.sh); por defecto se omiten con aviso.
 # Sale con 0 solo si todo pasa. No hace push, no toca el VPS y no deja caché en el repo.
 set -euo pipefail
 
@@ -7,6 +9,16 @@ RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RAIZ"
 # shellcheck source=scripts/lib/venv.sh
 source "$RAIZ/scripts/lib/venv.sh"
+# shellcheck source=scripts/lib/estricto.sh
+source "$RAIZ/scripts/lib/estricto.sh"
+
+rapido=0
+for argumento in "$@"; do
+  case "$argumento" in
+    --rapido) rapido=1 ;;
+    *) echo "ci.sh: argumento desconocido '$argumento' (opciones: --rapido)" >&2; exit 2 ;;
+  esac
+done
 exigir_python
 preparar_venv "$RAIZ/backend/requirements-dev.txt"
 
@@ -15,9 +27,10 @@ if command -v shellcheck >/dev/null 2>&1; then
   # Solo fallan los avisos de severidad warning o error. Los de nivel info y style cambian entre
   # versiones de shellcheck (GitHub trae una más nueva que la local): un aviso nuevo no debe romper
   # el CI sin motivo de seguridad. Los avisos reales siguen rompiendo el CI.
-  shellcheck -x -S warning run.sh scripts/ci.sh scripts/lib/venv.sh scripts/regenerar-requisitos.sh scripts/desplegar-staging.sh scripts/desplegar-produccion.sh scripts/verificar-instalador.sh scripts/verificar-sitio.sh deploy/instalar.sh deploy/wrapper-ssh.sh
+  shellcheck -x -S warning run.sh scripts/ci.sh scripts/lib/venv.sh scripts/lib/estricto.sh scripts/pre-merge.sh .githooks/pre-push scripts/regenerar-requisitos.sh scripts/desplegar-staging.sh scripts/desplegar-produccion.sh scripts/verificar-instalador.sh scripts/verificar-sitio.sh deploy/instalar.sh deploy/wrapper-ssh.sh
 else
-  echo "== shellcheck: no instalado, se omite (en GitHub Actions sí está)"
+  echo "== shellcheck"
+  omitir_paso shellcheck "no está instalado" || exit 1
 fi
 
 PY="$RAIZ/backend/.venv/bin/python"
@@ -30,6 +43,10 @@ echo "== ruff format --check"
 "$PY" -m ruff format --check --no-cache .
 echo "== mypy"
 "$PY" -m mypy --cache-dir=/dev/null
+if [ "$rapido" -eq 1 ]; then
+  echo "== CI local (rápido: sin pytest ni eslint) OK"
+  exit 0
+fi
 echo "== pytest (entorno aislado, con cobertura y umbral mínimo de pyproject.toml)"
 # El archivo de datos de cobertura va a un directorio temporal: el CI no deja nada en el repo.
 COV_DIR="$(mktemp -d)"
@@ -47,7 +64,7 @@ echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/frontend-lint.m
 if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/eslint" ]; then
   (cd "$RAIZ" && node_modules/.bin/eslint frontend/assets/js)
 else
-  echo "   omitido: falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)"
+  omitir_paso eslint "falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)" || exit 1
 fi
 echo "== peso de la portada (informe, sin topes ni falla; #247)"
 (cd "$RAIZ/backend" && "$PY" -m tools.peso_portada)
