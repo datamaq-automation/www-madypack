@@ -45,7 +45,7 @@ async function pedirJson(url, cuerpo) {
       credentials: 'same-origin'
     });
     return await r.json();
-  } catch (_e) {
+  } catch {
     return null;
   }
 }
