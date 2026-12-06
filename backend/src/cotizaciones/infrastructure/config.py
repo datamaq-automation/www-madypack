@@ -44,6 +44,14 @@ class Ajustes(BaseSettings):
     asistente_habilitado: bool = False
     limite_conversaciones_hora: int = Field(default=10, ge=1)
 
+    # Filtro del CTA del sitio (épica #474), booleano: false (por defecto) = el sitio actual, con
+    # WhatsApp como canal principal; true = «Escribinos» y el asistente, y el WhatsApp se entrega
+    # por correo al pasar el filtro. Debe coincidir con MADY_CTA_FILTRO del instalador. Solo «true»
+    # o «false» en minúsculas (vacío = false); otro valor hace fallar el arranque.
+    cta_filtro: bool = False
+    # Correo con el WhatsApp tras el filtro. Apagado hasta el OK del dueño (es texto público).
+    mail_whatsapp_consultas: bool = False
+
     mail_habilitado: bool = False
     mail_confirmacion: bool = True
     mail_remitente: str = ""
@@ -116,6 +124,18 @@ class Ajustes(BaseSettings):
             except ValueError:
                 pass
         raise ValueError(mensaje)
+
+    @field_validator("cta_filtro", mode="before")
+    @classmethod
+    def _cta_filtro_solo_true_o_false(cls, valor: object) -> object:
+        """Solo «true» y «false» (o un booleano); vacío es false. Nada de 1, yes ni True."""
+        if isinstance(valor, bool):
+            return valor
+        if valor in ("", None, "false"):
+            return False
+        if valor == "true":
+            return True
+        raise ValueError("CTA_FILTRO debe ser true o false")
 
     @field_validator("servir_frontend", mode="before")
     @classmethod

@@ -30,7 +30,7 @@ from typing import Literal
 
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO
-from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
+from cotizaciones.application.mensajes import mensaje_al_cliente, mensaje_madypack
 from cotizaciones.application.modelos import CanalEntrada, Registro, Resultado
 from cotizaciones.application.puertos import (
     Correo,
@@ -98,6 +98,9 @@ class Politica:
     limite_por_hora_sin_verificacion: int = 2
     # Alícuota de IVA (parámetro; 21 % por defecto en la configuración). None = pendiente.
     alicuota_iva: Decimal | None = None
+    # CTA_FILTRO=true (#474, #477): la consulta de «Escribinos» que pasó la validación y las
+    # protecciones recibe por correo el enlace de WhatsApp. Apagado por defecto: lo decide el dueño.
+    entrega_whatsapp_por_correo: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,9 +160,9 @@ class RegistrarCotizacion:
         if rechazo is not None:
             return rechazo
         valor, version = (None, "") if consulta else self._estimar(cotizacion)
-        # La confirmación al cliente de una consulta espera el texto aprobado por el dueño (es texto
-        # público, SPEC 20): hasta entonces no se envía.
-        confirma = p.mail_confirmacion and not consulta
+        # A una consulta no se le envía la confirmación de cotización: solo, con CTA_FILTRO=true y
+        # el dueño lo habilitaron, el correo con el WhatsApp (texto público: apagado por defecto).
+        confirma = p.entrega_whatsapp_por_correo if consulta else p.mail_confirmacion
         nuevo = Registro(
             cotizacion=cotizacion,
             valor_estimado=valor,
@@ -326,7 +329,12 @@ class RegistrarCotizacion:
             return
         # Con MAIL_CONFIRMACION=false no se envía nada, tampoco en una repetición cuya fila ya
         # estaba en "pendiente" (creada antes del cambio de la variable).
-        if not self._politica.mail_confirmacion:
+        consulta = registro.canal_entrada == "correo"
+        if not (
+            self._politica.entrega_whatsapp_por_correo
+            if consulta
+            else self._politica.mail_confirmacion
+        ):
             return
         if not self._politica.mail_habilitado or self._correo is None:
             return
@@ -337,7 +345,7 @@ class RegistrarCotizacion:
         if not self._repo.reclamar(registro.id, "confirmacion", ahora + LEASE_ENVIO, ahora):
             return
         try:
-            self._correo.enviar(mensaje_confirmacion(registro, self._politica.respuestas))
+            self._correo.enviar(mensaje_al_cliente(registro, self._politica.respuestas))
         except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "confirmacion", exito=False)
             log.error(
