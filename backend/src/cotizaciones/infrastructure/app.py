@@ -142,6 +142,7 @@ def crear_app(
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
             clics=ContarClicWhatsapp(repo, reloj),
+            consultas=ajustes.cta_filtro,
         )
     )
     if ajustes.asistente_habilitado:

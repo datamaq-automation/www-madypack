@@ -50,3 +50,6 @@ Garantía de `false`: `tests/frontend/test_cta_modos.py` resuelve el HTML con el
 
 ## Qué necesita el cliente en «Escribinos» (`CTA_FILTRO=true`, #480 opción A)
 Con el filtro activo el formulario pide **Tipo de bolsa*** (ayuda «Por ejemplo: kraft con manija, 24 x 32 cm.») y **Cantidad aproximada*** (ayuda «Por ejemplo: 3000 unidades.»), además de nombre, e-mail y mensaje. El backend las valida en `validar_consulta` cuando `CTA_FILTRO=true` (tipo no vacío; cantidad con al menos un número) y las antepone al mensaje guardado («Tipo de bolsa: …\nCantidad aproximada: …»), sin cambiar el esquema ni el export. Con `false` el formulario no existe en la portada y la API no las exige.
+
+## `POST /api/consultas` solo existe con el filtro activo
+Con `CTA_FILTRO=false` (el valor por defecto) la ruta de «Escribinos» no se monta y responde 404: el modo actual no suma superficie pública. Con `CTA_FILTRO=true` funciona como siempre. `/api/cotizaciones` no cambia en ningún modo.
