@@ -63,6 +63,8 @@ COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
 echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/frontend-lint.md)"
 if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/eslint" ]; then
   (cd "$RAIZ" && node_modules/.bin/eslint frontend/assets/js)
+  echo "== eslint (JS embebido en frontend/*.html, modos original y filtro)"
+  (cd "$RAIZ/backend" && "$PY" -m tools.lint_html_inline)
 else
   omitir_paso eslint "falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)" || exit 1
 fi
