@@ -1126,7 +1126,7 @@ def test_formulario_config_sigue_versionado_junto_a_medicion(
     assert "__VERSION__" not in html
 
 
-# --- Modo del CTA (épica #474, #475): MADY_CTA_MODO reemplaza __CTA_MODO__; sin valor, «original» ---
+# --- Modo del CTA (#474, #475): MADY_CTA_MODO reemplaza __CTA_MODO__; sin valor, «original» ---
 CONFIG_CON_MODO = (
     b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
     b"  ctaModo: '__CTA_MODO__'\n};\n"

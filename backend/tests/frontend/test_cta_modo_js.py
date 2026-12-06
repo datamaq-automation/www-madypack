@@ -1,4 +1,4 @@
-"""Modo del CTA (épica #474, #475): formulario-config.js es el único punto de lectura y lo normaliza.
+"""Modo del CTA (#474, #475): formulario-config.js es el único punto de lectura y lo normaliza.
 
 Se ejecuta el archivo real del repo con Node (vm), con un `document` mínimo; sin navegador.
 """
@@ -19,9 +19,11 @@ NODE = shutil.which("node")
 RUNNER = r"""
 const vm = require('node:vm');
 const fs = require('node:fs');
-const fuente = fs.readFileSync(process.argv[1], 'utf8').replace("'__CTA_MODO__'", process.argv[2]);
+const marca = "'__CTA_MODO__'";
+const fuente = fs.readFileSync(process.argv[1], 'utf8').replace(marca, process.argv[2]);
 const atributos = {};
-const contexto = { document: { documentElement: { setAttribute: (k, v) => { atributos[k] = v; } } } };
+const raiz = { setAttribute: (k, v) => { atributos[k] = v; } };
+const contexto = { document: { documentElement: raiz } };
 contexto.window = contexto;
 vm.createContext(contexto);
 vm.runInContext(fuente, contexto);
