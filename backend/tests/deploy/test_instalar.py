@@ -1126,37 +1126,42 @@ def test_formulario_config_sigue_versionado_junto_a_medicion(
     assert "__VERSION__" not in html
 
 
-# --- Modo del CTA (#474, #475): MADY_CTA_MODO reemplaza __CTA_MODO__; sin valor, «original» ---
-CONFIG_CON_MODO = (
+# --- Filtro del CTA (#474): MADY_CTA_FILTRO (true|false) reemplaza __CTA_FILTRO__ ---
+CONFIG_CON_FILTRO = (
     b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
-    b"  ctaModo: '__CTA_MODO__'\n};\n"
+    b"  ctaFiltro: '__CTA_FILTRO__'\n};\n"
 )
 
 
-@pytest.mark.parametrize("modo", ["original", "filtro"])
-def test_cta_modo_valido_reemplaza_el_marcador(
-    entorno: Entorno, systemctl: Path, modo: str
-) -> None:
-    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_MODO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_MODO=modo)
-    assert resultado.returncode == 0, resultado.stderr
-    cfg = _formulario(entorno)
-    assert f"ctaModo: '{modo}'" in cfg and "__CTA_MODO__" not in cfg
-
-
-def test_sin_cta_modo_queda_original(entorno: Entorno, systemctl: Path) -> None:
-    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_MODO})
-    resultado = _instalar(entorno, A, systemctl)
-    assert resultado.returncode == 0, resultado.stderr
-    assert "ctaModo: 'original'" in _formulario(entorno)
-
-
-@pytest.mark.parametrize("valor", ["Filtro", "whatsapp", "true", "original;x", "a b"])
-def test_cta_modo_invalido_aborta_sin_activar_nada(
+@pytest.mark.parametrize("valor", ["true", "false"])
+def test_cta_filtro_valido_reemplaza_el_marcador(
     entorno: Entorno, systemctl: Path, valor: str
 ) -> None:
-    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_MODO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_MODO=valor)
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_FILTRO})
+    resultado = _instalar(entorno, A, systemctl, MADY_CTA_FILTRO=valor)
+    assert resultado.returncode == 0, resultado.stderr
+    cfg = _formulario(entorno)
+    assert f"ctaFiltro: '{valor}'" in cfg and "__CTA_FILTRO__" not in cfg
+
+
+@pytest.mark.parametrize("extra", [{}, {"MADY_CTA_FILTRO": ""}])
+def test_sin_cta_filtro_o_vacio_queda_false(
+    entorno: Entorno, systemctl: Path, extra: dict[str, str]
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_FILTRO})
+    resultado = _instalar(entorno, A, systemctl, **extra)
+    assert resultado.returncode == 0, resultado.stderr
+    assert "ctaFiltro: 'false'" in _formulario(entorno)
+
+
+@pytest.mark.parametrize(
+    "valor", ["True", "TRUE", "1", "0", "yes", "si", "filtro", "true;x", "a b"]
+)
+def test_cta_filtro_invalido_aborta_sin_activar_nada(
+    entorno: Entorno, systemctl: Path, valor: str
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_FILTRO})
+    resultado = _instalar(entorno, A, systemctl, MADY_CTA_FILTRO=valor)
     assert resultado.returncode == 1
-    assert "MADY_CTA_MODO debe ser original o filtro" in resultado.stderr
+    assert "MADY_CTA_FILTRO debe ser true o false" in resultado.stderr
     assert _activo(entorno) is None
