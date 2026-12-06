@@ -1,4 +1,4 @@
-"""CTA_MODO y MAIL_WHATSAPP_CONSULTAS (#477): por defecto original y apagado; inválido falla."""
+"""CTA_FILTRO (booleano) y MAIL_WHATSAPP_CONSULTAS (#477): por defecto false; inválido falla."""
 
 from __future__ import annotations
 
@@ -21,22 +21,26 @@ def _ajustes(tmp_path: Path) -> Ajustes:
     return Ajustes(_env_file=None, **base)  # type: ignore[call-arg]
 
 
-def test_por_defecto_es_original_y_sin_entrega_por_correo(tmp_path: Path) -> None:
+def test_por_defecto_es_false_y_sin_entrega_por_correo(tmp_path: Path) -> None:
     ajustes = _ajustes(tmp_path)
-    assert ajustes.cta_modo == "original"
+    assert ajustes.cta_filtro is False
     assert ajustes.mail_whatsapp_consultas is False
 
 
-def test_filtro_se_lee_del_entorno(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CTA_MODO", "filtro")
+@pytest.mark.parametrize(("texto", "esperado"), [("true", True), ("false", False), ("", False)])
+def test_cta_filtro_se_lee_del_entorno(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, texto: str, esperado: bool
+) -> None:
+    monkeypatch.setenv("CTA_FILTRO", texto)
     monkeypatch.setenv("MAIL_WHATSAPP_CONSULTAS", "true")
     ajustes = _ajustes(tmp_path)
-    assert ajustes.cta_modo == "filtro" and ajustes.mail_whatsapp_consultas is True
+    assert ajustes.cta_filtro is esperado and ajustes.mail_whatsapp_consultas is True
 
 
-def test_un_modo_invalido_hace_fallar_el_arranque(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("texto", ["True", "TRUE", "1", "0", "yes", "si", "on", "filtro", "x"])
+def test_un_valor_invalido_hace_fallar_el_arranque(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, texto: str
 ) -> None:
-    monkeypatch.setenv("CTA_MODO", "whatsapp")
+    monkeypatch.setenv("CTA_FILTRO", texto)
     with pytest.raises(ValidationError):
         _ajustes(tmp_path)

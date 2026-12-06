@@ -98,7 +98,7 @@ class Politica:
     limite_por_hora_sin_verificacion: int = 2
     # Alícuota de IVA (parámetro; 21 % por defecto en la configuración). None = pendiente.
     alicuota_iva: Decimal | None = None
-    # Modo «filtro» del CTA (#474, #477): la consulta de «Escribinos» que pasó la validación y las
+    # CTA_FILTRO=true (#474, #477): la consulta de «Escribinos» que pasó la validación y las
     # protecciones recibe por correo el enlace de WhatsApp. Apagado por defecto: lo decide el dueño.
     entrega_whatsapp_por_correo: bool = False
 
@@ -160,7 +160,7 @@ class RegistrarCotizacion:
         if rechazo is not None:
             return rechazo
         valor, version = (None, "") if consulta else self._estimar(cotizacion)
-        # A una consulta no se le envía la confirmación de cotización: solo, si el modo «filtro» y
+        # A una consulta no se le envía la confirmación de cotización: solo, con CTA_FILTRO=true y
         # el dueño lo habilitaron, el correo con el WhatsApp (texto público: apagado por defecto).
         confirma = p.entrega_whatsapp_por_correo if consulta else p.mail_confirmacion
         nuevo = Registro(
