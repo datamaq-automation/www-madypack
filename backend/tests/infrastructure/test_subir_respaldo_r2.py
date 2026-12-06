@@ -143,9 +143,29 @@ def test_sin_variables_de_r2_esta_apagado_y_no_hace_nada(
     for variable in ENTORNO:
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.setenv("R2_ORIGEN", str(tmp_path))
+    monkeypatch.setenv("EXPORT_COTIZACIONES_RUTA", str(tmp_path))
     falso = R2Falso()
     assert r2.main(transporte=falso) == 0
     assert falso.pedidos == [] and "no está configurado" in capsys.readouterr().out
+    assert json.loads((tmp_path / r2.NOMBRE_ESTADO).read_text())["estado"] == "apagado"
+
+
+@pytest.mark.parametrize("existe", [False, True])
+def test_sin_origen_o_sin_copias_sale_con_1_y_estado_sin_origen(
+    tmp_path: Path, existe: bool
+) -> None:
+    origen = tmp_path / "cifrados"
+    if existe:
+        origen.mkdir()
+        _copia(origen, "otro.txt")
+    salida = tmp_path / "estado"
+    salida.mkdir()
+    assert r2.ejecutar(origen, CRED, R2Falso(), AHORA, salida, None) == 1
+    assert json.loads((salida / r2.NOMBRE_ESTADO).read_text())["estado"] == "sin_origen"
+
+
+def test_el_origen_por_defecto_es_el_del_servidor() -> None:
+    assert r2.ORIGEN_POR_DEFECTO == "/var/lib/respaldo-externo/madypack"
 
 
 def test_main_de_punta_a_punta_con_transporte_simulado(
