@@ -1,0 +1,20 @@
+/* Asistente «Cotizá online» (SPEC 20), modo «filtro» del CTA (épica #474). Solo se enlaza desde un bloque
+   mp-cta:filtro de index.html; en modo «original» no se carga. Apagado hasta que el dueño lo encienda.
+   En modo filtro no hay botón flotante de WhatsApp: el botón del asistente va en la esquina. */
+.mp-asistente__abrir { position: fixed; right: 24px; bottom: 24px; z-index: 41; }
+.mp-asistente__abrir[hidden], .mp-asistente__panel[hidden], .mp-asistente__verificacion[hidden] { display: none; }
+.mp-asistente__panel {
+  position: fixed; right: 24px; bottom: 80px; z-index: 41;
+  display: flex; flex-direction: column; gap: 8px;
+  width: min(360px, calc(100vw - 48px)); max-height: min(520px, calc(100vh - 128px)); padding: 16px;
+  background: var(--color-surface-elevated); color: var(--color-text-primary);
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-12);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, .25);
+}
+.mp-asistente__mensajes { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.mp-asistente__burbuja { margin: 0; padding: 8px 12px; border-radius: var(--radius-12); max-width: 85%; overflow-wrap: anywhere; }
+.mp-asistente__burbuja--asistente { align-self: flex-start; background: color-mix(in srgb, var(--color-brand-accent) 10%, transparent); }
+.mp-asistente__burbuja--cliente { align-self: flex-end; border: 1px solid var(--color-border-default); }
+.mp-asistente__opciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.mp-asistente__form { display: flex; gap: 8px; }
+.mp-asistente__form input { flex: 1; min-width: 0; }

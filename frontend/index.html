@@ -157,6 +157,9 @@
 <!-- Formulario: clave pública de la verificación anti-robots (Cloudflare Turnstile), inyectada al instalar -->
 <script src="assets/js/formulario-config.js?v=__VERSION__"></script>
 <script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
+<!-- mp-cta:filtro -->
+<script type="module" src="assets/js/asistente/asistente.js?v=__VERSION__"></script>
+<!-- /mp-cta -->
 
 <!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
 <link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -168,6 +171,7 @@
 <link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">
 <!-- mp-cta:filtro -->
 <link rel="stylesheet" href="assets/css/escribinos.css?v=__VERSION__">
+<link rel="stylesheet" href="assets/css/asistente.css?v=__VERSION__">
 <!-- /mp-cta -->
 </head>
 
@@ -736,6 +740,24 @@
 
 </main>
 
+<!-- mp-cta:filtro -->
+<!-- Asistente «Cotizá online» (SPEC 20), solo en modo filtro. Apagado: data-habilitado="false". Encenderlo lo
+     decide el dueño, junto con ASISTENTE_HABILITADO en el backend y los textos aprobados. -->
+<section id="mp-asistente" class="mp-asistente" data-habilitado="false" aria-label="Asistente de cotización">
+  <button type="button" id="mp-asistente-abrir" class="mp-btn mp-btn--primary mp-asistente__abrir" aria-controls="mp-asistente-panel" aria-expanded="false" hidden>Cotizá online</button>
+  <div id="mp-asistente-panel" class="mp-asistente__panel" hidden>
+    <div class="mp-asistente__mensajes" aria-live="polite"></div>
+    <div class="mp-asistente__verificacion" hidden></div>
+    <div class="mp-asistente__opciones"></div>
+    <form class="mp-asistente__form">
+      <label class="mp-sr-only" for="mp-asistente-texto">Tu mensaje</label>
+      <input id="mp-asistente-texto" name="texto" type="text" maxlength="500" autocomplete="off">
+      <button type="submit" class="mp-btn mp-btn--primary">Enviar</button>
+    </form>
+  </div>
+</section>
+
+<!-- /mp-cta -->
 <!-- ============================== FOOTER ============================== -->
 <footer class="mp-footer">
   <p>© 2026 MADYPACK · Cooperativa de trabajo · Garín, Buenos Aires</p>

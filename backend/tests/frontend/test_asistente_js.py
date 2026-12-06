@@ -1,0 +1,129 @@
+"""Widget del asistente (frontend/assets/js/asistente/asistente.js), ejecutado con Node.
+
+Lógica pura con un `pedir` falso y el adaptador con un DOM falso mínimo. Sin Node, la prueba se
+omite (en CI falla): no se agrega ninguna dependencia al repo.
+"""
+# El JS de prueba va embebido como texto: sus líneas pueden superar 100 caracteres.
+# ruff: noqa: E501
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+RAIZ_REPO = Path(__file__).resolve().parents[3]
+MODULO = RAIZ_REPO / "frontend" / "assets" / "js" / "asistente" / "asistente.js"
+NODE = shutil.which("node")
+pytestmark = pytest.mark.skipif(NODE is None, reason="node no está instalado")
+
+PRUEBA = """
+import { crearConversacion, montar } from './asistente.js';
+const pedidos = [];
+const respuestas = [
+  { ok: true, id: 'a/b', estado: 'saludo', respuesta: { clave: 'bienvenida', opciones: [], dato: null, texto: '' } },
+  { ok: true, id: 'a/b', estado: 'pedido', respuesta: { clave: 'preguntar_papel', opciones: ['Kraft marrón', 'Kraft blanco'], dato: null, texto: '¿Qué papel?' } },
+  { ok: false },
+];
+const pedir = async (url, cuerpo) => { pedidos.push([url, cuerpo]); return respuestas.shift(); };
+const c = crearConversacion(pedir);
+const sinIniciar = await c.decir('hola');
+const inicio = await c.iniciar('tok');
+const papel = await c.decir('  2000 bolsas  ' + 'x'.repeat(600));
+const error = await c.decir('otra');
+const vacio = await c.decir('   ');
+
+function nodo(tag) {
+  return { tag, hijos: [], hidden: false, dataset: {}, atributos: {}, oyentes: {}, textContent: '', className: '', value: '',
+    appendChild(h) { this.hijos.push(h); }, replaceChildren() { this.hijos = []; },
+    setAttribute(k, v) { this.atributos[k] = v; }, addEventListener(e, f) { this.oyentes[e] = f; }, focus() {} };
+}
+function documento(habilitado) {
+  const partes = { raiz: nodo('section'), abrir: nodo('button'), panel: nodo('div'), mensajes: nodo('div'),
+    opciones: nodo('div'), form: nodo('form'), input: nodo('input'), verificacion: nodo('div') };
+  partes.raiz.dataset.habilitado = habilitado;
+  partes.abrir.hidden = true;
+  partes.raiz.querySelector = (s) => ({ '.mp-asistente__panel': partes.panel, '.mp-asistente__mensajes': partes.mensajes,
+    '.mp-asistente__opciones': partes.opciones, form: partes.form, '.mp-asistente__verificacion': partes.verificacion })[s];
+  partes.form.querySelector = () => partes.input;
+  const doc = { getElementById: (id) => ({ 'mp-asistente': partes.raiz, 'mp-asistente-abrir': partes.abrir })[id], createElement: nodo };
+  return { doc, partes };
+}
+const apagado = documento('false');
+const montadoApagado = montar(apagado.doc, crearConversacion(pedir));
+
+respuestas.push(
+  { ok: true, id: 'x', estado: 'saludo', respuesta: { clave: 'bienvenida', opciones: [], dato: null, texto: '' } },
+  { ok: true, id: 'x', estado: 'pedido', respuesta: { clave: 'preguntar_logo', opciones: ['Sin logo'], dato: null, texto: '<b>¿Logo?</b>' } },
+);
+const prendido = documento('true');
+montar(prendido.doc, crearConversacion(pedir));
+const abrirVisible = !prendido.partes.abrir.hidden;
+await prendido.partes.abrir.oyentes.click();
+await new Promise((r) => setTimeout(r, 0));
+const burbujasTrasBienvenida = prendido.partes.mensajes.hijos.length;
+prendido.partes.input.value = 'mil bolsas';
+prendido.partes.form.oyentes.submit({ preventDefault() {} });
+await new Promise((r) => setTimeout(r, 0));
+console.log(JSON.stringify({
+  sinIniciar, inicio, papel, error, vacio, pedidos,
+  montadoApagado, abrirApagadoOculto: apagado.partes.abrir.hidden, abrirVisible, burbujasTrasBienvenida,
+  burbujas: prendido.partes.mensajes.hijos.map((h) => [h.className, h.textContent]),
+  botones: prendido.partes.opciones.hijos.map((h) => h.textContent),
+}));
+"""
+
+
+@pytest.fixture(scope="module")
+def resultado(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+    carpeta = tmp_path_factory.mktemp("asistente")
+    shutil.copy(MODULO, carpeta / "asistente.js")
+    (carpeta / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+    (carpeta / "prueba.js").write_text(PRUEBA, encoding="utf-8")
+    salida = subprocess.run(
+        [str(NODE), "prueba.js"], cwd=carpeta, capture_output=True, text=True, check=True
+    )
+    datos: dict[str, Any] = json.loads(salida.stdout)
+    return datos
+
+
+def test_no_manda_mensajes_sin_conversacion_ni_texto(resultado: dict[str, Any]) -> None:
+    assert resultado["sinIniciar"]["error"] is True
+    assert resultado["vacio"]["error"] is True
+
+
+def test_inicia_con_el_token_y_manda_el_texto_recortado(resultado: dict[str, Any]) -> None:
+    url, cuerpo = resultado["pedidos"][0]
+    assert (url, cuerpo) == ("/api/asistente/conversaciones", {"token": "tok"})
+    url, cuerpo = resultado["pedidos"][1]
+    assert url == "/api/asistente/conversaciones/a%2Fb/mensajes"
+    assert cuerpo["texto"].startswith("2000 bolsas") and len(cuerpo["texto"]) == 500
+
+
+def test_entrega_texto_opciones_y_estado(resultado: dict[str, Any]) -> None:
+    assert resultado["inicio"] == {"error": False, "texto": "", "opciones": [], "estado": "saludo"}
+    assert resultado["papel"]["opciones"] == ["Kraft marrón", "Kraft blanco"]
+    assert resultado["error"]["error"] is True
+
+
+def test_apagado_no_se_monta_ni_muestra_el_boton(resultado: dict[str, Any]) -> None:
+    assert resultado["montadoApagado"] is None
+    assert resultado["abrirApagadoOculto"] is True
+
+
+def test_texto_vacio_no_muestra_burbuja_y_todo_va_como_texto(resultado: dict[str, Any]) -> None:
+    assert resultado["abrirVisible"] is True
+    assert resultado["burbujasTrasBienvenida"] == 0
+    assert resultado["burbujas"] == [
+        ["mp-asistente__burbuja mp-asistente__burbuja--cliente", "mil bolsas"],
+        ["mp-asistente__burbuja mp-asistente__burbuja--asistente", "<b>¿Logo?</b>"],
+    ]
+    assert resultado["botones"] == ["Sin logo"]
+
+
+def test_el_modulo_nunca_usa_innerhtml() -> None:
+    assert "innerHTML" not in MODULO.read_text(encoding="utf-8")
