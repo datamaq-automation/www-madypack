@@ -229,6 +229,7 @@ Con `TURNSTILE_SECRET`:
   **obligatorio** (hasta 2000 caracteres; lo que sobra se recorta). Los campos `bolsas[i][…]` se ignoran.
 - Mismas protecciones y respuestas que `/api/cotizaciones`: `Sec-Fetch-Site`, honeypot `web`, tiempo `t`, Turnstile, límite
   por IP (compartido con el formulario) e `Idempotency-Key`. Errores 422 con `["email", "mensaje", "nombre", …]`.
+- Un cuerpo vacío (`{}`) **no** da 422 con `Accept: application/json`: sin `t` (tiempo de relleno) se trata como envío demasiado rápido, el mismo rechazo silencioso de `/api/cotizaciones` (`200 {"ok": true, "valor_estimado": null, "id_transaccion": null}`; cuenta 1 intento y 1 rechazo, no crea cotización y no revela la causa). Sin ese `Accept` vuelve a `/index.html?error=1#escribinos`. El 422 con la lista de campos aparece cuando `t` es válido y faltan datos.
 - Sin JavaScript vuelve a `/index.html?enviado=1#escribinos` (o `?error=1#escribinos`).
 - Se guarda en `cotizaciones` con `canal_entrada = 'correo'`, sin bolsas ni valor estimado.
 - Ventas recibe «Consulta web (Escribinos) · <nombre>», con `Reply-To` al cliente. **Todavía no se envía confirmación al
