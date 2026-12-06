@@ -1165,3 +1165,82 @@ def test_cta_filtro_invalido_aborta_sin_activar_nada(
     assert resultado.returncode == 1
     assert "MADY_CTA_FILTRO debe ser true o false" in resultado.stderr
     assert _activo(entorno) is None
+
+
+# --- Bloques del CTA (#474): queda solo el bloque del valor de MADY_CTA_FILTRO; sin marcas ---
+ROBOTS = b'<meta name="robots" content="index, follow">\n'
+HTML_CON_BLOQUES = (
+    b"<h1>base</h1>\n"
+    b"<!-- mp-cta:original -->\n<p>solo original</p>\n<!-- /mp-cta -->\n"
+    b"<!-- mp-cta:filtro -->\n<p>solo filtro</p>\n<!-- /mp-cta -->\n"
+    b"<p>comun</p>\n" + ROBOTS
+)
+
+
+def _index_instalado(e: Entorno) -> bytes:
+    return (_frontend_del_release(e, A) / "index.html").read_bytes()
+
+
+@pytest.mark.parametrize(
+    ("modo", "quedan", "salen"),
+    [
+        (None, b"solo original", b"solo filtro"),
+        ("false", b"solo original", b"solo filtro"),
+        ("true", b"solo filtro", b"solo original"),
+    ],
+)
+def test_bloques_cta_dejan_solo_el_del_modo(
+    entorno: Entorno, systemctl: Path, modo: str | None, quedan: bytes, salen: bytes
+) -> None:
+    _paquete(entorno, A, extra={"frontend/index.html": HTML_CON_BLOQUES})
+    extra = {} if modo is None else {"MADY_CTA_FILTRO": modo}
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="true", **extra)
+    assert resultado.returncode == 0, resultado.stderr
+    html = _index_instalado(entorno)
+    assert quedan in html and salen not in html and b"mp-cta" not in html
+
+
+def test_bloques_cta_en_original_dan_el_html_sin_marcadores_byte_a_byte(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    """Con false: el HTML es el mismo que sin bloques (la portada no cambia)."""
+    original = (
+        HTML_CON_BLOQUES.replace(b"<!-- mp-cta:original -->\n", b"")
+        .replace(b"<!-- mp-cta:filtro -->\n<p>solo filtro</p>\n<!-- /mp-cta -->\n", b"")
+        .replace(b"<!-- /mp-cta -->\n", b"")
+    )
+    _paquete(entorno, A, extra={"frontend/index.html": HTML_CON_BLOQUES})
+    assert _instalar(entorno, A, systemctl, INDEXABLE="true").returncode == 0
+    assert _index_instalado(entorno) == original
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        b"<!-- mp-cta:filtro -->\n<p>sin cerrar</p>\n",
+        b"<p>cierra sin abrir</p>\n<!-- /mp-cta -->\n",
+        b"<!-- mp-cta:filtro -->\n<!-- mp-cta:original -->\n<!-- /mp-cta -->\n",
+        b"<!-- mp-cta:otro -->\n<p>x</p>\n<!-- /mp-cta -->\n",
+    ],
+)
+def test_bloques_cta_mal_formados_abortan_sin_activar_nada(
+    entorno: Entorno, systemctl: Path, html: bytes
+) -> None:
+    _paquete(entorno, A, extra={"frontend/index.html": html})
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "bloques mp-cta mal formados" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_bloques_cta_tambien_con_marcas_de_comentario_js(entorno: Entorno, systemctl: Path) -> None:
+    """Dentro de un <script> las marcas son /* mp-cta:modo */ (un <!-- rompería el módulo)."""
+    js = (
+        b"<script>\n/* mp-cta:original */\nvar a = 1;\n/* /mp-cta */\n"
+        b"/* mp-cta:filtro */\nvar a = 2;\n/* /mp-cta */\n</script>\n" + ROBOTS
+    )
+    _paquete(entorno, A, extra={"frontend/index.html": js})
+    assert (
+        _instalar(entorno, A, systemctl, INDEXABLE="true", MADY_CTA_FILTRO="true").returncode == 0
+    )
+    assert _index_instalado(entorno) == b"<script>\nvar a = 2;\n</script>\n" + ROBOTS

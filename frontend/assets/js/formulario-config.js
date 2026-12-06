@@ -1,4 +1,4 @@
-/* Configuración del formulario de cotización y del modo del CTA.
+/* Configuración del formulario de cotización y del filtro del CTA.
  * No se edita a mano: instalar.sh reemplaza los marcadores con valores de instalar.env (distinto en
  * staging y en producción):
  * - __TURNSTILE_SITEKEY__ por MADY_TURNSTILE_SITEKEY: la clave PÚBLICA (site key) del widget de

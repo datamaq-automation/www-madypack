@@ -278,7 +278,33 @@ commit_consola="${commit:-dev}"
 [[ "$commit_consola" =~ ^[0-9a-f]{40}$ || "$commit_consola" == "dev" ]] \
   || die "commit debe ser de 40 caracteres hexadecimales o 'dev'"
 
+# Bloques por modo del CTA (épica #474): en el HTML, las líneas entre «<!-- mp-cta:original -->» o
+# «<!-- mp-cta:filtro -->» (o «/* mp-cta:filtro */» dentro de un <script>) y «<!-- /mp-cta -->» solo quedan si coinciden con MADY_CTA_FILTRO (false = «original», true = «filtro»); las líneas
+# marcadoras se quitan siempre. Así, en modo «original» el HTML servido es el de siempre, sin rastro del
+# modo «filtro». Un bloque sin cerrar, anidado o con otro nombre aborta la instalación.
+cta_modo="original"
+if [ "${MADY_CTA_FILTRO:-false}" = "true" ]; then cta_modo="filtro"; fi
+resolver_bloques_cta() {
+  local archivo="$1" salida
+  salida="$(mktemp "${archivo}.XXXXXX")"
+  awk -v modo="$cta_modo" '
+    /^[[:space:]]*(<!-- |[/][*] )mp-cta:(original|filtro)( -->| [*][/])[[:space:]]*$/ {
+      if (dentro) { exit 2 }
+      dentro = 1; copiar = ($0 ~ ("mp-cta:" modo " ")); next
+    }
+    /^[[:space:]]*(<!-- |[/][*] )[/]mp-cta( -->| [*][/])[[:space:]]*$/ {
+      if (!dentro) { exit 2 }
+      dentro = 0; copiar = 1; next
+    }
+    /mp-cta:/ { exit 2 }
+    { if (!dentro || copiar) print }
+    END { if (dentro) exit 2 }
+  ' "$archivo" > "$salida" || { rm -f "$salida"; die "bloques mp-cta mal formados en $archivo"; }
+  cat "$salida" > "$archivo" && rm -f "$salida"
+}
+
 while IFS= read -r -d '' archivo_html; do
+  resolver_bloques_cta "$archivo_html"
   sed -i "s/__VERSION__/${version_estaticos}/g" "$archivo_html"
   if [ "$MADY_CONSOLA" = "0" ]; then
     sed -i '/<!-- CONSOLA_DESPLIEGUE -->/,/<!-- \/CONSOLA_DESPLIEGUE -->/d' "$archivo_html"
