@@ -3,7 +3,7 @@
 Archivo JSON con el conteo diario de cotizaciones, para que mady-hub lo lea. No contiene datos personales:
 ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 
-## Esquema (versión 3)
+## Esquema (versión vigente: 8)
 
 | Campo | Tipo | Descripción |
 |---|---|---|
@@ -69,6 +69,7 @@ Cada día escribe su propio archivo: `<directorio>/AAAA-MM-DD.json`, con la fech
 
 - Sin `--fecha` ni `--ayer`, usa el día de hoy en Argentina.
 - `--horas-sin-responder N`: umbral de `sin_responder` (default 24). No hace falta cambiar la unidad del timer.
+- `--fecha`: sirve también para **regenerar un día que faltó** (por ejemplo, si el timer falló): `--fecha AAAA-MM-DD` reescribe ese archivo con los datos de la base. Es idempotente salvo `sin_responder` y la mediana, que son una foto al momento de exportar.
 - `--ayer`: el día de negocio anterior al momento de correr. Es el que usa el timer diario. Excluyente con `--fecha`.
 - Lee la base en solo lectura: nunca la crea ni la modifica. Si el archivo de la base no existe, falla.
 - Escribe el archivo del día de forma atómica, con modo `0640` (dueño lee y escribe, grupo lee). Repetir la misma fecha deja el mismo archivo salvo los dos campos de seguimiento que dependen del momento.
