@@ -50,7 +50,11 @@ function documento(habilitado) {
   partes.raiz.querySelector = (s) => ({ '.mp-asistente__panel': partes.panel, '.mp-asistente__mensajes': partes.mensajes,
     '.mp-asistente__opciones': partes.opciones, form: partes.form, '.mp-asistente__verificacion': partes.verificacion })[s];
   partes.form.querySelector = () => partes.input;
-  const doc = { getElementById: (id) => ({ 'mp-asistente': partes.raiz, 'mp-asistente-abrir': partes.abrir })[id], createElement: nodo };
+  const enlaces = [nodo('a')];
+  const doc = { getElementById: (id) => ({ 'mp-asistente': partes.raiz, 'mp-asistente-abrir': partes.abrir })[id], createElement: nodo,
+    querySelectorAll: (s) => (s === '[data-abre-asistente]' ? enlaces : []) };
+  partes.enlace = enlaces[0];
+  partes.abrir.click = () => partes.abrir.oyentes.click();
   return { doc, partes };
 }
 const apagado = documento('false');
@@ -69,8 +73,18 @@ const burbujasTrasBienvenida = prendido.partes.mensajes.hijos.length;
 prendido.partes.input.value = 'mil bolsas';
 prendido.partes.form.oyentes.submit({ preventDefault() {} });
 await new Promise((r) => setTimeout(r, 0));
+respuestas.push({ ok: true, id: 'y', estado: 'saludo', respuesta: { clave: 'bienvenida', opciones: [], dato: null, texto: '' } });
+const conEnlace = documento('true');
+montar(conEnlace.doc, crearConversacion(pedir));
+let enlacePrevino = false;
+conEnlace.partes.enlace.oyentes.click({ preventDefault() { enlacePrevino = true; } });
+await new Promise((r) => setTimeout(r, 0));
+const sinAsistente = documento('false');
+montar(sinAsistente.doc, crearConversacion(pedir));
+const enlaceSinAsistente = Object.keys(sinAsistente.partes.enlace.oyentes).length;
 console.log(JSON.stringify({
   sinIniciar, inicio, papel, error, vacio, pedidos,
+  enlacePrevino, panelAbiertoPorEnlace: conEnlace.partes.abrir.atributos['aria-expanded'], enlaceSinAsistente,
   montadoApagado, abrirApagadoOculto: apagado.partes.abrir.hidden, abrirVisible, burbujasTrasBienvenida,
   burbujas: prendido.partes.mensajes.hijos.map((h) => [h.className, h.textContent]),
   botones: prendido.partes.opciones.hijos.map((h) => h.textContent),
@@ -127,3 +141,11 @@ def test_texto_vacio_no_muestra_burbuja_y_todo_va_como_texto(resultado: dict[str
 
 def test_el_modulo_nunca_usa_innerhtml() -> None:
     assert "innerHTML" not in MODULO.read_text(encoding="utf-8")
+
+
+def test_el_enlace_cotiza_online_abre_el_asistente_y_sin_asistente_sigue_su_href(
+    resultado: dict[str, Any],
+) -> None:
+    assert resultado["enlacePrevino"] is True
+    assert resultado["panelAbiertoPorEnlace"] == "true"
+    assert resultado["enlaceSinAsistente"] == 0
