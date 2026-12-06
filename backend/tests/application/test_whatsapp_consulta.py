@@ -1,6 +1,6 @@
-"""Modo «filtro» del CTA (#477): la consulta de «Escribinos» recibe el WhatsApp por correo.
+"""CTA_FILTRO=true (#477): la consulta de «Escribinos» recibe el WhatsApp por correo.
 
-Apagado por defecto: solo se envía si la política lo habilita (modo filtro y
+Apagado por defecto: solo se envía si la política lo habilita (CTA_FILTRO=true y
 MAIL_WHATSAPP_CONSULTAS).
 El mensaje del cliente no se repite en el correo.
 """
@@ -40,7 +40,7 @@ def test_con_el_modo_filtro_la_consulta_recibe_el_whatsapp() -> None:
 
 
 def test_sin_habilitarlo_la_consulta_no_recibe_nada() -> None:
-    """Por defecto (modo original o interruptor apagado): como antes, solo llega a Madypack."""
+    """Por defecto (CTA_FILTRO=false o interruptor apagado): como antes, solo llega a Madypack."""
     caso, repo, correo, _ = _caso(_politica(mail_confirmacion=True))
     assert caso.ejecutar(_consulta()).ok
     assert correo is not None and len(correo.enviados) == 1

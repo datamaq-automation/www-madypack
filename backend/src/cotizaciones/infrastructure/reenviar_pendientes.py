@@ -34,7 +34,7 @@ def ejecutar_reenvio(
     repo = repositorio or RepositorioSQLite(
         ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
     )
-    entrega_whatsapp = ajustes.cta_modo == "filtro" and ajustes.mail_whatsapp_consultas
+    entrega_whatsapp = ajustes.cta_filtro and ajustes.mail_whatsapp_consultas
     if confirmar and not ajustes.mail_habilitado:
         return 2, (
             "MAIL_HABILITADO=false: no se envió nada. Poné MAIL_HABILITADO=true en backend/.env "

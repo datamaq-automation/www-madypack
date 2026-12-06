@@ -1,4 +1,4 @@
-"""Modo del CTA (#474, #475): formulario-config.js es el único punto de lectura y lo normaliza.
+"""Filtro del CTA (#474, #475): formulario-config.js es el único punto de lectura y lo normaliza.
 
 Se ejecuta el archivo real del repo con Node (vm), con un `document` mínimo; sin navegador.
 """
@@ -20,7 +20,7 @@ NODE = shutil.which("node")
 RUNNER = r"""
 const vm = require('node:vm');
 const fs = require('node:fs');
-const marca = "'__CTA_MODO__'";
+const marca = "'__CTA_FILTRO__'";
 const fuente = fs.readFileSync(process.argv[1], 'utf8').replace(marca, process.argv[2]);
 const atributos = {};
 const raiz = { setAttribute: (k, v) => { atributos[k] = v; } };
@@ -28,7 +28,7 @@ const contexto = { document: { documentElement: raiz } };
 contexto.window = contexto;
 vm.createContext(contexto);
 vm.runInContext(fuente, contexto);
-process.stdout.write(JSON.stringify({ modo: contexto.MP_CTA_MODO, atributos }));
+process.stdout.write(JSON.stringify({ filtro: contexto.MP_CTA_FILTRO, atributos }));
 """
 
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node no está instalado")
@@ -46,24 +46,25 @@ def _modo(literal: str) -> dict[str, Any]:
     return resultado
 
 
-def test_el_repo_trae_el_marcador_y_sin_reemplazar_es_original() -> None:
-    assert "'__CTA_MODO__'" in CONFIG.read_text(encoding="utf-8")
-    assert _modo("'__CTA_MODO__'")["modo"] == "original"
+def test_el_repo_trae_el_marcador_y_sin_reemplazar_es_false() -> None:
+    assert "'__CTA_FILTRO__'" in CONFIG.read_text(encoding="utf-8")
+    assert _modo("'__CTA_FILTRO__'")["filtro"] is False
 
 
 @pytest.mark.parametrize(
     ("literal", "esperado"),
     [
-        ("'filtro'", "filtro"),
-        ("'original'", "original"),
-        ("''", "original"),
-        ("'Filtro'", "original"),
-        ("'otra-cosa'", "original"),
-        ("undefined", "original"),
-        ("true", "original"),
+        ("'true'", True),
+        ("'false'", False),
+        ("''", False),
+        ("'True'", False),
+        ("'1'", False),
+        ("'filtro'", False),
+        ("undefined", False),
+        ("true", False),
     ],
 )
-def test_solo_filtro_activa_el_modo_filtro(literal: str, esperado: str) -> None:
+def test_solo_la_cadena_true_activa_el_filtro(literal: str, esperado: bool) -> None:
     resultado = _modo(literal)
-    assert resultado["modo"] == esperado
-    assert resultado["atributos"] == {"data-cta-modo": esperado}
+    assert resultado["filtro"] is esperado
+    assert resultado["atributos"] == {"data-cta-filtro": str(esperado).lower()}

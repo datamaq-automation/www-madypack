@@ -175,8 +175,8 @@ def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
 
 def validar_consulta(datos: Mapping[str, str], *, exigir_necesidad: bool = False) -> Cotizacion:
     """«Escribinos» (SPEC 20): los mismos datos de contacto y un mensaje obligatorio, sin bolsas.
-    En modo «filtro» (#474, criterio #480 opción A) se exige además qué necesita: tipo de bolsa y
-    cantidad aproximada, que se anteponen al mensaje. Lanza ErroresDeValidacion."""
+    Con el filtro del CTA activo (#474, criterio #480 opción A) se exige además qué necesita: tipo
+    de bolsa y cantidad aproximada, que se anteponen al mensaje. Lanza ErroresDeValidacion."""
     errores: list[str] = []
     nombre, empresa, email, celular = _validar_contacto(datos, errores)
     mensaje = _bloque(datos.get("mensaje", ""), LARGO_MENSAJE_CONSULTA)
