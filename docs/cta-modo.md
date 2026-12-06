@@ -17,3 +17,17 @@ Decisión del dueño (06/12/2026): una variable define cómo se presenta el cont
 Reinstalar el release con el valor nuevo. `formulario-config.js` se versiona por contenido, así que la URL cambia sola; si Cloudflare lo tiene en caché, ver #180. Rollback: volver al valor anterior y reinstalar.
 
 Este cambio no altera lo que ve el público: con el valor por defecto, la portada queda igual.
+
+## Bloques por modo en el HTML (regla del dueño, 06/12/2026: en «original» la portada no cambia)
+Todo lo que solo existe en modo «filtro» (botones nuevos, sección «Escribinos», widget, su CSS y JS) va entre marcas en líneas propias:
+
+```html
+<!-- mp-cta:filtro -->
+...solo en modo filtro...
+<!-- /mp-cta -->
+<!-- mp-cta:original -->
+...solo en modo original (lo que el filtro reemplaza: botón flotante, botones actuales)...
+<!-- /mp-cta -->
+```
+
+`instalar.sh` deja solo los bloques del modo elegido y quita las marcas, así que en «original» el HTML instalado es el de siempre, sin rastro del modo «filtro». Un bloque sin cerrar, anidado o con otro nombre aborta la instalación. El CSS y el JS propios del modo «filtro» van en archivos aparte, enlazados solo desde un bloque `filtro`. Cada PR de frontend lleva una prueba que compara el HTML resuelto en «original» con el actual.
