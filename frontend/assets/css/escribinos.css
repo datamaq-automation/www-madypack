@@ -1,4 +1,4 @@
-/* Filtro del CTA activo (MADY_CTA_FILTRO=true, épica #474): solo se enlaza desde un bloque mp-cta:filtro de index.html.
+/* Filtro del CTA activo (MADY_CTA_FILTRO=true, épica #474): solo se enlaza desde el bloque del modo «filtro» de index.html.
    Con false este archivo no se carga. */
 .mp-escribinos { padding: 64px 0; }
 .mp-escribinos__form { display: grid; gap: 8px; max-width: 560px; }
