@@ -137,11 +137,12 @@ def crear_router(
     resenas: FuenteResenas | None = None,
     precios: Mapping[str, object] | None = None,
     clics: ContarClicWhatsapp | None = None,
+    consultas: bool = False,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
     _rutas_publicas(router, commit, resenas, precios)
     _rutas_de_redireccion(router, clics)
-    _rutas_de_cotizacion(router, caso, ip_config)
+    _rutas_de_cotizacion(router, caso, ip_config, consultas)
     return router
 
 
@@ -198,7 +199,9 @@ def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsapp | None) -
         return RedirectResponse(url_whatsapp(), status_code=302)
 
 
-def _rutas_de_cotizacion(router: APIRouter, caso: RegistrarCotizacion, ip_config: IpConfig) -> None:
+def _rutas_de_cotizacion(
+    router: APIRouter, caso: RegistrarCotizacion, ip_config: IpConfig, consultas: bool
+) -> None:
     @router.post("/cotizaciones")
     async def crear_cotizacion(
         request: Request,
@@ -208,6 +211,9 @@ def _rutas_de_cotizacion(router: APIRouter, caso: RegistrarCotizacion, ip_config
         if rechazo is not None:
             return rechazo
         return await _recibir_cotizacion(request, caso, ip_config, idempotency_key)
+
+    if not consultas:
+        return  # «Escribinos» solo existe con el filtro del CTA activo (CTA_FILTRO=true)
 
     @router.post("/consultas")
     async def crear_consulta(

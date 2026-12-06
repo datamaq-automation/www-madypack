@@ -6,9 +6,11 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
-from tests.api.test_rutas import JSON, _ajustes, _cliente
+from tests.api.test_rutas import JSON, _ajustes, _envio
+from tests.api.test_rutas import _cliente as _cliente_base
 from tests.application.fakes import CorreoEnMemoria
 
 CONSULTA: dict[str, str] = {
@@ -18,8 +20,16 @@ CONSULTA: dict[str, str] = {
     "celular": "",
     "mensaje": "¿Hacen bolsas con fuelle de 12 cm?\nGracias",
     "web": "",
+    "tipo_bolsa": "Bolsa de papel",
+    "cantidad_aprox": "2000",
     "t": "5000",
 }
+
+
+def _cliente(tmp_path: Path, **kwargs: Any) -> Any:
+    """Como _cliente de test_rutas, pero con el filtro del CTA activo: sin él no hay /consultas."""
+    kwargs.setdefault("ajustes", _ajustes(tmp_path, cta_filtro=True))
+    return _cliente_base(tmp_path, **kwargs)
 
 
 def _consulta(cliente: TestClient, campos: dict[str, str] | None = None, **extra: Any) -> Any:
@@ -41,7 +51,15 @@ def test_una_consulta_valida_se_guarda_con_canal_correo_y_sin_bolsas(tmp_path: P
     filas = _columnas(
         ajustes.ruta_base_datos, "canal_entrada", "cantidad", "comentarios", "valor_estimado"
     )
-    assert filas == [("correo", 0, CONSULTA["mensaje"], None)]
+    assert filas == [
+        (
+            "correo",
+            0,
+            f"Tipo de bolsa: {CONSULTA['tipo_bolsa']}\n"
+            f"Cantidad aproximada: {CONSULTA['cantidad_aprox']}\n\n{CONSULTA['mensaje']}",
+            None,
+        )
+    ]
 
 
 def test_sin_mensaje_responde_422(tmp_path: Path) -> None:
@@ -98,6 +116,7 @@ def test_la_misma_clave_de_idempotencia_no_duplica(tmp_path: Path) -> None:
 def test_ventas_recibe_la_consulta_y_el_cliente_no_recibe_confirmacion(tmp_path: Path) -> None:
     ajustes = _ajustes(
         tmp_path,
+        cta_filtro=True,
         mail_habilitado=True,
         mail_confirmacion=True,
         smtp_host="smtp.ejemplo.test",
@@ -115,3 +134,29 @@ def test_ventas_recibe_la_consulta_y_el_cliente_no_recibe_confirmacion(tmp_path:
     assert "&lt;b&gt;hola&lt;/b&gt;" in mensaje.html and "<b>hola" not in mensaje.html
     assert "<b>hola</b>" in mensaje.texto
     assert _columnas(ajustes.ruta_base_datos, "estado_confirmacion") == [("no_aplica",)]
+
+
+def test_sin_el_filtro_del_cta_la_ruta_no_existe_y_el_formulario_sigue_andando(
+    tmp_path: Path,
+) -> None:
+    cliente, _, _ = _cliente_base(tmp_path)  # CTA_FILTRO por defecto: false
+    assert _consulta(cliente, headers=JSON).status_code == 404
+    assert _envio(cliente, headers=JSON).status_code == 200
+
+
+def test_con_el_filtro_del_cta_la_ruta_existe(tmp_path: Path) -> None:
+    cliente, _, _ = _cliente(tmp_path)
+    assert _consulta(cliente, headers=JSON).status_code == 200
+
+
+def test_el_backend_arranca_con_la_variable_ausente_y_con_los_dos_valores(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for valor, hay_ruta in ((None, False), ("false", False), ("true", True)):
+        if valor is None:
+            monkeypatch.delenv("CTA_FILTRO", raising=False)
+        else:
+            monkeypatch.setenv("CTA_FILTRO", valor)
+        carpeta = tmp_path / (valor or "ausente")
+        cliente, _, _ = _cliente_base(carpeta)  # lee CTA_FILTRO del entorno
+        assert (_consulta(cliente, headers=JSON).status_code != 404) is hay_ruta
