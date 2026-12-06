@@ -4,8 +4,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-
-from cotizaciones.infrastructure.datos_sinteticos import VERSION_DE_PRUEBA, main
+from tools.datos_sinteticos import VERSION_DE_PRUEBA, main
 
 
 def _filas(ruta: Path) -> list[sqlite3.Row]:
