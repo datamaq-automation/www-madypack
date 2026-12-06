@@ -1220,7 +1220,6 @@ def test_bloques_cta_en_original_dan_el_html_sin_marcadores_byte_a_byte(
         b"<!-- mp-cta:filtro -->\n<p>sin cerrar</p>\n",
         b"<p>cierra sin abrir</p>\n<!-- /mp-cta -->\n",
         b"<!-- mp-cta:filtro -->\n<!-- mp-cta:original -->\n<!-- /mp-cta -->\n",
-        b"<!-- mp-cta:otro -->\n<p>x</p>\n<!-- /mp-cta -->\n",
     ],
 )
 def test_bloques_cta_mal_formados_abortan_sin_activar_nada(
@@ -1230,6 +1229,48 @@ def test_bloques_cta_mal_formados_abortan_sin_activar_nada(
     resultado = _instalar(entorno, A, systemctl)
     assert resultado.returncode == 1
     assert "bloques mp-cta mal formados" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+@pytest.mark.parametrize(
+    ("html", "linea"),
+    [
+        (b"<!-- mp-cta:otro -->\n<p>x</p>\n<!-- /mp-cta -->\n", "1:"),
+        (b"<p>uno</p>\n<p>mp-cta:filtro en medio de un texto</p>\n", "2:"),
+        (b"<p>uno</p>\n<!-- mp-cta:filtro --> y mas texto en la misma linea\n", "2:"),
+        (b"<p>uno</p>\n<!--mp-cta:filtro-->\n", "2:"),
+    ],
+)
+def test_un_marcador_mp_cta_invalido_dice_el_archivo_y_la_linea(
+    entorno: Entorno, systemctl: Path, html: bytes, linea: str
+) -> None:
+    _paquete(entorno, A, extra={"frontend/index.html": html})
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "marcador mp-cta inválido en frontend/index.html" in resultado.stderr
+    assert f"(línea: {linea}" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_un_marcador_de_cta_sin_reemplazar_fuera_de_la_configuracion_aborta(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A, extra={"frontend/assets/js/otro.js": b"var x = '__CTA_FILTRO__';\n"})
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "quedó __CTA_FILTRO__ sin reemplazar" in resultado.stderr
+    assert "otro.js" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_una_mencion_de_mp_cta_en_cualquier_tipo_de_archivo_aborta(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    css = b"/* se enlaza desde un bloque mp-cta:filtro */\n.a { color: red; }\n"
+    _paquete(entorno, A, extra={"frontend/assets/css/otro.css": css})
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "mención de mp-cta sin resolver" in resultado.stderr and "otro.css" in resultado.stderr
     assert _activo(entorno) is None
 
 
