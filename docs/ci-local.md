@@ -11,3 +11,9 @@ Actions está apagado (decisión del dueño, 22/11/2026). La verificación es lo
 | Antes de cada push (opcional) | `git config core.hooksPath .githooks` (una vez por clon) | corre `ci.sh --rapido`; se saltea con `git push --no-verify` |
 
 `pre-merge.sh` no hace push, no mergea ni toca servidores. Si hay Node y el clon no trae `node_modules`, corre `npm ci --ignore-scripts` en el clon (necesita red). Sale con 0 solo si el PR está abierto, con la base esperada, fusiona limpio, tiene menos de 400 líneas y `ci.sh` estricto sale en verde.
+
+## Guarda del frontend servido (modo `MADY_CTA_FILTRO=false`)
+De release a release, mientras se trabaja solo en backend, el frontend que ve el público no cambia. Dos piezas, mismo cálculo (`backend/tools/huella_frontend.py`: SHA-256 por archivo de `frontend/`, HTML resuelto en modo «original» con el awk del instalador; el modo `true` y sus archivos exclusivos —`escribinos.css`, `asistente.css`, `js/asistente/`— no entran):
+- **Test (corre en `ci.sh`):** `tests/frontend/test_guarda_frontend.py` compara con la línea base versionada `backend/tests/frontend_baseline.json`. Si un cambio de frontend es a propósito: `python backend/tools/huella_frontend.py --actualizar` y el diff de esa línea base queda visible en el PR (qué archivos cambian).
+- **Script para el PR develop → main:** `scripts/verificar-frontend-igual.sh origin/main` compara HEAD con la referencia y su salida va al cuerpo del release («frontend sin cambios: verificado» o la lista de archivos que cambian).
+La línea base nace de `develop` (`efa1331`), que **no** es idéntica a producción (`1ea63fe`): difiere en `index.html` y `formulario-config.js` y trae `cotizacion/formulario.js` (refactor #76/#426 y la variable del filtro).
