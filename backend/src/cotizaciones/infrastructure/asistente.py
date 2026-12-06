@@ -25,7 +25,7 @@ from cotizaciones.application.puertos import (
 )
 from cotizaciones.application.registrar_cotizacion import VENTANA_LIMITE
 from cotizaciones.domain.limite_ip import clave_de_limite
-from cotizaciones.domain.retencion import sumar_meses
+from cotizaciones.domain.retencion import PLAZO_ASISTENTE_MESES, sumar_meses
 from cotizaciones.infrastructure.config import Ajustes
 from cotizaciones.infrastructure.cotizador_asistente import CotizadorConFuentePrecios
 
@@ -42,9 +42,8 @@ def router_asistente(
     verificador: VerificadorHumano | None,
     ip_config: IpConfig,
 ) -> APIRouter:
-    meses = ajustes.retencion_cotizaciones_meses
     conversaciones = RepositorioConversacionesSQLite(
-        ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, meses)
+        ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, PLAZO_ASISTENTE_MESES)
     )
     conversar = Conversar(
         conversaciones, CotizadorConFuentePrecios(precios), reloj, faq=cargar_faq()
