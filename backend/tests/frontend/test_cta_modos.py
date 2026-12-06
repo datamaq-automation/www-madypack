@@ -102,3 +102,17 @@ def test_el_asistente_solo_esta_en_filtro_y_apagado_y_su_css_va_aparte(tmp_path:
     assert 'id="mp-asistente"' in filtro and 'data-habilitado="false"' in filtro
     assert "assets/js/asistente/asistente.js" in filtro and "assets/css/asistente.css" in filtro
     assert "mp-asistente" not in (RAIZ / "frontend" / "assets" / "css" / "estilos.css").read_text()
+
+
+def test_ningun_archivo_del_frontend_menciona_mp_cta_salvo_el_html_con_bloques() -> None:
+    """El criterio estricto del instalador (sin `mp-cta` en lo publicado) vale para todo tipo de
+    archivo: los comentarios de CSS y JS no usan la marca, solo los bloques de index.html."""
+    frontend = RAIZ / "frontend"
+    con_marca = [
+        str(p.relative_to(frontend))
+        for p in frontend.rglob("*")
+        if p.is_file()
+        and p.suffix in {".css", ".js", ".html", ".xml", ".txt", ".json", ".webmanifest"}
+        and "mp-cta" in p.read_text(encoding="utf-8", errors="ignore")
+    ]
+    assert con_marca == ["index.html"]
