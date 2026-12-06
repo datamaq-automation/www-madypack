@@ -1,0 +1,5 @@
+/* Modo «filtro» del CTA (épica #474): solo se enlaza desde un bloque mp-cta:filtro de index.html.
+   En modo «original» este archivo no se carga. */
+.mp-escribinos { padding: 64px 0; }
+.mp-escribinos__form { display: grid; gap: 8px; max-width: 560px; }
+.mp-escribinos__form .mp-btn { justify-self: start; margin-top: 8px; }

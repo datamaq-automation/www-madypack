@@ -1226,3 +1226,16 @@ def test_bloques_cta_mal_formados_abortan_sin_activar_nada(
     assert resultado.returncode == 1
     assert "bloques mp-cta mal formados" in resultado.stderr
     assert _activo(entorno) is None
+
+
+def test_bloques_cta_tambien_con_marcas_de_comentario_js(entorno: Entorno, systemctl: Path) -> None:
+    """Dentro de un <script> las marcas son /* mp-cta:modo */ (un <!-- rompería el módulo)."""
+    js = (
+        b"<script>\n/* mp-cta:original */\nvar a = 1;\n/* /mp-cta */\n"
+        b"/* mp-cta:filtro */\nvar a = 2;\n/* /mp-cta */\n</script>\n" + ROBOTS
+    )
+    _paquete(entorno, A, extra={"frontend/index.html": js})
+    assert (
+        _instalar(entorno, A, systemctl, INDEXABLE="true", MADY_CTA_MODO="filtro").returncode == 0
+    )
+    assert _index_instalado(entorno) == b"<script>\nvar a = 2;\n</script>\n" + ROBOTS

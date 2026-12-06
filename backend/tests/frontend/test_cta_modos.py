@@ -1,0 +1,92 @@
+"""Portada por modo del CTA (#474): «original» es idéntica a la de antes; «filtro» trae lo nuevo.
+
+El HTML se resuelve con el mismo programa awk que usa deploy/instalar.sh (se extrae del script),
+así que lo que se prueba es lo que se instala.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parents[3]
+INDEX = RAIZ / "frontend" / "index.html"
+# SHA-256 de la portada de develop del 06/12/2026 (antes del modo del CTA). Si cambiás a propósito
+# la portada «original», actualizá este valor en el mismo PR y dejá escrito el motivo.
+HUELLA_ORIGINAL = "b81def317789bcb891b6d29ecf89e2721f747d191975e0b7b62fb9f9c8435283"
+INSTALAR = RAIZ / "deploy" / "instalar.sh"
+
+pytestmark = pytest.mark.skipif(shutil.which("awk") is None, reason="awk no está instalado")
+
+
+def _resolver(modo: str, tmp_path: Path) -> str:
+    programa = re.search(
+        r"awk -v modo=\"\$cta_modo\" '(.*?)' \"\$archivo\"", INSTALAR.read_text(), re.S
+    )
+    assert programa, "no se encontró el programa awk en instalar.sh"
+    awk = tmp_path / "bloques.awk"
+    awk.write_text(programa.group(1), encoding="utf-8")
+    salida = subprocess.run(
+        ["awk", "-v", f"modo={modo}", "-f", str(awk), str(INDEX)],
+        capture_output=True,
+        check=True,
+        timeout=30,
+    )
+    return salida.stdout.decode("utf-8")
+
+
+def test_original_es_identico_a_la_portada_de_antes(tmp_path: Path) -> None:
+    """Regla del dueño (06/12/2026): sin MADY_CTA_MODO=filtro la portada no cambia ni un byte."""
+    html = _resolver("original", tmp_path).encode("utf-8")
+    assert hashlib.sha256(html).hexdigest() == HUELLA_ORIGINAL
+
+
+@pytest.mark.parametrize("modo", ["original", "filtro"])
+def test_no_quedan_marcas_ni_bloques_del_otro_modo(modo: str, tmp_path: Path) -> None:
+    assert "mp-cta" not in _resolver(modo, tmp_path)
+
+
+def test_original_no_trae_nada_del_modo_filtro(tmp_path: Path) -> None:
+    html = _resolver("original", tmp_path)
+    for marca in ('id="escribinos"', "Cotizá online", "/api/consultas", "escribinos.css"):
+        assert marca not in html
+
+
+def test_filtro_cambia_botones_y_no_muestra_el_whatsapp(tmp_path: Path) -> None:
+    html = _resolver("filtro", tmp_path)
+    assert 'href="#cotizar">Cotizá online<' in html and 'href="#escribinos">Escribinos<' in html
+    assert "Ver productos" not in html and "Cotizá tu pedido" not in html
+    assert (
+        "js-whatsapp" not in html and "mp-wa-float" not in html and "api.whatsapp.com" not in html
+    )
+    assert "WhatsApp: +54" not in html
+    assert "querySelector('.js-whatsapp')" not in html
+    assert "assets/css/escribinos.css" in html
+
+
+def test_filtro_trae_el_formulario_con_los_campos_del_backend(tmp_path: Path) -> None:
+    html = _resolver("filtro", tmp_path)
+    seccion = re.search(r'<section class="mp-escribinos".*?</section>', html, re.S)
+    assert seccion
+    assert (
+        '<form class="mp-escribinos__form" action="/api/consultas" method="post">'
+        in seccion.group(0)
+    )
+    assert set(re.findall(r'name="([^"]+)"', seccion.group(0))) == {
+        "nombre",
+        "empresa",
+        "email",
+        "celular",
+        "mensaje",
+        "web",
+    }
+
+
+def test_el_css_del_filtro_va_aparte_y_estilos_no_cambia() -> None:
+    assert (RAIZ / "frontend" / "assets" / "css" / "escribinos.css").is_file()
+    assert "mp-escribinos" not in (RAIZ / "frontend" / "assets" / "css" / "estilos.css").read_text()
