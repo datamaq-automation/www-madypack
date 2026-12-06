@@ -36,7 +36,10 @@ pytestmark = pytest.mark.skipif(NODE is None, reason="Node no está instalado")
 def _modo(literal: str) -> dict:
     salida = subprocess.run(
         [NODE or "node", "-e", RUNNER, str(CONFIG), literal],
-        capture_output=True, text=True, check=True, timeout=30,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
     )
     return json.loads(salida.stdout)
 
