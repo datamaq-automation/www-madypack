@@ -53,3 +53,6 @@ Con el filtro activo el formulario pide **Tipo de bolsa*** (ayuda «Por ejemplo:
 
 ## `POST /api/consultas` solo existe con el filtro activo
 Con `CTA_FILTRO=false` (el valor por defecto) la ruta de «Escribinos» no se monta y responde 404: el modo actual no suma superficie pública. Con `CTA_FILTRO=true` funciona como siempre. `/api/cotizaciones` no cambia en ningún modo.
+
+## Verificación de la coincidencia de las dos variables
+`scripts/verificar-sitio.sh` (y `desplegar-produccion.sh --verificar-despues`) compara, solo con lecturas públicas, lo que publica la página (`ctaFiltro` en `formulario-config.js`, es `MADY_CTA_FILTRO`) con lo que responde el backend a `GET /api/consultas` (405 = la ruta existe, `CTA_FILTRO=true`; 404 = no existe, `false`). Si difieren, falla con el motivo; si el sitio publicado es de un release anterior al filtro, lo informa y no compara. Lógica en `scripts/lib/coherencia-cta.sh`, con tests.
