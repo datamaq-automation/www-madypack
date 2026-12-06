@@ -897,3 +897,13 @@ systemctl daemon-reload
 - [ ] Recargar `madypack-respaldo.service` con la unidad nueva (`daemon-reload`), después del merge y del despliegue, con OK del dueño.
 - [ ] Verificar después del próximo respaldo diario (03:30): `/var/lib/madypack-exportes/ultimo-respaldo.json` existe, con `respaldo_utc` reciente y permisos `-rw-r----- madypack madypack-exportes`.
 - [ ] Confirmar que `mady-hub` lo lee (y no lee otros archivos de la carpeta).
+
+### Copia en Cloudflare R2 (decisión del dueño, 05/12/2026; falta aplicar)
+La copia **ya cifrada con age** se sube a un bucket de R2 (`madypack-respaldos`, bloqueo de 14 días y ciclo de vida de 15 días, configurados en el panel de Cloudflare, no en el código). Procedimiento completo y pasos del dueño: `docs/procedimiento-respaldo-r2.md` (repo `mady`).
+- **Código:** `backend/src/cotizaciones/infrastructure/subir_respaldo_r2.py`, solo biblioteca estándar (firma SigV4 con `hmac` y `hashlib`, `urllib`): **no agrega dependencias** al servidor ni a `requirements`.
+- **Unidades (borrador):** `deploy/madypack-respaldo-r2.service` (oneshot, usuario `madypack`) y `deploy/madypack-respaldo-r2.timer` (04:00, después del respaldo de las 03:30).
+- **Credenciales:** `/etc/madypack/r2.env` (600, root) con `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`; la unidad lo lee con `EnvironmentFile=-` (el guion lo hace opcional). **Sin ese archivo está apagado**: sale con 0 y no toca el respaldo local.
+- **Qué sube y qué no:** solo los `madypack-*.db.age`. Nunca la base en claro ni el `.sha256`. Nunca borra ni sobrescribe: `HEAD` primero (si existe, no se toca; con otro tamaño es un error) y `PUT` con `If-None-Match: *`.
+- **Estado para el parte:** escribe `ultimo-respaldo-r2.json` en la carpeta del export con `ultima_copia_utc`, `edad_horas` y `estado`: `ok`; `alerta` (a más de 36 h o sin copia en R2); `apagado` (falta la configuración de R2, sale con 0); `sin_origen` (la carpeta de copias no existe o no tiene ningún `.db.age`, sale con 1). No hay `OnFailure=`: la alerta es el parte diario.
+- **Carpeta de origen:** `R2_ORIGEN`, por defecto `/var/lib/respaldo-externo/madypack` (madypack:respaldo-externo 2750, confirmada por DevOps).
+- **Rollback:** `systemctl disable --now madypack-respaldo-r2.timer` y borrar `/etc/madypack/r2.env`; para cortar el acceso, revocar el token en el panel.
