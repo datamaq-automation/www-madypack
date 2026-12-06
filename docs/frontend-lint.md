@@ -51,3 +51,6 @@ los módulos del import map, imágenes con la variante más grande de cada `srcs
 informe: no tiene topes y nunca hace fallar el gate. No cuenta los enlaces que se descargan a pedido (el catálogo PDF)
 ni las imágenes que se piden desde el CSS. A mano: `cd backend && .venv/bin/python -m tools.peso_portada`.
 Los topes (opción B) los decide el dueño.
+
+## JS embebido en el HTML (#240, ítem 2)
+`eslint frontend/assets/js` no ve el JavaScript que vive dentro de `<script>` en `frontend/*.html` (la mayor parte de `index.html`, ver #76). `./scripts/ci.sh` corre además `python -m tools.lint_html_inline` (desde `backend/`): resuelve los bloques `mp-cta` de **los dos modos** (`original` y `filtro`, con el mismo awk de `deploy/instalar.sh`), extrae los `<script>` en línea (sin `src`, JSON ni import map) y corre ESLint sobre cada uno con el nombre virtual `frontend/assets/js/_inline/<página>-<modo>-<n>.js`, que aplica el bloque de `eslint.config.mjs` para `_inline`: `mpTrack` y `mpDebug` como globales (los publican scripts anteriores), `catch` vacío permitido (la medición nunca debe romper el formulario) y `textoMinimo` sin uso permitido (solo se usa en el modo `original`). Con `CI_ESTRICTO=1`, si falta Node o `npm ci`, falla.
