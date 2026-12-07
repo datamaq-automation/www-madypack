@@ -1167,6 +1167,105 @@ def test_cta_filtro_invalido_aborta_sin_activar_nada(
     assert _activo(entorno) is None
 
 
+# --- Renombre (dueño, 06/12/2026): MADY_CTA_ASISTIDO; MADY_CTA_FILTRO, alias con aviso ---
+CONFIG_CON_ASISTIDO = (
+    b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
+    b"  ctaAsistido: '__CTA_ASISTIDO__'\n};\n"
+)
+
+
+@pytest.mark.parametrize("config", [CONFIG_CON_ASISTIDO, CONFIG_CON_FILTRO])
+@pytest.mark.parametrize("valor", ["true", "false"])
+def test_cta_asistido_reemplaza_el_comodin_nuevo_y_el_viejo_sin_aviso(
+    entorno: Entorno, systemctl: Path, valor: str, config: bytes
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: config})
+    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=valor)
+    assert resultado.returncode == 0, resultado.stderr
+    cfg = _formulario(entorno)
+    assert f"'{valor}'" in cfg and "__CTA_" not in cfg
+    assert "nombre viejo" not in resultado.stderr
+
+
+@pytest.mark.parametrize("valor", ["true", "false"])
+def test_el_nombre_viejo_solo_se_usa_con_aviso(
+    entorno: Entorno, systemctl: Path, valor: str
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
+    resultado = _instalar(entorno, A, systemctl, MADY_CTA_FILTRO=valor)
+    assert resultado.returncode == 0, resultado.stderr
+    assert f"ctaAsistido: '{valor}'" in _formulario(entorno)
+    assert "MADY_CTA_FILTRO es el nombre viejo de MADY_CTA_ASISTIDO" in resultado.stderr
+
+
+@pytest.mark.parametrize("valor", ["true", "false"])
+def test_los_dos_nombres_con_el_mismo_valor_instalan(
+    entorno: Entorno, systemctl: Path, valor: str
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
+    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=valor, MADY_CTA_FILTRO=valor)
+    assert resultado.returncode == 0, resultado.stderr
+    assert f"ctaAsistido: '{valor}'" in _formulario(entorno)
+
+
+@pytest.mark.parametrize(("nuevo", "viejo"), [("true", "false"), ("false", "true")])
+def test_los_dos_nombres_con_valores_distintos_abortan_sin_activar_nada(
+    entorno: Entorno, systemctl: Path, nuevo: str, viejo: str
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
+    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=nuevo, MADY_CTA_FILTRO=viejo)
+    assert resultado.returncode == 1
+    assert "tienen valores distintos" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+@pytest.mark.parametrize("valor", ["True", "1", "asistido", "true;x"])
+def test_cta_asistido_invalido_aborta_sin_activar_nada(
+    entorno: Entorno, systemctl: Path, valor: str
+) -> None:
+    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
+    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=valor)
+    assert resultado.returncode == 1
+    assert "MADY_CTA_ASISTIDO debe ser true o false" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+HTML_CON_BLOQUES_NUEVOS = (
+    b"<h1>base</h1>\n"
+    b"<!-- mp-cta:directo -->\n<p>solo directo</p>\n<!-- /mp-cta -->\n"
+    b"<!-- mp-cta:asistido -->\n<p>solo asistido</p>\n<!-- /mp-cta -->\n"
+    b"<!-- mp-cta:original -->\n<p>viejo directo</p>\n<!-- /mp-cta -->\n"
+    b"<!-- mp-cta:filtro -->\n<p>viejo asistido</p>\n<!-- /mp-cta -->\n"
+    b"<p>comun</p>\n" + b'<meta name="robots" content="index, follow">\n'
+)
+DIRECTO = (b"solo directo", b"viejo directo")
+ASISTIDO = (b"solo asistido", b"viejo asistido")
+
+
+@pytest.mark.parametrize(
+    ("variables", "quedan", "salen"),
+    [
+        ({}, DIRECTO, ASISTIDO),
+        ({"MADY_CTA_ASISTIDO": "false"}, DIRECTO, ASISTIDO),
+        ({"MADY_CTA_ASISTIDO": "true"}, ASISTIDO, DIRECTO),
+        ({"MADY_CTA_FILTRO": "true"}, ASISTIDO, DIRECTO),
+    ],
+)
+def test_marcadores_nuevos_y_viejos_resuelven_al_mismo_modo(
+    entorno: Entorno,
+    systemctl: Path,
+    variables: dict[str, str],
+    quedan: tuple[bytes, ...],
+    salen: tuple[bytes, ...],
+) -> None:
+    _paquete(entorno, A, extra={"frontend/index.html": HTML_CON_BLOQUES_NUEVOS})
+    resultado = _instalar(entorno, A, systemctl, INDEXABLE="true", **variables)
+    assert resultado.returncode == 0, resultado.stderr
+    html = _index_instalado(entorno)
+    assert all(t in html for t in quedan) and not any(t in html for t in salen)
+    assert b"mp-cta" not in html
+
+
 # --- Bloques del CTA (#474): queda solo el bloque del valor de MADY_CTA_FILTRO; sin marcas ---
 ROBOTS = b'<meta name="robots" content="index, follow">\n'
 HTML_CON_BLOQUES = (
@@ -1258,7 +1357,7 @@ def test_un_marcador_de_cta_sin_reemplazar_fuera_de_la_configuracion_aborta(
     _paquete(entorno, A, extra={"frontend/assets/js/otro.js": b"var x = '__CTA_FILTRO__';\n"})
     resultado = _instalar(entorno, A, systemctl)
     assert resultado.returncode == 1
-    assert "quedó __CTA_FILTRO__ sin reemplazar" in resultado.stderr
+    assert "quedó un comodín del modo del CTA sin reemplazar" in resultado.stderr
     assert "otro.js" in resultado.stderr
     assert _activo(entorno) is None
 
