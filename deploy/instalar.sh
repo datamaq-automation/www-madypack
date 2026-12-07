@@ -300,10 +300,21 @@ resolver_bloques_cta() {
     { if (!dentro || copiar) print }
     END { if (dentro) exit 2 }
   ' "$archivo" > "$salida" || { rm -f "$salida"; die "bloques mp-cta mal formados en $archivo"; }
-  cat "$salida" > "$archivo" && rm -f "$salida"
+  cat "$salida" > "$archivo" || { rm -f "$salida"; die "no se pudo escribir $archivo"; }
+  rm -f "$salida"
+}
+
+# Antes de resolver: cualquier línea con «mp-cta» que no sea un marcador válido (abrir con mp-cta:original o
+# mp-cta:filtro, o cerrar con /mp-cta, en una línea propia) aborta con el archivo y la línea, sin activar nada.
+verificar_marcadores_cta() {
+  local archivo="$1" invalidas
+  invalidas="$(grep -nE 'mp-cta' "$archivo" \
+    | grep -vE '^[0-9]+:[[:space:]]*(<!-- |/\* )(mp-cta:(original|filtro)|/mp-cta)( -->| \*/)[[:space:]]*$' || true)"
+  [ -z "$invalidas" ] || die "marcador mp-cta inválido en ${archivo#"$tmp"/} (línea: ${invalidas%%$'\n'*})"
 }
 
 while IFS= read -r -d '' archivo_html; do
+  verificar_marcadores_cta "$archivo_html"
   resolver_bloques_cta "$archivo_html"
   sed -i "s/__VERSION__/${version_estaticos}/g" "$archivo_html"
   if [ "$MADY_CONSOLA" = "0" ]; then
@@ -364,6 +375,13 @@ fi
 if [ -f "$cfg_formulario" ]; then
   sed -i "s/__CTA_FILTRO__/${MADY_CTA_FILTRO:-false}/g" "$cfg_formulario" \
     || die "no se pudo configurar el filtro del CTA en $cfg_formulario"
+fi
+# Verificación posterior: nada del filtro del CTA puede quedar sin resolver en lo que se va a publicar.
+if grep -rlE '__CTA_FILTRO__' "$tmp/frontend" >/dev/null 2>&1; then
+  die "quedó __CTA_FILTRO__ sin reemplazar en el frontend ($(cd "$tmp" && grep -rlE '__CTA_FILTRO__' frontend | head -3 | tr '\n' ' '))"
+fi
+if grep -rlE 'mp-cta' "$tmp/frontend" >/dev/null 2>&1; then
+  die "quedó una mención de mp-cta sin resolver en el frontend ($(cd "$tmp" && grep -rlE 'mp-cta' frontend | head -3 | tr '\n' ' '))"
 fi
 # --- Versión de formulario-config.js: va después de Turnstile, porque la clave forma parte del contenido (#180).
 versionar_por_contenido "$cfg_formulario" "formulario-config.js"
