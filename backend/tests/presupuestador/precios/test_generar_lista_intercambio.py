@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Generador de la lista de intercambio: mapeo, modo parcial y solo completa. Ficticios."""
 
 from datetime import date

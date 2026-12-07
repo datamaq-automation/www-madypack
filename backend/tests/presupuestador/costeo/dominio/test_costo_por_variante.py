@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costo por variante: manijas e impresión como costos distintos. Valores de ejemplo, no reales."""
 
 from decimal import Decimal

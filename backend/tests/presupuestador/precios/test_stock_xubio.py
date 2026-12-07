@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Saldos de stock desde la réplica: arreglo o paginado, cruce por nombre. Sintético."""
 
 import json

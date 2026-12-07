@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Lista v2 con valores vigentes (#289): repositorio, YAML y línea de comandos. Ficticios."""
 
 import json

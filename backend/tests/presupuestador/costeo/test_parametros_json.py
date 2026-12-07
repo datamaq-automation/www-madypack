@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adaptador JSON de parámetros: carga el ejemplo ficticio y falla si falta un valor."""
 
 import copy

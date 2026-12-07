@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Regresión: ninguna escritura por defecto del backend cae en la raíz pública que define deploy/.
 
 La raíz pública es el DocumentRoot del vhost de ejemplo (…/current/frontend). El backend no debe

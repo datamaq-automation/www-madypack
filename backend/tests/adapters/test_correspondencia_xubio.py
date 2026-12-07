@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La correspondencia combinación → producto de Xubio cubre el catálogo completo."""
 
 import json

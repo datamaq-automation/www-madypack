@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Generador de cotizaciones sintéticas: ficticias, esquema previo y migración verificada."""
 
 import sqlite3

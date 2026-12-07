@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """SKU propio: parseo, gramaje en la identidad y errores. Son códigos de producto."""
 
 import pytest

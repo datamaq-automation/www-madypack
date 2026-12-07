@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Clics a WhatsApp (SPEC 20): conteo agregado por día y canal, sin datos personales."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Clientes de la réplica por ClientesPort: filtro por cuit, paginado y errores. Sintético."""
 
 import io

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """El job desplegar-staging de .github/workflows/ci.yml tiene la compuerta del instalador (#68).
 
 Se lee el YAML real del repo. Ningún test toca GitHub ni un servidor.

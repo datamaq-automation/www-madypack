@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La versión de precios viaja con el valor hasta el registro, y queda vacía sin precio."""
 
 from decimal import Decimal

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Selector de la base del margen (decisión del dueño, 23/11/2026): completo por defecto, variable
 disponible. Datos ficticios (los de tests/presupuestador/costeo)."""
 

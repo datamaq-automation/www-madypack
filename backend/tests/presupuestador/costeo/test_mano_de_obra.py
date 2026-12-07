@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Mano de obra por bolsa buena con parámetros ficticios (ningún valor real)."""
 
 from decimal import Decimal

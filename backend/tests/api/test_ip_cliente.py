@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """IP del cliente detrás de proxies de confianza: unitarias y, sobre todo, el límite por hora."""
 
 from __future__ import annotations

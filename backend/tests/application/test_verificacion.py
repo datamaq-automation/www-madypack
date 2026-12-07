@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Verificación anti-robots en el caso de uso, con un Cloudflare simulado."""
 
 from __future__ import annotations

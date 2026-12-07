@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """FuenteDeGastos: agregación por grupo, cuenta sin mapear falla, vacía = pendiente. Ficticios."""
 
 from datetime import date

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Diseño limpio (adaptado de la plantilla spec): herencia y métodos intermediarios.
 
 Umbrales sin relajar. Los intermediarios que hoy existen son excepciones nombradas con motivo

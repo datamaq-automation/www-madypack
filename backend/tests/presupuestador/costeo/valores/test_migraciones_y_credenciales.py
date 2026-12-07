@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Migraciones sin datos, idempotentes, y credenciales solo desde el entorno. Valores ficticios."""
 
 import sqlite3

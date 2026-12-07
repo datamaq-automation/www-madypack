@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Fuente de precios por defecto: siempre sin precio, así el valor queda null."""
 
 from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES

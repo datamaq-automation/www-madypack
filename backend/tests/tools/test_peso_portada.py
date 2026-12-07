@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Informe de peso de la portada (#240, ítem 4, opción A): qué cuenta y que nunca falla."""
 
 from pathlib import Path

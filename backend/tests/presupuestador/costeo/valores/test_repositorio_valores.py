@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Contrato del repositorio de valores con historial y vigencia. Valores de ejemplo, NO son valores
 reales."""
 

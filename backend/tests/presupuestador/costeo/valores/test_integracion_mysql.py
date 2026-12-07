@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Integración con MySQL real. Se omite salvo que estén definidas las variables MADY_MYSQL_*.
 
 Para correrla (cuando DevOps tenga la base de staging con credenciales por archivo de opciones):

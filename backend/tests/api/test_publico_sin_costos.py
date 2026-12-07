@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Garantía (ISO 27001): ninguna respuesta pública trae costos, márgenes ni la versión interna."""
 
 import json

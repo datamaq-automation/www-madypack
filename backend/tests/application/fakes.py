@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Dobles de prueba de los puertos. Datos ficticios."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Plazos de retención explícitos (#11): el asistente tiene el suyo y `intentos` no guarda IP."""
 
 from __future__ import annotations

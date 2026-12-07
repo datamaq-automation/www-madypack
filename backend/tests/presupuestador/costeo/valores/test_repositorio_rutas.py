@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Rutas y costos por etapa con vigencia, en ambos adaptadores. Datos ficticios."""
 
 from datetime import date, datetime

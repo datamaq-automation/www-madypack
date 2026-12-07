@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Coherencia del modo del CTA entre la página y el backend (scripts/lib/coherencia-cta.sh)."""
 
 from __future__ import annotations

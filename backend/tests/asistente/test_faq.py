@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Preguntas frecuentes por TF-IDF (SPEC 20, PR 11). Preguntas sintéticas de prueba."""
 
 from __future__ import annotations

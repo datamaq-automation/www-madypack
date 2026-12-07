@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """deploy/remoteip-cloudflare.conf.ejemplo: los rangos de confianza son redes válidas y no se ponen
 las IP propias (loopback ni redes privadas) como si fueran de Cloudflare."""
 

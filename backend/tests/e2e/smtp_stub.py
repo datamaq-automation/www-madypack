@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Servidor SMTP mínimo para pruebas (biblioteca estándar). Acepta mensajes sin autenticación ni
 TLS y cuenta los destinatarios. No guarda contenidos."""
 

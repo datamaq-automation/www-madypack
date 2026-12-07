@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Archivo de opciones de MySQL (0600, [client]) y verificación en el release. Valores ficticios."""
 
 import sqlite3

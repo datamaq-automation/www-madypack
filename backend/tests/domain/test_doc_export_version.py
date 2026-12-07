@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La documentación del export dice la misma versión que escribe el código."""
 
 from __future__ import annotations

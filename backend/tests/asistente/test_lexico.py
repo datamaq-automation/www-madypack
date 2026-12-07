@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Léxico (SPEC 20, etapa 2): palabras del cliente a valores del catálogo."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Unidad y timer de la subida a R2: usuario sin privilegios y credenciales opcionales."""
 
 from __future__ import annotations

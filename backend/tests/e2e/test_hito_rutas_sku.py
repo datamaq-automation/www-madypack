@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Hito de punta a punta, en memoria y sin red: ruta, SKU de las cuatro variantes,
 costo por variante y lista v2 con pendientes. Datos de ejemplo, no reales.
 """

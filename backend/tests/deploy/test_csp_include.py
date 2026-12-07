@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """deploy/csp-include.sh: escribe, valida, recarga y restaura la cabecera CSP, sin tocar servidores.
 
 Apache se simula con un «httpd» falso que registra lo que recibe y falla según variables de prueba.

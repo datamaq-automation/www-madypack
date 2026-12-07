@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """CTA_ASISTIDO=true (#477): la consulta de «Escribinos» recibe el WhatsApp por correo.
 
 Apagado por defecto: solo se envía si la política lo habilita (CTA_ASISTIDO=true y

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Borrado de cotizaciones vencidas (12 meses) y hash de IP (90 días), datos en tmp_path."""
 
 from __future__ import annotations

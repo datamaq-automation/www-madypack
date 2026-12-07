@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Puerto de valores vigentes de la lista v2 (#289): lectura, pendientes y respaldo. Ficticios."""
 
 from datetime import date

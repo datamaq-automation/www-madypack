@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Política costo + margen y generador de la lista de 80 precios. Valores ficticios."""
 
 from decimal import Decimal

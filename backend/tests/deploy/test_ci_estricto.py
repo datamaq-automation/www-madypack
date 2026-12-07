@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Modo estricto del CI local, hook pre-push y argumentos de pre-merge.sh (issue #493). Sin red."""
 
 from __future__ import annotations

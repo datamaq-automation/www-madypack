@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Un correo lento no frena otra cotización del mismo proceso (#2)."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Cliente oficial 1.1 (listaPrecioBean): traducción, 404 = sin dato, token fuera de errores.
 
 Datos ficticios: el bean de abajo imita la forma del swagger; ningún precio es real.

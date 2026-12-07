@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """CTA_ASISTIDO (booleano), su alias viejo CTA_FILTRO y MAIL_WHATSAPP_CONSULTAS (#477).
 
 Por defecto false; un valor inválido falla. CTA_FILTRO se acepta mientras se migran los .env: si

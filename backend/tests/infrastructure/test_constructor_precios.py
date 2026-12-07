@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Carga dinámica del constructor de precios (PRECIOS_CONSTRUCTOR): validación al arrancar."""
 
 from __future__ import annotations
