@@ -78,17 +78,18 @@ def base(tmp_path: Path) -> Path:
 
 V7 = ("por_estado_comercial", "sin_responder", "primera_respuesta_horas_mediana")
 V8 = ("por_canal_entrada", "clics_whatsapp")
+V9 = ("por_canal_tipo_bolsa",)
 
 
 def _como_v6(datos: dict[str, object]) -> dict[str, object]:
-    return {k: v for k, v in datos.items() if k not in V7 + V8}
+    return {k: v for k, v in datos.items() if k not in V7 + V8 + V9}
 
 
 def test_escribe_un_archivo_por_fecha_con_el_conteo(base: Path, tmp_path: Path) -> None:
     ruta, datos = exportar(base, tmp_path / "salida", DIA)
     assert ruta == tmp_path / "salida" / "2026-10-22.json"
     assert _como_v6(datos) == {
-        "version": 8,
+        "version": 9,
         "fecha": "2026-10-22",
         "valor_estimado_total": 155000,
         "cotizaciones_sin_valor": 1,
@@ -147,6 +148,7 @@ def test_el_archivo_no_tiene_datos_personales(base: Path, tmp_path: Path) -> Non
         "rechazos_robots",
         *V7,
         *V8,
+        *V9,
     }
 
 
@@ -154,7 +156,7 @@ def test_dia_sin_cotizaciones_da_estructura_vacia(base: Path, tmp_path: Path) ->
     ruta, datos = exportar(base, tmp_path / "salida", date(2026, 1, 1))
     assert ruta.name == "2026-01-01.json"
     assert _como_v6(datos) == {
-        "version": 8,
+        "version": 9,
         "valor_estimado_total": 0,
         "cotizaciones_sin_valor": 0,
         "rechazos_robots": {
@@ -481,3 +483,45 @@ def test_el_modulo_corre_como_script(base: Path, tmp_path: Path) -> None:
     assert resultado.returncode == 0, resultado.stderr
     exportado = json.loads((carpeta / "2026-10-22.json").read_text(encoding="utf-8"))
     assert exportado["total"] == 3
+
+
+def test_tipos_de_bolsa_del_dia_salen_por_canal_sin_datos_personales(
+    base: Path, tmp_path: Path
+) -> None:
+    linea = {
+        "papel": "Kraft marrón",
+        "manija": "Con manija",
+        "medida": "22 x 10 x 30 cm",
+        "logo": "",
+        "cantidad": 100,
+    }
+    otra = {
+        "papel": "Kraft blanco",
+        "manija": "Sin manija",
+        "medida": "26 x 12 x 36 cm",
+        "logo": "",
+        "cantidad": 40,
+    }
+    con = sqlite3.connect(base)
+    # Dos cotizaciones del 22: una de Google Ads (gclid) con dos líneas y una directa con una.
+    con.execute(
+        "UPDATE cotizaciones SET bolsas = ?, fuente = 'google', medio = 'cpc', gclid = 'abc' "
+        "WHERE creada_en LIKE '2026-10-22T15%'",
+        (json.dumps([linea, otra], ensure_ascii=False),),
+    )
+    con.execute(
+        "UPDATE cotizaciones SET bolsas = ?, fuente = '', medio = '' "
+        "WHERE creada_en LIKE '2026-10-22T16%'",
+        (json.dumps([otra], ensure_ascii=False),),
+    )
+    con.commit()
+    con.close()
+    ruta, datos = exportar(base, tmp_path / "salida", DIA)
+    tipos = cast(dict[str, dict[str, dict[str, int]]], datos["por_canal_tipo_bolsa"])
+    assert tipos["google_ads"]["papel"] == {"Kraft blanco": 40, "Kraft marrón": 100}
+    assert tipos["google_ads"]["manija"] == {"Con manija": 100, "Sin manija": 40}
+    # La fila de las 02:30 UTC del 23 es del 22 (hora argentina): trae la línea base de la fixture.
+    assert tipos["directo"]["papel"] == {"Kraft blanco": 40, "Kraft marrón": 2000}
+    texto = ruta.read_text(encoding="utf-8")
+    for dato in ("Ana Ficticia", "ana@ejemplo.test", "5555-0000", "calle ficticia", "Pilar"):
+        assert dato not in texto

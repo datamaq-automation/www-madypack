@@ -10,7 +10,7 @@ pública promete 12 meses con eliminación, y el código la cumple: **borra**, n
 | La cotización (nombre, empresa, correo, celular, mensaje, pedido y demás campos) | 12 meses desde la creación (`RETENCION_COTIZACIONES_MESES=12`) | La fila se **borra**, con `secure_delete` y el `-wal` truncado: el dato no queda en el archivo. |
 | Hash de IP (`ip_hash`) | 90 días desde la creación (`ip_hash_hasta`) | La columna se vacía. |
 | Intentos de límite por IP (tabla `intentos`) | 90 días | Se borran. |
-| Exportes diarios (`AAAA-MM-DD.json`) | 12 meses | Se borran los de días anteriores al día del corte (`--exportes`). |
+| Exportes diarios (`AAAA-MM-DD.json`) | sin plazo (decisión del dueño, 07/12/2026) | No se borran: solo tienen conteos, sin datos personales. `--exportes` se acepta por compatibilidad y no borra nada. |
 | Respaldos de la base (`madypack-*.db`) | 12 meses desde la toma | Se borran. Un respaldo tomado después del corte puede contener datos ya vencidos hasta que él mismo venza. |
 
 Alternativa descartada: **anonimizar** (vaciar los datos personales y conservar la fila con fecha, estado, origen y valor, como
@@ -52,7 +52,7 @@ Agrega seis columnas: `version_precios`, `retencion_hasta`, `ip_hash_hasta`, `pu
 (12 meses y 90 días); no borra ni reescribe ningún dato. `estado_comercial` queda en `nueva` por defecto.
 
 **Qué cambia en el borrado.** La purga real (sin `--simular`) borra las cotizaciones vencidas, vacía el hash de IP
-vencido (90 días), borra los intentos de límite de más de 90 días y borra exportes y respaldos anteriores al corte.
+vencido (90 días), borra los intentos de límite de más de 90 días y borra respaldos anteriores al corte. Los exportes no se borran (sin plazo, solo conteos).
 El release actual borra cotizaciones por `creada_en` y no trata el hash de IP. Los borrados no se pueden deshacer.
 
 **Compatibilidad de la CLI.** `--exportes` y `--respaldos` siguen aceptados en `develop` y en el release actual, así que

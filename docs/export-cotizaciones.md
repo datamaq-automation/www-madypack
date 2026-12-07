@@ -3,11 +3,11 @@
 Archivo JSON con el conteo diario de cotizaciones, para que mady-hub lo lea. No contiene datos personales:
 ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 
-## Esquema (versión vigente: 8)
+## Esquema (versión vigente: 9)
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `version` | entero | Versión del esquema. Hoy `8`. Si cambia, cambia este número. |
+| `version` | entero | Versión del esquema. Hoy `9`. Si cambia, cambia este número. |
 | `fecha` | texto `AAAA-MM-DD` | Día de negocio (Argentina, UTC-3) al que corresponde el conteo. |
 | `total` | entero | Cantidad de cotizaciones de ese día. Es la suma de `por_estado` y también la de `por_canal`. |
 | `por_estado` | objeto | Cantidad por estado del mail (`estado_mail`). Siempre trae `pendiente` y `enviado`, aunque valgan 0. Si aparece otro estado, se suma con su nombre. |
@@ -20,8 +20,9 @@ ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 | `primera_respuesta_horas_mediana` | número o `null` | **Nuevo en v7.** Mediana, en horas con un decimal, entre la creación y la primera respuesta de las cotizaciones del día que ya tienen respuesta. `null` si ninguna. También es una foto: crece a medida que se responden. |
 | `por_canal_entrada` | objeto | **Nuevo en v8** (SPEC 20). Cantidad por canal de entrada de la consulta: `formulario` (cotizador), `correo` («Escribinos», `POST /api/consultas`) y `asistente` («Cotizá online»). Siempre trae las tres claves, aunque valgan 0. Su suma es `total`. Es otro eje que `por_canal` (atribución). Una base anterior a la columna cuenta todo como `formulario`. |
 | `clics_whatsapp` | objeto | **Nuevo en v8** (SPEC 20). Clics al botón de WhatsApp de ese día (`GET /api/whatsapp`), por canal de atribución: las mismas seis claves que `por_canal`, aunque valgan 0. **No** forman parte de `total`: un clic no es una consulta. Solo conteos: sin IP, hash ni contenido. Una base sin la tabla da todo en 0. |
+| `por_canal_tipo_bolsa` | objeto | **Nuevo en v9.** Unidades de bolsa pedidas ese día, por canal de atribución (las seis claves de `por_canal`, aunque valgan 0). Cada canal trae tres dimensiones: `papel`, `manija` y `medida`, con el valor y las unidades (solo los valores que aparecieron). Una cotización con varias líneas suma cada línea. Solo conteos: sin cliente, contacto ni comentarios. Los días anteriores a la v9 no tienen este dato (se puede volver a exportar desde la base mientras no se haya borrado). |
 
-Compatibilidad: la v8 es **solo aditiva**: agrega `por_canal_entrada` y `clics_whatsapp` y no cambia ni quita ninguna clave de la v7 (un lector v7 que ignore claves desconocidas lee el archivo igual; lo prueba `test_v8_es_aditiva_un_lector_v7_ve_lo_mismo`). La v7 es **solo aditiva**: agrega las tres claves de arriba y no cambia ni quita ninguna de la v6 (un lector v6 que ignore claves desconocidas lee el archivo igual; lo prueba `test_v7_es_aditiva_un_lector_v6_ve_lo_mismo`). La v6 solo agrega los motivos `verificacion` y `verificacion_no_disponible` dentro de `rechazos_robots`; la v5 solo agrega el motivo `minimo` dentro de `rechazos_robots`; la v4 sigue valiendo como está descrita arriba. La v4 solo agrega `rechazos_robots` a la v3; la v3 solo agrega los dos campos; los de la v2 no cambian de nombre ni de significado. Un lector de v2 que ignore campos desconocidos sigue funcionando; para distinguirla, mirar `version`. Los archivos ya escritos como v2 (o v1) no se reescriben solos.
+Compatibilidad: la v9 es **solo aditiva**: agrega `por_canal_tipo_bolsa` y no cambia ni quita ninguna clave de la v8 (un lector v8 que ignore claves desconocidas lee el archivo igual; lo prueba `test_v7_es_aditiva_un_lector_v6_ve_lo_mismo` en `test_exportes.py`, extendido a v9). Compatibilidad: la v8 es **solo aditiva**: agrega `por_canal_entrada` y `clics_whatsapp` y no cambia ni quita ninguna clave de la v7 (un lector v7 que ignore claves desconocidas lee el archivo igual; lo prueba `test_v8_es_aditiva_un_lector_v7_ve_lo_mismo`). La v7 es **solo aditiva**: agrega las tres claves de arriba y no cambia ni quita ninguna de la v6 (un lector v6 que ignore claves desconocidas lee el archivo igual; lo prueba `test_v7_es_aditiva_un_lector_v6_ve_lo_mismo`). La v6 solo agrega los motivos `verificacion` y `verificacion_no_disponible` dentro de `rechazos_robots`; la v5 solo agrega el motivo `minimo` dentro de `rechazos_robots`; la v4 sigue valiendo como está descrita arriba. La v4 solo agrega `rechazos_robots` a la v3; la v3 solo agrega los dos campos; los de la v2 no cambian de nombre ni de significado. Un lector de v2 que ignore campos desconocidos sigue funcionando; para distinguirla, mirar `version`. Los archivos ya escritos como v2 (o v1) no se reescriben solos.
 
 Ejemplo:
 
