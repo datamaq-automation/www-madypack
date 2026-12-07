@@ -521,3 +521,135 @@ def test_conservar_borra_el_sha256_junto_con_su_respaldo(tmp_path: Path) -> None
     assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
         [*nombres[2:], *(f"{n}.sha256" for n in nombres[2:])]
     )
+
+
+# --- Solo cifrado: no queda copia en claro (decisión D9, 06/12/2026) ----------------------------
+
+
+def _clave_de_prueba(tmp_path: Path) -> tuple[Path, Path]:
+    """(identidad privada, archivo con la clave pública) de una clave age de prueba."""
+    identidad = tmp_path / "identidad.txt"
+    subprocess.run(["age-keygen", "-o", str(identidad)], check=True, capture_output=True)
+    publica = subprocess.run(
+        ["age-keygen", "-y", str(identidad)], check=True, capture_output=True, text=True
+    ).stdout
+    destinatarios = tmp_path / "destinatarios.pub"
+    destinatarios.write_text(publica, encoding="utf-8")
+    return identidad, destinatarios
+
+
+_SIN_AGE = pytest.mark.skipif(
+    shutil.which("age") is None or shutil.which("age-keygen") is None,
+    reason="age no está instalado en esta máquina",
+)
+
+
+@_SIN_AGE
+def test_solo_cifrado_no_deja_db_en_claro_y_descifra_al_mismo_sha256(tmp_path: Path) -> None:
+    identidad, destinatarios = _clave_de_prueba(tmp_path)
+    origen = tmp_path / "origen.db"
+    _base_con_cotizaciones(origen, 3)
+    destino = tmp_path / "respaldos"
+
+    cifradas, cotizaciones, sha_claro = cli.respaldar_solo_cifrado(
+        origen, destinatarios, [destino], AHORA
+    )
+
+    assert cotizaciones == 3
+    assert [p.name for p in cifradas] == ["madypack-20261022-150405.db.age"]
+    # En --destino solo hay el .age y su .sha256: ningún .db en claro ni temporales.
+    assert sorted(p.name for p in destino.iterdir()) == [
+        "madypack-20261022-150405.db.age",
+        "madypack-20261022-150405.db.age.sha256",
+    ]
+    assert b"SQLite format 3" not in cifradas[0].read_bytes()
+    restaurada = tmp_path / "restaurada.db"
+    subprocess.run(
+        ["age", "-d", "-i", str(identidad), "-o", str(restaurada), str(cifradas[0])],
+        check=True,
+        capture_output=True,
+    )
+    assert hashlib.sha256(restaurada.read_bytes()).hexdigest() == sha_claro
+    with sqlite3.connect(restaurada) as con:
+        assert con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert con.execute("SELECT COUNT(*) FROM cotizaciones").fetchone()[0] == 3
+
+
+@_SIN_AGE
+def test_solo_cifrado_el_programa_deja_solo_age_poda_y_no_toca_el_comportamiento_por_defecto(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, destinatarios = _clave_de_prueba(tmp_path)
+    origen = tmp_path / "origen.db"
+    _base_con_cotizaciones(origen, 1)
+    monkeypatch.setattr(cli, "cargar_ajustes", lambda: type("A", (), {"ruta_base_datos": origen})())
+    destino, copias = tmp_path / "respaldos", tmp_path / "copias"
+    copias.mkdir()
+    for dia in ("20261001", "20261002"):  # copias viejas: --conservar 1 las poda
+        for carpeta in (destino, copias):
+            carpeta.mkdir(exist_ok=True)
+            (carpeta / f"madypack-{dia}-010101.db.age").write_bytes(b"x")
+    argumentos = [
+        "--destino", str(destino), "--conservar", "1", "--cifrar-para", str(destinatarios),
+        "--destino-cifrado", str(copias), "--solo-cifrado",
+    ]  # fmt: skip
+    assert cli.main(argumentos) == 0
+    salida = capsys.readouterr().out
+    assert "sin copia en claro" in salida and "SHA-256 del claro: " in salida
+    for carpeta in (destino, copias):
+        nombres = sorted(p.name for p in carpeta.iterdir())
+        assert not [n for n in nombres if n.endswith(".db")], nombres
+        assert [n for n in nombres if n.endswith(".db.age")] == [
+            n for n in nombres if n.endswith(".db.age")
+        ][-1:]
+        assert len([n for n in nombres if n.endswith(".db.age")]) == 1
+
+
+def test_solo_cifrado_sin_clave_publica_falla_antes_de_respaldar(tmp_path: Path) -> None:
+    origen = tmp_path / "origen.db"
+    _base_con_cotizaciones(origen, 1)
+    with pytest.raises(ErrorDeCifrado, match="clave pública"):
+        cli.respaldar_solo_cifrado(origen, tmp_path / "no-existe.pub", [tmp_path / "r"], AHORA)
+    assert not (tmp_path / "r").exists()
+
+
+def test_solo_cifrado_si_age_falla_no_queda_ningun_respaldo_en_claro(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    origen = tmp_path / "origen.db"
+    _base_con_cotizaciones(origen, 1)
+    destinatarios = tmp_path / "destinatarios.pub"
+    destinatarios.write_text("age1ficticia\n", encoding="utf-8")
+    monkeypatch.setattr(cli, "COMANDO_AGE", _age_falso(tmp_path, "echo falla >&2\nexit 1\n"))
+    destino = tmp_path / "respaldos"
+    monkeypatch.setattr(cli, "cargar_ajustes", lambda: type("A", (), {"ruta_base_datos": origen})())
+    codigo = cli.main(
+        ["--destino", str(destino), "--cifrar-para", str(destinatarios), "--solo-cifrado"]
+    )
+    assert codigo == 1
+    assert list(destino.iterdir()) == []
+
+
+def test_solo_cifrado_necesita_la_clave_y_sin_el_flag_todo_sigue_igual(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["--solo-cifrado"])
+    origen = tmp_path / "origen.db"
+    _base_con_cotizaciones(origen, 1)
+    monkeypatch.setattr(cli, "cargar_ajustes", lambda: type("A", (), {"ruta_base_datos": origen})())
+    assert cli.main(["--destino", str(tmp_path / "r")]) == 0
+    assert [p.suffix for p in (tmp_path / "r").iterdir() if p.suffix == ".db"] == [".db"]
+    assert "SHA-256" not in capsys.readouterr().out
+
+
+@_SIN_AGE
+def test_lo_que_deja_solo_cifrado_se_restaura_con_verificar_respaldo(tmp_path: Path) -> None:
+    from cotizaciones.infrastructure.verificar_respaldo import verificar
+
+    identidad, destinatarios = _clave_de_prueba(tmp_path)
+    origen = tmp_path / "origen.db"
+    _base_con_cotizaciones(origen, 2)
+    cifradas, _, _ = cli.respaldar_solo_cifrado(origen, destinatarios, [tmp_path / "r"], AHORA)
+    informe = verificar(cifradas[0], identidad, None, None, AHORA)
+    assert informe.correcto and informe.filas == 2 and informe.integridad == "ok"
