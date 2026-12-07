@@ -159,3 +159,4 @@ fi
 echo
 echo "== $OK correctas, $FALLAS con falla"
 [ "$FALLAS" -eq 0 ]
+# SPDX-License-Identifier: AGPL-3.0-or-later

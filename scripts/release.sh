@@ -95,3 +95,4 @@ principal="$(git show "$base:frontend/index.html" 2>/dev/null | sha256sum | cut 
 echo "Paquete e informe listos en: $salida"
 echo "  $nombre  (SHA256 $sha_paquete)"
 echo "  INFORME.md"
+# SPDX-License-Identifier: AGPL-3.0-or-later

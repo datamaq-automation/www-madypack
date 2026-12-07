@@ -71,3 +71,4 @@ echo "Paquete listo: $salida/$nombre"
 echo "Commit: $sha"
 echo "SHA256: $(cut -d' ' -f1 "$salida/$nombre.sha256")"
 echo "SHA256 instalador (deploy/instalar.sh): $(cut -d' ' -f1 "$tmp/instalador.sha256")"
+# SPDX-License-Identifier: AGPL-3.0-or-later

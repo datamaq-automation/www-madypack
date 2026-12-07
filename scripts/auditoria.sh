@@ -62,3 +62,4 @@ if [ "$estricto" -eq 1 ] && [ "$problemas" -gt 0 ]; then
   exit 1
 fi
 exit 0
+# SPDX-License-Identifier: AGPL-3.0-or-later

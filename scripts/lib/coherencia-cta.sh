@@ -37,3 +37,4 @@ coherencia_cta() {
     printf 'falla\tmodo del CTA incoherente: la página dice %s y el backend dice %s (activarlas juntas; deploy/LEEME.md)\n' "$front" "$back"
   fi
 }
+# SPDX-License-Identifier: AGPL-3.0-or-later
