@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adaptador en memoria del RepositorioDeValores: para pruebas y ensayos. No persiste nada.
 
 El adaptador MySQL (siguiente PR) cumple el mismo puerto y pasa las mismas pruebas de contrato.

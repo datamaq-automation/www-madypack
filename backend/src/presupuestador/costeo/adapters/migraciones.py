@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Migraciones versionadas del esquema (solo esquema, nunca datos).
 
 Cada archivo `NNNN_nombre.sql` se aplica una sola vez, en orden, dentro de una transacción. La tabla

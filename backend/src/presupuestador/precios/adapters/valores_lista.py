@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adaptadores del puerto FuenteDeValores de la lista v2: en memoria y YAML (respaldo).
 
 El repositorio de valores con vigencia (SQL) se conecta en la raíz de composición, porque vive en

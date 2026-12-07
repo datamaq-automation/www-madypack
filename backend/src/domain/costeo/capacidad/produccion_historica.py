@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Puerto de la producción histórica: bolsas buenas producidas por mes (agregado, sin clientes).
 
 Quién la entrega (archivo fuera del repo hoy; parte diario o Xubio a futuro) es un adaptador.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Carga del archivo YAML de parámetros de costos y márgenes (fuera del repo, nunca versionado).
 
 La ruta sale de la variable de entorno PARAMETROS_COSTOS_RUTA, sin valor por defecto. Falla de forma

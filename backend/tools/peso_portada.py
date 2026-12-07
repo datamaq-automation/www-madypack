@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Informe del peso de la portada (#240, ítem 4, opción A; #247): solo informa, sin topes.
 
 Uso (desde backend/): python -m tools.peso_portada

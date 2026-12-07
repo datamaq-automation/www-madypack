@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adaptador de presupuestos hacia la réplica (POST /API/1.1/presupuestoBean).
 
 Escribe solo con la flag de escritura de prueba (sin ella, la réplica responde 405).

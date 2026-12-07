@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Sube a Cloudflare R2 las copias cifradas del respaldo (`madypack-*.db.age`).
 
 Uso: python -m cotizaciones.infrastructure.subir_respaldo_r2. Solo biblioteca estándar (SigV4 con

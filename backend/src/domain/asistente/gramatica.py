@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Gramática chica de las frases de pedido (SPEC 20): extrae los datos (*slots*) del pedido.
 
     PEDIDO   → ELEMENTO*

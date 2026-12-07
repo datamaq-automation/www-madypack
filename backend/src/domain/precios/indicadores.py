@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Dos indicadores de margen, distintos y con la base en el nombre. No se mezclan.
 
 - MargenDeContribucion: precio menos costo variable (sistema por variable/directo).

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Errores del dominio del presupuestador. Sin datos personales en los mensajes."""
 
 

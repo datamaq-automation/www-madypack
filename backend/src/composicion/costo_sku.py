@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costo por SKU y por descartable a partir de los costos cargados. Sin dato, es None (pendiente).
 
 Un SKU de bolsa cuesta su base (papel, medida, gramaje) más lo que su variante lleva:

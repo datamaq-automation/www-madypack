@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Vigencia de un presupuesto: fecha de emisión y de vencimiento."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reseñas públicas del negocio para la sección de opiniones. Solo texto plano, sin datos extra."""
 
 from __future__ import annotations

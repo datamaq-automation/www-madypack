@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Comando del export diario agregado de cotizaciones: fecha, total y estado. Sin datos personales.
 
 Uso: python -m cotizaciones.infrastructure.exportar_cotizaciones [--fecha AAAA-MM-DD]

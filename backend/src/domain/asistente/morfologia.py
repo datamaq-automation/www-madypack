@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Análisis morfológico liviano en español (SPEC 20): reduce una palabra a su raíz.
 
 Reglas propias y chicas, pensadas para el vocabulario de un pedido de bolsas: plural, diminutivo

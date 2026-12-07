@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Medidas escritas por el cliente: «30x40», «30 x 40 cm», «30 por 40», «12,5 x 8 x 19 cm».
 
 Devuelve las dimensiones en el orden escrito, en centímetros. Cuál es el ancho, el fuelle o el

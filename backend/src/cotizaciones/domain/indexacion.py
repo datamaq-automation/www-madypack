@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reglas de indexación: contenido de robots.txt y sitemap.xml, y las marcas de noindex.
 
 Sin E/S: el generador que escribe los archivos está en infrastructure/indexacion.py.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Seguimiento comercial de las cotizaciones (ISO 9001 8.2 y 9.1.2).
 
 Uso:

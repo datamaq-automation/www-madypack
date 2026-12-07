@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Ruta por defecto de cada combinación del catálogo, y costo de la bolsa desde su ruta.
 
 SUPUESTOS (a confirmar con el dueño; la planilla de pedidos dice la ruta real de cada orden):

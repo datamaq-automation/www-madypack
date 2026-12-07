@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Informe de evidencia de controles técnicos (ISO 27001 cláusulas 9.1 y 9.2, A.8.8; SGSI opción A).
 
 Uso: PYTHONPATH=src python -m tools.informe_evidencia [--db RUTA] [--estado-respaldo ARCHIVO]

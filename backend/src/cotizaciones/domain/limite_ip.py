@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Clave del límite de envíos por hora: la IP agrupada. Función pura, sin HTTP ni base de datos.
 
 Una IPv6 se agrupa por /64: quien maneja una red IPv6 tiene el /64 entero, así que rotar

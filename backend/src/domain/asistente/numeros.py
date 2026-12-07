@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Números escritos con letras en español («quinientas», «dos mil quinientos») a enteros.
 
 Trabaja sobre palabras ya normalizadas (minúsculas y sin tildes). «un», «uno» y «una» solos son

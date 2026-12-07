@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Producción histórica desde un CSV agregado, fuera del repo (mismo criterio que los parámetros).
 
 Variable: PRODUCCION_HISTORICA_RUTA. Formato: encabezado `mes,bolsas`; mes AAAA-MM; bolsas entero o

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Configuración por variables de entorno. Ver backend/.env.example."""
 
 from __future__ import annotations

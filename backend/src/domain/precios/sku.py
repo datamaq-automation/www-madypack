@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """SKU propio de la planilla de stock (decisión del dueño: respetar las planillas de Google).
 
 Formato: <modelo 6 dígitos><papel M|B><gramaje 080|100><sufijo de 3 letras>, p. ej. 120819M100SML.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Carga dinámica del constructor de la fuente de precios (decisión técnica, 23/11/2026).
 
 Variable: PRECIOS_CONSTRUCTOR, con la forma "modulo:funcion"

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Puerto de los parámetros de costeo. Los valores reales viven fuera del repo (configuración)."""
 
 from __future__ import annotations

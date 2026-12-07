@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Formato de intercambio de la lista de precios (versión 1) para xubio-api. Sin costos ni márgenes.
 
 Contrato: docs/FORMATO-INTERCAMBIO-LISTA.md de xubio-api. Reglas:

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Mapa de las URL de WordPress que el sitio nuevo no sirve tal cual.
 
 Fuente de verdad del mapa. Las reglas de Apache (frontend/.htaccess) se derivan de acá:

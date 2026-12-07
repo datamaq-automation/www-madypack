@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Registro normalizado de una tirada y el informe de calidad de su importación (solo conteos).
 
 Sin nombres ni datos personales: el registro guarda solo lo que el costeo necesita.

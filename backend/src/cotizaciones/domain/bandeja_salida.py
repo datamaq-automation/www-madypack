@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Bandeja de salida (outbox) para enviar a Xubio sin perder consultas.
 
 Diseño: docs/uso-de-xubio-en-madypack.md. Reglas puras, sin infraestructura:

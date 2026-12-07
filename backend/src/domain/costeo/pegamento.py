@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Pegamento por bolsa (SPEC 11). Hipótesis geométrica, a validar midiendo tiradas.
 
 La cola de la solapa cubre cutoff x ancho de solapa; la del fondo, ancho x fuelle.

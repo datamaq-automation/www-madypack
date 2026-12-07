@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Canal de cada cotización: orgánico, pauta de Google Ads, Meta, IA, directo u otro.
 
 Una sola regla, en este orden de prioridad (la misma tabla usa mady-hub; ver

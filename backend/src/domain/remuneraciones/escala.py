@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Remuneraciones: escala salarial por categoría y costo laboral (dominio puro, sin
 infraestructura).
 

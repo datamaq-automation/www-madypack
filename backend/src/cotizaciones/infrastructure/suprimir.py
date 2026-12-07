@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Supresión de los datos de una persona a pedido (Ley 25.326, derecho de supresión).
 
 Uso: python -m cotizaciones.infrastructure.suprimir --email DIRECCION [--simular] [--db RUTA]

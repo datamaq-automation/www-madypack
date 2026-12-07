@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Valores vigentes de la lista v2 (#289): costos por bolsa y margen, leídos de un puerto.
 
 El puerto `FuenteDeValores` entrega el contenido vigente de una clave en una fecha, o None si no hay

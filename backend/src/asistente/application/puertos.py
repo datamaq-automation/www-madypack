@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Puertos del asistente (SPEC 20). Las implementaciones se arman en la composición."""
 
 from __future__ import annotations
