@@ -14,3 +14,9 @@ Actions está apagado (decisión del dueño, 22/11/2026). La verificación es lo
 
 ## Skips por herramienta ausente (hallazgo del 06/12/2026)
 Varios tests saltan si falta `node`, `awk`, `age`, `visudo`, Apache o `eslint`. Con `CI_ESTRICTO=1`, `ci.sh` declara `MADY_CI_ESTRICTO=1` a la suite y `backend/tests/estricto.py` convierte esos skips (motivo «no está instalado», «no hay Apache», «falta Node/openssl», «npm ci») en **fallos**: el «verde» estricto no esconde pruebas que no corrieron. Los skips por otra causa (variables de MySQL, permisos POSIX, corrida no aislada) no cambian.
+
+## Guarda del frontend servido (modo `MADY_CTA_FILTRO=false`)
+De release a release, mientras se trabaja solo en backend, el frontend que ve el público no cambia. Dos piezas, mismo cálculo (`backend/tools/huella_frontend.py`: SHA-256 por archivo de `frontend/`, HTML resuelto en modo «original» con el awk del instalador; el modo `true` y sus archivos exclusivos —`escribinos.css`, `asistente.css`, `js/asistente/`— no entran):
+- **Test (corre en `ci.sh`):** `tests/frontend/test_guarda_frontend.py` compara con la línea base versionada `backend/tests/frontend_baseline.json`. Si un cambio de frontend es a propósito: `python backend/tools/huella_frontend.py --actualizar` y el diff de esa línea base queda visible en el PR (qué archivos cambian).
+- **Script para el PR develop → main:** `scripts/verificar-frontend-igual.sh origin/main` compara HEAD con la referencia y su salida va al cuerpo del release («frontend sin cambios: verificado» o la lista de archivos que cambian).
+La línea base nace de `develop` (`efa1331`), que **no** es idéntica a producción (`1ea63fe`): difiere en `index.html` y `formulario-config.js` y trae `cotizacion/formulario.js` (refactor #76/#426 y la variable del filtro).
