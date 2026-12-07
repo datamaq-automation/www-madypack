@@ -40,6 +40,9 @@ git log --first-parent --merges --format='%s' "$rango" \
   | awk -F '\t' '$1 != anterior { if (NR > 1) print ""; print "**" $1 "**"; anterior = $1 } { print $2 }' || true
 echo "⟦A COMPLETAR: una línea por PR importante y agrupar por tema de negocio si hace falta⟧"
 echo
+echo "**Commits que no entraron por un PR (scripts/commits-directos.sh):**"
+"$AQUI/commits-directos.sh" "$base" "$cabeza" || true
+echo
 echo "### 2. Cambios públicos"
 echo "Archivos del sitio que cambian (frontend/):"
 git diff --name-only "$base" "$cabeza" -- frontend | sed 's/^/- /' | bloque
