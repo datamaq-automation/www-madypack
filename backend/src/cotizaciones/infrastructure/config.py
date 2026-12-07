@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+import logging
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -44,11 +45,16 @@ class Ajustes(BaseSettings):
     asistente_habilitado: bool = False
     limite_conversaciones_hora: int = Field(default=10, ge=1)
 
-    # Filtro del CTA del sitio (épica #474), booleano: false (por defecto) = el sitio actual, con
-    # WhatsApp como canal principal; true = «Escribinos» y el asistente, y el WhatsApp se entrega
-    # por correo al pasar el filtro. Debe coincidir con MADY_CTA_FILTRO del instalador. Solo «true»
-    # o «false» en minúsculas (vacío = false); otro valor hace fallar el arranque.
-    cta_filtro: bool = False
+    # Modo del CTA del sitio (épica #474; nombres del dueño, 06/12/2026), booleano: false (por
+    # defecto) = modo «directo», el sitio actual con WhatsApp como canal principal; true = modo
+    # «asistido», «Escribinos» y el asistente; el WhatsApp va por correo al pasar el filtro.
+    # Debe coincidir con MADY_CTA_ASISTIDO del instalador. Solo «true» o «false» en minúsculas
+    # (vacío = false); otro valor hace fallar el arranque.
+    cta_asistido: bool = False
+    # Nombre viejo de CTA_ASISTIDO, aceptado como alias mientras se migran los .env existentes: si
+    # falta CTA_ASISTIDO se usa con un aviso en el log; si están las dos con valores distintos, el
+    # arranque falla. Se quita cuando ningún entorno lo use.
+    cta_filtro: bool | None = None
     # Correo con el WhatsApp tras el filtro. Apagado hasta el OK del dueño (es texto público).
     mail_whatsapp_consultas: bool = False
 
@@ -125,17 +131,34 @@ class Ajustes(BaseSettings):
                 pass
         raise ValueError(mensaje)
 
-    @field_validator("cta_filtro", mode="before")
+    @field_validator("cta_asistido", "cta_filtro", mode="before")
     @classmethod
-    def _cta_filtro_solo_true_o_false(cls, valor: object) -> object:
+    def _cta_solo_true_o_false(cls, valor: object) -> object:
         """Solo «true» y «false» (o un booleano); vacío es false. Nada de 1, yes ni True."""
-        if isinstance(valor, bool):
-            return valor
-        if valor in ("", None, "false"):
+        if valor is None or isinstance(valor, bool):
+            return valor  # None: el alias ausente (BaseSettings valida también los defaults)
+        if valor in ("", "false"):
             return False
         if valor == "true":
             return True
-        raise ValueError("CTA_FILTRO debe ser true o false")
+        raise ValueError("CTA_ASISTIDO (o CTA_FILTRO, su nombre viejo) debe ser true o false")
+
+    @model_validator(mode="after")
+    def _cta_filtro_es_alias_de_cta_asistido(self) -> Ajustes:
+        if self.cta_filtro is None:
+            return self
+        if "cta_asistido" in self.model_fields_set:
+            if self.cta_asistido != self.cta_filtro:
+                raise ValueError(
+                    "CTA_ASISTIDO y CTA_FILTRO (nombre viejo) tienen valores distintos: dejá solo"
+                    " CTA_ASISTIDO"
+                )
+        else:
+            self.cta_asistido = self.cta_filtro
+        logging.getLogger(__name__).warning(
+            "CTA_FILTRO es el nombre viejo de CTA_ASISTIDO: renombrala en el .env"
+        )
+        return self
 
     @field_validator("servir_frontend", mode="before")
     @classmethod

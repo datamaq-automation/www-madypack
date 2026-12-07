@@ -142,7 +142,7 @@ def crear_app(
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
             clics=ContarClicWhatsapp(repo, reloj),
-            consultas=ajustes.cta_filtro,
+            consultas=ajustes.cta_asistido,
         )
     )
     if ajustes.asistente_habilitado:
@@ -198,8 +198,8 @@ def _politica(ajustes: Ajustes) -> Politica:
         origen=ajustes.origen_cotizaciones,
         limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
         alicuota_iva=ajustes.alicuota_iva,
-        consulta_exige_necesidad=ajustes.cta_filtro,
-        entrega_whatsapp_por_correo=(ajustes.cta_filtro and ajustes.mail_whatsapp_consultas),
+        consulta_exige_necesidad=ajustes.cta_asistido,
+        entrega_whatsapp_por_correo=(ajustes.cta_asistido and ajustes.mail_whatsapp_consultas),
     )
 
 

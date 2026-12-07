@@ -9,7 +9,8 @@ from cotizaciones.infrastructure.config import Ajustes
 DEPLOY = Path(__file__).resolve().parents[3] / "deploy"
 # Variables de Ajustes que no se fijan en el entorno de staging (tienen valor por defecto o las
 # resuelve el código): COMMIT sale del archivo VERSION del paquete; RUTA_FRONTEND es fija.
-NO_EN_ENTORNO = {"COMMIT", "RUTA_FRONTEND"}
+# CTA_FILTRO: alias viejo de CTA_ASISTIDO, solo para .env sin migrar; el ejemplo no lo lleva.
+NO_EN_ENTORNO = {"COMMIT", "RUTA_FRONTEND", "CTA_FILTRO"}
 
 
 def _nombres_de_entorno(archivo: Path) -> dict[str, str]:
