@@ -1,8 +1,36 @@
 # Medición con Google Tag Manager: guía para marketing
 
-Estado: 30/11/2026. Vale para `madypack.com.ar`. Lo que el sitio manda y cómo se arma el contenedor de GTM.
+Estado: 07/12/2026. Vale para `madypack.com.ar`. Lo que el sitio manda y cómo se arma el contenedor de GTM.
 
-## Estado de producción (30/11/2026)
+## Decisión del 07/12/2026: medición solo por GTM
+
+Decidido por el dueño, acordado con marketing: **el sitio carga solo el contenedor de GTM**, después del consentimiento,
+y empuja los eventos al dataLayer. **Las etiquetas de GA4, Google Ads y Meta las crea y administra marketing dentro de GTM.**
+Las cargas directas de `gtag` (GA4 y Ads) y del píxel de Meta se retiran del sitio para no duplicar datos.
+
+Estado del retiro:
+
+- **Paso A (configuración, no autorizado todavía):** vaciar en el `instalar.env` de producción los IDs directos
+  (`MADY_GA4`, `MADY_GOOGLE_ADS`, `MADY_ADS_CONVERSION`, `MADY_ADS_CONVERSION_FORMULARIO`, `MADY_META_PIXEL`) y dejar `MADY_GTM`.
+  El dueño lo dejó para más adelante; hasta que se autorice, no se hace.
+- **Paso B (código, con PR aparte y la autorización de frontend del dueño):** borrar en el código la carga directa y el envío
+  directo. Queda solo GTM, Consent Mode y el dataLayer.
+
+La secuencia, sin hueco ni doble conteo, está en #420: marketing publica las etiquetas en GTM con un activador por el evento
+del dataLayer, después se retira la carga directa (paso A) y se verifica en la vista previa de GTM.
+
+## Estado de producción (07/12/2026)
+
+- **Hoy producción envía directo y también al dataLayer de GTM, así que cada evento se cuenta dos veces** si hay etiquetas
+  de GA4, Meta o Ads en GTM. Lo verificó la orquestadora con `curl -4` a `madypack.com.ar/assets/js/medicion-config.js`:
+  sirve los IDs directos (GA4, píxel, Ads con sus dos etiquetas) y `gtm: GTM-WGDHKRW8`. La bandera `envioDirecto` queda
+  en su valor por defecto (`true`).
+- Por eso, hasta el paso A, **no crear etiquetas de conversión en GTM** sin revisar antes el doble conteo (sección 8).
+- La sección 0 (solución provisoria) es de antes del release con el arreglo de #415, que ya está en producción desde
+  `1ea63fe`. Se conserva como referencia; no hace falta armarla.
+
+## Estado anterior (30/11/2026), reemplazado
+
 
 **Hasta el release que incluya el arreglo de #415, producción (versión 4573738, del 20/11) NO emite `generate_lead`,
 `click_whatsapp` ni `file_download`.** Un stub en `index.html` pisa la función de medición (issue #416), así que el sitio
