@@ -34,6 +34,7 @@ from cotizaciones.domain.canales import canal_de
 from cotizaciones.domain.exportes import (
     HORAS_SIN_RESPONDER_POR_DEFECTO,
     ZONA_NEGOCIO,
+    LineaDeBolsa,
     Seguimiento,
     construir_export,
     dia_de_ayer,
@@ -90,6 +91,78 @@ def leer_creaciones(ruta_db: Path) -> list[Creacion]:
         return [_normalizar_fila(*fila) for fila in filas.fetchall()]
     finally:
         con.close()
+
+
+def leer_lineas_de_bolsa(ruta_db: Path, fecha: date) -> list[LineaDeBolsa]:
+    """Tipos de bolsa pedidos ese día de negocio, por canal de atribución (v9). Solo lectura.
+    Una cotización guarda sus líneas en `bolsas` (JSON). Una fila anterior a esa columna tiene una
+    sola línea en `papel`, `manija`, `tamano` y `cantidad`. Sin datos personales: solo conteos."""
+    con = sqlite3.connect(f"{ruta_db.as_uri()}?mode=ro", uri=True)
+    try:
+        columnas = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
+        if not columnas:
+            return []
+        pedidas = [
+            c
+            for c in (
+                "creada_en",
+                "fuente",
+                "medio",
+                "gclid",
+                "bolsas",
+                "papel",
+                "manija",
+                "tamano",
+                "cantidad",
+            )
+            if c in columnas
+        ]
+        filas = con.execute(f"SELECT {', '.join(pedidas)} FROM cotizaciones").fetchall()
+    finally:
+        con.close()
+    lineas: list[LineaDeBolsa] = []
+    for fila in filas:
+        datos = dict(zip(pedidas, fila, strict=True))
+        if dia_de_negocio(datetime.fromisoformat(str(datos["creada_en"]))) == fecha:
+            lineas.extend(_lineas_de_una_cotizacion(datos))
+    return lineas
+
+
+def _lineas_de_una_cotizacion(datos: dict[str, object]) -> list[LineaDeBolsa]:
+    canal = canal_de(
+        str(datos.get("fuente") or ""), str(datos.get("medio") or ""), str(datos.get("gclid") or "")
+    )
+    pedido = _pedido_de_bolsas(datos) if datos.get("bolsas") else _pedido_anterior(datos)
+    return [(canal, papel, manija, medida, unidades) for papel, manija, medida, unidades in pedido]
+
+
+def _pedido_de_bolsas(datos: dict[str, object]) -> list[tuple[str, str, str, int]]:
+    """Líneas de la columna `bolsas` (JSON): papel, manija, medida y cantidad de cada una."""
+    return [
+        (
+            str(linea.get("papel", "")),
+            str(linea.get("manija", "")),
+            str(linea.get("medida", "")),
+            _entero(linea.get("cantidad", 0)),
+        )
+        for linea in json.loads(str(datos["bolsas"]))
+    ]
+
+
+def _pedido_anterior(datos: dict[str, object]) -> list[tuple[str, str, str, int]]:
+    """Una base anterior a `bolsas`: una sola línea, en `papel`, `manija`, `tamano` y `cantidad`."""
+    return [
+        (
+            str(datos.get("papel") or ""),
+            str(datos.get("manija") or ""),
+            str(datos.get("tamano") or ""),
+            _entero(datos.get("cantidad") or 0),
+        )
+    ]
+
+
+def _entero(valor: object) -> int:
+    return int(str(valor))
 
 
 def leer_clics_whatsapp(ruta_db: Path, fecha: date) -> dict[str, int]:
@@ -199,6 +272,7 @@ def exportar(
         horas_sin_responder,
         canales_entrada=[fila[8] for fila in del_dia],
         clics_whatsapp=leer_clics_whatsapp(ruta_db, fecha),
+        tipos_de_bolsa=leer_lineas_de_bolsa(ruta_db, fecha),
     )
     ruta = directorio / nombre_del_dia(fecha)
     escribir_atomico(

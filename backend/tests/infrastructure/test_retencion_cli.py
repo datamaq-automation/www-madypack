@@ -88,7 +88,8 @@ def test_sin_simular_el_mismo_comando_si_borra_y_sirve_de_control(
     base, exportes, respaldos = _preparar(tmp_path, monkeypatch)
     assert retencion.main(_argumentos(base, exportes, respaldos)) == 0
     assert _filas(base) == 0
-    assert not (exportes / "2020-01-01.json").exists()
+    # Los exportes no se borran nunca: son solo conteos y su plazo es «sin plazo» (07/12/2026).
+    assert (exportes / "2020-01-01.json").exists()
     assert not (respaldos / "madypack-20200101-000000.db").exists()
 
 

@@ -16,7 +16,7 @@ from typing import Final
 
 from cotizaciones.domain.canales import CANALES
 
-VERSION_ESQUEMA: Final = 8
+VERSION_ESQUEMA: Final = 9
 
 # Canal de entrada (v8, SPEC 20). Mismos valores que `application.modelos.CANALES_ENTRADA`; se
 # repiten acá porque `domain/` no importa de `application/`. Siempre aparecen, aunque valgan 0.
@@ -59,6 +59,9 @@ def dia_de_negocio(creada_en: datetime) -> date:
 
 
 Fila = tuple[str, str] | tuple[str, str, Decimal | None]
+# (canal de atribución, papel, manija, medida, unidades) de una línea de bolsa del día (v9).
+LineaDeBolsa = tuple[str, str, str, str, int]
+DIMENSIONES_BOLSA: Final[tuple[str, ...]] = ("papel", "manija", "medida")
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +102,7 @@ def construir_export(
     horas_sin_responder: int = HORAS_SIN_RESPONDER_POR_DEFECTO,
     canales_entrada: Iterable[str] | None = None,
     clics_whatsapp: Mapping[str, int] | None = None,
+    tipos_de_bolsa: Iterable[LineaDeBolsa] | None = None,
 ) -> dict[str, object]:
     """Arma el agregado de un día. `filas` trae (estado_mail, canal[, valor_estimado]) por cada
     cotización de ese día. Los canales siempre aparecen (aunque valgan 0) y su suma es el total.
@@ -111,7 +115,11 @@ def construir_export(
 
     v8 (SPEC 20, solo aditiva): `canales_entrada` trae el canal de entrada de cada cotización del
     día (sin él, todas cuentan como «formulario»). `clics_whatsapp` trae los clics del día por canal
-    de atribución; un canal ausente vale 0 y uno desconocido es un error."""
+    de atribución; un canal ausente vale 0 y uno desconocido es un error.
+
+    v9 (solo aditiva): `tipos_de_bolsa` trae una línea por tipo de bolsa pedido ese día (canal de
+    atribución, papel, manija, medida y unidades). Sin él, `por_canal_tipo_bolsa` va en cero.
+    Solo conteos: ni cotización, ni cliente, ni contenido."""
     por_estado, por_canal, valor_total, sin_valor = _contar_filas(filas)
     rechazados = _rechazos_validados(rechazos)
     total = sum(por_estado.values())
@@ -134,6 +142,7 @@ def construir_export(
         "primera_respuesta_horas_mediana": mediana,
         "por_canal_entrada": _por_canal_entrada(total, canales_entrada),
         "clics_whatsapp": _clics_validados(clics_whatsapp),
+        "por_canal_tipo_bolsa": _por_canal_tipo_bolsa(tipos_de_bolsa),
     }
 
 
@@ -182,6 +191,27 @@ def _clics_validados(clics: Mapping[str, int] | None) -> dict[str, int]:
             raise ValueError(f"canal de clic desconocido: {canal!r}")
         conteo[canal] = cantidad
     return conteo
+
+
+def _por_canal_tipo_bolsa(
+    lineas: Iterable[LineaDeBolsa] | None,
+) -> dict[str, dict[str, dict[str, int]]]:
+    conteo: dict[str, dict[str, dict[str, int]]] = {
+        canal: {dimension: {} for dimension in DIMENSIONES_BOLSA} for canal in CANALES
+    }
+    for canal, papel, manija, medida, unidades in lineas or ():
+        if canal not in conteo:
+            raise ValueError(f"canal de atribución desconocido: {canal!r}")
+        if unidades < 0:
+            raise ValueError("unidades negativas en una línea de bolsa")
+        valores = {"papel": papel, "manija": manija, "medida": medida}
+        for dimension, valor in valores.items():
+            cuenta = conteo[canal][dimension]
+            cuenta[valor] = cuenta.get(valor, 0) + unidades
+    return {
+        canal: {dimension: dict(sorted(v.items())) for dimension, v in dims.items()}
+        for canal, dims in conteo.items()
+    }
 
 
 def _rechazos_validados(rechazos: Mapping[str, int] | None) -> dict[str, int]:
