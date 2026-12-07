@@ -93,6 +93,6 @@ Recursos solicitados por Googlebot e indexados recientemente que no se encuentra
 | Recurso | Estado actual | Observación |
 |---|---|---|
 | `/web-app-manifest-192x192.png` | *(falta en la web nueva)* | Ícono de PWA legacy; la web actual usa `frontend/icon-192.png` |
-| `/web-app-manifest-512x512.png` | *(falta en la web nueva)* | Ícono de PWA legacy; la web actual usa `frontend/icon-512.png` |
+| `/web-app-manifest-512x512.png` | 301 a `/icon-512.png` (regla de producción, también en `deploy/redirecciones-apache.conf.ejemplo`) | Ícono de PWA legacy; la web actual usa `frontend/icon-512.png` |
 
 *(Verificación de recursos solicitados: `/icon-512.png`, `/icon-192.png` y `/assets/img/og-madypack.jpg` **SÍ existen** en `frontend/` y se sirven con HTTP 200).*

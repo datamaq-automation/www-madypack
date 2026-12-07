@@ -77,4 +77,8 @@
     # Categorías y páginas generales de productos a catálogo general
     RewriteRule ^/product-category(/.*)?$ /#catalogo [R=301,NE,L]
     RewriteRule ^/productos(/.*)?$ /#catalogo [R=301,NE,L]
+
+    # Ícono de PWA legacy que producción ya redirige (alineado con el archivo de producción, sin
+    # entrada en el mapa del dominio: el ícono de 192 sigue pendiente de decisión en docs/redirecciones.md)
+    RewriteRule ^/web-app-manifest-512x512\.png$ /icon-512.png [R=301,L]
 </IfModule>
