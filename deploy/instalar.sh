@@ -129,12 +129,25 @@ fi
 if [ -n "${MADY_GTM:-}" ] && ! [[ "$MADY_GTM" =~ ^GTM-[A-Z0-9]+$ ]]; then
   die "MADY_GTM debe tener formato GTM-[A-Z0-9]+"
 fi
-# Filtro del CTA del sitio (épica #474), booleano: false (por defecto, el sitio actual con WhatsApp como
-# canal principal) o true (Escribinos y asistente como canales; el WhatsApp tras el filtro). Vacío o
-# ausente = false. Solo «true» o «false» en minúsculas: otro valor aborta la instalación.
-if [ -n "${MADY_CTA_FILTRO:-}" ] && ! [[ "$MADY_CTA_FILTRO" =~ ^(true|false)$ ]]; then
-  die "MADY_CTA_FILTRO debe ser true o false"
+# Modo del CTA del sitio (épica #474; nombres del dueño, 06/12/2026), MADY_CTA_ASISTIDO booleano: false
+# (por defecto, modo «directo»: el sitio actual con WhatsApp como canal principal) o true (modo
+# «asistido»: Escribinos y asistente como canales; el WhatsApp tras el filtro). Vacío o ausente = false.
+# Solo «true» o «false» en minúsculas: otro valor aborta la instalación.
+# MADY_CTA_FILTRO, el nombre viejo, se acepta mientras se migran los instalar.env: si falta el nuevo se
+# usa con un aviso; si están los dos con valores distintos, la instalación aborta.
+for variable_cta in MADY_CTA_ASISTIDO MADY_CTA_FILTRO; do
+  if [ -n "${!variable_cta:-}" ] && ! [[ "${!variable_cta}" =~ ^(true|false)$ ]]; then
+    die "$variable_cta debe ser true o false"
+  fi
+done
+if [ -n "${MADY_CTA_FILTRO:-}" ]; then
+  if [ -n "${MADY_CTA_ASISTIDO:-}" ] && [ "$MADY_CTA_ASISTIDO" != "$MADY_CTA_FILTRO" ]; then
+    die "MADY_CTA_ASISTIDO y MADY_CTA_FILTRO (nombre viejo) tienen valores distintos: dejá solo MADY_CTA_ASISTIDO"
+  fi
+  echo "instalar: aviso: MADY_CTA_FILTRO es el nombre viejo de MADY_CTA_ASISTIDO; renombrala en instalar.env" >&2
+  MADY_CTA_ASISTIDO="${MADY_CTA_ASISTIDO:-$MADY_CTA_FILTRO}"
 fi
+MADY_CTA_ASISTIDO="${MADY_CTA_ASISTIDO:-false}"
 # Clave PÚBLICA (site key) del widget de Cloudflare Turnstile. Opcional. Claves reales 0x…; las de
 # prueba de Cloudflare empiezan con 1x, 2x o 3x. La clave secreta NO va acá: vive en el backend.
 if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && ! [[ "$MADY_TURNSTILE_SITEKEY" =~ ^[0-3]x[A-Za-z0-9_-]{10,}$ ]]; then
@@ -278,19 +291,23 @@ commit_consola="${commit:-dev}"
 [[ "$commit_consola" =~ ^[0-9a-f]{40}$ || "$commit_consola" == "dev" ]] \
   || die "commit debe ser de 40 caracteres hexadecimales o 'dev'"
 
-# Bloques por modo del CTA (épica #474): en el HTML, las líneas entre «<!-- mp-cta:original -->» o
-# «<!-- mp-cta:filtro -->» (o «/* mp-cta:filtro */» dentro de un <script>) y «<!-- /mp-cta -->» solo quedan si coinciden con MADY_CTA_FILTRO (false = «original», true = «filtro»); las líneas
-# marcadoras se quitan siempre. Así, en modo «original» el HTML servido es el de siempre, sin rastro del
-# modo «filtro». Un bloque sin cerrar, anidado o con otro nombre aborta la instalación.
-cta_modo="original"
-if [ "${MADY_CTA_FILTRO:-false}" = "true" ]; then cta_modo="filtro"; fi
+# Bloques por modo del CTA (épica #474): en el HTML, las líneas entre «<!-- mp-cta:directo -->» o
+# «<!-- mp-cta:asistido -->» (o «/* mp-cta:asistido */» dentro de un <script>) y «<!-- /mp-cta -->» solo
+# quedan si coinciden con MADY_CTA_ASISTIDO (false = «directo», true = «asistido»); las líneas marcadoras
+# se quitan siempre. Así, en modo «directo» el HTML servido es el de siempre, sin rastro del modo
+# «asistido». Los nombres viejos de los marcadores («original» = directo, «filtro» = asistido) se aceptan
+# mientras se migra el HTML. Un bloque sin cerrar, anidado o con otro nombre aborta la instalación.
+cta_modo="directo"
+if [ "$MADY_CTA_ASISTIDO" = "true" ]; then cta_modo="asistido"; fi
 resolver_bloques_cta() {
   local archivo="$1" salida
   salida="$(mktemp "${archivo}.XXXXXX")"
   awk -v modo="$cta_modo" '
-    /^[[:space:]]*(<!-- |[/][*] )mp-cta:(original|filtro)( -->| [*][/])[[:space:]]*$/ {
+    function normal(m) { return m == "original" ? "directo" : (m == "filtro" ? "asistido" : m) }
+    /^[[:space:]]*(<!-- |[/][*] )mp-cta:(directo|asistido|original|filtro)( -->| [*][/])[[:space:]]*$/ {
       if (dentro) { exit 2 }
-      dentro = 1; copiar = ($0 ~ ("mp-cta:" modo " ")); next
+      nombre = $0; sub(/^.*mp-cta:/, "", nombre); sub(/ .*$/, "", nombre)
+      dentro = 1; copiar = (normal(nombre) == normal(modo)); next
     }
     /^[[:space:]]*(<!-- |[/][*] )[/]mp-cta( -->| [*][/])[[:space:]]*$/ {
       if (!dentro) { exit 2 }
@@ -304,12 +321,12 @@ resolver_bloques_cta() {
   rm -f "$salida"
 }
 
-# Antes de resolver: cualquier línea con «mp-cta» que no sea un marcador válido (abrir con mp-cta:original o
-# mp-cta:filtro, o cerrar con /mp-cta, en una línea propia) aborta con el archivo y la línea, sin activar nada.
+# Antes de resolver: cualquier línea con «mp-cta» que no sea un marcador válido (abrir con mp-cta:directo,
+# mp-cta:asistido o sus nombres viejos original y filtro, o cerrar con /mp-cta, en una línea propia) aborta con el archivo y la línea, sin activar nada.
 verificar_marcadores_cta() {
   local archivo="$1" invalidas
   invalidas="$(grep -nE 'mp-cta' "$archivo" \
-    | grep -vE '^[0-9]+:[[:space:]]*(<!-- |/\* )(mp-cta:(original|filtro)|/mp-cta)( -->| \*/)[[:space:]]*$' || true)"
+    | grep -vE '^[0-9]+:[[:space:]]*(<!-- |/\* )(mp-cta:(directo|asistido|original|filtro)|/mp-cta)( -->| \*/)[[:space:]]*$' || true)"
   [ -z "$invalidas" ] || die "marcador mp-cta inválido en ${archivo#"$tmp"/} (línea: ${invalidas%%$'\n'*})"
 }
 
@@ -371,14 +388,15 @@ if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && [ -f "$cfg_formulario" ]; then
   sed -i "s/__TURNSTILE_SITEKEY__/${MADY_TURNSTILE_SITEKEY}/g" "$cfg_formulario" \
     || die "no se pudo configurar Turnstile en $cfg_formulario"
 fi
-# --- Filtro del CTA: el marcador siempre se reemplaza (sin MADY_CTA_FILTRO, por «false»). Sin el archivo, no hace nada.
+# --- Modo del CTA: el comodín siempre se reemplaza (sin MADY_CTA_ASISTIDO, por «false»). Se aceptan el
+# nombre nuevo (__CTA_ASISTIDO__) y el viejo (__CTA_FILTRO__) mientras se migra el JS. Sin el archivo, no hace nada.
 if [ -f "$cfg_formulario" ]; then
-  sed -i "s/__CTA_FILTRO__/${MADY_CTA_FILTRO:-false}/g" "$cfg_formulario" \
-    || die "no se pudo configurar el filtro del CTA en $cfg_formulario"
+  sed -i -e "s/__CTA_ASISTIDO__/${MADY_CTA_ASISTIDO}/g" -e "s/__CTA_FILTRO__/${MADY_CTA_ASISTIDO}/g" "$cfg_formulario" \
+    || die "no se pudo configurar el modo del CTA en $cfg_formulario"
 fi
-# Verificación posterior: nada del filtro del CTA puede quedar sin resolver en lo que se va a publicar.
-if grep -rlE '__CTA_FILTRO__' "$tmp/frontend" >/dev/null 2>&1; then
-  die "quedó __CTA_FILTRO__ sin reemplazar en el frontend ($(cd "$tmp" && grep -rlE '__CTA_FILTRO__' frontend | head -3 | tr '\n' ' '))"
+# Verificación posterior: nada del modo del CTA puede quedar sin resolver en lo que se va a publicar.
+if grep -rlE '__CTA_(ASISTIDO|FILTRO)__' "$tmp/frontend" >/dev/null 2>&1; then
+  die "quedó un comodín del modo del CTA sin reemplazar en el frontend ($(cd "$tmp" && grep -rlE '__CTA_(ASISTIDO|FILTRO)__' frontend | head -3 | tr '\n' ' '))"
 fi
 if grep -rlE 'mp-cta' "$tmp/frontend" >/dev/null 2>&1; then
   die "quedó una mención de mp-cta sin resolver en el frontend ($(cd "$tmp" && grep -rlE 'mp-cta' frontend | head -3 | tr '\n' ' '))"
