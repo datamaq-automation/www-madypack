@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.frontend.test_cta_modos import _resolver
+
 RAIZ = Path(__file__).resolve().parents[3]
 FRONTEND = RAIZ / "frontend"
 PAGINAS = ["index.html", "404.html", "politica-de-privacidad.html"]
@@ -95,9 +97,14 @@ def chequear_css(texto: str) -> list[str]:
 
 
 @pytest.mark.parametrize("pagina", PAGINAS)
-def test_paginas_html_sin_errores_de_estructura(pagina: str) -> None:
+def test_paginas_html_sin_errores_de_estructura(pagina: str, tmp_path: Path) -> None:
+    """Con bloques `mp-cta` el archivo crudo repite etiquetas: se chequea cada modo ya resuelto."""
     texto = (FRONTEND / pagina).read_text(encoding="utf-8")
-    assert chequear_html(texto) == []
+    if "mp-cta:" not in texto:
+        assert chequear_html(texto) == []
+        return
+    for modo in ("original", "filtro"):
+        assert chequear_html(_resolver(modo, tmp_path, FRONTEND / pagina)) == [], modo
 
 
 @pytest.mark.parametrize("hoja", HOJAS, ids=lambda p: p.name)

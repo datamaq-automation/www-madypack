@@ -222,7 +222,7 @@
 <!-- /mp-cta -->
 <!-- mp-cta:filtro -->
       <div class="mp-hero__actions">
-        <a class="mp-btn mp-btn--primary" href="#cotizar">Cotizá online</a>
+        <a class="mp-btn mp-btn--primary" href="#escribinos" data-abre-asistente>Cotizá online</a>
         <a class="mp-btn mp-btn--secondary" href="#escribinos">Escribinos</a>
       </div>
 <!-- /mp-cta -->
@@ -288,7 +288,12 @@
     <!-- data-papel / data-manija / data-logo: preseleccionan el formulario al hacer clic -->
     <ul class="mp-catalog__grid">
       <li>
+<!-- mp-cta:original -->
         <a class="mp-card" href="#cotizar" data-papel="Kraft blanco" data-manija="Con manija" aria-label="Bolsa kraft blanca con manija: cotizar este tipo">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="Kraft blanco" data-manija="Con manija" aria-label="Bolsa kraft blanca con manija: cotizar este tipo">
+<!-- /mp-cta -->
           <div class="mp-card__media" style="--l:9.44%;--w:81.8%;--h:116.74%">
             <img src="assets/img/cat-blanca-manija.webp" width="400" height="600" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft blanco con manija de papel retorcido">
@@ -300,7 +305,12 @@
         </a>
       </li>
       <li>
+<!-- mp-cta:original -->
         <a class="mp-card" href="#cotizar" data-papel="Kraft marrón" data-manija="Con manija" aria-label="Bolsa kraft marrón con manija: cotizar este tipo">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="Kraft marrón" data-manija="Con manija" aria-label="Bolsa kraft marrón con manija: cotizar este tipo">
+<!-- /mp-cta -->
           <div class="mp-card__media" style="--l:10.93%;--w:83.03%;--h:118.5%">
             <img src="assets/img/cat-kraft-manija.webp" width="400" height="600" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft marrón con manija de papel retorcido">
@@ -312,7 +322,12 @@
         </a>
       </li>
       <li>
+<!-- mp-cta:original -->
         <a class="mp-card" href="#cotizar" data-papel="Kraft blanco" data-manija="Sin manija" aria-label="Bolsa kraft blanca sin manija: cotizar este tipo">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="Kraft blanco" data-manija="Sin manija" aria-label="Bolsa kraft blanca sin manija: cotizar este tipo">
+<!-- /mp-cta -->
           <div class="mp-card__media">
             <img src="assets/img/cat-blanca-sin.webp" width="400" height="600" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft blanco sin manija, con fondo plano">
@@ -324,7 +339,12 @@
         </a>
       </li>
       <li>
+<!-- mp-cta:original -->
         <a class="mp-card" href="#cotizar" data-papel="Kraft marrón" data-manija="Sin manija" aria-label="Bolsa kraft marrón sin manija: cotizar este tipo">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="Kraft marrón" data-manija="Sin manija" aria-label="Bolsa kraft marrón sin manija: cotizar este tipo">
+<!-- /mp-cta -->
           <div class="mp-card__media">
             <img src="assets/img/cat-kraft-sin.webp" width="400" height="600" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft marrón sin manija, con fondo plano">
@@ -336,7 +356,12 @@
         </a>
       </li>
       <li>
+<!-- mp-cta:original -->
         <a class="mp-card" href="#cotizar" data-papel="Kraft blanco" data-manija="Con manija" data-logo="Con logo" aria-label="Personalizada con tu logo: cotizar este tipo">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="Kraft blanco" data-manija="Con manija" data-logo="Con logo" aria-label="Personalizada con tu logo: cotizar este tipo">
+<!-- /mp-cta -->
           <div class="mp-card__media" style="--l:12.11%;--w:83.16%;--h:118.5%">
             <img src="assets/img/cat-logo.webp" width="400" height="599" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft blanco con manija y un logo de ejemplo impreso en el frente">
@@ -457,7 +482,12 @@
 </section>
 
 <!-- ============================== COTIZACIÓN ============================== -->
+<!-- mp-cta:original -->
 <section class="mp-quote-form" id="cotizar" aria-labelledby="mp-cotizar-title">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+<section class="mp-quote-form" id="cotizar" aria-labelledby="mp-cotizar-title" hidden>
+<!-- /mp-cta -->
   <div class="mp-quote-form__inner">
     <p class="mp-eyebrow">Contacto</p>
     <h2 class="mp-h2" id="mp-cotizar-title">Pedí tu cotización</h2>
@@ -1132,14 +1162,11 @@ import { mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo } from "/assets
   if (params.has('enviado') || params.has('error')) history.replaceState(null, '', location.pathname + '#cotizar');
   /* /mp-cta */
   /* mp-cta:filtro */
-  var seccion = location.hash === '#escribinos' ? 'escribinos' : 'cotizar';
-  if (seccion === 'escribinos') {
-    var estado = document.getElementById('mp-escribinos-estado');
-    if (params.get('enviado') === '1') estado.textContent = '¡Gracias! Recibimos tu consulta y te respondemos por e-mail muy pronto.';
-    else if (params.get('error') === '1') estado.textContent = 'No pudimos enviar tu consulta. Revisá los datos e intentá de nuevo.';
-  } else if (params.get('enviado') === '1') showSuccess();
-  else if (params.get('error') === '1') showFailure();
-  if (params.has('enviado') || params.has('error')) history.replaceState(null, '', location.pathname + '#' + seccion);
+  /* Con el filtro activo el formulario «Pedí tu cotización» está oculto: «Escribinos» es el único */
+  var estado = document.getElementById('mp-escribinos-estado');
+  if (params.get('enviado') === '1') estado.textContent = '¡Gracias! Recibimos tu consulta y te respondemos por e-mail muy pronto.';
+  else if (params.get('error') === '1') estado.textContent = 'No pudimos enviar tu consulta. Revisá los datos e intentá de nuevo.';
+  if (params.has('enviado') || params.has('error')) history.replaceState(null, '', location.pathname + '#escribinos');
   /* /mp-cta */
 })();
 </script>

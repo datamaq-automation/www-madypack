@@ -3,3 +3,6 @@
 .mp-escribinos { padding: 64px 0; }
 .mp-escribinos__form { display: grid; gap: 8px; max-width: 560px; }
 .mp-escribinos__form .mp-btn { justify-self: start; margin-top: 8px; }
+
+/* Con el filtro activo el formulario «Pedí tu cotización» va oculto (hidden): «Escribinos» es el único. */
+.mp-quote-form[hidden] { display: none; }

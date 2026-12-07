@@ -99,6 +99,10 @@ export function montar(doc, conversacion) {
     });
   }
   let iniciada = false;
+  // «Cotizá online» del hero abre el asistente; sin asistente, el enlace va a «Escribinos».
+  doc.querySelectorAll('[data-abre-asistente]').forEach((el) => {
+    el.addEventListener('click', (evento) => { evento.preventDefault(); abrir.click(); });
+  });
   abrir.addEventListener('click', () => {
     panel.hidden = false;
     abrir.setAttribute('aria-expanded', 'true');
