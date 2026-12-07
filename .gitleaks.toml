@@ -22,3 +22,32 @@ description = "Límite numérico de .env.example que gitleaks une con SECRETO_IP
 paths = ['''^backend/\.env\.example$''']
 regexTarget = "secret"
 regexes = ['''^LIMITE_ENVIOS_HORA=[0-9]+$''']
+
+# Hallazgos de ejemplo: un valor de prueba por archivo, acotado por ruta y por regex del valor exacto.
+[[allowlists]]
+# valor de prueba, revisado por el dueño el 07/12/2026: Idempotency-Key «consulta-ficticia-01»
+description = "Valor de prueba: Idempotency-Key ficticio en test_consultas (revisado por el dueño el 07/12/2026)"
+paths = ['''^backend/tests/api/test_consultas\.py$''']
+regexTarget = "secret"
+regexes = ['''^consulta-ficticia-01$''']
+
+[[allowlists]]
+# valor de prueba, revisado por el dueño el 07/12/2026: TOKEN «tok-secreto-de-prueba-…» (dos commits, misma línea)
+description = "Valor de prueba: TOKEN de prueba en test_fuente_xubio (revisado por el dueño el 07/12/2026)"
+paths = ['''^backend/tests/composicion/test_fuente_xubio\.py$''']
+regexTarget = "secret"
+regexes = ['''^tok-secreto-de-prueba-[A-Za-z0-9-]+$''']
+
+[[allowlists]]
+# valor de prueba, revisado por el dueño el 07/12/2026: nombres de variables R2_ACCESS y R2_SECRET, sin valor
+description = "Valor de prueba: nombres de variables R2 en test_respaldo_r2_programado (revisado por el dueño el 07/12/2026)"
+paths = ['''^backend/tests/deploy/test_respaldo_r2_programado\.py$''']
+regexTarget = "secret"
+regexes = ['''^R2_(ACCESS|SECRET)$''']
+
+[[allowlists]]
+# valor de prueba, revisado por el dueño el 07/12/2026: Idempotency-Key «prueba-turnstile-0001»
+description = "Valor de prueba: Idempotency-Key ficticio en activacion-turnstile (revisado por el dueño el 07/12/2026)"
+paths = ['''^docs/activacion-turnstile\.md$''']
+regexTarget = "secret"
+regexes = ['''^prueba-turnstile-0001$''']
