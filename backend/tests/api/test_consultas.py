@@ -28,7 +28,7 @@ CONSULTA: dict[str, str] = {
 
 def _cliente(tmp_path: Path, **kwargs: Any) -> Any:
     """Como _cliente de test_rutas, pero con el filtro del CTA activo: sin él no hay /consultas."""
-    kwargs.setdefault("ajustes", _ajustes(tmp_path, cta_filtro=True))
+    kwargs.setdefault("ajustes", _ajustes(tmp_path, cta_asistido=True))
     return _cliente_base(tmp_path, **kwargs)
 
 
@@ -116,7 +116,7 @@ def test_la_misma_clave_de_idempotencia_no_duplica(tmp_path: Path) -> None:
 def test_ventas_recibe_la_consulta_y_el_cliente_no_recibe_confirmacion(tmp_path: Path) -> None:
     ajustes = _ajustes(
         tmp_path,
-        cta_filtro=True,
+        cta_asistido=True,
         mail_habilitado=True,
         mail_confirmacion=True,
         smtp_host="smtp.ejemplo.test",
@@ -139,7 +139,7 @@ def test_ventas_recibe_la_consulta_y_el_cliente_no_recibe_confirmacion(tmp_path:
 def test_sin_el_filtro_del_cta_la_ruta_no_existe_y_el_formulario_sigue_andando(
     tmp_path: Path,
 ) -> None:
-    cliente, _, _ = _cliente_base(tmp_path)  # CTA_FILTRO por defecto: false
+    cliente, _, _ = _cliente_base(tmp_path)  # CTA_ASISTIDO por defecto: false
     assert _consulta(cliente, headers=JSON).status_code == 404
     assert _envio(cliente, headers=JSON).status_code == 200
 
@@ -154,9 +154,9 @@ def test_el_backend_arranca_con_la_variable_ausente_y_con_los_dos_valores(
 ) -> None:
     for valor, hay_ruta in ((None, False), ("false", False), ("true", True)):
         if valor is None:
-            monkeypatch.delenv("CTA_FILTRO", raising=False)
+            monkeypatch.delenv("CTA_ASISTIDO", raising=False)
         else:
-            monkeypatch.setenv("CTA_FILTRO", valor)
+            monkeypatch.setenv("CTA_ASISTIDO", valor)
         carpeta = tmp_path / (valor or "ausente")
-        cliente, _, _ = _cliente_base(carpeta)  # lee CTA_FILTRO del entorno
+        cliente, _, _ = _cliente_base(carpeta)  # lee CTA_ASISTIDO del entorno
         assert (_consulta(cliente, headers=JSON).status_code != 404) is hay_ruta
