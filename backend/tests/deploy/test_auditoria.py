@@ -64,5 +64,12 @@ def test_argumentos_invalidos_salen_con_2(tmp_path: Path) -> None:
 
 
 def test_no_forma_parte_de_ci_ni_del_pre_merge() -> None:
-    for script in ("ci.sh", "pre-merge.sh"):
-        assert "auditoria" not in (RAIZ / "scripts" / script).read_text()
+    # ci.sh solo la lista para shellcheck (revisión de estilo); no la ejecuta.
+    ci = (RAIZ / "scripts" / "ci.sh").read_text().splitlines()
+    ejecuta = [
+        linea
+        for linea in ci
+        if "auditoria" in linea and not linea.lstrip().startswith("shellcheck")
+    ]
+    assert ejecuta == []
+    assert "auditoria" not in (RAIZ / "scripts" / "pre-merge.sh").read_text()
