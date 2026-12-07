@@ -131,6 +131,21 @@ def test_la_verificacion_pasa_sobre_el_reescrito(escenario: tuple[Path, Path, Pa
     )
 
 
+def test_el_ci_corre_en_un_clon_con_origin_main_y_develop(
+    escenario: tuple[Path, Path, Path],
+) -> None:
+    espejo, reglas, tmp = escenario
+    nuevo = tmp / "nuevo.git"
+    _reescribir(espejo, reglas, nuevo)
+    ci = (
+        "git rev-parse --verify -q origin/main >/dev/null"
+        " && git rev-parse --verify -q origin/develop >/dev/null"
+    )
+    codigo, salida = _verificar(espejo, nuevo, reglas, "--ci", ci)
+    assert codigo == 0, salida
+    assert "CI en la punta nueva de develop" in salida
+
+
 def test_gitleaks_usa_la_allowlist_del_repo(
     escenario: tuple[Path, Path, Path],
     monkeypatch: pytest.MonkeyPatch,

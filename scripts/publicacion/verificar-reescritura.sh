@@ -6,7 +6,8 @@
 #   4. Ninguna ruta de REGLAS/rutas-a-borrar.txt en el historial de NUEVO.
 #   5. Para main y develop: el árbol de la punta nueva es igual al de la vieja, salvo las rutas borradas
 #      y los archivos que tenían un literal reemplazado.
-#   6. CI en un checkout de cada punta nueva (por defecto CI_ESTRICTO=1 ./scripts/ci.sh; --ci CMD).
+#   6. CI en un clon de NUEVO por cada punta nueva, con origin/main y origin/develop (por defecto
+#      CI_ESTRICTO=1 ./scripts/ci.sh; --ci CMD).
 # Uso: scripts/publicacion/verificar-reescritura.sh ORIGINAL NUEVO REGLAS [--sin-gitleaks] [--ci CMD]
 # Códigos: 0 todo verificado; 1 alguna verificación falló; 2 uso.
 set -euo pipefail
@@ -90,7 +91,11 @@ for rama in main develop; do
     echo "  inesperado: $d"; inesperadas=$((inesperadas + 1))
   done <<<"$distintas"
   if [ "$inesperadas" -eq 0 ]; then ok "árbol de $rama igual al original salvo lo borrado y redactado"; else mal "$inesperadas diferencias inesperadas en $rama"; fi
-  if (cd "$tmp/nuevo-$rama" && bash -c "$ci") > "$tmp/ci-$rama.log" 2>&1; then
+  # El CI corre en un clon normal de NUEVO (no en el archivo): así hay refs/remotes/origin/main y
+  # origin/develop, como en un clon de verdad, sin tocar NUEVO ni los tests.
+  ci_dir="$tmp/clon-$rama"
+  if git clone -q --no-local --branch "$rama" "$nuevo" "$ci_dir" 2> "$tmp/clon-$rama.log" \
+    && (cd "$ci_dir" && bash -c "$ci") > "$tmp/ci-$rama.log" 2>&1; then
     ok "CI en la punta nueva de $rama"
   else
     mal "CI en la punta nueva de $rama"; tail -5 "$tmp/ci-$rama.log"
