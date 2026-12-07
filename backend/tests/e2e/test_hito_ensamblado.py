@@ -59,8 +59,8 @@ def test_sin_los_12_meses_completos_no_hay_capacidad_y_no_se_inventa() -> None:
 def test_el_costo_vigente_suma_el_alcance_integral_completo() -> None:
     total = SISTEMA_VIGENTE.costo(_elementos_completos())
     # Producción (papel, pegamento, mano de obra, manija y logo, tercerización, cuerdas,
-    # indirectos) + administración + comercialización + financieros.
-    assert total == Decimal("10") + 1 + 4 + 3 + 2 + 1 + 5 + 6 + 7 + 8
+    # indirectos) + administración + comercialización. Los financieros van aparte.
+    assert total == Decimal("10") + 1 + 4 + 3 + 2 + 1 + 5 + 6 + 7
 
 
 def test_un_elemento_pendiente_deja_el_costo_incompleto_y_no_suma_cero() -> None:
@@ -91,5 +91,4 @@ def test_agregar_un_sistema_de_prueba_no_cambia_el_vigente() -> None:
     assert SISTEMA_VIGENTE.alcance == elementos_del_alcance(Alcance.PRODUCCION) | (
         elementos_del_alcance(Alcance.ADMINISTRACION)
         | elementos_del_alcance(Alcance.COMERCIALIZACION)
-        | elementos_del_alcance(Alcance.FINANCIEROS)
     )
