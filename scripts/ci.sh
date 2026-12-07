@@ -27,7 +27,7 @@ if command -v shellcheck >/dev/null 2>&1; then
   # Solo fallan los avisos de severidad warning o error. Los de nivel info y style cambian entre
   # versiones de shellcheck (GitHub trae una más nueva que la local): un aviso nuevo no debe romper
   # el CI sin motivo de seguridad. Los avisos reales siguen rompiendo el CI.
-  shellcheck -x -S warning run.sh scripts/ci.sh scripts/lib/venv.sh scripts/lib/estricto.sh scripts/pre-merge.sh .githooks/pre-push scripts/regenerar-requisitos.sh scripts/desplegar-staging.sh scripts/desplegar-produccion.sh scripts/verificar-instalador.sh scripts/verificar-sitio.sh deploy/instalar.sh deploy/wrapper-ssh.sh
+  shellcheck -x -S warning run.sh scripts/ci.sh scripts/lib/venv.sh scripts/lib/estricto.sh scripts/lib/coherencia-cta.sh scripts/pre-merge.sh .githooks/pre-push scripts/regenerar-requisitos.sh scripts/desplegar-staging.sh scripts/desplegar-produccion.sh scripts/verificar-instalador.sh scripts/verificar-sitio.sh deploy/instalar.sh deploy/wrapper-ssh.sh
 else
   echo "== shellcheck"
   omitir_paso shellcheck "no está instalado" || exit 1
@@ -64,6 +64,8 @@ COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
 echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/frontend-lint.md)"
 if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/eslint" ]; then
   (cd "$RAIZ" && node_modules/.bin/eslint frontend/assets/js)
+  echo "== eslint (JS embebido en frontend/*.html, modos original y filtro)"
+  (cd "$RAIZ/backend" && "$PY" -m tools.lint_html_inline)
 else
   omitir_paso eslint "falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)" || exit 1
 fi
