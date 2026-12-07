@@ -147,6 +147,27 @@ SQLite temporal y un SMTP de prueba. Verifica el límite de 6 por hora entre pro
 Corre ruff (lint y formato), mypy en modo estricto y pytest. Usa datos ficticios; no toca el VPS
 ni la base de datos real.
 
+## Licencia
+
+El código es software libre bajo la **GNU Affero General Public License v3.0 o posterior**
+(`AGPL-3.0-or-later`); el texto está en `LICENSE`. Copyright (C) 2026 Madygraf y colaboradores.
+Las marcas («MadyPack», logos), las fotos, el catálogo y las marcas de terceros **no** están
+cubiertos por la licencia: ver `NOTICE` y `licencias/LEEME.md`.
+
+## Cómo contribuir (DCO)
+
+Cada colaborador conserva los derechos sobre su aporte y lo licencia bajo `AGPL-3.0-or-later`.
+**No se pide cesión de derechos.** Cada commit lleva la línea `Signed-off-by` del
+[Developer Certificate of Origin 1.1](https://developercertificate.org/), que certifica que
+el autor tiene derecho a aportar ese código bajo la licencia del proyecto:
+
+```bash
+git commit -s -m "tipo(ámbito): descripción"
+# agrega: Signed-off-by: Nombre Apellido <correo>
+```
+
+Un aporte cuyos commits no lleven `Signed-off-by` no se acepta.
+
 ## Estado
 
 - Backend implementado y con tests. Ver `docs/contrato-api.md` para el contrato y los supuestos pendientes.

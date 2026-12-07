@@ -1,0 +1,32 @@
+www-madypack
+Copyright (C) 2026 Madygraf y colaboradores
+
+El código de este repositorio se distribuye bajo la GNU Affero General Public License,
+versión 3 o (a su elección) cualquier versión posterior (SPDX: AGPL-3.0-or-later).
+El texto completo está en el archivo LICENSE.
+
+MARCAS Y CONTENIDOS FUERA DE LA LICENCIA
+La licencia AGPL cubre el código. No cubre, ni otorga ningún derecho sobre, lo siguiente:
+
+1. Marcas propias. El nombre «MadyPack» y «Madygraf», los logos (frontend/assets/icons/logo*.svg),
+   los favicons y los íconos de la aplicación (frontend/favicon*, frontend/icon-*.png,
+   frontend/apple-touch-icon.png) son marcas reservadas. Una obra derivada no puede usarlos
+   para identificarse ni para sugerir que proviene de Madygraf o que esta la avala.
+
+2. Fotos, textos comerciales y catálogo. Las imágenes de frontend/assets/img/ y
+   frontend/assets/catalogo-madypack.pdf son propiedad de Madygraf, con todos los derechos
+   reservados.
+
+3. Marcas de terceros. Los logos de clientes (frontend/assets/clientes/) pertenecen a sus
+   titulares y se muestran como referencias comerciales. El ícono de WhatsApp
+   (frontend/assets/icons/icon-whatsapp*.svg) es una marca de Meta Platforms. Ninguno se
+   licencia aquí.
+
+4. Íconos de interfaz de origen sin documentar (frontend/assets/icons/, salvo los anteriores):
+   reservados hasta confirmar su autoría (ver licencias/LEEME.md).
+
+RECURSOS DE TERCEROS CON LICENCIA PROPIA
+- Tipografía Inter (frontend/assets/fonts/inter-var-latin.woff2), de The Inter Project Authors,
+  bajo SIL Open Font License 1.1. Texto: licencias/inter-OFL-1.1.txt.
+
+El detalle de origen y licencia de cada recurso está en licencias/LEEME.md.
