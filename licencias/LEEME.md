@@ -1,8 +1,8 @@
 # Licencias y origen de los recursos de terceros
 
-Este archivo es el insumo del futuro `NOTICE` (SPEC 20, «Licencia», paso 4). Registra qué recursos del repo **no**
-son código propio y bajo qué condiciones se usan. El `NOTICE` y el `LICENSE` del proyecto todavía no existen: los
-datos de la licencia AGPL (versión, titular y fecha) los fija el dueño.
+Detalle del `NOTICE` de la raíz (issue #514, paso 5). Registra qué recursos del repo **no** son código propio y bajo
+qué condiciones se usan. Licencia del código (decisiones del dueño, 07/12/2026): `AGPL-3.0-or-later`, titular
+«Madygraf y colaboradores», aportes con DCO y sin cesión de derechos (`README.md`).
 
 ## Tipografía
 | Recurso | Origen | Licencia | Texto |
