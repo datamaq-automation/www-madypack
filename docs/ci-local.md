@@ -11,3 +11,6 @@ Actions está apagado (decisión del dueño, 22/11/2026). La verificación es lo
 | Antes de cada push (opcional) | `git config core.hooksPath .githooks` (una vez por clon) | corre `ci.sh --rapido`; se saltea con `git push --no-verify` |
 
 `pre-merge.sh` no hace push, no mergea ni toca servidores. Si hay Node y el clon no trae `node_modules`, corre `npm ci --ignore-scripts` en el clon (necesita red). Sale con 0 solo si el PR está abierto, con la base esperada, fusiona limpio, tiene menos de 400 líneas y `ci.sh` estricto sale en verde.
+
+## Skips por herramienta ausente (hallazgo del 06/12/2026)
+Varios tests saltan si falta `node`, `awk`, `age`, `visudo`, Apache o `eslint`. Con `CI_ESTRICTO=1`, `ci.sh` declara `MADY_CI_ESTRICTO=1` a la suite y `backend/tests/estricto.py` convierte esos skips (motivo «no está instalado», «no hay Apache», «falta Node/openssl», «npm ci») en **fallos**: el «verde» estricto no esconde pruebas que no corrieron. Los skips por otra causa (variables de MySQL, permisos POSIX, corrida no aislada) no cambian.
