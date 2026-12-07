@@ -147,3 +147,41 @@ def test_index_usa_el_modulo_y_no_repite_las_reglas() -> None:
     assert "var MESSAGES = {" not in INDEX
     assert "function fieldError(" not in INDEX
     assert "El pedido mínimo es de 1.000 unidades en total" not in INDEX
+
+
+EQUIVALENCIA = Path(__file__).parent / "js" / "equivalencia_formulario.mjs"
+
+
+def test_el_modulo_da_lo_mismo_que_las_reglas_en_linea_de_antes(tmp_path: Path) -> None:
+    """Equivalencia del refactor #426: mismos textos y reglas que el script en línea anterior."""
+    (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+    shutil.copy(COTIZACION / "formulario.js", tmp_path / "formulario.js")
+    shutil.copy(EQUIVALENCIA, tmp_path / "equivalencia.mjs")
+    salida = tmp_path / "salida.json"
+    subprocess.run(
+        [NODE, str(tmp_path / "equivalencia.mjs"), str(salida)],
+        check=True,
+        capture_output=True,
+        timeout=60,
+    )
+    resultado = json.loads(salida.read_text(encoding="utf-8"))
+    assert resultado["n"] > 300
+    assert resultado["fallas"] == []
+
+
+def test_el_script_modulo_de_index_es_sintacticamente_valido(tmp_path: Path) -> None:
+    """El `import` quedó en el único `<script type="module">` en línea: si no parsea, el formulario
+    no arranca. Se comprueba con `node --check` sobre ese bloque."""
+    import re
+
+    bloques = re.findall(r'<script type="module">(.*?)</script>', INDEX, re.S)
+    assert len(bloques) == 1
+    (tmp_path / "inline.mjs").write_text(bloques[0], encoding="utf-8")
+    resultado = subprocess.run(
+        [NODE, "--check", str(tmp_path / "inline.mjs")],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert resultado.returncode == 0, resultado.stderr
