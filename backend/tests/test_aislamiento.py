@@ -24,6 +24,7 @@ PERMITIDAS = frozenset(
         "PYTHONDONTWRITEBYTECODE",
         "COVERAGE_FILE",
         "MADY_CI_AISLADO",
+        "MADY_CI_ESTRICTO",
         "PYTEST_CURRENT_TEST",
         "PYTEST_VERSION",
         "COVERAGE_RUN",

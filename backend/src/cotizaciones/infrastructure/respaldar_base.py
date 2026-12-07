@@ -1,6 +1,7 @@
 """Respaldo consistente de la base SQLite.
 Uso: ./run.sh respaldar-base [--destino CARPETA] [--conservar N]
                             [--cifrar-para ARCHIVO --destino-cifrado CARPETA]
+                            [--cifrar-para ARCHIVO --solo-cifrado]
 
 Decisiones técnicas tomadas aquí:
 - Se usa la API de backup de sqlite3 y no una copia del archivo: copiar un archivo en caliente
@@ -29,6 +30,15 @@ Decisiones técnicas tomadas aquí:
   age se invoca sin shell (lista de argumentos). Si el cifrado falla, el respaldo sin cifrar ya
   está hecho, el programa sale con 1 (systemd marca la unidad como fallida) y no se poda nada.
   Con --conservar N también se poda la carpeta de copias cifradas (madypack-...db.age).
+- --solo-cifrado (opt-in, decisión del dueño D9, 06/12/2026): el respaldo local queda SOLO cifrado.
+  Se respalda y se verifica (integrity_check) en una carpeta temporal privada (modo 700, en el
+  directorio temporal del sistema: con PrivateTmp de la unidad systemd la borra igual si el proceso
+  muere), se calcula el SHA-256 del respaldo en claro, se cifra con age a <nombre>.db.age (con su
+  .sha256) en --destino (o también en --destino-cifrado, si se pasó) y la carpeta temporal se
+  borra. En --destino no queda ningún .db. Requiere --cifrar-para. Sin esta opción nada cambia. No
+  hay clave privada en el servidor: el programa imprime el SHA-256 del respaldo en claro para que
+  quien restaure compruebe que el .age descifra a lo mismo (`age -d -i ... | sha256sum`). El
+  --conservar poda las copias .age. Los .db en claro que ya existan en --destino no se tocan.
 Alternativas evaluadas: cifrar en quien descarga (ese servidor vería datos en claro); pyrage
 (dependencia nueva con hashes que mantener); VACUUM INTO (válido, pero la API de backup da el
 mismo resultado sin SQL); copiar el archivo y el WAL por separado (frágil).
@@ -196,6 +206,24 @@ def cifrar(respaldo: Path, destinatarios: Path, destino: Path) -> Path:
     return final
 
 
+def respaldar_solo_cifrado(
+    origen: Path, destinatarios: Path, carpetas: Sequence[Path], ahora: datetime
+) -> tuple[list[Path], int, str]:
+    """Respaldo que no deja copia en claro: respalda y verifica en una carpeta temporal privada,
+    cifra a cada carpeta de `carpetas` (que se crean si faltan) y borra lo que estaba en claro.
+    Devuelve (copias .age, cotizaciones, SHA-256 del respaldo en claro)."""
+    if not destinatarios.is_file():
+        raise ErrorDeCifrado("no existe el archivo con la clave pública de age")
+    for carpeta in carpetas:
+        carpeta.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with tempfile.TemporaryDirectory(prefix="madypack-claro-") as trabajo:
+        os.chmod(trabajo, 0o700)
+        claro, cotizaciones = respaldar(origen, Path(trabajo), ahora)
+        sha_claro = _sha256_de(claro)
+        cifradas = [cifrar(claro, destinatarios, carpeta) for carpeta in carpetas]
+    return cifradas, cotizaciones, sha_claro
+
+
 def conservar_ultimos(
     destino: Path, cantidad: int, patron: re.Pattern[str] = _NOMBRE_RESPALDO
 ) -> int:
@@ -233,6 +261,7 @@ class _Resultado:
     cifrada: Path | None
     borrados: int | None
     borrados_cifrados: int | None
+    sha256_claro: str | None = None
 
 
 def _construir_parser() -> argparse.ArgumentParser:
@@ -264,23 +293,33 @@ def _construir_parser() -> argparse.ArgumentParser:
         metavar="CARPETA",
         help="carpeta (ya existente) donde se guarda la copia cifrada; va junto con --cifrar-para",
     )
+    parser.add_argument(
+        "--solo-cifrado",
+        action="store_true",
+        help="sin respaldo en claro: --destino recibe solo el .db.age (requiere --cifrar-para)",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _construir_parser()
     args = parser.parse_args(argv)
-    if (args.cifrar_para is None) != (args.destino_cifrado is None):
+    if args.solo_cifrado:
+        if args.cifrar_para is None:
+            parser.error("--solo-cifrado necesita --cifrar-para")
+    elif (args.cifrar_para is None) != (args.destino_cifrado is None):
         parser.error("--cifrar-para y --destino-cifrado se usan juntos")
     origen = cargar_ajustes().ruta_base_datos
     try:
         resultado = _respaldar_y_limpiar(args, origen)
     except ErrorDeCifrado as exc:
         # cifrar() solo corre después de respaldar(): el respaldo sin cifrar ya existe.
-        print(
-            f"No se pudo cifrar el respaldo: {exc}. El respaldo sin cifrar sí se hizo.",
-            file=sys.stderr,
+        hecho = (
+            "No quedó ningún respaldo."
+            if args.solo_cifrado
+            else "El respaldo sin cifrar sí se hizo."
         )
+        print(f"No se pudo cifrar el respaldo: {exc}. {hecho}", file=sys.stderr)
         return 1
     except (OSError, sqlite3.Error) as exc:
         print(f"No se pudo respaldar la base: {type(exc).__name__}", file=sys.stderr)
@@ -290,6 +329,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _respaldar_y_limpiar(args: argparse.Namespace, origen: Path) -> _Resultado:
+    if args.solo_cifrado:
+        return _respaldar_solo_cifrado(args, origen)
     ruta, cotizaciones = respaldar(origen, args.destino, RelojSistema().ahora())
     cifrada = None
     if args.cifrar_para is not None:
@@ -305,10 +346,30 @@ def _respaldar_y_limpiar(args: argparse.Namespace, origen: Path) -> _Resultado:
     return _Resultado(ruta, cotizaciones, cifrada, borrados, borrados_cifrados)
 
 
+def _respaldar_solo_cifrado(args: argparse.Namespace, origen: Path) -> _Resultado:
+    carpetas = [args.destino] + ([args.destino_cifrado] if args.destino_cifrado else [])
+    cifradas, cotizaciones, sha_claro = respaldar_solo_cifrado(
+        origen, args.cifrar_para, carpetas, RelojSistema().ahora()
+    )
+    borrados = (
+        conservar_ultimos(args.destino, args.conservar, _NOMBRE_CIFRADO)
+        if args.conservar is not None
+        else None
+    )
+    borrados_cifrados = (
+        conservar_ultimos(args.destino_cifrado, args.conservar, _NOMBRE_CIFRADO)
+        if args.destino_cifrado is not None and args.conservar is not None
+        else None
+    )
+    return _Resultado(cifradas[0], cotizaciones, None, borrados, borrados_cifrados, sha_claro)
+
+
 def _informar(resultado: _Resultado, conservar: int | None) -> None:
     print(
         f"Respaldo listo: {resultado.ruta} ({resultado.cotizaciones} cotizaciones, integridad ok)."
     )
+    if resultado.sha256_claro is not None:
+        print(f"Solo cifrado, sin copia en claro. SHA-256 del claro: {resultado.sha256_claro}")
     if resultado.cifrada is not None:
         print(f"Copia cifrada: {resultado.cifrada}")
     if resultado.borrados is not None:
