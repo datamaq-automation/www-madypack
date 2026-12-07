@@ -12,6 +12,9 @@ Actions está apagado (decisión del dueño, 22/11/2026). La verificación es lo
 
 `pre-merge.sh` no hace push, no mergea ni toca servidores. Si hay Node y el clon no trae `node_modules`, corre `npm ci --ignore-scripts` en el clon (necesita red). Sale con 0 solo si el PR está abierto, con la base esperada, fusiona limpio, tiene menos de 400 líneas y `ci.sh` estricto sale en verde.
 
+## Skips por herramienta ausente (hallazgo del 06/12/2026)
+Varios tests saltan si falta `node`, `awk`, `age`, `visudo`, Apache o `eslint`. Con `CI_ESTRICTO=1`, `ci.sh` declara `MADY_CI_ESTRICTO=1` a la suite y `backend/tests/estricto.py` convierte esos skips (motivo «no está instalado», «no hay Apache», «falta Node/openssl», «npm ci») en **fallos**: el «verde» estricto no esconde pruebas que no corrieron. Los skips por otra causa (variables de MySQL, permisos POSIX, corrida no aislada) no cambian.
+
 ## Guarda del frontend servido (modo `MADY_CTA_FILTRO=false`)
 De release a release, mientras se trabaja solo en backend, el frontend que ve el público no cambia. Dos piezas, mismo cálculo (`backend/tools/huella_frontend.py`: SHA-256 por archivo de `frontend/`, HTML resuelto en modo «original» con el awk del instalador; el modo `true` y sus archivos exclusivos —`escribinos.css`, `asistente.css`, `js/asistente/`— no entran):
 - **Test (corre en `ci.sh`):** `tests/frontend/test_guarda_frontend.py` compara con la línea base versionada `backend/tests/frontend_baseline.json`. Si un cambio de frontend es a propósito: `python backend/tools/huella_frontend.py --actualizar` y el diff de esa línea base queda visible en el PR (qué archivos cambian).
