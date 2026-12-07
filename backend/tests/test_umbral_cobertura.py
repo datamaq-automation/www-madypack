@@ -5,7 +5,7 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
-PISO = 90  # El valor con que se creó el umbral. Para subirlo, subí este número y el de pyproject.
+PISO = 93  # El valor con que se creó el umbral. Para subirlo, subí este número y el de pyproject.
 
 
 def test_el_umbral_de_cobertura_existe_y_no_baja_del_piso() -> None:
