@@ -57,6 +57,12 @@ def escenario(tmp_path: Path) -> tuple[Path, Path, Path]:
     _git(trabajo, tmp_path, "init", "-q", "-b", "main")
     (trabajo / "docs").mkdir()
     (trabajo / "README.md").write_text("hola\n")
+    paquete = '{"name": "prueba", "version": "1.0.0", "private": true}'
+    (trabajo / "package.json").write_text(paquete + "\n")
+    (trabajo / "package-lock.json").write_text(
+        '{"name": "prueba", "version": "1.0.0", "lockfileVersion": 3, "requires": true, '
+        '"packages": {"": {"name": "prueba", "version": "1.0.0"}}}\n'
+    )
     (trabajo / "docs" / "servidor.md").write_text(f"host {IP}\n")
     (trabajo / "docs" / "privado.md").write_text("dato reservado\n")
     _git(trabajo, tmp_path, "add", "-A")
@@ -172,6 +178,28 @@ def test_gitleaks_usa_la_allowlist_del_repo(
     config = Path(args[args.index("-c") + 1]).resolve()
     assert config == (RAIZ / ".gitleaks.toml").resolve()
     assert config.exists()
+
+
+def test_instala_las_dependencias_de_node_en_cada_clon(
+    escenario: tuple[Path, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    espejo, reglas, tmp = escenario
+    nuevo = tmp / "nuevo.git"
+    _reescribir(espejo, reglas, nuevo)
+    registro = tmp / "npm-llamadas.txt"
+    falso = tmp / "bin-falso"
+    falso.mkdir()
+    npm = falso / "npm"
+    npm.write_text(f'#!/usr/bin/env bash\necho "$(basename "$PWD") $*" >> "{registro}"\n')
+    npm.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{falso}{os.pathsep}{os.environ.get('PATH', '')}")
+    codigo, salida = _verificar(espejo, nuevo, reglas, "--ci", "true")
+    assert codigo == 0, salida
+    assert sorted(registro.read_text().splitlines()) == [
+        "clon-develop ci --ignore-scripts --no-audit --no-fund",
+        "clon-main ci --ignore-scripts --no-audit --no-fund",
+    ]
 
 
 def test_la_verificacion_falla_sobre_un_historial_sin_reescribir(

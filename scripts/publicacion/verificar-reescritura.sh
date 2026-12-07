@@ -6,8 +6,8 @@
 #   4. Ninguna ruta de REGLAS/rutas-a-borrar.txt en el historial de NUEVO.
 #   5. Para main y develop: el árbol de la punta nueva es igual al de la vieja, salvo las rutas borradas
 #      y los archivos que tenían un literal reemplazado.
-#   6. CI en un clon de NUEVO por cada punta nueva, con origin/main y origin/develop (por defecto
-#      CI_ESTRICTO=1 ./scripts/ci.sh; --ci CMD).
+#   6. Por cada punta nueva: un clon de NUEVO (con origin/main y origin/develop), npm ci --ignore-scripts si
+#      hay package-lock.json, y CI (por defecto CI_ESTRICTO=1 ./scripts/ci.sh; --ci CMD).
 # Uso: scripts/publicacion/verificar-reescritura.sh ORIGINAL NUEVO REGLAS [--sin-gitleaks] [--ci CMD]
 # Códigos: 0 todo verificado; 1 alguna verificación falló; 2 uso.
 set -euo pipefail
@@ -91,11 +91,17 @@ for rama in main develop; do
     echo "  inesperado: $d"; inesperadas=$((inesperadas + 1))
   done <<<"$distintas"
   if [ "$inesperadas" -eq 0 ]; then ok "árbol de $rama igual al original salvo lo borrado y redactado"; else mal "$inesperadas diferencias inesperadas en $rama"; fi
-  # El CI corre en un clon normal de NUEVO (no en el archivo): así hay refs/remotes/origin/main y
-  # origin/develop, como en un clon de verdad, sin tocar NUEVO ni los tests.
+  # El CI corre en un clon normal de NUEVO (no en el archivo): trae origin/main y origin/develop como un
+  # clon de verdad. Las dependencias de node se instalan en ese clon temporal (se borra al salir).
   ci_dir="$tmp/clon-$rama"
-  if git clone -q --no-local --branch "$rama" "$nuevo" "$ci_dir" 2> "$tmp/clon-$rama.log" \
-    && (cd "$ci_dir" && bash -c "$ci") > "$tmp/ci-$rama.log" 2>&1; then
+  if ! git clone -q --no-local --branch "$rama" "$nuevo" "$ci_dir" 2> "$tmp/clon-$rama.log"; then
+    mal "no se pudo clonar la punta nueva de $rama"; continue
+  fi
+  if [ -f "$ci_dir/package-lock.json" ] \
+    && ! (cd "$ci_dir" && npm ci --ignore-scripts --no-audit --no-fund) > "$tmp/npm-$rama.log" 2>&1; then
+    mal "npm ci en la punta nueva de $rama"; tail -5 "$tmp/npm-$rama.log"; continue
+  fi
+  if (cd "$ci_dir" && bash -c "$ci") > "$tmp/ci-$rama.log" 2>&1; then
     ok "CI en la punta nueva de $rama"
   else
     mal "CI en la punta nueva de $rama"; tail -5 "$tmp/ci-$rama.log"
