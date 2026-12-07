@@ -1,4 +1,4 @@
-"""Coherencia del filtro del CTA entre la página y el backend (scripts/lib/coherencia-cta.sh)."""
+"""Coherencia del modo del CTA entre la página y el backend (scripts/lib/coherencia-cta.sh)."""
 
 from __future__ import annotations
 
@@ -21,14 +21,15 @@ def _coherencia(config: str, codigo: str) -> tuple[str, str]:
     return tipo, mensaje
 
 
-def _config(valor: str) -> str:
-    return f"window.MP_FORMULARIO = {{\n  turnstileSitekey: 'x',\n  ctaFiltro: '{valor}'\n}};\n"
+def _config(valor: str, clave: str = "ctaAsistido") -> str:
+    return f"window.MP_FORMULARIO = {{\n  turnstileSitekey: 'x',\n  {clave}: '{valor}'\n}};\n"
 
 
+@pytest.mark.parametrize("clave", ["ctaAsistido", "ctaFiltro"])
 @pytest.mark.parametrize(("valor", "codigo"), [("true", "405"), ("false", "404")])
-def test_coherente(valor: str, codigo: str) -> None:
-    tipo, mensaje = _coherencia(_config(valor), codigo)
-    assert tipo == "ok" and f"MADY_CTA_FILTRO={valor}" in mensaje
+def test_coherente_con_la_clave_nueva_o_la_vieja(valor: str, codigo: str, clave: str) -> None:
+    tipo, mensaje = _coherencia(_config(valor, clave), codigo)
+    assert tipo == "ok" and f"MADY_CTA_ASISTIDO={valor}" in mensaje
 
 
 @pytest.mark.parametrize(("valor", "codigo"), [("true", "404"), ("false", "405")])
@@ -48,6 +49,13 @@ def test_un_release_anterior_sin_la_clave_no_se_compara() -> None:
     assert tipo == "info" and "anterior" in mensaje
 
 
-def test_un_marcador_sin_reemplazar_es_una_falla() -> None:
-    tipo, mensaje = _coherencia("ctaFiltro: '__CTA_FILTRO__'", "404")
-    assert tipo == "falla" and "__CTA_FILTRO__" in mensaje
+@pytest.mark.parametrize(
+    ("config", "comodin"),
+    [
+        ("ctaAsistido: '__CTA_ASISTIDO__'", "__CTA_ASISTIDO__"),
+        ("ctaFiltro: '__CTA_FILTRO__'", "__CTA_FILTRO__"),
+    ],
+)
+def test_un_comodin_sin_reemplazar_es_una_falla(config: str, comodin: str) -> None:
+    tipo, mensaje = _coherencia(config, "404")
+    assert tipo == "falla" and comodin in mensaje

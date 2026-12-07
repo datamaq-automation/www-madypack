@@ -909,15 +909,16 @@ La copia **ya cifrada con age** se sube a un bucket de R2 (`madypack-respaldos`,
 - **Carpeta de origen:** `R2_ORIGEN`, por defecto `/var/lib/respaldo-externo/madypack` (madypack:respaldo-externo 2750, confirmada por DevOps).
 - **Rollback:** `systemctl disable --now madypack-respaldo-r2.timer` y borrar `/etc/madypack/r2.env`; para cortar el acceso, revocar el token en el panel.
 
-### Filtro del CTA: `MADY_CTA_FILTRO` y `CTA_FILTRO` deben valer lo mismo (épica #474)
+### Modo del CTA: `MADY_CTA_ASISTIDO` y `CTA_ASISTIDO` deben valer lo mismo (épica #474)
+Nombres del dueño (06/12/2026): «directo» = `false`, «asistido» = `true`. Los nombres viejos `MADY_CTA_FILTRO` y `CTA_FILTRO` se aceptan como alias con un aviso; si conviven con valores distintos, el instalador aborta y el backend no arranca (`docs/cta-modo.md`).
 Son **dos variables en dos lugares** y las dos son booleanas (`true` o `false` en minúsculas; vacía o ausente = `false`):
 
 | Variable | Dónde | Qué decide | Cómo se aplica |
 |---|---|---|---|
-| `MADY_CTA_FILTRO` | `instalar.env` | qué HTML y JS se publican (bloques `mp-cta:*`, `formulario-config.js`) | **reinstalar** el release; si Cloudflare cachea el JS, purgar `formulario-config.js` |
-| `CTA_FILTRO` | entorno del backend (`produccion.env`) | si existe `POST /api/consultas` («Escribinos») y la entrega del WhatsApp por correo | **reiniciar** el servicio |
+| `MADY_CTA_ASISTIDO` | `instalar.env` | qué HTML y JS se publican (bloques `mp-cta:*`, `formulario-config.js`) | **reinstalar** el release; si Cloudflare cachea el JS, purgar `formulario-config.js` |
+| `CTA_ASISTIDO` | entorno del backend (`produccion.env`) | si existe `POST /api/consultas` («Escribinos») y la entrega del WhatsApp por correo | **reiniciar** el servicio |
 
-**Se activan juntas y en este orden:** primero `CTA_FILTRO=true` y reiniciar (la ruta existe, nadie la usa todavía), después `MADY_CTA_FILTRO=true` y reinstalar. Para apagar, al revés. **Si difieren:** con `MADY_CTA_FILTRO=true` y `CTA_FILTRO=false` el formulario «Escribinos» se ve pero `/api/consultas` responde 404 (el visitante no puede enviar); con `MADY_CTA_FILTRO=false` y `CTA_FILTRO=true` la ruta existe sin ninguna página que la use (superficie sin usar, no un fallo visible).
+**Se activan juntas y en este orden:** primero `CTA_ASISTIDO=true` y reiniciar (la ruta existe, nadie la usa todavía), después `MADY_CTA_ASISTIDO=true` y reinstalar. Para apagar, al revés. **Si difieren:** con `MADY_CTA_ASISTIDO=true` y `CTA_ASISTIDO=false` el formulario «Escribinos» se ve pero `/api/consultas` responde 404 (el visitante no puede enviar); con `MADY_CTA_ASISTIDO=false` y `CTA_ASISTIDO=true` la ruta existe sin ninguna página que la use (superficie sin usar, no un fallo visible).
 
-**Qué verifica el instalador** (nada de esto depende del backend): `MADY_CTA_FILTRO` debe ser `true` o `false`; cualquier línea con `mp-cta` que no sea un marcador válido (en una línea propia, `<!-- mp-cta:original -->`, `<!-- mp-cta:filtro -->` o `<!-- /mp-cta -->`, o su forma `/* … */` dentro de un `<script>`) aborta con el archivo y la línea; al terminar no puede quedar `__CTA_FILTRO__` ni un marcador `mp-cta` sin resolver en lo que se publica. Si algo falla, no se activa ningún release.
+**Qué verifica el instalador** (nada de esto depende del backend): `MADY_CTA_ASISTIDO` debe ser `true` o `false`; cualquier línea con `mp-cta` que no sea un marcador válido (en una línea propia, `<!-- mp-cta:original -->`, `<!-- mp-cta:filtro -->` o `<!-- /mp-cta -->`, o su forma `/* … */` dentro de un `<script>`) aborta con el archivo y la línea; al terminar no puede quedar `__CTA_FILTRO__` ni un marcador `mp-cta` sin resolver en lo que se publica. Si algo falla, no se activa ningún release.
 **Chequeo automático de la coincidencia:** el instalador no lee el entorno del backend (es otro archivo, y puede tener secretos), así que no puede comparar. La comparación se hace desde afuera, solo con lecturas: la página publica `ctaFiltro` en `formulario-config.js` y la ruta del backend responde 405 (existe) o 404 (no existe) a un `GET /api/consultas`. Ver `docs/cta-modo.md`.
