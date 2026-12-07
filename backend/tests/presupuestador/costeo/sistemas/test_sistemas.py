@@ -13,6 +13,7 @@ from domain.costeo.sistemas.sistemas import (
     SISTEMA_VIGENTE,
     VARIABLE_RESULTANTE,
     Alcance,
+    DesgloseDelPrecio,
     ElementosDelCosto,
     _Sistema,
     elementos_del_alcance,
@@ -49,9 +50,26 @@ def test_el_alcance_variable_es_solo_lo_variable() -> None:
     }
 
 
-def test_el_integral_suma_los_cuatro_grupos() -> None:
-    # Ejemplo: 10+2+3+1+1+1+4+5+6+7 = 40
-    assert COMPLETO_INTEGRAL.costo(COMPLETO) == D("40")
+def test_el_integral_suma_producto_administracion_y_comercializacion() -> None:
+    # Ejemplo: 10+2+3+1+1+1+4+5+6 = 33 (sin los financieros, que van en otro renglón)
+    assert COMPLETO_INTEGRAL.costo(COMPLETO) == D("33")
+
+
+def test_los_financieros_no_entran_en_el_costo_de_producto() -> None:
+    assert "financieros" not in SISTEMA_VIGENTE.alcance
+    sin_financieros = replace(COMPLETO, financieros=None)
+    assert COMPLETO_INTEGRAL.costo(sin_financieros) == D("33")
+
+
+def test_el_desglose_suma_producto_y_financieros_en_renglones_separados() -> None:
+    desglose = DesgloseDelPrecio(costo_de_producto=D("33"), gastos_financieros=D("7"))
+    assert desglose.total == D("40")
+    assert desglose.costo_de_producto == D("33")
+
+
+def test_un_renglón_pendiente_deja_el_total_pendiente_y_no_suma_cero() -> None:
+    assert DesgloseDelPrecio(costo_de_producto=D("33"), gastos_financieros=None).total is None
+    assert DesgloseDelPrecio(costo_de_producto=None, gastos_financieros=D("7")).total is None
 
 
 def test_absorcion_no_incluye_administracion_comercializacion_ni_financieros() -> None:
@@ -74,7 +92,7 @@ def test_un_elemento_pendiente_deja_el_costo_pendiente_y_no_suma_cero() -> None:
 def test_agregar_un_sistema_no_cambia_los_existentes() -> None:
     nuevo = _Sistema("variable-normalizado-de-prueba", elementos_del_alcance(Alcance.VARIABLE))
     assert nuevo.costo(COMPLETO) == D("18")
-    assert COMPLETO_INTEGRAL.costo(COMPLETO) == D("40")
+    assert COMPLETO_INTEGRAL.costo(COMPLETO) == D("33")
     assert COMPLETO_POR_ABSORCION.costo(COMPLETO) == D("22")
 
 
