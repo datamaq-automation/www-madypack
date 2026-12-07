@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Léxico del dominio (SPEC 20): palabras del cliente a valores del catálogo.
 
 Los valores salen de `catalogo.opciones` (fuente de verdad única). Las formas son las palabras

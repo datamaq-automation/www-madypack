@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Políticas salariales: cuánto cuesta un puesto de una categoría (estrategias intercambiables).
 
 - PoliticaReal: lo que se paga hoy, leído de una fuente de salarios con vigencia (puerto

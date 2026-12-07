@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adaptadores en memoria de ClientesPort y PresupuestosPort (pruebas y ensayo local, sin red)."""
 
 from __future__ import annotations

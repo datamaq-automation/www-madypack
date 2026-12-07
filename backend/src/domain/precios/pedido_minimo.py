@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Pedido mínimo por costo de oportunidad (duda técnica, 29/11/2026; ver docs/pedido-minimo.md).
 
 Los pedidos chicos salen de stock ya fabricado: no hay tirada nueva y el arranque fijo de la máquina

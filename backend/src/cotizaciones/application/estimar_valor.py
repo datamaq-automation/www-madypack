@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Caso de uso: estimar el valor de una conversión por canal (SPEC 09)."""
 
 from __future__ import annotations

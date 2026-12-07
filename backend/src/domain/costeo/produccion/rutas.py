@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Etapas y rutas del proceso productivo (docs/proceso-productivo.md). Dominio puro.
 
 - Etapa: un paso del proceso, propio o externo, con su elemento del costo y su depósito de salida.

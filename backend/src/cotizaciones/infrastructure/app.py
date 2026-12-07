@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Composición de la aplicación: arma adaptadores y casos de uso, y crea la app FastAPI."""
 
 from __future__ import annotations

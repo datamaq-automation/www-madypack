@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Fuente de precios por defecto: no conoce ningún precio.
 
 Con esta fuente el valor de cada cotización queda null y el envío no cambia.

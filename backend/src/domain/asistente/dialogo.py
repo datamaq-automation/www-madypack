@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Máquina de estados del diálogo (SPEC 20): llena los datos del pedido y decide qué responder.
 
     SALUDO → PEDIDO → CONFIRMACION → PRECIO → CONTACTO → CIERRE

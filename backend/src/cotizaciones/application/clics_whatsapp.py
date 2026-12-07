@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Clics al botón de WhatsApp (SPEC 20): un conteo por día y canal de atribución.
 
 Un clic no es una consulta: no crea filas en `cotizaciones` ni guarda IP, hash ni contenido. Si

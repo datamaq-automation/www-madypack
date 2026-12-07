@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Hash CSP del importmap de cada HTML del release (decisión del dueño, 29/11/2026).
 
 El importmap (`<script type="importmap">`) es un bloque inline cuyo contenido cambia en cada

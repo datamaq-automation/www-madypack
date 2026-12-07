@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """FuenteDeGastos: de dónde salen los gastos por cuenta y centro (puerto) y su agregación pura.
 
 Los gastos vienen de asientos (Xubio o archivo de importación): cuenta, centro de costo e importe

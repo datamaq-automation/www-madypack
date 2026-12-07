@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Capacidad normal: bolsas por mes que el costo normalizado reparte (value object).
 
 Sin dependencias: la calcula una política a partir de la producción histórica. Nunca se fija a mano

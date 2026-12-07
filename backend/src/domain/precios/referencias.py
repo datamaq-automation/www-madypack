@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Referencias de mercado: banda de precios de competidores directos. Solo referencia.
 
 Reglas:

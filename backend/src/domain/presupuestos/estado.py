@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Ciclo de vida del presupuesto. Espeja los estados de Xubio (códigos -3, -2, -7, -4, -5)
 y sus transiciones. Un cambio que el ciclo no permite lanza TransicionInvalida."""
 

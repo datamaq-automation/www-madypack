@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costo por variante de bolsa: manijas e impresión son costos distintos.
 
 La variante paga lo que lleva: manijas (C) suma el de manijas; impresión (I) suma el de impresión.

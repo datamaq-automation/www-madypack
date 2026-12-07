@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Elige la fuente de precios desde el entorno (SPEC 09, 11 y 12).
 
 Variable: MADYPACK_FUENTE_PRECIOS. Sin valor rige `sin_precios`.

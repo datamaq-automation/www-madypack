@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Servicio de dominio Costeador (SPEC 11): costo variable y estándar de una bolsa buena.
 
 Costo variable (marginal, piso de precio) = papel + pegamento + mano de obra variable.

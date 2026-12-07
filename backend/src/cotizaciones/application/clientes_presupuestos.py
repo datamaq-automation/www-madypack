@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Puertos de clientes y presupuestos de Xubio (sin cablear a la cotización).
 
 Los datos del cliente son mínimos: nombre e identificación fiscal, nunca datos personales de más.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Lee el formato v1 de costo de compras (JSON ya cargado) a CostoCompras. Sin red ni escritura.
 
 Si la fuente no declara `simulado: false`, el costo se trata como simulado (seguro por defecto).

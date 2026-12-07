@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Intención del mensaje por reglas (SPEC 20): modelo booleano de palabras clave.
 
 Cada intención es una disyunción de cláusulas, y cada cláusula una conjunción de raíces: la

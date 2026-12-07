@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """SKU de la hoja STOCK (solo códigos de producto, sin stock ni clientes). Fuente: xubio-api.
 
 Son la tabla de productos de la lista v2. El precio de cada uno depende de su gramaje y de su

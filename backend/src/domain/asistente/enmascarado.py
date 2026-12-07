@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Enmascarado de datos de contacto en texto libre (SPEC 20, R5).
 
 Los mensajes que el asistente no entendió se guardan para mejorar las reglas, pero sin datos de

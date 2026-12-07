@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Correo por SMTP. Solo se usa si MAIL_HABILITADO=true. Nunca loguea contenido ni direcciones."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Correspondencia combinación de bolsa → código de producto de Xubio (SPEC 09).
 
 Clave: el `codigo` del producto (`BOLSA-001` a `BOLSA-088`), igual que en xubio-api

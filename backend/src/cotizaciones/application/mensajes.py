@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Texto de los mails. Son funciones puras: reciben la cotización y devuelven el mensaje."""
 
 from __future__ import annotations

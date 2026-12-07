@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Armado de la fuente de precios por costo + margen desde el YAML de parámetros (fuera del repo).
 
 Es la raíz de composición del presupuestador: acá se conectan los contextos costeo y precios.

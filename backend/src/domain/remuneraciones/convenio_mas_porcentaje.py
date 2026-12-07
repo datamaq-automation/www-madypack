@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """ConvenioMasPorcentaje: el convenio es el PISO; un porcentaje acotado lo supera.
 
 Reglas:

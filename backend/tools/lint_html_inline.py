@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """ESLint sobre el JavaScript embebido en el HTML del sitio (#240, ítem 2; #493).
 
 Uso (desde backend/): python -m tools.lint_html_inline

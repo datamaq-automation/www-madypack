@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Importa tiradas a la base (DB-API: MySQL o SQLite). Idempotente por huella del archivo.
 
 Una carga nueva escribe produccion_mensual, tirada e importacion en una transacción. Si un período

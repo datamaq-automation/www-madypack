@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costo variable por bolsa de una combinación del catálogo (SPEC 11, SPEC 12).
 
 Traduce la combinación a un formato de máquina y le suma la manija y el logo. Devuelve None cuando

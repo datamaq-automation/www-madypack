@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Borrado por retención de las cotizaciones (SPEC 14: 12 meses, RETENCION_COTIZACIONES_MESES).
 
 Uso: python -m cotizaciones.infrastructure.retencion [--simular] [--db RUTA] [--exportes CARPETA]

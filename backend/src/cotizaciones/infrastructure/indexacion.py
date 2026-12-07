@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Generador de indexación. Corre en el despliegue, sobre la copia del frontend que se publica.
 
 Uso: python -m cotizaciones.infrastructure.indexacion <carpeta-del-frontend>

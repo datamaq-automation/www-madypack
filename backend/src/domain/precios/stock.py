@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Saldo de stock de Xubio (productoStock). Solo lectura, sin valuación.
 
 La réplica no trae productoid: el cruce con productos es por nombre. Lo que falta queda en None.

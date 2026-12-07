@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Repositorio de cotizaciones sobre SQLite. La base vive fuera de frontend/ (carpeta pública)."""
 
 from __future__ import annotations

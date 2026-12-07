@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Genera la lista de intercambio v2 (SKU) para xubio-api (raíz de composición).
 
 Uso (los parámetros de costos y el resto, fuera del repo):

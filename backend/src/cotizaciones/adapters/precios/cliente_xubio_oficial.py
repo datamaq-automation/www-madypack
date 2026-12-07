@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Cliente de la API oficial de Xubio 1.1 para la lista de precios (anticorrupción).
 
 Traduce el bean oficial `listaPrecioBean` a la forma normalizada que consume `PreciosXubio`:

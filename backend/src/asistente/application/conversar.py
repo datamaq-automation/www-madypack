@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Caso de uso del asistente (SPEC 20): recibe un mensaje y devuelve la respuesta.
 
 Analiza el texto (normalización, léxico, gramática e intención), avanza la máquina de estados,

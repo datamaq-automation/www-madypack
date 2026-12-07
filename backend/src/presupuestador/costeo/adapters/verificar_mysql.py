@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Verificación de la base MySQL desde el propio release (no necesita la carpeta tests/).
 
 Uso (DevOps, como el usuario de la app, desde current/backend con el venv del release):

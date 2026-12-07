@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Política de precio costo + margen (SPEC 12): precio = base x (1 + margen).
 
 La base es el costo completo o el variable, según `base_margen` (decisión del dueño, 23/11/2026: el

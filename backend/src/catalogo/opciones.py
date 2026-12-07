@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Catálogo de opciones del formulario. Fuente de verdad única del backend.
 
 El frontend (index.html) repite estas listas: si cambian, hay que actualizar el HTML.

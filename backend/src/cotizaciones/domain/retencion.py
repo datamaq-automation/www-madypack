@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Plazos de retención de los datos de cotizaciones (SPEC 14; 12 meses confirmados el 26/11/2026).
 
 - Datos personales de la cotización (nombre, correo, teléfono, empresa, pedido y mensaje): 12 meses

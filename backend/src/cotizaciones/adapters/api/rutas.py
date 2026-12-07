@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Rutas HTTP. Traducen la petición al caso de uso y el resultado a la respuesta del contrato."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Normalización del texto del cliente (SPEC 20, etapa 2).
 
 Pasos, en orden: recorte de largo, minúsculas, sin tildes (la «ñ» queda como «n»), medidas

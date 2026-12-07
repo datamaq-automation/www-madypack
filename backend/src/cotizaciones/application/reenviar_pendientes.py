@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reenvío de mails pendientes o fallidos. Usa el mismo reclamo que el envío de la petición, así
 que un reenvío y una petición (o dos reenvíos) no mandan el mismo mail dos veces.
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Endurecimiento de la API: tamaño del cuerpo y cabeceras de seguridad.
 
 Decisiones técnicas tomadas aquí:

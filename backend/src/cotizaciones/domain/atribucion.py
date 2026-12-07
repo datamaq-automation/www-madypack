@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Origen de una cotización: de dónde vino la visita (fuente, medio, campaña, página de entrada y
 clic de Google Ads). Funciones puras: sin HTTP, sin base de datos.
 

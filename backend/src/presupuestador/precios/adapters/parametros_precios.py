@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Sección "precios" del archivo de parámetros: margen y cantidad de referencia.
 
 Los mensajes nombran el parámetro y nunca su valor. `PENDIENTE` se rechaza.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Políticas de capacidad normal (estrategias intercambiables).
 
 Vigente: promedio móvil de 12 meses (decisión del dueño, 29/11/2026). Los otros criterios (24 meses,

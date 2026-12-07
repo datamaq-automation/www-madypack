@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Generador de cotizaciones SINTÉTICAS para ensayar el release en staging (sin datos reales).
 
 Todo es ficticio: correos en @ejemplo.test (dominio reservado), nombres «Persona Ficticia NNNN»,

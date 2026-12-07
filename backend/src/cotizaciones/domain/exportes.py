@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Export diario agregado de cotizaciones: esquema versionado y conteo. Sin datos personales.
 
 El archivo solo lleva fecha, conteos y valores agregados. Nunca nombres, correos, teléfonos,

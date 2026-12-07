@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Registra un valor de la lista v2 (#289) en la base de valores con vigencia, con auditoría.
 
 Uso (en seco por defecto; el valor se lee de la entrada estándar, nunca de la línea de comandos):

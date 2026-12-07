@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Caso de uso: registrar una cotización y mandar sus mails.
 
 Orden (igual que el formulario PHP anterior):

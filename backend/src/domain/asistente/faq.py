@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Preguntas frecuentes por TF-IDF con similitud coseno (SPEC 20, §5). Biblioteca estándar.
 
 Cada pregunta frecuente tiene un id y una o más formas de preguntarla. Se normalizan y se llevan

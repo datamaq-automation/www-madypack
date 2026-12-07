@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Respaldo consistente de la base SQLite.
 Uso: ./run.sh respaldar-base [--destino CARPETA] [--conservar N]
                             [--cifrar-para ARCHIVO --destino-cifrado CARPETA]

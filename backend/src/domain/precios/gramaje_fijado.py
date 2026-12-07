@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Gramaje fijado por combinación pública (51 de 88).
 Fuente: catalogo/gramaje_combinaciones_definidas.json (xubio-api).
 

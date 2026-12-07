@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Arma el asistente (SPEC 20) con las piezas del sitio: base, reloj, precios, Turnstile e IP.
 
 Solo se monta con ASISTENTE_HABILITADO. Las conversaciones van a la misma base y entran en la

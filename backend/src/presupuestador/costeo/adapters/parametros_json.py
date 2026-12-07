@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adaptador de ParametrosDelCosteador: lee un archivo JSON de configuración.
 
 El archivo real lo carga el dueño en el servidor, fuera del repo; en el repo solo hay un ejemplo

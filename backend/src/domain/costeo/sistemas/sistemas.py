@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Sistemas de costo: estrategias que deciden qué elementos entran en el costo.
 
 Cada sistema declara su alcance (qué grupos de elementos incluye). El costo suma solo esos.
