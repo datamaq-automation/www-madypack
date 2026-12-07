@@ -120,3 +120,17 @@ def test_ningun_id_se_repite_en_la_portada_resuelta(modo: str, tmp_path: Path) -
     ids = re.findall(r'\sid="([^"]+)"', _resolver(modo, tmp_path))
     repetidos = sorted({i for i in ids if ids.count(i) > 1})
     assert repetidos == [], f"ids repetidos en el modo {modo}: {repetidos}"
+
+
+def test_ningun_archivo_del_frontend_menciona_mp_cta_salvo_el_html_con_bloques() -> None:
+    """El criterio estricto del instalador (sin `mp-cta` en lo publicado) vale para todo tipo de
+    archivo: los comentarios de CSS y JS no usan la marca, solo los bloques de index.html."""
+    frontend = RAIZ / "frontend"
+    con_marca = [
+        str(p.relative_to(frontend))
+        for p in frontend.rglob("*")
+        if p.is_file()
+        and p.suffix in {".css", ".js", ".html", ".xml", ".txt", ".json", ".webmanifest"}
+        and "mp-cta" in p.read_text(encoding="utf-8", errors="ignore")
+    ]
+    assert con_marca == ["index.html"]
