@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Gramaje fijado: 51 combinaciones del catálogo, con 80 o 100 g."""
 
 from itertools import product

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Pruebas de deploy/wrapper-ssh.sh (forced command). Sin SSH real: el stream va por stdin y el
 instalador es un doble que anota su llamada y las variables sensibles que ve. Todo corre en una
 carpeta temporal."""

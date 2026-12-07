@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Comando de retención: plazo del entorno, exportes y respaldos. Datos temporales en tmp_path."""
 
 from __future__ import annotations

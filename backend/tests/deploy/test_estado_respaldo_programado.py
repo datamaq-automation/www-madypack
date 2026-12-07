@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """El estado del último respaldo (ExecStartPost de madypack-respaldo) tiene que ser coherente.
 No se prueba systemd: se prueba que la unidad de respaldo llama al módulo con el mismo intérprete y
 entorno, con la misma carpeta y grupo que el export, y que el LEEME lo documenta."""

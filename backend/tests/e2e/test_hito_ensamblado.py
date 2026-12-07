@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Hito de punta a punta sin red (#302): capacidad normal → costo por alcance → sistema vigente.
 
 Encadena los servicios de dominio que ya están en develop, con datos sintéticos en el propio test.

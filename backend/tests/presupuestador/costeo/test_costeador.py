@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costeador con parámetros ficticios: ningún monto real."""
 
 from decimal import Decimal

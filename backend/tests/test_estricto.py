@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """CI_ESTRICTO convierte un skip por herramienta ausente en fallo (tests/estricto.py)."""
 
 from __future__ import annotations

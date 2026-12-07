@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Ruta por defecto por combinación y costo desde su ruta. Valores de ejemplo, no reales."""
 
 from datetime import date, datetime

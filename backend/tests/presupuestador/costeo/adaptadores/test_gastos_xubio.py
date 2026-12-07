@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Traducción de AsientoContableManualBean con el fixture sintético de xubio-api."""
 
 from datetime import date

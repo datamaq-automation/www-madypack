@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Cliente de asientos: ruta AAAAMM, 404 sin dato, 401 sin cuerpo. Respuestas simuladas."""
 
 import email.message

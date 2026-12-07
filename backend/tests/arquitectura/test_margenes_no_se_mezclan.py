@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Los dos márgenes son distintos: contribución (costo variable) y ganancia (costo completo).
 
 Falla si aparece un tipo «margen» genérico o si un cálculo mezcla los dos.

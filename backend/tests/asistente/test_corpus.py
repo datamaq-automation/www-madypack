@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Corpus de regresión del asistente (SPEC 20): frases sintéticas con su resultado esperado."""
 
 from __future__ import annotations

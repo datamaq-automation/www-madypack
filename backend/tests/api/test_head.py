@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """HEAD de las rutas GET de la API: mismo status y cabeceras que GET, cuerpo vacío.
 
 Antes, FastAPI registraba solo GET: HEAD daba 404 en /api/salud, /api/resenas, /api/medidas y

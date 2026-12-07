@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """scripts/auditoria.sh: informativa, opt-in, sin tocar ci.sh (#494). Herramientas simuladas."""
 
 from __future__ import annotations

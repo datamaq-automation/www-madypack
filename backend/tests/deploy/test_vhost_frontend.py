@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Plantillas de VirtualHost: el frontend revalida los scripts JS y el .htaccess no se lee.
 
 El VirtualHost es la fuente de verdad (AllowOverride None, por diseño): las reglas del frontend

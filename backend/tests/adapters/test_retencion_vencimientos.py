@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Vencimientos de retención: se fijan al guardar y se completan en bases anteriores."""
 
 from __future__ import annotations

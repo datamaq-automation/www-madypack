@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Importador de tiradas a SQLite: idempotente y sin sobrescribir. Datos sintéticos."""
 
 import sqlite3

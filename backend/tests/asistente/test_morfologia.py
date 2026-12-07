@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Raíces (SPEC 20, etapa 2): las formas de una misma palabra coinciden."""
 
 from __future__ import annotations

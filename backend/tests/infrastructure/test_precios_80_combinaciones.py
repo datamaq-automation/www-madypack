@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Las 88 combinaciones del catálogo con el costeo (SPEC 11/12): cuántas tienen precio.
 
 Datos FICTICIOS (los de tests/presupuestador/costeo), en tmp_path. Sin precio real en el repo.

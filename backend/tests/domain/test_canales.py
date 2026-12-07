@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Regla de canal (cotizacion.domain.canales). Los casos de docs/canales-ejemplos.json son los
 mismos que usa mady-hub: si una regla cambia en un lado, estas pruebas lo avisan."""
 

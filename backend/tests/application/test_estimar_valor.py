@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Estimación del valor por canal (SPEC 09), con una fuente de precios falsa."""
 
 import logging

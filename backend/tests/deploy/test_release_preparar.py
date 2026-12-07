@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """scripts/release.sh preparar: paquete e INFORME.md, sin conectarse a ningún servidor (#494)."""
 
 from __future__ import annotations

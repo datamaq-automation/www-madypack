@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Informe de evidencia: solo lectura, sin datos personales, datos en tmp_path."""
 
 from __future__ import annotations

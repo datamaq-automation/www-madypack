@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Test de arquitectura (SPEC 12): las dependencias apuntan hacia adentro.
 
 Reglas:

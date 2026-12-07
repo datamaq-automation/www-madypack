@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Ciclo de vida del presupuesto: transiciones permitidas y códigos de Xubio."""
 
 import pytest

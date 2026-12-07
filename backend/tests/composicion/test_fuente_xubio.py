@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Fuente `xubio` de la composición: validación de configuración, caída con motivo, estado y
 ausencia del token en cualquier salida. Lista falsa en memoria, sin red ni xubio-api real."""
 

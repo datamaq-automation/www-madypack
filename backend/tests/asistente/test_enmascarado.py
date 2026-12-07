@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Enmascarado de datos de contacto (SPEC 20, R5)."""
 
 from __future__ import annotations

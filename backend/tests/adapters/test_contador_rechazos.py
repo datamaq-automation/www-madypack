@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Contador diario de envíos rechazados: sin datos personales, atómico, exportable."""
 
 from __future__ import annotations

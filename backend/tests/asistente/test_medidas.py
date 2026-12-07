@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Medidas escritas (SPEC 20, etapa 2)."""
 
 from __future__ import annotations

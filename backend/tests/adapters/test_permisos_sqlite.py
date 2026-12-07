@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La base SQLite tiene datos personales: queda con modo 0600 (#2 de la tanda de seguridad)."""
 
 from __future__ import annotations

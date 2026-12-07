@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Etapas y rutas: costo como suma de etapas, pendiente sin sumar cero. Valores ficticios."""
 
 from decimal import Decimal

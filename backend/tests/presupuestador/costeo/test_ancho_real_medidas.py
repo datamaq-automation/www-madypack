@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Ancho real por medida (hoja «medidas y pesos», 29/11/2026): las tres medidas «12» son 12,5 cm.
 
 El texto del catálogo no cambia. Estos tests fijan el formato de máquina de las 10 medidas, para

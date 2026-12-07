@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Columna valor_estimado (SPEC 09): nullable, guarda y lee el monto, y migra bases existentes."""
 
 from __future__ import annotations

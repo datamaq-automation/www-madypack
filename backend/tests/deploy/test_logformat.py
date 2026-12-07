@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """El include del formato de log de madypack (deploy/97-madypack-logformat.conf.ejemplo).
 
 `combined_cip` tiene que ser el `combined` estándar de Apache más la IP de la conexión (`%{c}a`) al

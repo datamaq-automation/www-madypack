@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """CLI de retención en el release: --simular no toca archivos ni filas; la unidad vigente se acepta.
 
 Datos sintéticos en tmp_path. Se ejecuta main() como lo hace la unidad de producción.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Contrato v2 con la réplica: la lista se valida contra una copia fijada de sus reglas.
 
 Reglas de docs/FORMATO-INTERCAMBIO-LISTA.md (xubio-api, v2), copiadas: si cambian, falla aquí.

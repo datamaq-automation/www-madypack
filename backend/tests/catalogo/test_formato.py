@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Formato válido (SPEC 11): reglas confirmadas y funciones de cutoff y bobina."""
 
 from decimal import Decimal

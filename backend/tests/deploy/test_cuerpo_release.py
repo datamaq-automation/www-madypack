@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """scripts/cuerpo-release.sh: borrador del cuerpo del PR de release, solo lectura de git (#495)."""
 
 from __future__ import annotations

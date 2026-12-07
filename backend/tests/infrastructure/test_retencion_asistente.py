@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Retención de las tablas del asistente en el job diario (SPEC 20 y SPEC 14: 12 meses).
 
 Datos sintéticos en una base temporal.

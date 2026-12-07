@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """PreciosXubio y su cliente HTTP, contra un xubio-api simulado (sin red)."""
 
 import io

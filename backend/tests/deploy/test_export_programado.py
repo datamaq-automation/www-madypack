@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """El export diario de cotizaciones (deploy/madypack-export-cotizaciones.*) tiene que ser coherente.
 No se prueba systemd, que no está en CI: se prueba que lo que dicen los archivos coincide con el
 código y con la unidad de respaldo, que ya corre en el mismo servidor con la misma cuenta."""

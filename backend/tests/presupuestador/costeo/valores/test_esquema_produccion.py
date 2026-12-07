@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Esquema de producción (0002) sobre SQLite: tablas y clave de produccion_mensual."""
 
 import sqlite3

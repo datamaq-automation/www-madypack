@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Raíz de composición: elección de la fuente de precios por entorno, validación y resumen.
 
 Datos ficticios en tmp_path (el YAML usa los datos de prueba del costeo).

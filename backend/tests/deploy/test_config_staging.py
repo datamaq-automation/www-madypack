@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Los archivos de ejemplo de staging tienen que coincidir con la configuración real."""
 
 from __future__ import annotations

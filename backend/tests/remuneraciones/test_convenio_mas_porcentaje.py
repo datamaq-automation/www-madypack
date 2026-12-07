@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """ConvenioMasPorcentaje: piso, techo y pendiente. Valores de ejemplo, NO son reales."""
 
 from datetime import date
