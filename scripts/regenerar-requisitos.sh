@@ -20,3 +20,4 @@ cd "$RAIZ/backend"
 "$tmp/venv/bin/pip-compile" --quiet --generate-hashes --strip-extras \
   --output-file requirements-dev.txt requirements-dev.in
 echo "== requisitos regenerados con hashes (pip-tools $PIP_TOOLS)"
+# SPDX-License-Identifier: AGPL-3.0-or-later

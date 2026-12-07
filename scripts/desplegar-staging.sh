@@ -111,3 +111,4 @@ else
   echo "Instalador: falló (código $codigo)." >&2
 fi
 exit "$codigo"
+# SPDX-License-Identifier: AGPL-3.0-or-later

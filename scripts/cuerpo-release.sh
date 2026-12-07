@@ -84,3 +84,4 @@ echo "⟦A COMPLETAR⟧"
 echo
 echo "### No verificado (por defecto, hasta que se pruebe)"
 echo "- Despliegue o staging con este código; el sitio en un navegador; las migraciones sobre una copia de la base de producción; la CSP y el vhost de producción."
+# SPDX-License-Identifier: AGPL-3.0-or-later

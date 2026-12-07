@@ -252,3 +252,4 @@ if [ "$codigo" -eq 0 ]; then
   echo "   curl -s http://127.0.0.1:8001/api/salud"
 fi
 exit "$codigo"
+# SPDX-License-Identifier: AGPL-3.0-or-later

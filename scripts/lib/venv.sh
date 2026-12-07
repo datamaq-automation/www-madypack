@@ -55,3 +55,4 @@ print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$requisitos"
     printf '%s' "$huella" > "$marca"
   fi
 }
+# SPDX-License-Identifier: AGPL-3.0-or-later

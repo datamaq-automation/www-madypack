@@ -93,3 +93,4 @@ if [ "$modo" = "dev" ]; then
   argumentos+=(--reload --reload-dir "$RAIZ/backend/src")
 fi
 exec "$RAIZ/backend/.venv/bin/python" "${argumentos[@]}"
+# SPDX-License-Identifier: AGPL-3.0-or-later

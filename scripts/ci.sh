@@ -72,3 +72,4 @@ fi
 echo "== peso de la portada (informe, sin topes ni falla; #247)"
 (cd "$RAIZ/backend" && "$PY" -m tools.peso_portada)
 echo "== CI local OK"
+# SPDX-License-Identifier: AGPL-3.0-or-later
