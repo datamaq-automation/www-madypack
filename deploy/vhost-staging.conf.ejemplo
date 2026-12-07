@@ -7,7 +7,10 @@
 # - Basic Auth en el Directory (estáticos) y en LocationMatch (URLs que van al backend: un Directory no
 #   rige para las URL de ProxyPass).
 # - Requiere mod_ssl, mod_proxy, mod_proxy_http, mod_headers, mod_auth_basic, mod_authz_user,
-#   mod_mime, mod_deflate y mod_expires (los bloques opcionales se activan solo si el módulo está cargado).
+#   mod_mime, mod_deflate, mod_expires y mod_rewrite (los bloques opcionales se activan solo si el módulo está cargado).
+# - Redirecciones de WordPress: el mismo archivo que en producción (deploy/redirecciones-apache.conf.ejemplo),
+#   en su propia ruta de staging. Sin este Include, staging responde 503 a los .php y lleva la consulta de los
+#   anuncios después del ancla (#contacto?gclid=…), lo que corrige el archivo.
 
 # --- Puerto 80: solo redirige a HTTPS ----------------------------------------------------------------
 <VirtualHost *:80>
@@ -61,6 +64,10 @@
         AuthUserFile /opt/apache/conf/auth/staging-madypack.htpasswd
         Require valid-user
     </LocationMatch>
+
+    # Redirecciones de WordPress (410 para .php y 301 con consulta antes del ancla). Include y no
+    # IncludeOptional a propósito: si el archivo falta, httpd -t falla en voz alta. Va antes del proxy.
+    Include /opt/apache/conf/redirecciones-staging-madypack.conf
 
     # Proxy hacia el backend en loopback (mismo puerto y misma ruta). mod_proxy agrega X-Forwarded-For con la
     # IP que vio Apache (remoteip ya dejó la IP real del visitante). El backend lo lee con CONFIAR_PROXY=true
