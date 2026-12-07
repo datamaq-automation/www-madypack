@@ -27,9 +27,20 @@
 #               Con el modo por defecto, HEAD tiene que estar en ese commit (hacer checkout antes).
 #   --artefacto-ci  usa el artefacto y la corrida de GitHub Actions (requiere gh autenticado y CI activo).
 #   --simular   hace los pasos 1 a 5 y muestra lo que haría; no pide confirmación ni se conecta.
+#   --config RUTA  archivo local con host, puerto y rutas (issue #494). Por defecto, si existe,
+#               ~/.config/madypack/despliegue.env. Formato CLAVE=valor (sin comillas ni espacios) con las
+#               claves HOST, PUERTO, LLAVE (ruta, nunca el contenido), KNOWN_HOSTS, SHA256_INSTALADOR y
+#               URL_SITIO. Tiene que ser del usuario y de modo 600 o 400; no se ejecuta con `source`.
+#               Lo que se pasa por línea de comandos manda sobre el archivo. Nunca va dentro del repo.
+#   --verificar-despues  corre scripts/verificar-sitio.sh --produccion contra la URL pública antes (línea base,
+#               tiene que salir bien) y después del despliegue; si la verificación posterior falla,
+#               sale con 4 (el sitio quedó desplegado: decidir el rollback). Usa solo lecturas por curl.
+#   --url-sitio URL  sitio público para --verificar-despues (por defecto URL_SITIO del archivo o
+#               https://madypack.com.ar).
 #
 # Códigos de salida: 0 = desplegado; 1 = el instalador del servidor falló (se revierte solo);
-#   2 = argumentos o compuertas (nada se envió); 3 = el dueño no confirmó (nada se envió).
+#   2 = argumentos o compuertas (nada se envió); 3 = el dueño no confirmó (nada se envió);
+#   4 = desplegado, pero la verificación posterior (--verificar-despues) falló.
 # Requiere: git, tar y sha256sum (modo por defecto); además gh (autenticado) y python3 con --artefacto-ci.
 # Nunca muestra la llave.
 set -euo pipefail
@@ -52,6 +63,9 @@ commit=""
 sha_instalador=""
 simular=0
 artefacto_ci=0
+config=""
+verificar_despues=0
+url_sitio=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --llave)       [ $# -ge 2 ] || error "--llave necesita una ruta"; llave="$2"; shift 2 ;;
@@ -62,10 +76,41 @@ while [ $# -gt 0 ]; do
     --sha256-instalador) [ $# -ge 2 ] || error "--sha256-instalador necesita un valor"; sha_instalador="$2"; shift 2 ;;
     --artefacto-ci) artefacto_ci=1; shift ;;
     --simular)     simular=1; shift ;;
+    --config)      [ $# -ge 2 ] || error "--config necesita una ruta"; config="$2"; shift 2 ;;
+    --url-sitio)   [ $# -ge 2 ] || error "--url-sitio necesita una URL"; url_sitio="$2"; shift 2 ;;
+    --verificar-despues) verificar_despues=1; shift ;;
     -h|--help)     usar ;;
     *)             error "argumento desconocido '$1'" ;;
   esac
 done
+
+# Archivo de configuración local (issue #494): rellena solo lo que no vino por línea de comandos.
+if [ -z "$config" ] && [ -f "$HOME/.config/madypack/despliegue.env" ]; then
+  config="$HOME/.config/madypack/despliegue.env"
+fi
+if [ -n "$config" ]; then
+  [ -f "$config" ] || error "no existe el archivo de configuración $config"
+  [ "$(stat -c %u "$config")" = "$(id -u)" ] || error "$config tiene que ser del usuario actual"
+  case "$(stat -c %a "$config")" in
+    600|400) ;;
+    *) error "$config tiene que tener modo 600 o 400 (chmod 600 $config)" ;;
+  esac
+  while IFS= read -r linea || [ -n "$linea" ]; do
+    case "$linea" in ''|'#'*) continue ;; esac
+    [[ "$linea" =~ ^(HOST|PUERTO|LLAVE|KNOWN_HOSTS|SHA256_INSTALADOR|URL_SITIO)=([^[:space:]]*)$ ]] \
+      || error "línea no válida en $config (solo CLAVE=valor con HOST, PUERTO, LLAVE, KNOWN_HOSTS, SHA256_INSTALADOR o URL_SITIO)"
+    valor="${BASH_REMATCH[2]}"
+    case "${BASH_REMATCH[1]}" in
+      HOST)              [ -n "$host" ] || host="$valor" ;;
+      PUERTO)            [ -n "$puerto" ] || puerto="$valor" ;;
+      LLAVE)             [ -n "$llave" ] || llave="$valor" ;;
+      KNOWN_HOSTS)       [ -n "$known_hosts" ] || known_hosts="$valor" ;;
+      SHA256_INSTALADOR) [ -n "$sha_instalador" ] || sha_instalador="$valor" ;;
+      URL_SITIO)         [ -n "$url_sitio" ] || url_sitio="$valor" ;;
+    esac
+  done < "$config"
+fi
+[ -n "$url_sitio" ] || url_sitio="https://madypack.com.ar"
 
 [ -n "$llave" ] || error "falta --llave"
 [ -n "$known_hosts" ] || error "falta --known-hosts"
@@ -162,11 +207,19 @@ else
 fi
 echo "   SHA256 : $(cut -d' ' -f1 "$paquete.sha256")"
 echo "   destino: deploy-madypack@$host:$puerto"
+[ "$verificar_despues" -eq 0 ] || echo "   verificación: scripts/verificar-sitio.sh $url_sitio --produccion, antes y después"
 
 if [ "$simular" -eq 1 ]; then
   echo
   echo "(--simular: no se pide confirmación ni se envía nada)"
   exit 0
+fi
+
+if [ "$verificar_despues" -eq 1 ]; then
+  echo
+  echo "== Línea base del sitio (solo lectura)"
+  "$AQUI/verificar-sitio.sh" "$url_sitio" --produccion \
+    || error "la línea base del sitio no está bien: no se despliega (nada se envió)"
 fi
 
 echo
@@ -183,6 +236,14 @@ set +e
 codigo=$?
 set -e
 
+if [ "$codigo" -eq 0 ] && [ "$verificar_despues" -eq 1 ]; then
+  echo
+  echo "== Verificación posterior del sitio (solo lectura)"
+  if ! "$AQUI/verificar-sitio.sh" "$url_sitio" --produccion; then
+    echo "desplegar-produccion: $commit quedó desplegado pero la verificación posterior FALLÓ: decidir el rollback" >&2
+    exit 4
+  fi
+fi
 if [ "$codigo" -eq 0 ]; then
   echo
   echo "Producción desplegada: $commit. Verificación (solo lectura, para DevOps):"
