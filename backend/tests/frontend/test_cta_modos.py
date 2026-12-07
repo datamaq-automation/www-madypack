@@ -104,6 +104,24 @@ def test_el_asistente_solo_esta_en_filtro_y_apagado_y_su_css_va_aparte(tmp_path:
     assert "mp-asistente" not in (RAIZ / "frontend" / "assets" / "css" / "estilos.css").read_text()
 
 
+def test_escribinos_aparece_una_sola_vez_en_modo_filtro_y_ninguna_en_original(
+    tmp_path: Path,
+) -> None:
+    filtro = _resolver("filtro", tmp_path)
+    assert filtro.count('id="mp-escribinos-title"') == 1
+    assert filtro.count('id="escribinos"') == 1
+    original = _resolver("original", tmp_path)
+    assert 'id="mp-escribinos-title"' not in original and 'id="escribinos"' not in original
+
+
+@pytest.mark.parametrize("modo", ["original", "filtro"])
+def test_ningun_id_se_repite_en_la_portada_resuelta(modo: str, tmp_path: Path) -> None:
+    """Ids duplicados rompen la accesibilidad y los enlaces internos (#escribinos)."""
+    ids = re.findall(r'\sid="([^"]+)"', _resolver(modo, tmp_path))
+    repetidos = sorted({i for i in ids if ids.count(i) > 1})
+    assert repetidos == [], f"ids repetidos en el modo {modo}: {repetidos}"
+
+
 def test_ningun_archivo_del_frontend_menciona_mp_cta_salvo_el_html_con_bloques() -> None:
     """El criterio estricto del instalador (sin `mp-cta` en lo publicado) vale para todo tipo de
     archivo: los comentarios de CSS y JS no usan la marca, solo los bloques de index.html."""
