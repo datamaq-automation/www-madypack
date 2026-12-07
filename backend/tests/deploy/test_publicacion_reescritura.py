@@ -131,6 +131,34 @@ def test_la_verificacion_pasa_sobre_el_reescrito(escenario: tuple[Path, Path, Pa
     )
 
 
+def test_gitleaks_usa_la_allowlist_del_repo(
+    escenario: tuple[Path, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    espejo, reglas, tmp = escenario
+    nuevo = tmp / "nuevo.git"
+    _reescribir(espejo, reglas, nuevo)
+    registro = tmp / "gitleaks-args.txt"
+    falso = tmp / "bin-gitleaks"
+    falso.mkdir()
+    gitleaks = falso / "gitleaks"
+    gitleaks.write_text(f'#!/usr/bin/env bash\necho "$*" >> "{registro}"\n')
+    gitleaks.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{falso}{os.pathsep}{os.environ.get('PATH', '')}")
+    resultado = subprocess.run(
+        [str(VERIFICAR), str(espejo), str(nuevo), str(reglas), "--ci", "true"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert resultado.returncode == 0, resultado.stdout
+    args = registro.read_text().split()
+    assert "-c" in args
+    config = Path(args[args.index("-c") + 1]).resolve()
+    assert config == (RAIZ / ".gitleaks.toml").resolve()
+    assert config.exists()
+
+
 def test_la_verificacion_falla_sobre_un_historial_sin_reescribir(
     escenario: tuple[Path, Path, Path],
 ) -> None:

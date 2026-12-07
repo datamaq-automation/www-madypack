@@ -1,0 +1,24 @@
+# Allowlist de gitleaks para la publicación de www-madypack (#514, opción D).
+# Solo excluye dos hallazgos clasificados: un hash SHA-256 y un límite numérico de configuración.
+# Lo demás sigue marcado. Uso: gitleaks git -c .gitleaks.toml (scripts/publicacion/verificar-reescritura.sh).
+
+title = "allowlist de la publicación de www-madypack"
+
+[extend]
+# Reglas por defecto de gitleaks: sin cambios; solo se agregan las excepciones de abajo.
+useDefault = true
+
+[[allowlists]]
+# Hash SHA-256 de la línea base de frontend: es una huella, no una clave.
+description = "Hashes SHA-256 de la línea base de frontend (huellas, no claves)"
+paths = ['''^backend/tests/frontend_baseline\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']
+
+[[allowlists]]
+# Línea LIMITE_ENVIOS_HORA=<número> de backend/.env.example. gitleaks la une con la línea SECRETO_IP= vacía
+# de arriba (el hallazgo cruza las líneas 14 a 16). Es un límite numérico de configuración, no una clave.
+description = "Límite numérico de .env.example que gitleaks une con SECRETO_IP= vacía"
+paths = ['''^backend/\.env\.example$''']
+regexTarget = "secret"
+regexes = ['''^LIMITE_ENVIOS_HORA=[0-9]+$''']

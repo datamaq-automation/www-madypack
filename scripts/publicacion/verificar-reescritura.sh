@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Verifica el historial reescrito por reescribir.sh antes de subirlo (#514, opción D). Solo lee.
-#   1. gitleaks sobre todo NUEVO (git --redact). Sin gitleaks falla, salvo --sin-gitleaks (lo informa).
+#   1. gitleaks sobre todo NUEVO (git --redact, allowlist de .gitleaks.toml). Sin gitleaks falla, salvo --sin-gitleaks.
 #   2. Ningún literal de REGLAS/reemplazos.txt (las líneas regex: se saltean) en el historial de NUEVO.
 #   3. Ningún correo viejo de REGLAS/mailmap en autor, committer ni tagger.
 #   4. Ninguna ruta de REGLAS/rutas-a-borrar.txt en el historial de NUEVO.
@@ -35,7 +35,7 @@ if [ "$con_gitleaks" -eq 0 ]; then
   echo "AVISO: gitleaks no se corrió (--sin-gitleaks)"
 elif ! command -v gitleaks >/dev/null 2>&1; then
   mal "falta gitleaks (instalación sin sudo: docs/publicacion-reescritura.md)"
-elif gitleaks git --redact --no-banner "$nuevo" > "$tmp/gitleaks.txt" 2>&1; then
+elif gitleaks git --redact --no-banner -c "$(dirname "$0")/../../.gitleaks.toml" "$nuevo" > "$tmp/gitleaks.txt" 2>&1; then
   ok "gitleaks sin hallazgos"
 else
   mal "gitleaks encontró hallazgos (salida con --redact en $tmp, se borra al salir)"; tail -5 "$tmp/gitleaks.txt"
