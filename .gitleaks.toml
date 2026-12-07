@@ -1,0 +1,53 @@
+# Allowlist de gitleaks para la publicación de www-madypack (#514, opción D).
+# Solo excluye dos hallazgos clasificados: un hash SHA-256 y un límite numérico de configuración.
+# Lo demás sigue marcado. Uso: gitleaks git -c .gitleaks.toml (scripts/publicacion/verificar-reescritura.sh).
+
+title = "allowlist de la publicación de www-madypack"
+
+[extend]
+# Reglas por defecto de gitleaks: sin cambios; solo se agregan las excepciones de abajo.
+useDefault = true
+
+[[allowlists]]
+# Hash SHA-256 de la línea base de frontend: es una huella, no una clave.
+description = "Hashes SHA-256 de la línea base de frontend (huellas, no claves)"
+paths = ['''^backend/tests/frontend_baseline\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']
+
+[[allowlists]]
+# Línea LIMITE_ENVIOS_HORA=<número> de backend/.env.example. gitleaks la une con la línea SECRETO_IP= vacía
+# de arriba (el hallazgo cruza las líneas 14 a 16). Es un límite numérico de configuración, no una clave.
+description = "Límite numérico de .env.example que gitleaks une con SECRETO_IP= vacía"
+paths = ['''^backend/\.env\.example$''']
+regexTarget = "secret"
+regexes = ['''^LIMITE_ENVIOS_HORA=[0-9]+$''']
+
+# Hallazgos de ejemplo: un valor de prueba por archivo, acotado por ruta y por regex del valor exacto.
+[[allowlists]]
+# valor de prueba, revisado por el dueño el 07/12/2026: Idempotency-Key «consulta-ficticia-01»
+description = "Valor de prueba: Idempotency-Key ficticio en test_consultas (revisado por el dueño el 07/12/2026)"
+paths = ['''^backend/tests/api/test_consultas\.py$''']
+regexTarget = "secret"
+regexes = ['''^consulta-ficticia-01$''']
+
+[[allowlists]]
+# valor de prueba, revisado por el dueño el 07/12/2026: TOKEN «tok-secreto-de-prueba-…» (dos commits, misma línea)
+description = "Valor de prueba: TOKEN de prueba en test_fuente_xubio (revisado por el dueño el 07/12/2026)"
+paths = ['''^backend/tests/composicion/test_fuente_xubio\.py$''']
+regexTarget = "secret"
+regexes = ['''^tok-secreto-de-prueba-[A-Za-z0-9-]+$''']
+
+[[allowlists]]
+# valor de prueba, revisado por el dueño el 07/12/2026: nombres de variables R2_ACCESS y R2_SECRET, sin valor
+description = "Valor de prueba: nombres de variables R2 en test_respaldo_r2_programado (revisado por el dueño el 07/12/2026)"
+paths = ['''^backend/tests/deploy/test_respaldo_r2_programado\.py$''']
+regexTarget = "secret"
+regexes = ['''^R2_(ACCESS|SECRET)$''']
+
+[[allowlists]]
+# valor de prueba, revisado por el dueño el 07/12/2026: Idempotency-Key «prueba-turnstile-0001»
+description = "Valor de prueba: Idempotency-Key ficticio en activacion-turnstile (revisado por el dueño el 07/12/2026)"
+paths = ['''^docs/activacion-turnstile\.md$''']
+regexTarget = "secret"
+regexes = ['''^prueba-turnstile-0001$''']

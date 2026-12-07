@@ -57,6 +57,12 @@ def escenario(tmp_path: Path) -> tuple[Path, Path, Path]:
     _git(trabajo, tmp_path, "init", "-q", "-b", "main")
     (trabajo / "docs").mkdir()
     (trabajo / "README.md").write_text("hola\n")
+    paquete = '{"name": "prueba", "version": "1.0.0", "private": true}'
+    (trabajo / "package.json").write_text(paquete + "\n")
+    (trabajo / "package-lock.json").write_text(
+        '{"name": "prueba", "version": "1.0.0", "lockfileVersion": 3, "requires": true, '
+        '"packages": {"": {"name": "prueba", "version": "1.0.0"}}}\n'
+    )
     (trabajo / "docs" / "servidor.md").write_text(f"host {IP}\n")
     (trabajo / "docs" / "privado.md").write_text("dato reservado\n")
     _git(trabajo, tmp_path, "add", "-A")
@@ -129,6 +135,71 @@ def test_la_verificacion_pasa_sobre_el_reescrito(escenario: tuple[Path, Path, Pa
     assert (
         "árbol de main igual al original" in salida and "CI en la punta nueva de develop" in salida
     )
+
+
+def test_el_ci_corre_en_un_clon_con_origin_main_y_develop(
+    escenario: tuple[Path, Path, Path],
+) -> None:
+    espejo, reglas, tmp = escenario
+    nuevo = tmp / "nuevo.git"
+    _reescribir(espejo, reglas, nuevo)
+    ci = (
+        "git rev-parse --verify -q origin/main >/dev/null"
+        " && git rev-parse --verify -q origin/develop >/dev/null"
+    )
+    codigo, salida = _verificar(espejo, nuevo, reglas, "--ci", ci)
+    assert codigo == 0, salida
+    assert "CI en la punta nueva de develop" in salida
+
+
+def test_gitleaks_usa_la_allowlist_del_repo(
+    escenario: tuple[Path, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    espejo, reglas, tmp = escenario
+    nuevo = tmp / "nuevo.git"
+    _reescribir(espejo, reglas, nuevo)
+    registro = tmp / "gitleaks-args.txt"
+    falso = tmp / "bin-gitleaks"
+    falso.mkdir()
+    gitleaks = falso / "gitleaks"
+    gitleaks.write_text(f'#!/usr/bin/env bash\necho "$*" >> "{registro}"\n')
+    gitleaks.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{falso}{os.pathsep}{os.environ.get('PATH', '')}")
+    resultado = subprocess.run(
+        [str(VERIFICAR), str(espejo), str(nuevo), str(reglas), "--ci", "true"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert resultado.returncode == 0, resultado.stdout
+    args = registro.read_text().split()
+    assert "-c" in args
+    config = Path(args[args.index("-c") + 1]).resolve()
+    assert config == (RAIZ / ".gitleaks.toml").resolve()
+    assert config.exists()
+
+
+def test_instala_las_dependencias_de_node_en_cada_clon(
+    escenario: tuple[Path, Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    espejo, reglas, tmp = escenario
+    nuevo = tmp / "nuevo.git"
+    _reescribir(espejo, reglas, nuevo)
+    registro = tmp / "npm-llamadas.txt"
+    falso = tmp / "bin-falso"
+    falso.mkdir()
+    npm = falso / "npm"
+    npm.write_text(f'#!/usr/bin/env bash\necho "$(basename "$PWD") $*" >> "{registro}"\n')
+    npm.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{falso}{os.pathsep}{os.environ.get('PATH', '')}")
+    codigo, salida = _verificar(espejo, nuevo, reglas, "--ci", "true")
+    assert codigo == 0, salida
+    assert sorted(registro.read_text().splitlines()) == [
+        "clon-develop ci --ignore-scripts --no-audit --no-fund",
+        "clon-main ci --ignore-scripts --no-audit --no-fund",
+    ]
 
 
 def test_la_verificacion_falla_sobre_un_historial_sin_reescribir(
