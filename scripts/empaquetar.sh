@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Arma el MISMO paquete que el job "paquete" del CI (.github/workflows/ci.yml):
 #   git archive del commit + VERSION con el commit + tar.gz + SHA256.
+# Determinista: el mismo COMMIT da siempre el mismo SHA256 del .tar.gz, sin importar cuándo ni dónde se arme.
+# Las fechas salen del commit (SOURCE_DATE_EPOCH), no del reloj; el orden y los dueños del tar son fijos.
 # Uso: scripts/empaquetar.sh [COMMIT] [--salida CARPETA] [--permitir-sucio]
 #   COMMIT           por defecto HEAD. Se resuelve a su hash completo.
 #   --salida         carpeta de salida; por defecto <raíz>/salida-despliegue (ignorada por git).
@@ -24,7 +26,7 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --permitir-sucio) permitir_sucio=1; shift ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     -*) echo "empaquetar: opción desconocida '$1'" >&2; exit 2 ;;
     *)
       [ "$commit_pedido" = "HEAD" ] || { echo "empaquetar: demasiados argumentos" >&2; exit 2; }
@@ -64,7 +66,12 @@ done
 
 nombre="madypack-backend-${sha}.tar.gz"
 mkdir -p "$salida"
-tar -czf "$salida/$nombre" -C "$tmp" .
+# Determinista: fecha del commit en todas las entradas, orden por nombre,
+# dueño 0:0 numérico y gzip -n (sin nombre ni fecha en la cabecera). Sin esto, el tar lleva el mtime
+# del momento en que se armó y el SHA256 cambia en cada corrida aunque el contenido sea el mismo.
+epoch="$(git log -1 --format=%ct "$sha")"
+tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$epoch" -cf - -C "$tmp" . \
+  | gzip -n > "$salida/$nombre"
 (cd "$salida" && sha256sum "$nombre" > "$nombre.sha256")
 
 echo "Paquete listo: $salida/$nombre"
