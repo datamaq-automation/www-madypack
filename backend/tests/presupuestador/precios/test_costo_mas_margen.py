@@ -99,3 +99,21 @@ def test_los_parametros_de_precios_invalidos_se_rechazan_sin_repetir_el_valor(
         ParametrosDePrecios.desde_mapa({"precios": precios})
     assert "PENDIENTE" not in str(error.value) or "margen" in str(error.value)
     assert "11" not in str(error.value) and "999" not in str(error.value)
+
+
+class CostosConBase:
+    """Costo variable y completo distintos: el test sabe cuál usó la fuente."""
+
+    def costo_variable(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
+        return Decimal("10")
+
+    def costo_completo(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
+        return Decimal("20")
+
+
+def test_la_base_por_defecto_del_margen_es_el_costo_completo() -> None:
+    combinacion = next(iter(todas_las_combinaciones()))
+    fuente = PreciosCostoMasMargen(CostosConBase(), Decimal("0.5"), 1000)
+    assert fuente.precio_unitario(combinacion, Cantidad(1000)) == Decimal("30.00")
+    variable = PreciosCostoMasMargen(CostosConBase(), Decimal("0.5"), 1000, base_margen="variable")
+    assert variable.precio_unitario(combinacion, Cantidad(1000)) == Decimal("15.00")
