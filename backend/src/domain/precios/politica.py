@@ -19,12 +19,13 @@ BASES_DEL_MARGEN = ("variable", "completo")
 BASE_POR_DEFECTO = "completo"
 
 
-def precio_con_margen(costo_variable: Decimal, margen: Decimal) -> Decimal:
-    if costo_variable <= 0:
-        raise ValueError("el costo variable debe ser positivo")
+def precio_con_margen(costo_base: Decimal, margen: Decimal) -> Decimal:
+    """Precio = costo base x (1 + margen). La base la elige el llamador (`base_margen`)."""
+    if costo_base <= 0:
+        raise ValueError("el costo base debe ser positivo")
     if margen < 0:
         raise ValueError("el margen no puede ser negativo")
-    return (costo_variable * (1 + margen)).quantize(ESCALA_DEL_PRECIO, rounding=ROUND_HALF_UP)
+    return (costo_base * (1 + margen)).quantize(ESCALA_DEL_PRECIO, rounding=ROUND_HALF_UP)
 
 
 class CostoDeLaCombinacion(Protocol):
