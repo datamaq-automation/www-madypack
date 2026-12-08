@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Formato de bolsa para el costeo (SPEC 11) y su Specification de validez.
 
 Unidad: todas las medidas del dominio están en centímetros, como `Decimal`. Los milímetros

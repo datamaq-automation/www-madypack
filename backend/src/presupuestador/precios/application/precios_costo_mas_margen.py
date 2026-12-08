@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Fuente de precios por costo + margen: implementa el puerto FuentePrecios del formulario.
 
 Para una cotización usa la cantidad real de la línea. Para la lista fija (por ejemplo la de Xubio)

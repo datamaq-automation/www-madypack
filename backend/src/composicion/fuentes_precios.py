@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Elige la fuente de precios desde el entorno (SPEC 09, 11 y 12).
 
 Variable: MADYPACK_FUENTE_PRECIOS. Sin valor rige `sin_precios`.
@@ -29,7 +30,7 @@ from cotizaciones.adapters.precios.precios_xubio import ClienteXubioHttp, Precio
 from cotizaciones.adapters.precios.sin_precios import SinPrecios
 from cotizaciones.application.puertos import FuentePrecios
 from presupuestador.composicion import precios_desde_archivo
-from presupuestador.costeo.adaptadores.parametros_yaml import (
+from presupuestador.costeo.adapters.parametros_yaml import (
     ParametrosInvalidos,
     ruta_desde_entorno,
 )

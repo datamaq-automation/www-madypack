@@ -1,0 +1,47 @@
+# BORRADOR para DevOps (no instalado todavía). Sube a Cloudflare R2 las copias cifradas con age
+# (madypack-*.db.age) que genera madypack-respaldo.service. Procedimiento: docs/procedimiento-respaldo-r2.md
+# (repo mady), paso 3. Solo biblioteca estándar de Python: no agrega dependencias al servidor.
+#
+# - Corre como el usuario madypack (el mismo que genera las copias; no usa root). Las credenciales viven en
+#   /etc/madypack/r2.env (600, root): systemd lee EnvironmentFile antes de bajar privilegios, así que el
+#   proceso las recibe por el entorno sin poder leer el archivo. El guion inicial hace el archivo OPCIONAL:
+#   sin r2.env el programa sale con 0 sin hacer nada (apagado por defecto) y el respaldo local no se toca.
+# - Sube SOLO los .db.age (ya cifrados). Nunca borra ni sobrescribe (HEAD + PUT con If-None-Match: *).
+# - Escribe ultimo-respaldo-r2.json (edad en horas y estado ok o alerta a más de 36 h) en la carpeta del
+#   export, junto a ultimo-respaldo.json, para que el parte lo avise.
+[Unit]
+Description=MadyPack: subida de las copias cifradas del respaldo a Cloudflare R2
+After=madypack-respaldo.service network-online.target
+Wants=network-online.target
+# Sin OnFailure=: la alerta es el parte diario (lee ultimo-respaldo-r2.json: ok, alerta, apagado, sin_origen).
+
+[Service]
+Type=oneshot
+User=madypack
+Group=madypack
+WorkingDirectory=/opt/apache/madypack/current/backend
+Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src
+# Carpeta de las copias cifradas (madypack:respaldo-externo 2750). Es también el default del módulo.
+Environment=R2_ORIGEN=/var/lib/respaldo-externo/madypack
+SupplementaryGroups=respaldo-externo
+# Carpeta del export y grupo que lee el hub: los mismos valores que madypack-respaldo.service.
+Environment=EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes
+Environment=EXPORT_COTIZACIONES_GRUPO=madypack-exportes
+SupplementaryGroups=madypack-exportes
+# R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID y R2_SECRET_ACCESS_KEY (secretos: no se copian a ningún otro lado).
+EnvironmentFile=-/etc/madypack/r2.env
+ExecStart=/opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.subir_respaldo_r2
+NoNewPrivileges=true
+PrivateDevices=true
+MemoryMax=256M
+Nice=10
+TimeoutStartSec=15min
+ReadOnlyPaths=/var/lib/respaldo-externo/madypack
+ProtectHome=true
+ProtectSystem=full
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077

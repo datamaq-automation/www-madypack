@@ -1,10 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Dinero: monto, moneda e IVA explícito."""
 
 from decimal import Decimal
 
 import pytest
 
-from presupuestador.presupuestos.dominio.dinero import Dinero, MezclaDeIva
+from domain.presupuestos.dinero import Dinero, MezclaDeIva
 
 
 def test_suma_montos_con_el_mismo_iva() -> None:

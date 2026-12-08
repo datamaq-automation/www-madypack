@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Test de arquitectura (SPEC 12): las dependencias apuntan hacia adentro.
 
 Reglas:
@@ -129,19 +130,19 @@ def test_la_regla_detecta_las_infracciones() -> None:
     # Autotest: la regla no puede quedar vacía por error.
     assert infraccion("presupuestador.costeo.dominio.m", "fastapi") is not None
     assert (
-        infraccion("presupuestador.costeo.aplicacion.m", "presupuestador.costeo.adaptadores.x")
+        infraccion("presupuestador.costeo.application.m", "presupuestador.costeo.adapters.x")
         is not None
     )
-    assert infraccion("presupuestador.costeo.adaptadores.m", "domain.precios") is not None
+    assert infraccion("presupuestador.costeo.adapters.m", "domain.precios") is not None
     assert infraccion("cotizaciones.domain.m", "presupuestador.costeo.dominio") is not None
     assert infraccion("presupuestador.costeo.dominio.m", "cotizaciones.domain") is not None
     assert infraccion("catalogo.valores", "dataclasses") is None
     assert infraccion("catalogo.valores", "fastapi") is not None
     assert infraccion("presupuestador.costeo.dominio.m", "catalogo.valores") is None
     assert (
-        infraccion("presupuestador.costeo.aplicacion.m", "presupuestador.costeo.dominio.m") is None
+        infraccion("presupuestador.costeo.application.m", "presupuestador.costeo.dominio.m") is None
     )
-    assert infraccion("presupuestador.costeo.adaptadores.m", "fastapi") is None
+    assert infraccion("presupuestador.costeo.adapters.m", "fastapi") is None
 
 
 # Excepción explícita y acotada (decisión técnica, 23/11/2026): la raíz de composición es el

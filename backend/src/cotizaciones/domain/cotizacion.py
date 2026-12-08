@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Entidad Cotizacion y reglas de validación. Sin dependencias de framework."""
 
 from __future__ import annotations
@@ -20,6 +21,11 @@ from cotizaciones.domain.valor import LineaPedido
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _LARGO_EMAIL = 160
+# Mensaje libre de «Escribinos» (SPEC 20). Más largo que los comentarios del formulario: es todo
+# lo que la persona cuenta.
+LARGO_MENSAJE_CONSULTA = 2000
+LARGO_TIPO_BOLSA = 120
+LARGO_CANTIDAD_APROX = 40
 
 
 class ErroresDeValidacion(Exception):
@@ -166,6 +172,48 @@ def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
         comentarios=comentarios,
         acepta_promociones=acepta,
     )
+
+
+def validar_consulta(datos: Mapping[str, str], *, exigir_necesidad: bool = False) -> Cotizacion:
+    """«Escribinos» (SPEC 20): los mismos datos de contacto y un mensaje obligatorio, sin bolsas.
+    Con el filtro del CTA activo (#474, criterio #480 opción A) se exige además qué necesita: tipo
+    de bolsa y cantidad aproximada, que se anteponen al mensaje. Lanza ErroresDeValidacion."""
+    errores: list[str] = []
+    nombre, empresa, email, celular = _validar_contacto(datos, errores)
+    mensaje = _bloque(datos.get("mensaje", ""), LARGO_MENSAJE_CONSULTA)
+    if not mensaje:
+        errores.append("mensaje")
+    necesidad = _validar_necesidad(datos, errores, exigir_necesidad)
+    if errores:
+        raise ErroresDeValidacion(errores)
+    if necesidad:
+        mensaje = f"{necesidad}\n\n{mensaje}"
+    return Cotizacion(
+        nombre=nombre,
+        empresa=empresa,
+        email=email,
+        celular=celular,
+        bolsas=(),
+        comentarios=mensaje,
+        acepta_promociones=datos.get("novedades", "") == "Sí",
+    )
+
+
+def _validar_necesidad(datos: Mapping[str, str], errores: list[str], exigir: bool) -> str:
+    """Tipo de bolsa (texto) y cantidad aproximada (con al menos un número). Vacío si no se exige y
+    no vinieron."""
+    tipo = _linea(datos.get("tipo_bolsa", ""), LARGO_TIPO_BOLSA)
+    cantidad = _linea(datos.get("cantidad_aprox", ""), LARGO_CANTIDAD_APROX)
+    if exigir and not tipo:
+        errores.append("tipo_bolsa")
+    if (exigir or cantidad) and not any(c.isdigit() for c in cantidad):
+        errores.append("cantidad_aprox")
+    lineas = []
+    if tipo:
+        lineas.append(f"Tipo de bolsa: {tipo}")
+    if cantidad:
+        lineas.append(f"Cantidad aproximada: {cantidad}")
+    return "\n".join(lineas)
 
 
 def _validar_contacto(datos: Mapping[str, str], errores: list[str]) -> tuple[str, str, str, str]:

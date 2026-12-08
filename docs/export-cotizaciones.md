@@ -3,11 +3,11 @@
 Archivo JSON con el conteo diario de cotizaciones, para que mady-hub lo lea. No contiene datos personales:
 ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 
-## Esquema (versión 3)
+## Esquema (versión vigente: 9)
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `version` | entero | Versión del esquema. Hoy `7`. Si cambia, cambia este número. |
+| `version` | entero | Versión del esquema. Hoy `9`. Si cambia, cambia este número. |
 | `fecha` | texto `AAAA-MM-DD` | Día de negocio (Argentina, UTC-3) al que corresponde el conteo. |
 | `total` | entero | Cantidad de cotizaciones de ese día. Es la suma de `por_estado` y también la de `por_canal`. |
 | `por_estado` | objeto | Cantidad por estado del mail (`estado_mail`). Siempre trae `pendiente` y `enviado`, aunque valgan 0. Si aparece otro estado, se suma con su nombre. |
@@ -18,8 +18,11 @@ ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 | `por_estado_comercial` | objeto | **Nuevo en v7.** Cantidad por estado del seguimiento comercial (ISO 9001): `nueva`, `contactada`, `cotizada`, `ganada`, `perdida`. Siempre trae las cinco claves, aunque valgan 0. Su suma es `total`. Una base anterior al seguimiento cuenta todo como `nueva`. |
 | `sin_responder` | entero | **Nuevo en v7.** Cotizaciones del día en `nueva`, sin primera respuesta, con más de 24 horas desde que se crearon (umbral: `--horas-sin-responder`). **Es una foto al momento de exportar**: repetir la fecha más tarde puede dar otro valor. |
 | `primera_respuesta_horas_mediana` | número o `null` | **Nuevo en v7.** Mediana, en horas con un decimal, entre la creación y la primera respuesta de las cotizaciones del día que ya tienen respuesta. `null` si ninguna. También es una foto: crece a medida que se responden. |
+| `por_canal_entrada` | objeto | **Nuevo en v8** (SPEC 20). Cantidad por canal de entrada de la consulta: `formulario` (cotizador), `correo` («Escribinos», `POST /api/consultas`) y `asistente` («Cotizá online»). Siempre trae las tres claves, aunque valgan 0. Su suma es `total`. Es otro eje que `por_canal` (atribución). Una base anterior a la columna cuenta todo como `formulario`. |
+| `clics_whatsapp` | objeto | **Nuevo en v8** (SPEC 20). Clics al botón de WhatsApp de ese día (`GET /api/whatsapp`), por canal de atribución: las mismas seis claves que `por_canal`, aunque valgan 0. **No** forman parte de `total`: un clic no es una consulta. Solo conteos: sin IP, hash ni contenido. Una base sin la tabla da todo en 0. |
+| `por_canal_tipo_bolsa` | objeto | **Nuevo en v9.** Unidades de bolsa pedidas ese día, por canal de atribución (las seis claves de `por_canal`, aunque valgan 0). Cada canal trae tres dimensiones: `papel`, `manija` y `medida`, con el valor y las unidades (solo los valores que aparecieron). Una cotización con varias líneas suma cada línea. Solo conteos: sin cliente, contacto ni comentarios. Los días anteriores a la v9 no tienen este dato (se puede volver a exportar desde la base mientras no se haya borrado). |
 
-Compatibilidad: la v7 es **solo aditiva**: agrega las tres claves de arriba y no cambia ni quita ninguna de la v6 (un lector v6 que ignore claves desconocidas lee el archivo igual; lo prueba `test_v7_es_aditiva_un_lector_v6_ve_lo_mismo`). La v6 solo agrega los motivos `verificacion` y `verificacion_no_disponible` dentro de `rechazos_robots`; la v5 solo agrega el motivo `minimo` dentro de `rechazos_robots`; la v4 sigue valiendo como está descrita arriba. La v4 solo agrega `rechazos_robots` a la v3; la v3 solo agrega los dos campos; los de la v2 no cambian de nombre ni de significado. Un lector de v2 que ignore campos desconocidos sigue funcionando; para distinguirla, mirar `version`. Los archivos ya escritos como v2 (o v1) no se reescriben solos.
+Compatibilidad: la v9 es **solo aditiva**: agrega `por_canal_tipo_bolsa` y no cambia ni quita ninguna clave de la v8 (un lector v8 que ignore claves desconocidas lee el archivo igual; lo prueba `test_v7_es_aditiva_un_lector_v6_ve_lo_mismo` en `test_exportes.py`, extendido a v9). Compatibilidad: la v8 es **solo aditiva**: agrega `por_canal_entrada` y `clics_whatsapp` y no cambia ni quita ninguna clave de la v7 (un lector v7 que ignore claves desconocidas lee el archivo igual; lo prueba `test_v8_es_aditiva_un_lector_v7_ve_lo_mismo`). La v7 es **solo aditiva**: agrega las tres claves de arriba y no cambia ni quita ninguna de la v6 (un lector v6 que ignore claves desconocidas lee el archivo igual; lo prueba `test_v7_es_aditiva_un_lector_v6_ve_lo_mismo`). La v6 solo agrega los motivos `verificacion` y `verificacion_no_disponible` dentro de `rechazos_robots`; la v5 solo agrega el motivo `minimo` dentro de `rechazos_robots`; la v4 sigue valiendo como está descrita arriba. La v4 solo agrega `rechazos_robots` a la v3; la v3 solo agrega los dos campos; los de la v2 no cambian de nombre ni de significado. Un lector de v2 que ignore campos desconocidos sigue funcionando; para distinguirla, mirar `version`. Los archivos ya escritos como v2 (o v1) no se reescriben solos.
 
 Ejemplo:
 
@@ -45,7 +48,9 @@ Ejemplo:
   "por_estado_comercial": {"cotizada": 0, "contactada": 0, "ganada": 0, "nueva": 3, "perdida": 0},
   "primera_respuesta_horas_mediana": null,
   "sin_responder": 0,
-  "version": 7
+  "por_canal_entrada": {"asistente": 0, "correo": 1, "formulario": 2},
+  "clics_whatsapp": {"directo": 4, "google_ads": 0, "ia": 0, "meta": 1, "organico": 2, "otro": 0},
+  "version": 8
 }
 ```
 
@@ -65,6 +70,7 @@ Cada día escribe su propio archivo: `<directorio>/AAAA-MM-DD.json`, con la fech
 
 - Sin `--fecha` ni `--ayer`, usa el día de hoy en Argentina.
 - `--horas-sin-responder N`: umbral de `sin_responder` (default 24). No hace falta cambiar la unidad del timer.
+- `--fecha`: sirve también para **regenerar un día que faltó** (por ejemplo, si el timer falló): `--fecha AAAA-MM-DD` reescribe ese archivo con los datos de la base. Es idempotente salvo `sin_responder` y la mediana, que son una foto al momento de exportar.
 - `--ayer`: el día de negocio anterior al momento de correr. Es el que usa el timer diario. Excluyente con `--fecha`.
 - Lee la base en solo lectura: nunca la crea ni la modifica. Si el archivo de la base no existe, falla.
 - Escribe el archivo del día de forma atómica, con modo `0640` (dueño lee y escribe, grupo lee). Repetir la misma fecha deja el mismo archivo salvo los dos campos de seguimiento que dependen del momento.

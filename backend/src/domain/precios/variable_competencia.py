@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Variable de competencia del margen, ligada a la clave de la bolsa (medida, papel, tramo).
 
 Solo interfaz (#305). Sin banda real no ajusta: devuelve None (pendiente). La banda real espera la

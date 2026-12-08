@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Archivo de opciones de MySQL (0600, [client]) y verificación en el release. Valores ficticios."""
 
 import sqlite3
@@ -5,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from presupuestador.costeo.adaptadores.config_mysql import (
+from presupuestador.costeo.adapters.config_mysql import (
     ConfiguracionMysqlInvalida,
     desde_entorno,
 )
-from presupuestador.costeo.adaptadores.verificar_mysql import CARPETA_MIGRACIONES, verificar
+from presupuestador.costeo.adapters.verificar_mysql import CARPETA_MIGRACIONES, verificar
 
 
 def _opciones(tmp_path: Path, contenido: str, modo: int = 0o600) -> Path:

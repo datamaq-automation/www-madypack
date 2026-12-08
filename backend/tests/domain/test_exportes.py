@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
@@ -17,11 +18,17 @@ from cotizaciones.domain.exportes import (
 )
 
 CLAVES_NUEVAS_V7 = ("por_estado_comercial", "sin_responder", "primera_respuesta_horas_mediana")
+CLAVES_NUEVAS_V8 = ("por_canal_entrada", "clics_whatsapp")
+CLAVES_NUEVAS_V9 = ("por_canal_tipo_bolsa",)
 
 
 def _como_v6(datos: dict[str, object]) -> dict[str, object]:
-    """Lo que ve un lector v6: el mismo archivo sin las claves que agrega la v7."""
-    return {k: v for k, v in datos.items() if k not in CLAVES_NUEVAS_V7}
+    """Lo que ve un lector v6: el mismo archivo sin las claves que agregan la v7 y la v8."""
+    return {
+        k: v
+        for k, v in datos.items()
+        if k not in CLAVES_NUEVAS_V7 + CLAVES_NUEVAS_V8 + CLAVES_NUEVAS_V9
+    }
 
 
 def test_export_vacio_tiene_la_estructura_completa() -> None:
@@ -94,7 +101,7 @@ def test_por_canal_tiene_las_seis_claves_y_suma_el_total() -> None:
         date(2026, 10, 22),
         [("enviado", "google_ads"), ("pendiente", "meta"), ("enviado", "directo")],
     )
-    assert datos["version"] == 7 == VERSION_ESQUEMA
+    assert datos["version"] == 9 == VERSION_ESQUEMA
     por_canal = cast(dict[str, int], datos["por_canal"])
     assert set(por_canal) == set(CANALES)
     assert por_canal["google_ads"] == 1 and por_canal["meta"] == 1 and por_canal["directo"] == 1
@@ -161,7 +168,9 @@ def test_v7_es_aditiva_un_lector_v6_ve_lo_mismo() -> None:
         DIA_ARG, filas, seguimiento=[_seg("nueva", 15), _seg("ganada", 16, 2)], ahora=AHORA
     )
     assert _como_v6(sin) == _como_v6(con)
-    assert set(con) - set(_como_v6(con)) == set(CLAVES_NUEVAS_V7)
+    assert set(con) - set(_como_v6(con)) == set(
+        CLAVES_NUEVAS_V7 + CLAVES_NUEVAS_V8 + CLAVES_NUEVAS_V9
+    )
 
 
 def test_por_estado_comercial_trae_los_cinco_y_suma_el_total() -> None:
@@ -231,3 +240,29 @@ def test_seguimiento_inconsistente_se_rechaza() -> None:
         )
     with pytest.raises(ValueError, match="ahora"):
         construir_export(DIA_ARG, [("enviado", "directo")], seguimiento=[_seg("nueva", 15)])
+
+
+def test_tipos_de_bolsa_cuentan_unidades_por_canal_y_dimension() -> None:
+    datos = construir_export(
+        date(2026, 10, 22),
+        [("enviado", "google_ads"), ("pendiente", "directo")],
+        tipos_de_bolsa=[
+            ("google_ads", "Kraft marrón", "Con manija", "22 x 10 x 30 cm", 100),
+            ("google_ads", "Kraft marrón", "Sin manija", "26 x 12 x 36 cm", 50),
+            ("directo", "Kraft blanco", "Con manija", "22 x 10 x 30 cm", 20),
+        ],
+    )
+    por_canal = cast(dict[str, dict[str, dict[str, int]]], datos["por_canal_tipo_bolsa"])
+    assert set(por_canal) == set(CANALES)
+    assert por_canal["google_ads"]["papel"] == {"Kraft marrón": 150}
+    assert por_canal["google_ads"]["manija"] == {"Con manija": 100, "Sin manija": 50}
+    assert por_canal["directo"]["medida"] == {"22 x 10 x 30 cm": 20}
+    assert por_canal["meta"] == {"papel": {}, "manija": {}, "medida": {}}
+
+
+def test_sin_tipos_de_bolsa_todo_va_en_cero_y_canal_desconocido_falla() -> None:
+    assert construir_export(date(2026, 10, 22), [])["por_canal_tipo_bolsa"] == {
+        canal: {"papel": {}, "manija": {}, "medida": {}} for canal in CANALES
+    }
+    with pytest.raises(ValueError, match="canal de atribución desconocido"):
+        construir_export(date(2026, 10, 22), [], tipos_de_bolsa=[("tiktok", "x", "y", "z", 1)])

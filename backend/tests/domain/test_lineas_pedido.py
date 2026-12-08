@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Cotizacion.lineas_pedido: las bolsas como líneas del catálogo."""
 
 import pytest

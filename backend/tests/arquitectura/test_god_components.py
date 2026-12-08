@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Componentes dios: archivos, clases y funciones sobre umbral (adaptado de la plantilla spec).
 
 Umbrales de la plantilla, sin relajar. Lo que hoy los supera es xfail estricto con su motivo;

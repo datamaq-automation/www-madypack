@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Dobles de prueba de los puertos. Datos ficticios."""
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ class RepositorioEnMemoria:
         self.registros: dict[str, Registro] = {}
         self.intentos: list[tuple[str, datetime]] = []
         self.rechazos: dict[str, int] = {}
+        self.clics_whatsapp: dict[str, int] = {}
         self._siguiente = 1
         self._reclamos: dict[tuple[int, str], datetime] = {}
         self.intentos_envio: dict[tuple[int, str], int] = {}
@@ -80,6 +82,9 @@ class RepositorioEnMemoria:
 
     def contar_rechazo(self, motivo: str, momento: datetime) -> None:
         self.rechazos[motivo] = self.rechazos.get(motivo, 0) + 1
+
+    def contar_clic_whatsapp(self, canal: str, momento: datetime) -> None:
+        self.clics_whatsapp[canal] = self.clics_whatsapp.get(canal, 0) + 1
 
     def registrar_intento_y_contar(self, ip_hash: str, momento: datetime, desde: datetime) -> int:
         self.intentos.append((ip_hash, momento))

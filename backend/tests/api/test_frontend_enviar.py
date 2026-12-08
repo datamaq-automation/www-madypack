@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """El formulario de la página publica lo que el backend espera, sin PHP de por medio."""
 
 from __future__ import annotations

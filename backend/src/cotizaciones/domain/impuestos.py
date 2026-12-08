@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Desglose de IVA de un monto neto (decisión del dueño, 29/11/2026; ver docs/gestion).
 
 Los precios internos son NETOS (sin IVA, decisión del 20/11). La alícuota es un parámetro, no un

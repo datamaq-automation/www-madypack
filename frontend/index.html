@@ -152,11 +152,14 @@
      ===================================================================== -->
 <!-- Import map: medicion.js importa ./consentimiento.js sin versión; el mapa lo lleva a la versión del commit
      para que el navegador no reuse una copia vieja (la caché del borde dura 4 horas). -->
-<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__","/assets/js/medicion/valor.js":"/assets/js/medicion/valor.js?v=__VERSION__","/assets/js/medicion/depuracion.js":"/assets/js/medicion/depuracion.js?v=__VERSION__","/assets/js/cotizacion/dominio.js":"/assets/js/cotizacion/dominio.js?v=__VERSION__","/assets/js/cotizacion/lineas.js":"/assets/js/cotizacion/lineas.js?v=__VERSION__"}}</script>
+<script type="importmap">{"imports":{"/assets/js/medicion/consentimiento.js":"/assets/js/medicion/consentimiento.js?v=__VERSION__","/assets/js/medicion/valor.js":"/assets/js/medicion/valor.js?v=__VERSION__","/assets/js/medicion/depuracion.js":"/assets/js/medicion/depuracion.js?v=__VERSION__","/assets/js/cotizacion/dominio.js":"/assets/js/cotizacion/dominio.js?v=__VERSION__","/assets/js/cotizacion/lineas.js":"/assets/js/cotizacion/lineas.js?v=__VERSION__","/assets/js/cotizacion/formulario.js":"/assets/js/cotizacion/formulario.js?v=__VERSION__"}}</script>
 <script src="assets/js/medicion-config.js?v=__VERSION__"></script>
 <!-- Formulario: clave pública de la verificación anti-robots (Cloudflare Turnstile), inyectada al instalar -->
 <script src="assets/js/formulario-config.js?v=__VERSION__"></script>
 <script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
+<!-- mp-cta:filtro -->
+<script type="module" src="assets/js/asistente/asistente.js?v=__VERSION__"></script>
+<!-- /mp-cta -->
 
 <!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
 <link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -166,6 +169,10 @@
 
 <!-- Estilos: assets/css/estilos.css (cambiar ?v= cada vez que se edite el CSS, para que los navegadores tomen la versión nueva) -->
 <link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">
+<!-- mp-cta:filtro -->
+<link rel="stylesheet" href="assets/css/escribinos.css?v=__VERSION__">
+<link rel="stylesheet" href="assets/css/asistente.css?v=__VERSION__">
+<!-- /mp-cta -->
 </head>
 
 <body>
@@ -207,10 +214,18 @@
   <div class="mp-container mp-hero__grid">
     <div class="mp-hero__copy">
       <h1 class="mp-hero__title" id="mp-hero-title">Bolsas de papel a precio de fábrica, sin intermediarios</h1>
+<!-- mp-cta:original -->
       <div class="mp-hero__actions">
         <a class="mp-btn mp-btn--primary" href="#cotizar">Cotizá tu pedido</a>
         <a class="mp-btn mp-btn--secondary" href="#catalogo">Ver productos <span class="mp-btn__arrow" aria-hidden="true">→</span></a>
       </div>
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+      <div class="mp-hero__actions">
+        <a class="mp-btn mp-btn--primary" href="#escribinos" data-abre-asistente>Cotizá online</a>
+        <a class="mp-btn mp-btn--secondary" href="#escribinos">Escribinos</a>
+      </div>
+<!-- /mp-cta -->
     </div>
     <div class="mp-hero__media">
       <img src="assets/img/hero-bolsas-1024.webp"
@@ -273,7 +288,12 @@
     <!-- data-papel / data-manija / data-logo: preseleccionan el formulario al hacer clic -->
     <ul class="mp-catalog__grid">
       <li>
+<!-- mp-cta:original -->
         <a class="mp-card" href="#cotizar" data-papel="Kraft blanco" data-manija="Con manija" aria-label="Bolsa kraft blanca con manija: cotizar este tipo">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="Kraft blanco" data-manija="Con manija" aria-label="Bolsa kraft blanca con manija: cotizar este tipo">
+<!-- /mp-cta -->
           <div class="mp-card__media" style="--l:9.44%;--w:81.8%;--h:116.74%">
             <img src="assets/img/cat-blanca-manija.webp" width="400" height="600" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft blanco con manija de papel retorcido">
@@ -285,7 +305,12 @@
         </a>
       </li>
       <li>
+<!-- mp-cta:original -->
         <a class="mp-card" href="#cotizar" data-papel="Kraft marrón" data-manija="Con manija" aria-label="Bolsa kraft marrón con manija: cotizar este tipo">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="Kraft marrón" data-manija="Con manija" aria-label="Bolsa kraft marrón con manija: cotizar este tipo">
+<!-- /mp-cta -->
           <div class="mp-card__media" style="--l:10.93%;--w:83.03%;--h:118.5%">
             <img src="assets/img/cat-kraft-manija.webp" width="400" height="600" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft marrón con manija de papel retorcido">
@@ -297,7 +322,12 @@
         </a>
       </li>
       <li>
+<!-- mp-cta:original -->
         <a class="mp-card" href="#cotizar" data-papel="Kraft blanco" data-manija="Sin manija" aria-label="Bolsa kraft blanca sin manija: cotizar este tipo">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="Kraft blanco" data-manija="Sin manija" aria-label="Bolsa kraft blanca sin manija: cotizar este tipo">
+<!-- /mp-cta -->
           <div class="mp-card__media">
             <img src="assets/img/cat-blanca-sin.webp" width="400" height="600" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft blanco sin manija, con fondo plano">
@@ -309,7 +339,12 @@
         </a>
       </li>
       <li>
+<!-- mp-cta:original -->
         <a class="mp-card" href="#cotizar" data-papel="Kraft marrón" data-manija="Sin manija" aria-label="Bolsa kraft marrón sin manija: cotizar este tipo">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="Kraft marrón" data-manija="Sin manija" aria-label="Bolsa kraft marrón sin manija: cotizar este tipo">
+<!-- /mp-cta -->
           <div class="mp-card__media">
             <img src="assets/img/cat-kraft-sin.webp" width="400" height="600" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft marrón sin manija, con fondo plano">
@@ -321,7 +356,12 @@
         </a>
       </li>
       <li>
+<!-- mp-cta:original -->
         <a class="mp-card" href="#cotizar" data-papel="Kraft blanco" data-manija="Con manija" data-logo="Con logo" aria-label="Personalizada con tu logo: cotizar este tipo">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="Kraft blanco" data-manija="Con manija" data-logo="Con logo" aria-label="Personalizada con tu logo: cotizar este tipo">
+<!-- /mp-cta -->
           <div class="mp-card__media" style="--l:12.11%;--w:83.16%;--h:118.5%">
             <img src="assets/img/cat-logo.webp" width="400" height="599" loading="lazy" decoding="async"
                  alt="Bolsa de papel kraft blanco con manija y un logo de ejemplo impreso en el frente">
@@ -442,7 +482,12 @@
 </section>
 
 <!-- ============================== COTIZACIÓN ============================== -->
+<!-- mp-cta:original -->
 <section class="mp-quote-form" id="cotizar" aria-labelledby="mp-cotizar-title">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+<section class="mp-quote-form" id="cotizar" aria-labelledby="mp-cotizar-title" hidden>
+<!-- /mp-cta -->
   <div class="mp-quote-form__inner">
     <p class="mp-eyebrow">Contacto</p>
     <h2 class="mp-h2" id="mp-cotizar-title">Pedí tu cotización</h2>
@@ -580,12 +625,14 @@
       <h3 class="mp-success__title" id="mp-success-title" tabindex="-1">¡Gracias por contactarte!</h3>
       <p class="mp-success__text">Tu solicitud de cotización fue enviada con éxito. Un asesor de Madypack analizará tu pedido y se pondrá en contacto con vos por e-mail muy pronto. Para consultas urgentes, recordá que podés contactarnos por WhatsApp.</p>
       <div class="mp-success__actions">
+<!-- mp-cta:original -->
         <a class="mp-btn mp-btn--primary js-whatsapp" href="https://api.whatsapp.com/send/?phone=541125794649&amp;text=%C2%A1Hola%21%20Estoy%20en%20su%20web%20y%20quiero%20hacerles%20una%20consulta%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F&amp;type=phone_number&amp;app_absent=0&amp;utm_source=web" target="_blank" rel="noopener">
           Consultar por
           <img class="mp-btn__icon mp-only-light" src="assets/icons/icon-whatsapp-btn.svg" width="20" height="20" alt="WhatsApp">
           <img class="mp-btn__icon mp-only-dark" src="assets/icons/icon-whatsapp-btn-dark.svg" width="20" height="20" alt="WhatsApp">
           <span class="mp-sr-only">(se abre en una pestaña nueva)</span>
         </a>
+<!-- /mp-cta -->
         <button class="mp-btn mp-btn--on-dark" type="button" id="mp-new-quote">Solicitar otra cotización</button>
       </div>
     </div>
@@ -633,6 +680,43 @@
   </div>
 </section>
 
+<!-- mp-cta:filtro -->
+<!-- ============================== ESCRIBINOS ============================== -->
+<!-- Formulario corto (SPEC 20): va a POST /api/consultas, con las protecciones del formulario de
+     cotización. Funciona sin JavaScript: el backend vuelve a /?enviado=1#escribinos o ?error=1. -->
+<section class="mp-escribinos" id="escribinos" aria-labelledby="mp-escribinos-title">
+  <div class="mp-container">
+    <h2 class="mp-h2" id="mp-escribinos-title">Escribinos</h2>
+    <p class="mp-lead">Contanos qué necesitás y te respondemos por e-mail.</p>
+    <p class="mp-form__status" id="mp-escribinos-estado" role="status"></p>
+    <form class="mp-escribinos__form" action="/api/consultas" method="post">
+      <label class="mp-field__label" for="mp-e-nombre">Nombre y apellido*</label>
+      <input class="mp-input" id="mp-e-nombre" name="nombre" type="text" autocomplete="name" maxlength="120" required>
+      <label class="mp-field__label" for="mp-e-empresa">Empresa</label>
+      <input class="mp-input" id="mp-e-empresa" name="empresa" type="text" autocomplete="organization" maxlength="120">
+      <label class="mp-field__label" for="mp-e-email">E-mail*</label>
+      <input class="mp-input" id="mp-e-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+      <label class="mp-field__label" for="mp-e-celular">Teléfono</label>
+      <input class="mp-input" id="mp-e-celular" name="celular" type="tel" autocomplete="tel" maxlength="40">
+      <label class="mp-field__label" for="mp-e-tipo">Tipo de bolsa*</label>
+      <input class="mp-input" id="mp-e-tipo" name="tipo_bolsa" type="text" maxlength="120" required aria-describedby="mp-e-tipo-ayuda">
+      <span class="mp-field__help" id="mp-e-tipo-ayuda">Por ejemplo: kraft con manija, 24 x 32 cm.</span>
+      <label class="mp-field__label" for="mp-e-cantidad">Cantidad aproximada*</label>
+      <input class="mp-input" id="mp-e-cantidad" name="cantidad_aprox" type="text" inputmode="numeric" maxlength="40" required aria-describedby="mp-e-cantidad-ayuda">
+      <span class="mp-field__help" id="mp-e-cantidad-ayuda">Por ejemplo: 3000 unidades.</span>
+      <label class="mp-field__label" for="mp-e-mensaje">Mensaje*</label>
+      <textarea class="mp-input" id="mp-e-mensaje" name="mensaje" rows="4" maxlength="2000" required></textarea>
+      <div class="mp-hp" aria-hidden="true">
+        <label for="mp-e-web">No completar este campo</label>
+        <input id="mp-e-web" name="web" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <p class="mp-privacy">Usamos tus datos solo para responder tu consulta. Podés pedir acceso, corrección o eliminación escribiendo a <a href="mailto:atencionalcliente@madypack.com.ar">atencionalcliente@madypack.com.ar</a>. Más información en la <a href="politica-de-privacidad.html">política de privacidad</a>.</p>
+      <button class="mp-btn mp-btn--primary" type="submit">Enviar consulta</button>
+    </form>
+  </div>
+</section>
+
+<!-- /mp-cta -->
 <!-- ============================== CONTACTO ============================== -->
 <section class="mp-contact" id="contacto" aria-labelledby="mp-contacto-title">
   <div class="mp-container mp-contact__grid">
@@ -652,6 +736,7 @@
                 <span>atencionalcliente@madypack.com.ar</span>
               </a>
             </li>
+<!-- mp-cta:original -->
             <li>
               <a class="mp-contact-row js-whatsapp" href="https://api.whatsapp.com/send/?phone=541125794649&amp;text=%C2%A1Hola%21%20Estoy%20en%20su%20web%20y%20quiero%20hacerles%20una%20consulta%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F&amp;type=phone_number&amp;app_absent=0&amp;utm_source=web" target="_blank" rel="noopener">
                 <img class="mp-only-light" src="assets/icons/icon-whatsapp.svg" width="23" height="23" alt="">
@@ -660,6 +745,7 @@
                 <span class="mp-sr-only">(se abre en una pestaña nueva)</span>
               </a>
             </li>
+<!-- /mp-cta -->
           </ul>
         </div>
 
@@ -690,12 +776,31 @@
 
 </main>
 
+<!-- mp-cta:filtro -->
+<!-- Asistente «Cotizá online» (SPEC 20), solo con el filtro del CTA activo. Apagado: data-habilitado="false". Encenderlo lo
+     decide el dueño, junto con ASISTENTE_HABILITADO en el backend y los textos aprobados. -->
+<section id="mp-asistente" class="mp-asistente" data-habilitado="false" aria-label="Asistente de cotización">
+  <button type="button" id="mp-asistente-abrir" class="mp-btn mp-btn--primary mp-asistente__abrir" aria-controls="mp-asistente-panel" aria-expanded="false" hidden>Cotizá online</button>
+  <div id="mp-asistente-panel" class="mp-asistente__panel" hidden>
+    <div class="mp-asistente__mensajes" aria-live="polite"></div>
+    <div class="mp-asistente__verificacion" hidden></div>
+    <div class="mp-asistente__opciones"></div>
+    <form class="mp-asistente__form">
+      <label class="mp-sr-only" for="mp-asistente-texto">Tu mensaje</label>
+      <input id="mp-asistente-texto" name="texto" type="text" maxlength="500" autocomplete="off">
+      <button type="submit" class="mp-btn mp-btn--primary">Enviar</button>
+    </form>
+  </div>
+</section>
+
+<!-- /mp-cta -->
 <!-- ============================== FOOTER ============================== -->
 <footer class="mp-footer">
   <p>© 2026 MADYPACK · Cooperativa de trabajo · Garín, Buenos Aires</p>
   <p class="mp-footer__links"><a href="politica-de-privacidad.html">Política de privacidad</a><span class="js-consent-open-wrap" hidden> · <button class="mp-footer__btn js-consent-open" type="button">Configurar cookies</button></span></p>
 </footer>
 
+<!-- mp-cta:original -->
 <!-- Botón flotante de WhatsApp (visible en toda la página) -->
 <aside aria-label="Contacto rápido">
   <a class="mp-wa-float js-whatsapp" href="https://api.whatsapp.com/send/?phone=541125794649&amp;text=%C2%A1Hola%21%20Estoy%20en%20su%20web%20y%20quiero%20hacerles%20una%20consulta%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F&amp;type=phone_number&amp;app_absent=0&amp;utm_source=web" target="_blank" rel="noopener">
@@ -703,6 +808,7 @@
     <span class="mp-sr-only">Consultar por WhatsApp (se abre en una pestaña nueva)</span>
   </a>
 </aside>
+<!-- /mp-cta -->
 
 <!-- Aviso de cookies: solo aparece si hay IDs de medición cargados arriba -->
 <section class="mp-consent-banner" id="mp-consent" aria-labelledby="mp-consent-title" hidden>
@@ -717,6 +823,7 @@
 
 <script type="module">
 import { crearLineas } from "/assets/js/cotizacion/lineas.js";
+import { mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo } from "/assets/js/cotizacion/formulario.js";
 (function () {
   var root = document.documentElement;
 
@@ -863,16 +970,13 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
   var addBtn = document.getElementById('mp-add-line');
   var totalBox = document.getElementById('mp-order-total');
   var lineas = crearLineas({ lista: list, botonAgregar: addBtn, molde: list.querySelector('.mp-line'), alRenumerar: function () { updateTotal(); } });
-  function fmt(n) { return n.toLocaleString('es-AR'); }
 
   function updateTotal() {
     var total = 0, filled = 0;
     lineas.todas().forEach(function (l) { var n = parseInt(lineas.cantidad(l).value, 10); if (n > 0) { total += n; filled++; } });
     if (!filled) { totalBox.textContent = ''; totalBox.className = 'mp-order__total'; return; }
-    var txt = 'Total: ' + fmt(total) + ' unidades';
-    if (total < MIN_TOTAL) txt += '. El pedido mínimo es de 1.000 unidades en total.';
-    totalBox.textContent = txt;
-    totalBox.className = 'mp-order__total' + (total < MIN_TOTAL ? ' is-low' : '');
+    totalBox.textContent = textoDelTotal(total, MIN_TOTAL);
+    totalBox.className = 'mp-order__total' + (esTotalBajo(total, MIN_TOTAL) ? ' is-low' : '');
   }
 
   addBtn.addEventListener('click', function () {
@@ -920,19 +1024,6 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
   })();
 
   /* --- Validación ------------------------------------------------------- */
-  var MESSAGES = {
-    nombre: { valueMissing: 'Ingresá tu nombre y apellido.' },
-    email: { valueMissing: 'Ingresá tu email.', typeMismatch: 'Revisá el email: parece incompleto (ej: nombre@empresa.com).' },
-    cantidad: { valueMissing: 'Ingresá la cantidad.', rangeUnderflow: 'Ingresá una cantidad mayor a 0.', stepMismatch: 'Ingresá un número entero.', badInput: 'Ingresá solo números.' }
-  };
-  function kind(input) { var m = input.name.match(/\[(\w+)\]$/); return m ? m[1] : input.name; }
-  function fieldError(input) {
-    var v = input.validity, m = MESSAGES[kind(input)] || {};
-    if (input.name === 'celular' && input.value.trim() && input.value.replace(/\D/g, '').length < 8) return 'Revisá el número: debe tener al menos 8 dígitos.';
-    if (v.valid) return '';
-    for (var k in m) if (v[k]) return m[k];
-    return 'Revisá este campo.';
-  }
   function showError(input, msg) {
     var box = document.getElementById(input.id + '-error');
     if (!box) return;
@@ -940,8 +1031,8 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
     if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
   }
   function watch(input) {
-    input.addEventListener('blur', function () { if (input.value || input.validity.badInput) showError(input, fieldError(input)); });
-    input.addEventListener('input', function () { if (input.getAttribute('aria-invalid')) showError(input, fieldError(input)); });
+    input.addEventListener('blur', function () { if (input.value || input.validity.badInput) showError(input, mensajeDeCampo(input)); });
+    input.addEventListener('input', function () { if (input.getAttribute('aria-invalid')) showError(input, mensajeDeCampo(input)); });
   }
   ['mp-nombre', 'mp-email', 'mp-celular'].forEach(function (id) { watch(document.getElementById(id)); });
   /* Las cantidades se escuchan por delegación, porque las líneas van y vienen */
@@ -950,10 +1041,10 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
     updateTotal();
     /* Si el aviso de pedido mínimo estaba visible y ya se llegó a 1.000, se borra */
     if (/pedido mínimo/.test(status.textContent) && !/is-low/.test(totalBox.className)) { status.textContent = ''; status.className = 'mp-form__status'; }
-    if (e.target.getAttribute('aria-invalid')) showError(e.target, fieldError(e.target));
+    if (e.target.getAttribute('aria-invalid')) showError(e.target, mensajeDeCampo(e.target));
   });
   list.addEventListener('focusout', function (e) {
-    if (e.target.type === 'number' && (e.target.value || e.target.validity.badInput)) showError(e.target, fieldError(e.target));
+    if (e.target.type === 'number' && (e.target.value || e.target.validity.badInput)) showError(e.target, mensajeDeCampo(e.target));
   });
 
   /* --- Las cards del catálogo cargan ese tipo de bolsa en el pedido ------- */
@@ -976,8 +1067,14 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
   }
   function showFailure() {
     status.className = 'mp-form__status mp-form__status--error';
+    /* mp-cta:original */
     status.innerHTML = 'No pudimos enviar tu solicitud. Probá de nuevo en unos minutos o escribinos por ' +
       '<a href="' + document.querySelector('.js-whatsapp').href + '" target="_blank" rel="noopener">WhatsApp</a>.';
+    /* /mp-cta */
+    /* mp-cta:filtro */
+    status.innerHTML = 'No pudimos enviar tu solicitud. Probá de nuevo en unos minutos o ' +
+      '<a href="#escribinos">escribinos</a>.';
+    /* /mp-cta */
   }
 
   form.addEventListener('submit', function (e) {
@@ -992,7 +1089,7 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
     mpTrack('form_submit_attempt', { form_name: 'cotizacion', cantidad_items: lineas.todas().length });
     lineas.todas().forEach(function (l) { inputs.push(lineas.cantidad(l)); });
     inputs.forEach(function (input) {
-      var msg = fieldError(input);
+      var msg = mensajeDeCampo(input);
       showError(input, msg);
       if (msg && !first) first = input;
     });
@@ -1005,9 +1102,13 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
       mpDebug('minimo', { motivo: 'menos de 1.000 unidades en total', unidades: total });
       updateTotal();
       status.className = 'mp-form__status mp-form__status--error';
-      status.innerHTML = 'El pedido mínimo es de 1.000 unidades en total (ahora suma ' + fmt(total) + '). ' +
-        'Para pedidos más chicos, escribinos por ' +
-        '<a href="' + document.querySelector('.js-whatsapp').href + '" target="_blank" rel="noopener">WhatsApp</a>.';
+      /* mp-cta:original */
+      status.innerHTML = textoMinimo(total, MIN_TOTAL, document.querySelector('.js-whatsapp').href);
+      /* /mp-cta */
+      /* mp-cta:filtro */
+      status.innerHTML = 'El pedido mínimo es de ' + MIN_TOTAL.toLocaleString('es-AR') + ' unidades en total (ahora suma ' +
+        total.toLocaleString('es-AR') + '). Para pedidos más chicos, <a href="#escribinos">escribinos</a>.';
+      /* /mp-cta */
       lineas.cantidad(lineas.todas()[0]).focus();
       return;
     }
@@ -1055,9 +1156,18 @@ import { crearLineas } from "/assets/js/cotizacion/lineas.js";
 
   /* Si el navegador no tenía JavaScript, enviar.php vuelve con ?enviado=1 o ?error=1 */
   var params = new URLSearchParams(location.search);
+  /* mp-cta:original */
   if (params.get('enviado') === '1') showSuccess();
   else if (params.get('error') === '1') showFailure();
   if (params.has('enviado') || params.has('error')) history.replaceState(null, '', location.pathname + '#cotizar');
+  /* /mp-cta */
+  /* mp-cta:filtro */
+  /* Con el filtro activo el formulario «Pedí tu cotización» está oculto: «Escribinos» es el único */
+  var estado = document.getElementById('mp-escribinos-estado');
+  if (params.get('enviado') === '1') estado.textContent = '¡Gracias! Recibimos tu consulta y te respondemos por e-mail muy pronto.';
+  else if (params.get('error') === '1') estado.textContent = 'No pudimos enviar tu consulta. Revisá los datos e intentá de nuevo.';
+  if (params.has('enviado') || params.has('error')) history.replaceState(null, '', location.pathname + '#escribinos');
+  /* /mp-cta */
 })();
 </script>
 </body>

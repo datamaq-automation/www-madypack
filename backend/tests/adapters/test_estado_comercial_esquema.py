@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Esquema del seguimiento comercial: migración aditiva, reversible y sin tocar datos."""
 
 from __future__ import annotations

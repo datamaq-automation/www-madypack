@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Purga de las cotizaciones vencidas (SPEC 14: 12 meses; la política promete eliminación).
 
 - Al vencer `retencion_hasta` la fila se BORRA, con `secure_delete` y el `-wal` truncado, para que
@@ -5,6 +6,8 @@
   cambiar el texto de la política de privacidad; ver el Issue #11.
 - Hash de IP al vencer `ip_hash_hasta` (90 días): la columna se vacía.
 - Intentos de límite por IP de más de 90 días: se borran.
+- Asistente (SPEC 20): las filas de `asistente_conversaciones` y `asistente_no_entendidos` con
+  `retencion_hasta` vencido se borran. Una base sin esas tablas (anterior al asistente) no cuenta.
 
 Funciones puras de acceso a la base, sin reloj ni argumentos de línea de comando. Las usa el comando
 `cotizaciones.infrastructure.retencion`.
@@ -26,6 +29,7 @@ class ConteosBase:
     ips_vaciadas: int
     intentos_borrados: int
     sin_fecha: int
+    asistente_borradas: int = 0
 
 
 def _fecha(texto: str | None) -> datetime | None:
@@ -54,11 +58,32 @@ def purgar_base(ruta_db: Path, ahora: datetime, plazo_meses: int, simular: bool)
         intentos = con.execute(
             "SELECT COUNT(*) FROM intentos WHERE marca < ?", (int(corte_intentos.timestamp()),)
         ).fetchone()[0]
+        asistente = _vencidas_del_asistente(con, ahora)
         if not simular:
-            _aplicar(con, vencidas, ips, corte_intentos)
+            _aplicar(con, vencidas, ips, corte_intentos, asistente)
     finally:
         con.close()
-    return ConteosBase(len(vencidas), len(ips), int(intentos), sin_fecha)
+    total_asistente = sum(len(ids) for ids in asistente.values())
+    return ConteosBase(len(vencidas), len(ips), int(intentos), sin_fecha, total_asistente)
+
+
+TABLAS_ASISTENTE = ("asistente_conversaciones", "asistente_no_entendidos")
+
+
+def _vencidas_del_asistente(con: sqlite3.Connection, ahora: datetime) -> dict[str, list[object]]:
+    """Claves de las filas vencidas por tabla. Una fecha ilegible no se toca."""
+    existentes = {
+        fila[0] for fila in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+    }
+    vencidas: dict[str, list[object]] = {}
+    for tabla in TABLAS_ASISTENTE:
+        if tabla not in existentes:
+            continue
+        filas = con.execute(f"SELECT id, retencion_hasta FROM {tabla}").fetchall()
+        vencidas[tabla] = [
+            id_ for id_, hasta in filas if (fecha := _fecha(hasta)) is not None and fecha <= ahora
+        ]
+    return vencidas
 
 
 def _clasificar(
@@ -90,9 +115,12 @@ def _aplicar(
     vencidas: list[int],
     ips: list[int],
     corte_intentos: datetime,
+    asistente: dict[str, list[object]],
 ) -> None:
     con.execute("PRAGMA secure_delete = ON")
     with con:
+        for tabla, ids in asistente.items():
+            con.executemany(f"DELETE FROM {tabla} WHERE id = ?", [(i,) for i in ids])
         con.executemany("DELETE FROM cotizaciones WHERE id = ?", [(i,) for i in vencidas])
         for id_ in ips:
             con.execute("UPDATE cotizaciones SET ip_hash = '' WHERE id = ?", (id_,))

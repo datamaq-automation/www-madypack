@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Mano de obra por bolsa buena (SPEC 11): fórmula del OEE aplicada a cada componente.
 
 Bolsas buenas por hora = velocidad ideal x A x P x Q. El costo por bolsa es el de la hora

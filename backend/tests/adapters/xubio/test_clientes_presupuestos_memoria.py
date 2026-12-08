@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Puertos de clientes y presupuestos con adaptadores en memoria. Datos ficticios."""
 
 from decimal import Decimal

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adaptadores de ReferenciaDeMercado: manual (respaldo) y automático (fuentes inyectadas).
 
 - ReferenciaManual: bandas cargadas a mano por el dueño. Es el respaldo.

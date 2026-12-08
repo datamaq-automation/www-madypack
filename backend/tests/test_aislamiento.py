@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La suite no depende del `.env` ni de las variables del usuario (Issue #240, ítem 1)."""
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ PERMITIDAS = frozenset(
         "PYTHONDONTWRITEBYTECODE",
         "COVERAGE_FILE",
         "MADY_CI_AISLADO",
+        "MADY_CI_ESTRICTO",
         "PYTEST_CURRENT_TEST",
         "PYTEST_VERSION",
         "COVERAGE_RUN",

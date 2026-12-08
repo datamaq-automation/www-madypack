@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Aislamiento de la suite respecto de la configuración local (Issue #240, ítem 1).
 
 Ningún test puede depender del `backend/.env` de quien lo corre: ese archivo no está versionado y
@@ -16,6 +17,7 @@ from collections.abc import Iterator
 import pytest
 
 from cotizaciones.infrastructure import config
+from tests.estricto import pytest_runtest_makereport as pytest_runtest_makereport
 
 
 @pytest.fixture(autouse=True, scope="session")

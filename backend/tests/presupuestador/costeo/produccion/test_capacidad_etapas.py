@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Capacidad por etapa y cuello de botella. Valores de ejemplo, no reales."""
 
 from decimal import Decimal

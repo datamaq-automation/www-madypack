@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """El valor estimado al crear la cotización (SPEC 09). El envío nunca falla por la estimación."""
 
 import logging

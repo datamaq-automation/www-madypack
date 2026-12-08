@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Esquema de producción (0002) sobre SQLite: tablas y clave de produccion_mensual."""
 
 import sqlite3
@@ -5,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from presupuestador.costeo.adaptadores.migraciones import aplicar_migraciones
+from presupuestador.costeo.adapters.migraciones import aplicar_migraciones
 
 CARPETA = (
     Path(__file__).resolve().parents[4]
     / "src"
     / "presupuestador"
     / "costeo"
-    / "adaptadores"
+    / "adapters"
     / "migraciones_sql"
 )
 

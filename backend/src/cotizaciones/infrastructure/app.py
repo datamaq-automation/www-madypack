@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Composición de la aplicación: arma adaptadores y casos de uso, y crea la app FastAPI."""
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from cotizaciones.adapters.resenas.google_places import (
     SinResenas,
 )
 from cotizaciones.adapters.verificacion.turnstile import VerificadorTurnstile
+from cotizaciones.application.clics_whatsapp import ContarClicWhatsapp
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from cotizaciones.application.puertos import (
@@ -37,6 +39,7 @@ from cotizaciones.application.puertos import (
 )
 from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
 from cotizaciones.infrastructure import constructor_precios
+from cotizaciones.infrastructure.asistente import router_asistente
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
 from cotizaciones.infrastructure.constructor_precios import SinConfiguracion
 from cotizaciones.infrastructure.reloj import RelojSistema
@@ -124,6 +127,7 @@ def crear_app(
         ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
     )
     fuente = fuente_precios or SinConfiguracion()
+    reloj = reloj or RelojSistema()
     caso = _caso(ajustes, repo, correo, reloj, fuente)
     app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
@@ -138,8 +142,22 @@ def crear_app(
             commit=commit,
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
+            clics=ContarClicWhatsapp(repo, reloj),
+            consultas=ajustes.cta_asistido,
         )
     )
+    if ajustes.asistente_habilitado:
+        app.include_router(
+            router_asistente(
+                ajustes,
+                repo,
+                reloj,
+                fuente.precios,
+                crear_hash_ip(_secreto(ajustes)),
+                construir_verificador(ajustes),
+                ip_config,
+            )
+        )
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
@@ -181,6 +199,8 @@ def _politica(ajustes: Ajustes) -> Politica:
         origen=ajustes.origen_cotizaciones,
         limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
         alicuota_iva=ajustes.alicuota_iva,
+        consulta_exige_necesidad=ajustes.cta_asistido,
+        entrega_whatsapp_por_correo=(ajustes.cta_asistido and ajustes.mail_whatsapp_consultas),
     )
 
 

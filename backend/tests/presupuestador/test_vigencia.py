@@ -1,10 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Vigencia: emisión y vencimiento del presupuesto."""
 
 from datetime import date
 
 import pytest
 
-from presupuestador.presupuestos.dominio.vigencia import Vigencia
+from domain.presupuestos.vigencia import Vigencia
 
 
 def test_vigente_entre_emision_y_vencimiento_inclusive() -> None:

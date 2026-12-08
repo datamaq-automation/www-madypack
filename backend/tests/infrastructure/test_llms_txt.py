@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """llms.txt: resumen para modelos de lenguaje, solo con hechos que ya están en la portada."""
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Formato de intercambio v2 (SKU): códigos válidos, v1 como historial, hash igual. Ficticios."""
 
 from datetime import date

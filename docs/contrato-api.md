@@ -23,7 +23,7 @@ contrato y registra qué está decidido por el dueño y qué son supuestos.
 | **P12** Serving | Opción A: Apache sirve `frontend/` estático y hace proxy de `/api/` a FastAPI en `127.0.0.1`. `SERVIR_FRONTEND` queda en false en producción. | `README.md`, `infrastructure/config.py` |
 | **P5** Remitente y usuario SMTP | `cotizacion@madypack.com.ar` (casilla existente). Las respuestas del cliente llegan a esa misma casilla. | `MAIL_REMITENTE`, `SMTP_USUARIO`, `MAIL_RESPUESTAS` |
 | **P5** Destino de los mails | Provisorio: `contacto@madypack.com.ar`, como hoy en el PHP. Pregunta abierta. | `MAIL_DESTINO` |
-| **P5** Servidor SMTP | `SMTP_HOST=vps-5455262-x.dattaweb.com`, puerto 587, STARTTLS. El certificado es `CN=vps-5455262-x.dattaweb.com` (Let's Encrypt), no `mail.madypack.com.ar`. La verificación TLS compara ese nombre con el host, así que no se cambió. IP 200.58.103.24. | `SMTP_HOST`, `SMTP_PUERTO` |
+| **P5** Servidor SMTP | `SMTP_HOST=<host-del-servidor>`, puerto 587, STARTTLS. El certificado es `CN=<host-del-servidor>` (Let's Encrypt), no `mail.madypack.com.ar`. La verificación TLS compara ese nombre con el host, así que no se cambió. IP <ip-del-servidor>. | `SMTP_HOST`, `SMTP_PUERTO` |
 | **P14** URL de producción | `https://madypack.com.ar/`. Aplicado en `frontend/` (canonical, og:url, datos estructurados y sitemap) en el commit `518b56d`. | `frontend/` |
 
 Abierto tras P14: `frontend/robots.txt` tiene `Disallow: /` y `frontend/.htaccess` envía `X-Robots-Tag: noindex, nofollow`. Hay que decidir ambos antes de publicar en madypack.com.ar, porque bloquean la indexación.
@@ -223,6 +223,37 @@ Con `TURNSTILE_SECRET`:
   Siguen rigiendo el honeypot, el tiempo mínimo y el mínimo de 1.000.
 - Un token sirve una sola vez: el frontend reinicia el widget después de cada intento.
 - La clave secreta no se escribe en ningún log ni respuesta. Orden de activación: `docs/activacion-turnstile.md`.
+
+### 4.6 `POST /api/consultas` («Escribinos», SPEC 20)
+- Mismos campos de contacto que el formulario (`nombre`, `empresa`, `email`, `celular`, `novedades`), más `mensaje`, que es
+  **obligatorio** (hasta 2000 caracteres; lo que sobra se recorta). Los campos `bolsas[i][…]` se ignoran.
+- Mismas protecciones y respuestas que `/api/cotizaciones`: `Sec-Fetch-Site`, honeypot `web`, tiempo `t`, Turnstile, límite
+  por IP (compartido con el formulario) e `Idempotency-Key`. Errores 422 con `["email", "mensaje", "nombre", …]`.
+- Un cuerpo vacío (`{}`) **no** da 422 con `Accept: application/json`: sin `t` (tiempo de relleno) se trata como envío demasiado rápido, el mismo rechazo silencioso de `/api/cotizaciones` (`200 {"ok": true, "valor_estimado": null, "id_transaccion": null}`; cuenta 1 intento y 1 rechazo, no crea cotización y no revela la causa). Sin ese `Accept` vuelve a `/index.html?error=1#escribinos`. El 422 con la lista de campos aparece cuando `t` es válido y faltan datos.
+- Sin JavaScript vuelve a `/index.html?enviado=1#escribinos` (o `?error=1#escribinos`).
+- Se guarda en `cotizaciones` con `canal_entrada = 'correo'`, sin bolsas ni valor estimado.
+- Ventas recibe «Consulta web (Escribinos) · <nombre>», con `Reply-To` al cliente. **Todavía no se envía confirmación al
+  cliente** (`estado_confirmacion = 'no_aplica'`): su texto es público y espera la aprobación del dueño (issue #448).
+
+### 4.7 `GET /api/whatsapp` (SPEC 20)
+- Redirige (302) al enlace de WhatsApp con el mensaje predefinido. Cada **GET** suma un clic en `clics_whatsapp`
+  (día de negocio y canal de atribución calculado con `canal_de` a partir de `utm_source`, `utm_medium` y `gclid`, todos
+  opcionales). HEAD no cuenta. No se guarda IP, hash ni contenido. Si el conteo falla, la redirección sigue.
+
+### 4.8 Asistente «Cotizá online» (SPEC 20)
+Solo existe con `ASISTENTE_HABILITADO=true` (por defecto está apagado y las rutas dan 404). Solo JSON.
+- `POST /api/asistente/conversaciones` con `{"token": "<cf-turnstile-response>"}`. Límite de
+  `LIMITE_CONVERSACIONES_HORA` por IP, en una clave aparte de la del formulario: 429 al superarlo. Con Turnstile
+  configurado, un token inválido da 422 y si Cloudflare no responde se deja pasar.
+  Responde `{"ok": true, "id", "estado", "respuesta"}`.
+- `POST /api/asistente/conversaciones/{id}/mensajes` con `{"texto": "..."}` (de 1 a 500 caracteres; si no, 422).
+  Un id desconocido o ya purgado da 404. Después de 30 mensajes la respuesta es `limite_mensajes` y la conversación
+  no avanza.
+- `respuesta` es `{"clave", "opciones", "dato"}`: una clave fija (`preguntar_medida`, `confirmar`, `precio`,
+  `derivar_<motivo>`…), las opciones del catálogo para los botones y un dato (resumen del pedido o precio sin IVA).
+  Nunca repite el texto del cliente. Los textos que ve el cliente salen de las claves y los aprueba el dueño.
+- Guarda la conversación sin texto libre y los mensajes no entendidos enmascarados. Entran en la purga diaria
+  (12 meses).
 
 ## 5. Antispam
 

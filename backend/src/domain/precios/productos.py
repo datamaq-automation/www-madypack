@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Producto de venta leído de Xubio (ProductoVentaBean). Solo lectura.
 
 El código es el vínculo con el SKU propio. Un campo que la fuente no trae queda en None.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Bandeja de salida en memoria: adaptador para pruebas. Las reglas están en el dominio."""
 
 from __future__ import annotations

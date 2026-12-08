@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Políticas de margen (estrategias intercambiables). El margen se aplica sobre el costo completo.
 
 - MargenFijo: valor fijo cargado por el dueño. Sin valor, pendiente (None), nunca inventado.

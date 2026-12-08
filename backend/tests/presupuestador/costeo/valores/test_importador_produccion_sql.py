@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Importador de tiradas a SQLite: idempotente y sin sobrescribir. Datos sintéticos."""
 
 import sqlite3
@@ -8,18 +9,18 @@ from pathlib import Path
 import pytest
 
 from domain.costeo.produccion.tiradas import RegistroTirada
-from presupuestador.costeo.adaptadores.importador_produccion_sql import (
+from presupuestador.costeo.adapters.importador_produccion_sql import (
     ConflictoDeImportacion,
     importar,
 )
-from presupuestador.costeo.adaptadores.migraciones import aplicar_migraciones
+from presupuestador.costeo.adapters.migraciones import aplicar_migraciones
 
 CARPETA = (
     Path(__file__).resolve().parents[4]
     / "src"
     / "presupuestador"
     / "costeo"
-    / "adaptadores"
+    / "adapters"
     / "migraciones_sql"
 )
 

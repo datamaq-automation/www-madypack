@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Pruebas de main() y de los errores de argumentos de reenviar_pendientes (CLI)."""
 
 from __future__ import annotations

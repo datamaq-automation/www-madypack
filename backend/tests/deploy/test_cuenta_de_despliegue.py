@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La opción --cuenta de scripts/desplegar-staging.sh: a qué cuenta del servidor se conecta.
 
 Un ssh doble registra los argumentos y no conecta a ningún lado. Lo que se prueba es la lista

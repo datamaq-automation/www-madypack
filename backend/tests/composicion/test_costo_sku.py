@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costo por SKU, precio neto con margen acotado, IVA solo en presentación. Valores sintéticos."""
 
 from decimal import Decimal

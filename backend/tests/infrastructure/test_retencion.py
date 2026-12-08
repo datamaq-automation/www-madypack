@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Comando de retención: plazo del entorno, exportes y respaldos. Datos temporales en tmp_path."""
 
 from __future__ import annotations
@@ -20,21 +21,32 @@ def test_restar_meses_respeta_el_calendario() -> None:
     assert restar_meses(datetime(2026, 1, 15, tzinfo=UTC), 13) == datetime(2024, 12, 15, tzinfo=UTC)
 
 
-def test_exportes_de_antes_del_dia_del_corte_se_borran_y_el_resto_se_conserva(
-    tmp_path: Path,
-) -> None:
-    corte = restar_meses(AHORA, PLAZO)
+def test_los_exportes_no_se_borran_nunca_por_retencion(tmp_path: Path) -> None:
+    import sqlite3
+
+    base = tmp_path / "base.db"
+    con = sqlite3.connect(base)
+    con.executescript(
+        "CREATE TABLE cotizaciones (id INTEGER PRIMARY KEY, creada_en TEXT, retencion_hasta TEXT,"
+        " ip_hash_hasta TEXT, ip_hash TEXT);"
+        "CREATE TABLE intentos (marca INTEGER);"
+    )
+    con.commit()
+    con.close()
     carpeta = tmp_path / "exportes"
     carpeta.mkdir()
-    for nombre in ("2020-01-01", "2027-11-22", "2027-11-23", "2028-01-01", "no-es-fecha"):
+    for nombre in ("2020-01-01", "2027-11-22", "2028-01-01"):
         (carpeta / f"{nombre}.json").write_text("[]")
 
-    assert retencion.borrar_exportes(carpeta, corte, simular=True) == 2
-    assert retencion.borrar_exportes(carpeta, corte, simular=False) == 2
+    resumen = retencion.aplicar_retencion(
+        base, carpeta, tmp_path / "respaldos", PLAZO, AHORA, simular=False
+    )
+
+    assert resumen.exportes == 0
     assert sorted(p.stem for p in carpeta.glob("*.json")) == [
-        "2027-11-23",
+        "2020-01-01",
+        "2027-11-22",
         "2028-01-01",
-        "no-es-fecha",
     ]
 
 

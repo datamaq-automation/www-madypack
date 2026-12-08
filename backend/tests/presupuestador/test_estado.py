@@ -1,9 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Ciclo de vida del presupuesto: transiciones permitidas y códigos de Xubio."""
 
 import pytest
 
-from presupuestador.presupuestos.dominio.errores import TransicionInvalida
-from presupuestador.presupuestos.dominio.estado import EstadoPresupuesto as E
+from domain.presupuestos.errores import TransicionInvalida
+from domain.presupuestos.estado import EstadoPresupuesto as E
 
 PERMITIDAS = [
     (E.PENDIENTE, E.APROBADO),

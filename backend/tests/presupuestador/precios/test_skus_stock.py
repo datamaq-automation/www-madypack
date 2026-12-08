@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Tabla de SKU de stock: 28 códigos válidos en v2. Datos de prueba, no reales."""
 
 from domain.precios.intercambio import codigo_valido

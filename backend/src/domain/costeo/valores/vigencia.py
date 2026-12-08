@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Valores con historial y vigencia (decisión del dueño, 29/11/2026: los valores viven fuera del
 control de versiones).
 

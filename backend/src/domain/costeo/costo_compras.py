@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costo de materia prima de las compras de Xubio (formato v1). Solo lectura.
 
 Salvo que la fuente diga lo contrario, es simulado: nunca se calcula ni publica un precio real.

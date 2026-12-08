@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costo del papel por bolsa (SPEC 11). Medidas en cm, gramaje en g/m², pesos en gramos."""
 
 from __future__ import annotations

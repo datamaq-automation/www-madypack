@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Superficie pública: ninguna ruta GET responde costos, márgenes ni versiones de precios.
 
 Datos ficticios. Garantía de la superficie pública (ISO 27001): lo que ve el público no trae costos.

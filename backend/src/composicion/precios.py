@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Constructor que carga la app por nombre: PRECIOS_CONSTRUCTOR=composicion.precios:construir."""
 
 from __future__ import annotations

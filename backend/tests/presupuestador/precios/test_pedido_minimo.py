@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Pedido mínimo por costo de oportunidad. Números ficticios: ningún dato real."""
 
 from datetime import date

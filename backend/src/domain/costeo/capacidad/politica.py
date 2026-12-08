@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Políticas de capacidad normal (estrategias intercambiables).
 
 Vigente: promedio móvil de 12 meses (decisión del dueño, 29/11/2026). Los otros criterios (24 meses,
@@ -68,6 +69,37 @@ class PromedioMovil:
             bolsas_por_mes=promedio,
             criterio=self.nombre,
             version=version_capacidad(self.nombre, usados),
+        )
+
+
+def version_potencial(nombre: str, bolsas_por_minuto: Decimal, minutos_por_mes: Decimal) -> str:
+    """Huella de la política y de sus parámetros: solo el hash, sin los números."""
+    detalle = f"{nombre}|{bolsas_por_minuto}|{minutos_por_mes}"
+    huella = hashlib.sha256(detalle.encode()).hexdigest()[:16]
+    return f"capacidad;politica={nombre};parametros={huella}"
+
+
+class CapacidadPotencial:
+    """Capacidad potencial: lo que la máquina podría producir (velocidad por minutos productivos).
+
+    No mira la historia: es un dato de la máquina, no de la producción real. Los parámetros los pasa
+    quien construye la política, desde una fuente confidencial (fuera del repo); no tienen valor por
+    defecto. Es otra estrategia para el costeo: no reemplaza a la vigente (promedio de 12 meses).
+    """
+
+    def __init__(self, bolsas_por_minuto: Decimal, minutos_por_mes: Decimal) -> None:
+        if bolsas_por_minuto <= 0 or minutos_por_mes <= 0:
+            raise ValueError("la capacidad potencial necesita velocidad y minutos positivos")
+        self._bolsas_por_minuto = bolsas_por_minuto
+        self._minutos_por_mes = minutos_por_mes
+        self.nombre = "capacidad-potencial"
+
+    def capacidad(self, historia: Sequence[ProduccionMensual], hoy: date) -> CapacidadNormal | None:
+        bolsas_por_mes = self._bolsas_por_minuto * self._minutos_por_mes
+        return CapacidadNormal(
+            bolsas_por_mes=bolsas_por_mes,
+            criterio=self.nombre,
+            version=version_potencial(self.nombre, self._bolsas_por_minuto, self._minutos_por_mes),
         )
 
 

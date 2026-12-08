@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Los archivos de ejemplo de staging tienen que coincidir con la configuración real."""
 
 from __future__ import annotations
@@ -9,7 +10,8 @@ from cotizaciones.infrastructure.config import Ajustes
 DEPLOY = Path(__file__).resolve().parents[3] / "deploy"
 # Variables de Ajustes que no se fijan en el entorno de staging (tienen valor por defecto o las
 # resuelve el código): COMMIT sale del archivo VERSION del paquete; RUTA_FRONTEND es fija.
-NO_EN_ENTORNO = {"COMMIT", "RUTA_FRONTEND"}
+# CTA_FILTRO: alias viejo de CTA_ASISTIDO, solo para .env sin migrar; el ejemplo no lo lleva.
+NO_EN_ENTORNO = {"COMMIT", "RUTA_FRONTEND", "CTA_FILTRO"}
 
 
 def _nombres_de_entorno(archivo: Path) -> dict[str, str]:
@@ -38,7 +40,7 @@ def test_staging_env_tiene_los_valores_decididos() -> None:
     assert valores["CONFIAR_PROXY"] == "true"
     assert valores["MAIL_HABILITADO"] == "false"
     assert valores["RUTA_BASE_DATOS"] == "/var/lib/madypack-staging/madypack.db"
-    assert valores["SMTP_HOST"] == "vps-5455262-x.dattaweb.com"
+    assert valores["SMTP_HOST"] == "<host-del-servidor>"
     assert valores["SMTP_PUERTO"] == "587"
     assert valores["SMTP_STARTTLS"] == "true"
     # Sin secretos reales en el ejemplo: la contraseña queda vacía.

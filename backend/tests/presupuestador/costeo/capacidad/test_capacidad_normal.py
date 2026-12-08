@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Capacidad normal: promedio móvil, historia, adaptador CSV y versión. Datos ficticios."""
 
 import os
@@ -14,7 +15,7 @@ from domain.costeo.capacidad.politica import (
     version_capacidad,
 )
 from domain.costeo.capacidad.produccion_historica import ProduccionMensual
-from presupuestador.costeo.adaptadores.produccion_csv import (
+from presupuestador.costeo.adapters.produccion_csv import (
     VARIABLE,
     ProduccionDesdeCsv,
     ProduccionInvalida,

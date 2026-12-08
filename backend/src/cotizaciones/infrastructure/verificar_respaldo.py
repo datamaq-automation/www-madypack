@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Prueba de restauración de un respaldo de la base (ISO 27001 A.8.13; Issue #231).
 
 Uso: python -m cotizaciones.infrastructure.verificar_respaldo RESPALDO [--identidad ARCHIVO]

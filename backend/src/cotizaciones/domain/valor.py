@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Valor estimado de una cotización (SPEC 09). Sin dependencias de framework.
 
 Los montos están en ARS y sin IVA. El valor se redondea a la centena.

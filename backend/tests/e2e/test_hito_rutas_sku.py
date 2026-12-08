@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Hito de punta a punta, en memoria y sin red: ruta, SKU de las cuatro variantes,
 costo por variante y lista v2 con pendientes. Datos de ejemplo, no reales.
 """
@@ -13,11 +14,11 @@ from domain.costeo.variantes.costo_por_variante import costo_de_variante
 from domain.precios.correspondencia_sku import sku_de_combinacion
 from domain.precios.intercambio import DatosDeLista, construir_lista_intercambio
 from domain.precios.sku import Sku
-from presupuestador.costeo.adaptadores.repositorio_rutas import RepositorioDeRutas
-from presupuestador.costeo.adaptadores.repositorio_valores_memoria import (
+from presupuestador.costeo.adapters.repositorio_rutas import RepositorioDeRutas
+from presupuestador.costeo.adapters.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from presupuestador.costeo.aplicacion.ruta_de_combinacion import costo_de_bolsa_por_ruta
+from presupuestador.costeo.application.ruta_de_combinacion import costo_de_bolsa_por_ruta
 
 AHORA = datetime(2026, 11, 29, 12)
 FECHA = date(2026, 12, 1)

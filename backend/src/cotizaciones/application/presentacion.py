@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Qué precio se muestra al público: política de presentación intercambiable (no un if disperso).
 
 Vigente: `SoloNeto`, lo que el sitio muestra hoy (valor sin IVA). Otras políticas (neto y total,

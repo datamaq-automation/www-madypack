@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Diseño limpio (adaptado de la plantilla spec): herencia y métodos intermediarios.
 
 Umbrales sin relajar. Los intermediarios que hoy existen son excepciones nombradas con motivo
@@ -100,7 +101,10 @@ EXCEPCIONES_NOMBRADAS: dict[str, str] = {
     "cotizaciones/adapters/xubio/clientes_presupuestos_memoria.py:ClientesEnMemoria.buscar": (
         "consulta por identificación del puerto de clientes"
     ),
-    "presupuestador/costeo/adaptadores/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
+    "presupuestador/precios/adapters/valores_lista.py:ValoresEnMemoria.contenido": (
+        "consulta por clave del puerto de valores de la lista"
+    ),
+    "presupuestador/costeo/adapters/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
         "traduce la ruta a clave y contenido del repositorio de valores"
     ),
     "domain/precios/margen.py:UtilizacionPlanta.ajuste": (
@@ -112,7 +116,7 @@ EXCEPCIONES_NOMBRADAS: dict[str, str] = {
     "domain/precios/margen.py:VariacionCostoPapel.ajuste": (
         "variable de margen: delega en el ajuste lineal compartido"
     ),
-    "remuneraciones/dominio/escala.py:EscalaSalarial.mensual": (
+    "domain/remuneraciones/escala.py:EscalaSalarial.mensual": (
         "consulta de la categoría en la escala"
     ),
 }

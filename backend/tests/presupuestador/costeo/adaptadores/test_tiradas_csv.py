@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Lector de tiradas y su informe de calidad, con un CSV sintético en un directorio temporal."""
 
 import os
@@ -5,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from presupuestador.costeo.adaptadores.tiradas_csv import TiradasInvalidas, leer_tiradas
+from presupuestador.costeo.adapters.tiradas_csv import TiradasInvalidas, leer_tiradas
 
 CABECERA = (
     "periodo,fecha,medida,papel,cantidad_buena,cantidad_mala,kilos_papel,kilos_buenos,kilos_malos"

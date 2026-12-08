@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Políticas salariales: Real, Convenio y «pendiente». Valores de ejemplo: la escala pública FGB
 (fixture)."""
 
@@ -6,8 +7,8 @@ from decimal import Decimal
 
 import pytest
 
-from remuneraciones.dominio.escala import BaseHoraria, Categoria, EscalaSalarial
-from remuneraciones.dominio.politicas import PoliticaConvenio, PoliticaReal, costo_con_politica
+from domain.remuneraciones.escala import BaseHoraria, Categoria, EscalaSalarial
+from domain.remuneraciones.politicas import PoliticaConvenio, PoliticaReal, costo_con_politica
 
 # Fixture: escala pública de la FGB, octubre de 2026 (categoría 10). No son valores de Madygraf.
 ESCALA_FGB_OCT = EscalaSalarial(desde=date(2026, 10, 1), mensuales={10: Decimal("2151737.88")})

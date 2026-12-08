@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Comando del export diario agregado de cotizaciones: fecha, total y estado. Sin datos personales.
 
 Uso: python -m cotizaciones.infrastructure.exportar_cotizaciones [--fecha AAAA-MM-DD]
@@ -33,6 +34,7 @@ from cotizaciones.domain.canales import canal_de
 from cotizaciones.domain.exportes import (
     HORAS_SIN_RESPONDER_POR_DEFECTO,
     ZONA_NEGOCIO,
+    LineaDeBolsa,
     Seguimiento,
     construir_export,
     dia_de_ayer,
@@ -58,11 +60,13 @@ def nombre_del_dia(fecha: date) -> str:
     return f"{fecha.isoformat()}.json"
 
 
-def leer_creaciones(
-    ruta_db: Path,
-) -> list[tuple[str, str, str, str, str, Decimal | None, str, str | None]]:
+Creacion = tuple[str, str, str, str, str, Decimal | None, str, str | None, str]
+
+
+def leer_creaciones(ruta_db: Path) -> list[Creacion]:
     """(creada_en, estado_mail, fuente, medio, gclid, valor_estimado, estado_comercial,
-    primera_respuesta_en) de cada cotización.
+    primera_respuesta_en, canal_entrada) de cada cotización. Sin `canal_entrada` (base anterior a
+    la SPEC 20), la cotización es del formulario.
     Solo lectura: no crea ni modifica la base. Las columnas que una base anterior no tiene
     (origen, valor_estimado, seguimiento) van vacías: fuente, medio y gclid cuentan como directo,
     el valor como ausente y el estado comercial como «nueva» sin primera respuesta."""
@@ -80,10 +84,101 @@ def leer_creaciones(
             "valor_estimado",
             "estado_comercial",
             "primera_respuesta_en",
+            "canal_entrada",
         )
         pedidas = ", ".join(c if c in columnas else "NULL" for c in opcionales)
         filas = con.execute(f"SELECT creada_en, estado_mail, {pedidas} FROM cotizaciones")
         return [_normalizar_fila(*fila) for fila in filas.fetchall()]
+    finally:
+        con.close()
+
+
+def leer_lineas_de_bolsa(ruta_db: Path, fecha: date) -> list[LineaDeBolsa]:
+    """Tipos de bolsa pedidos ese día de negocio, por canal de atribución (v9). Solo lectura.
+    Una cotización guarda sus líneas en `bolsas` (JSON). Una fila anterior a esa columna tiene una
+    sola línea en `papel`, `manija`, `tamano` y `cantidad`. Sin datos personales: solo conteos."""
+    con = sqlite3.connect(f"{ruta_db.as_uri()}?mode=ro", uri=True)
+    try:
+        columnas = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
+        if not columnas:
+            return []
+        pedidas = [
+            c
+            for c in (
+                "creada_en",
+                "fuente",
+                "medio",
+                "gclid",
+                "bolsas",
+                "papel",
+                "manija",
+                "tamano",
+                "cantidad",
+            )
+            if c in columnas
+        ]
+        filas = con.execute(f"SELECT {', '.join(pedidas)} FROM cotizaciones").fetchall()
+    finally:
+        con.close()
+    lineas: list[LineaDeBolsa] = []
+    for fila in filas:
+        datos = dict(zip(pedidas, fila, strict=True))
+        if dia_de_negocio(datetime.fromisoformat(str(datos["creada_en"]))) == fecha:
+            lineas.extend(_lineas_de_una_cotizacion(datos))
+    return lineas
+
+
+def _lineas_de_una_cotizacion(datos: dict[str, object]) -> list[LineaDeBolsa]:
+    canal = canal_de(
+        str(datos.get("fuente") or ""), str(datos.get("medio") or ""), str(datos.get("gclid") or "")
+    )
+    pedido = _pedido_de_bolsas(datos) if datos.get("bolsas") else _pedido_anterior(datos)
+    return [(canal, papel, manija, medida, unidades) for papel, manija, medida, unidades in pedido]
+
+
+def _pedido_de_bolsas(datos: dict[str, object]) -> list[tuple[str, str, str, int]]:
+    """Líneas de la columna `bolsas` (JSON): papel, manija, medida y cantidad de cada una."""
+    return [
+        (
+            str(linea.get("papel", "")),
+            str(linea.get("manija", "")),
+            str(linea.get("medida", "")),
+            _entero(linea.get("cantidad", 0)),
+        )
+        for linea in json.loads(str(datos["bolsas"]))
+    ]
+
+
+def _pedido_anterior(datos: dict[str, object]) -> list[tuple[str, str, str, int]]:
+    """Una base anterior a `bolsas`: una sola línea, en `papel`, `manija`, `tamano` y `cantidad`."""
+    return [
+        (
+            str(datos.get("papel") or ""),
+            str(datos.get("manija") or ""),
+            str(datos.get("tamano") or ""),
+            _entero(datos.get("cantidad") or 0),
+        )
+    ]
+
+
+def _entero(valor: object) -> int:
+    return int(str(valor))
+
+
+def leer_clics_whatsapp(ruta_db: Path, fecha: date) -> dict[str, int]:
+    """Clics a WhatsApp de ese día de negocio, por canal de atribución (SPEC 20). Solo lectura.
+    Una base anterior, sin la tabla `clics_whatsapp`, no tiene clics: vacío (todos en 0)."""
+    con = sqlite3.connect(f"{ruta_db.as_uri()}?mode=ro", uri=True)
+    try:
+        hay = con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'clics_whatsapp'"
+        ).fetchone()
+        if hay is None:
+            return {}
+        filas = con.execute(
+            "SELECT canal, cantidad FROM clics_whatsapp WHERE dia = ?", (fecha.isoformat(),)
+        )
+        return {str(canal): int(cantidad) for canal, cantidad in filas.fetchall()}
     finally:
         con.close()
 
@@ -158,7 +253,7 @@ def exportar(
     ]
     filas = [
         (estado, canal_de(fuente, medio, gclid), valor)
-        for _, estado, fuente, medio, gclid, valor, _, _ in del_dia
+        for _, estado, fuente, medio, gclid, valor, _, _, _ in del_dia
     ]
     seguimiento = [
         Seguimiento(
@@ -166,7 +261,7 @@ def exportar(
             datetime.fromisoformat(creada),
             None if primera is None else datetime.fromisoformat(primera),
         )
-        for creada, _, _, _, _, _, comercial, primera in del_dia
+        for creada, _, _, _, _, _, comercial, primera, _ in del_dia
     ]
     datos = construir_export(
         fecha,
@@ -175,6 +270,9 @@ def exportar(
         seguimiento,
         ahora if ahora is not None else RelojSistema().ahora(),
         horas_sin_responder,
+        canales_entrada=[fila[8] for fila in del_dia],
+        clics_whatsapp=leer_clics_whatsapp(ruta_db, fecha),
+        tipos_de_bolsa=leer_lineas_de_bolsa(ruta_db, fecha),
     )
     ruta = directorio / nombre_del_dia(fecha)
     escribir_atomico(
@@ -219,10 +317,6 @@ def main(argv: list[str]) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
-
-
 def _texto(valor: object, por_defecto: str = "") -> str:
     return str(valor or por_defecto)
 
@@ -236,7 +330,8 @@ def _normalizar_fila(
     valor: Any,
     comercial: Any,
     primera: Any,
-) -> tuple[str, str, str, str, str, Decimal | None, str, str | None]:
+    canal_entrada: Any,
+) -> Creacion:
     return (
         str(creada),
         str(estado),
@@ -246,4 +341,9 @@ def _normalizar_fila(
         None if valor is None else Decimal(valor),
         _texto(comercial, "nueva"),
         None if primera is None else str(primera),
+        _texto(canal_entrada, "formulario"),
     )
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

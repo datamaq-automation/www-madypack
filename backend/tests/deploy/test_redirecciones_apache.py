@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Las reglas de Apache del ejemplo tienen que dar los códigos del mapa de dominio.
 
 El ejemplo (`deploy/redirecciones-apache.conf.ejemplo`) es para un VirtualHost. En ese contexto
@@ -129,7 +130,7 @@ def test_los_prefijos_410_del_dominio_dan_410(prefijo: str) -> None:
 @pytest.mark.parametrize("extension", EXTENSIONES_410)
 @pytest.mark.parametrize("base", ["/xmlrpc", "/wp-login", "/enviar", "/wp-admin/install", "/a/b/c"])
 def test_las_extensiones_410_del_dominio_dan_410(extension: str, base: str) -> None:
-    """Cualquier URL con la extensión (el sitio nuevo no tiene PHP) da 410, no el 503 de Ferozo."""
+    """Cualquier URL con la extensión (el sitio nuevo no tiene PHP) da 410, no el 503 del panel."""
     assert _resolver(f"{base}{extension}") == (410, None)
 
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Concurrencia real: hilos con conexiones SQLite separadas (como dos procesos sobre la misma base).
 
 - Reenvío: varias ejecuciones simultáneas de reenviar-pendientes sobre las mismas cotizaciones.

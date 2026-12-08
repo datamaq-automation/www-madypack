@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Productos desde la réplica: arreglo u objeto, filtro del lado cliente, faltantes en None."""
 
 import io

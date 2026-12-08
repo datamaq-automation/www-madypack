@@ -1,27 +1,38 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Genera la lista de intercambio v2 (SKU) para xubio-api (raíz de composición).
 
 Uso (los parámetros de costos y el resto, fuera del repo):
     python -m composicion.lista_intercambio --version-capacidad VERSION --iva 21 \
         --lista-id 9101 --nombre "Lista 2026-12" --vigencia-desde 2026-12-01 \
-        --fecha 2026-12-01 --salida /ruta/lista.json
+        --fecha 2026-12-01 --salida /ruta/lista.json [--valores-mysql] [--valores-yaml RUTA]
 
-Hoy la lista sale con todos los SKU pendientes: el precio por SKU depende del gramaje y del modelo,
-y ese mapeo está pendiente (docs/sku-y-gramaje.md). Un SKU pendiente no entra en la lista y nunca
-se pone en cero. --solo-completa falla mientras haya pendientes.
+Los costos y el margen vigentes en --vigencia-desde salen de la base de valores con vigencia
+(--valores-mysql, con la configuración MADY_MYSQL_*) y, para lo que falte, de la sección
+`valores_lista` del YAML de parámetros (--valores-yaml). Sin valores, el SKU queda pendiente: no
+entra en la lista y nunca se pone en cero. --solo-completa falla mientras haya pendientes.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from composicion.costo_sku import CostosDeBolsa, precios_por_sku
+from composicion.costo_sku import precios_por_sku
+from composicion.valores_lista import a_costos_y_margen, armar_fuente
+from domain.costeo.valores.vigencia import RepositorioDeValores
 from domain.precios.intercambio import DatosDeLista, ListaInvalida
+from presupuestador.costeo.adapters.config_mysql import conectar, desde_entorno
+from presupuestador.costeo.adapters.repositorio_valores_sql import RepositorioDeValoresSQL
 from presupuestador.precios.application.lista_intercambio import generar_lista
+from presupuestador.precios.application.valores_de_lista import (
+    leer_valores_de_lista,
+    version_de_valores,
+)
 
 CARGO = "CARGO-001"
 
@@ -37,12 +48,30 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--salida", type=Path, required=True)
     parser.add_argument("--solo-completa", action="store_true")
     parser.add_argument("--simulado", action="store_true")
+    parser.add_argument("--valores-mysql", action="store_true")
+    parser.add_argument("--valores-yaml", type=Path)
     args = parser.parse_args(argv)
-    # Sin costos cargados, todos los SKU quedan pendientes (no se pone cero). Los costos y el margen
-    # los cargará el dueño; hasta entonces la lista sale sin precios.
-    precios: dict[str, Decimal | None] = precios_por_sku(
-        CostosDeBolsa(base={}, manijas=None, impresion=None, descartables={}), parametros=None
-    )
+    try:
+        conexion = conectar(desde_entorno(dict(os.environ))) if args.valores_mysql else None
+    except ValueError as error:  # configuración incompleta: el mensaje nunca trae la clave
+        print(f"lista_intercambio: {error}", file=sys.stderr)
+        return 2
+    try:
+        return _generar(args, None if conexion is None else RepositorioDeValoresSQL(conexion))
+    finally:
+        if conexion is not None:
+            conexion.close()
+
+
+def _generar(args: argparse.Namespace, repositorio: RepositorioDeValores | None) -> int:
+    try:
+        fuente = armar_fuente(repositorio, args.valores_yaml)
+        valores = leer_valores_de_lista(fuente, args.vigencia_desde)
+        costos, margen = a_costos_y_margen(valores)
+    except ValueError as error:  # los mensajes nombran la clave o el parámetro, nunca el valor
+        print(f"lista_intercambio: {error}", file=sys.stderr)
+        return 1
+    precios: dict[str, Decimal | None] = precios_por_sku(costos, parametros=margen)
     precios[CARGO] = None
     try:
         resultado = generar_lista(
@@ -54,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
                 iva=args.iva,
             ),
             precios=precios,
-            version_politica="pendiente",
+            version_politica=version_de_valores(valores, args.vigencia_desde),
             version_capacidad=args.version_capacidad,
             generador_version="composicion.lista_intercambio",
             fecha=args.fecha,

@@ -19,6 +19,9 @@
 # deploy/redirecciones-apache.conf.ejemplo. Si cambian allá, se cambian acá.
 set -euo pipefail
 
+# shellcheck source=scripts/lib/coherencia-cta.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/coherencia-cta.sh"
+
 BASE=""
 MODO="pruebas"
 COMMIT=""
@@ -130,6 +133,16 @@ if [ "$MODO" != "produccion" ] || [ -n "$COMMIT" ]; then
   fi
 fi
 
+echo "-- filtro del CTA (la página y el backend tienen que coincidir)"
+config_cta="$("${CURL[@]}" "$BASE/assets/js/formulario-config.js" || true)"
+codigo_consultas="$("${CURL[@]}" -o /dev/null -w '%{http_code}' "$BASE/api/consultas" || true)"
+IFS=$'\t' read -r tipo_cta mensaje_cta <<<"$(coherencia_cta "$config_cta" "$codigo_consultas")"
+case "$tipo_cta" in
+  ok) ok "$mensaje_cta" ;;
+  info) printf '  info   %s\n' "$mensaje_cta" ;;
+  *) falla "$mensaje_cta" ;;
+esac
+
 echo "-- indexación"
 cabeceras="$("${CURL[@]}" -I "$BASE/" || true)"
 politica="$("${CURL[@]}" "$BASE/politica-de-privacidad.html" || true)"
@@ -146,3 +159,4 @@ fi
 echo
 echo "== $OK correctas, $FALLAS con falla"
 [ "$FALLAS" -eq 0 ]
+# SPDX-License-Identifier: AGPL-3.0-or-later

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Valor estimado: redondeo a la centena y validaciones del objeto de valor."""
 
 from decimal import Decimal

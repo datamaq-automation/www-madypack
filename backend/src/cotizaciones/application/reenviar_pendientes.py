@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reenvío de mails pendientes o fallidos. Usa el mismo reclamo que el envío de la petición, así
 que un reenvío y una petición (o dos reenvíos) no mandan el mismo mail dos veces.
 
@@ -10,8 +11,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
-from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
-from cotizaciones.application.modelos import TipoEnvio
+from cotizaciones.application.mensajes import mensaje_al_cliente, mensaje_madypack
+from cotizaciones.application.modelos import Registro, TipoEnvio
 from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
 from cotizaciones.application.registrar_cotizacion import confirmacion_permitida
 
@@ -42,6 +43,8 @@ class ReenviarPendientes:
         lote: int,
         pausa: float,
         pausar: Callable[[float], None],
+        *,
+        entrega_whatsapp: bool = False,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
@@ -52,6 +55,8 @@ class ReenviarPendientes:
         self._lote = lote
         self._pausa = pausa
         self._pausar = pausar
+        # Correo con el WhatsApp a las consultas de «Escribinos» (CTA_ASISTIDO=true, #477).
+        self._entrega_whatsapp = entrega_whatsapp
 
     def ejecutar(self, confirmar: bool) -> Resumen:
         if not confirmar:
@@ -83,9 +88,15 @@ class ReenviarPendientes:
         return Resumen(True, pendientes_mail, len(ids_conf), enviados, fallidos, omitidos)
 
     def _confirmaciones_reenviables(self) -> list[int]:
-        if not self._mail_confirmacion:
+        if not (self._mail_confirmacion or self._entrega_whatsapp):
             return []
         return self._repo.listar_reenviables("confirmacion", self._lote)
+
+    def _confirmacion_activa(self, registro: Registro) -> bool:
+        """Correo al cliente según el canal: WhatsApp (Escribinos) o confirmación del formulario."""
+        if registro.canal_entrada == "correo":
+            return self._entrega_whatsapp
+        return self._mail_confirmacion
 
     def _pausar_si_corresponde(self, primera: bool) -> bool:
         if not primera and self._pausa > 0:
@@ -101,12 +112,14 @@ class ReenviarPendientes:
             self._repo, registro.cotizacion.email, ahora
         ):
             return "omitido"  # mismo tope que al registrar: no se reenvía lo que se omitió
+        if tipo == "confirmacion" and not self._confirmacion_activa(registro):
+            return "omitido"  # ese correo está apagado: no se reenvía
         if not self._repo.reclamar(id_, tipo, ahora + LEASE, ahora):
             return "omitido"
         mensaje = (
             mensaje_madypack(registro, self._destino)
             if tipo == "mail"
-            else mensaje_confirmacion(registro, self._respuestas)
+            else mensaje_al_cliente(registro, self._respuestas)
         )
         try:
             assert self._correo is not None

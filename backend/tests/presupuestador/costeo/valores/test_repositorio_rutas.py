@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Rutas y costos por etapa con vigencia, en ambos adaptadores. Datos ficticios."""
 
 from datetime import date, datetime
@@ -7,7 +8,7 @@ import pytest
 
 from domain.costeo.produccion.rutas import Etapa, Ruta, TipoEtapa
 from domain.costeo.valores.vigencia import RepositorioDeValores
-from presupuestador.costeo.adaptadores.repositorio_rutas import RepositorioDeRutas
+from presupuestador.costeo.adapters.repositorio_rutas import RepositorioDeRutas
 
 AHORA = datetime(2026, 11, 29, 12)
 CORTADO = Etapa("cortado", TipoEtapa.EXTERNA, "tercerizacion", "bolsas_lisas")

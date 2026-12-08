@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Cargador del YAML de parámetros: errores claros que no repiten valores. Datos ficticios."""
 
 import os
@@ -7,7 +8,7 @@ from typing import Any
 import pytest
 import yaml
 
-from presupuestador.costeo.adaptadores.parametros_yaml import (
+from presupuestador.costeo.adapters.parametros_yaml import (
     ParametrosInvalidos,
     cargar_costeo,
     leer_parametros,

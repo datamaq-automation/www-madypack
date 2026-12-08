@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costos fijos en tres grupos: mapeo a elementos, reparto por capacidad y pendiente. Valores de
 ejemplo."""
 

@@ -52,7 +52,7 @@ Los puntos principales:
   "pendiente" (en el log queda constancia).
 - `SMTP_*`, `MAIL_REMITENTE`, `MAIL_DESTINO`: correo por SMTP autenticado.
   - Remitente y usuario: `cotizacion@madypack.com.ar` (decidido por el dueño). Destino provisorio: `contacto@madypack.com.ar`.
-  - `SMTP_HOST` debe ser `vps-5455262-x.dattaweb.com` (puerto 587, STARTTLS). El certificado TLS es de ese
+  - `SMTP_HOST` debe ser `<host-del-servidor>` (puerto 587, STARTTLS). El certificado TLS es de ese
     nombre (Let's Encrypt); con `mail.madypack.com.ar` la verificación TLS falla. No desactivar la verificación.
 - `RUTA_BASE_DATOS`: SQLite fuera de `frontend/`.
 - `SECRETO_IP`: clave para el hash de IP. Obligatoria en prod.
@@ -146,6 +146,27 @@ SQLite temporal y un SMTP de prueba. Verifica el límite de 6 por hora entre pro
 
 Corre ruff (lint y formato), mypy en modo estricto y pytest. Usa datos ficticios; no toca el VPS
 ni la base de datos real.
+
+## Licencia
+
+El código es software libre bajo la **GNU Affero General Public License v3.0 o posterior**
+(`AGPL-3.0-or-later`); el texto está en `LICENSE`. Copyright (C) 2026 Madygraf y colaboradores.
+Las marcas («MadyPack», logos), las fotos, el catálogo y las marcas de terceros **no** están
+cubiertos por la licencia: ver `NOTICE` y `licencias/LEEME.md`.
+
+## Cómo contribuir (DCO)
+
+Cada colaborador conserva los derechos sobre su aporte y lo licencia bajo `AGPL-3.0-or-later`.
+**No se pide cesión de derechos.** Cada commit lleva la línea `Signed-off-by` del
+[Developer Certificate of Origin 1.1](https://developercertificate.org/), que certifica que
+el autor tiene derecho a aportar ese código bajo la licencia del proyecto:
+
+```bash
+git commit -s -m "tipo(ámbito): descripción"
+# agrega: Signed-off-by: Nombre Apellido <correo>
+```
+
+Un aporte cuyos commits no lleven `Signed-off-by` no se acepta.
 
 ## Estado
 

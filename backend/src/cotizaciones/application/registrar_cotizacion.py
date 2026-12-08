@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Caso de uso: registrar una cotización y mandar sus mails.
 
 Orden (igual que el formulario PHP anterior):
@@ -30,8 +31,8 @@ from typing import Literal
 
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO
-from cotizaciones.application.mensajes import mensaje_confirmacion, mensaje_madypack
-from cotizaciones.application.modelos import Registro, Resultado
+from cotizaciones.application.mensajes import mensaje_al_cliente, mensaje_madypack
+from cotizaciones.application.modelos import CanalEntrada, Registro, Resultado
 from cotizaciones.application.puertos import (
     Correo,
     ErrorDeEnvio,
@@ -43,6 +44,7 @@ from cotizaciones.domain.atribucion import atribucion_desde
 from cotizaciones.domain.cotizacion import (
     Cotizacion,
     ErroresDeValidacion,
+    validar_consulta,
     validar_cotizacion,
 )
 from cotizaciones.domain.impuestos import DesgloseIva
@@ -97,6 +99,16 @@ class Politica:
     limite_por_hora_sin_verificacion: int = 2
     # Alícuota de IVA (parámetro; 21 % por defecto en la configuración). None = pendiente.
     alicuota_iva: Decimal | None = None
+    # CTA_ASISTIDO=true (#474, #477): la consulta de «Escribinos» que pasó la validación y las
+    # protecciones recibe por correo el enlace de WhatsApp. Apagado por defecto: lo decide el dueño.
+    entrega_whatsapp_por_correo: bool = False
+    # CTA_ASISTIDO=true: «Escribinos» exige tipo de bolsa y cantidad aprox. (#480, opción A).
+    consulta_exige_necesidad: bool = False
+
+    def confirma_al_cliente(self, consulta: bool) -> bool:
+        """Si se le manda correo al cliente: el WhatsApp a «Escribinos» (CTA_ASISTIDO=true) o la
+        confirmación de cotización al formulario."""
+        return self.entrega_whatsapp_por_correo if consulta else self.mail_confirmacion
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +122,14 @@ class Entrada:
     exige_tiempo: bool = False
     # Respuesta del widget de Turnstile (`cf-turnstile-response`). Vacía si no hubo widget.
     token_verificacion: str = ""
+    # Por dónde entró (SPEC 20). «correo» es «Escribinos»: mensaje libre, sin bolsas ni precio.
+    canal_entrada: CanalEntrada = "formulario"
+
+
+def _validar(entrada: Entrada, politica: Politica) -> Cotizacion:
+    if entrada.canal_entrada == "correo":
+        return validar_consulta(entrada.datos, exigir_necesidad=politica.consulta_exige_necesidad)
+    return validar_cotizacion(entrada.datos)
 
 
 class RegistrarCotizacion:
@@ -143,8 +163,9 @@ class RegistrarCotizacion:
             rechazo = self._chequeo_de_limite(entrada, ahora, ip_hash)
         if rechazo is not None:
             return rechazo
+        consulta = entrada.canal_entrada == "correo"
         try:
-            cotizacion = validar_cotizacion(entrada.datos)
+            cotizacion = _validar(entrada, p)
         except ErroresDeValidacion as exc:
             if "minimo" in exc.campos:
                 self._contar("minimo", ahora)
@@ -152,7 +173,10 @@ class RegistrarCotizacion:
         rechazo = self._verificar_humano(entrada, ahora)
         if rechazo is not None:
             return rechazo
-        valor, version = self._estimar(cotizacion)
+        valor, version = (None, "") if consulta else self._estimar(cotizacion)
+        # A una consulta no se le envía la confirmación de cotización: solo, con CTA_ASISTIDO=true y
+        # el dueño lo habilitaron, el correo con el WhatsApp (texto público: apagado por defecto).
+        confirma = p.confirma_al_cliente(consulta)
         nuevo = Registro(
             cotizacion=cotizacion,
             valor_estimado=valor,
@@ -162,9 +186,10 @@ class RegistrarCotizacion:
             consentimiento_at=ahora,
             consentimiento_version=p.consentimiento_version,
             ip_hash=ip_hash,
-            estado_confirmacion="pendiente" if p.mail_confirmacion else "no_aplica",
+            estado_confirmacion="pendiente" if confirma else "no_aplica",
             origen=p.origen,
             atribucion=atribucion_desde(entrada.datos),
+            canal_entrada=entrada.canal_entrada,
         )
         return self._guardar_y_enviar(nuevo)
 
@@ -318,7 +343,7 @@ class RegistrarCotizacion:
             return
         # Con MAIL_CONFIRMACION=false no se envía nada, tampoco en una repetición cuya fila ya
         # estaba en "pendiente" (creada antes del cambio de la variable).
-        if not self._politica.mail_confirmacion:
+        if not self._politica.confirma_al_cliente(registro.canal_entrada == "correo"):
             return
         if not self._politica.mail_habilitado or self._correo is None:
             return
@@ -329,7 +354,7 @@ class RegistrarCotizacion:
         if not self._repo.reclamar(registro.id, "confirmacion", ahora + LEASE_ENVIO, ahora):
             return
         try:
-            self._correo.enviar(mensaje_confirmacion(registro, self._politica.respuestas))
+            self._correo.enviar(mensaje_al_cliente(registro, self._politica.respuestas))
         except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "confirmacion", exito=False)
             log.error(

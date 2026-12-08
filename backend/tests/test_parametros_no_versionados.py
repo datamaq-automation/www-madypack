@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Los parámetros reales de costos y márgenes no pueden entrar al repo por accidente."""
 
 import re

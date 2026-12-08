@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Retención sobre la base: cotizaciones vencidas, hash de IP a 90 días e intentos viejos.
 
 Datos sintéticos en una base temporal. Se usa la API actual: aplicar_retencion y purga.purgar_base.

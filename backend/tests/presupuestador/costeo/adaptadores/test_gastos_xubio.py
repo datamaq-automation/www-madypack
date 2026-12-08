@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Traducción de AsientoContableManualBean con el fixture sintético de xubio-api."""
 
 from datetime import date
@@ -8,7 +9,7 @@ import pytest
 
 from domain.costeo.costos_fijos.fuente_de_gastos import RenglonDeGasto
 from domain.costeo.costos_fijos.grupos import CentroDeCosto
-from presupuestador.costeo.adaptadores.gastos_xubio import AsientoInvalido, traducir_asiento
+from presupuestador.costeo.adapters.gastos_xubio import AsientoInvalido, traducir_asiento
 
 FIXTURE = {
     "externalId": "sint-001",

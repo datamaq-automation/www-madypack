@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Mapa de las URL de WordPress que el sitio nuevo no sirve tal cual.
 
 Fuente de verdad del mapa. Las reglas de Apache (frontend/.htaccess) se derivan de acá:
@@ -68,8 +69,9 @@ PREFIJOS_410: Final[tuple[str, ...]] = (
 )
 
 # El sitio nuevo no tiene PHP (decisión del dueño, 05/11/2026): `/xmlrpc.php`, `/wp-login.php`, el
-# viejo `/enviar.php` y cualquier otro `.php` son 410. Sin esta regla, el Apache de Ferozo manda los
-# `.php` a un FastCGI inactivo y responde 503, que los bots convierten en ruido de errores 5xx.
+# viejo `/enviar.php` y cualquier otro `.php` son 410. Sin esta regla, el Apache del panel de
+# hosting manda los `.php` a un FastCGI inactivo y responde 503, que los bots convierten en ruido
+# de errores 5xx.
 EXTENSIONES_410: Final[tuple[str, ...]] = (".php",)
 
 # Páginas propias del sitio nuevo, en las mismas URL que WordPress (no se redirigen).

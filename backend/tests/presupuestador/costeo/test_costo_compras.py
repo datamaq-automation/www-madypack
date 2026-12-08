@@ -1,10 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costo de compras: formato v1, simulado por defecto, sin precio, faltantes en None. Sintético."""
 
 from decimal import Decimal
 
 import pytest
 
-from presupuestador.costeo.adaptadores.costo_compras_json import (
+from presupuestador.costeo.adapters.costo_compras_json import (
     FormatoCostoComprasInvalido,
     leer_costo_compras,
 )

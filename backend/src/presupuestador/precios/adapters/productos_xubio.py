@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Lectura de productos por GET /API/1.1/ProductoVentaBean (ProductosPort).
 
 La réplica devuelve arreglo (desvío, #149) y no filtra: el código se filtra en cliente.

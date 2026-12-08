@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Versión de la lista de precios (ISO 9001): huella del YAML, base y fecha; sin margen."""
 
 from datetime import date

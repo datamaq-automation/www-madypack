@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Rutas HTTP. Traducen la petición al caso de uso y el resultado a la respuesta del contrato."""
 
 from __future__ import annotations
@@ -5,7 +6,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Mapping
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request
@@ -17,8 +18,9 @@ from starlette.exceptions import HTTPException as ErrorHttpStarlette
 from catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
+from cotizaciones.application.clics_whatsapp import ContarClicWhatsapp
 from cotizaciones.application.mensajes import url_whatsapp
-from cotizaciones.application.modelos import Resultado
+from cotizaciones.application.modelos import CanalEntrada, Resultado
 from cotizaciones.application.presentacion import PRESENTACION_VIGENTE
 from cotizaciones.application.puertos import FuenteResenas
 from cotizaciones.application.registrar_cotizacion import Entrada, RegistrarCotizacion
@@ -52,10 +54,18 @@ def _respuesta_json(resultado: Resultado) -> JSONResponse:
     return JSONResponse(cuerpo, status_code=resultado.codigo, headers=cabeceras or None)
 
 
-def _respuesta_sin_js(resultado: Resultado) -> RedirectResponse:
+# Sección de la página a la que vuelve el camino sin JavaScript, según el canal.
+_ANCLA: dict[CanalEntrada, str] = {
+    "formulario": "cotizar",
+    "correo": "escribinos",
+    "asistente": "cotizar",
+}
+
+
+def _respuesta_sin_js(resultado: Resultado, ancla: str = "cotizar") -> RedirectResponse:
     """Camino sin JavaScript: vuelve a la página y muestra el mensaje (P7)."""
     marca = "enviado=1" if resultado.ok else "error=1"
-    return RedirectResponse(f"{_PAGINA}?{marca}#cotizar", status_code=303)
+    return RedirectResponse(f"{_PAGINA}?{marca}#{ancla}", status_code=303)
 
 
 async def _recibir_cotizacion(
@@ -63,6 +73,7 @@ async def _recibir_cotizacion(
     caso: RegistrarCotizacion,
     ip_config: IpConfig,
     idempotency_key: str | None,
+    canal: CanalEntrada = "formulario",
 ) -> Response:
     """Lógica del formulario de /api/cotizaciones: validación, antispam, idempotencia y contador por
     hora. El caso de uso (SMTP y SQLite, bloqueantes) corre en el threadpool: un correo lento no
@@ -71,11 +82,11 @@ async def _recibir_cotizacion(
     if isinstance(formulario, Response):
         return formulario
     datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
-    entrada = _entrada(request, datos, idempotency_key, ip_config)
+    entrada = replace(_entrada(request, datos, idempotency_key, ip_config), canal_entrada=canal)
     resultado = await run_in_threadpool(caso.ejecutar, entrada)
     if _quiere_json(request):
         return _respuesta_json(resultado)
-    return _respuesta_sin_js(resultado)
+    return _respuesta_sin_js(resultado, _ANCLA[canal])
 
 
 async def _leer_formulario(request: Request) -> FormData | Response:
@@ -126,11 +137,13 @@ def crear_router(
     commit: str,
     resenas: FuenteResenas | None = None,
     precios: Mapping[str, object] | None = None,
+    clics: ContarClicWhatsapp | None = None,
+    consultas: bool = False,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
     _rutas_publicas(router, commit, resenas, precios)
-    _rutas_de_redireccion(router)
-    _rutas_de_cotizacion(router, caso, ip_config)
+    _rutas_de_redireccion(router, clics)
+    _rutas_de_cotizacion(router, caso, ip_config, consultas)
     return router
 
 
@@ -172,27 +185,54 @@ def _rutas_publicas(
         }
 
 
-def _rutas_de_redireccion(router: APIRouter) -> None:
+def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsapp | None) -> None:
     @router.get("/cotizaciones", include_in_schema=False)
     def sin_formulario() -> RedirectResponse:
         return RedirectResponse(f"{_PAGINA}#cotizar", status_code=303)
 
     @router.api_route("/whatsapp", methods=["GET", "HEAD"], include_in_schema=False)
-    def whatsapp() -> RedirectResponse:
+    def whatsapp(request: Request) -> RedirectResponse:
         # El sitio enlaza acá; la URL con el mensaje predefinido se arma una sola vez en el backend.
+        # Solo GET cuenta un clic (SPEC 20): HEAD lo usan las vistas previas y los verificadores.
+        if clics is not None and request.method == "GET":
+            q = request.query_params
+            clics.ejecutar(q.get("utm_source", ""), q.get("utm_medium", ""), q.get("gclid", ""))
         return RedirectResponse(url_whatsapp(), status_code=302)
 
 
-def _rutas_de_cotizacion(router: APIRouter, caso: RegistrarCotizacion, ip_config: IpConfig) -> None:
+def _rutas_de_cotizacion(
+    router: APIRouter, caso: RegistrarCotizacion, ip_config: IpConfig, consultas: bool
+) -> None:
     @router.post("/cotizaciones")
     async def crear_cotizacion(
         request: Request,
         idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
     ) -> Response:
-        if request.headers.get("sec-fetch-site", "").lower() == "cross-site":
-            # Un formulario de otro sitio no puede disparar una cotización desde el navegador de
-            # un visitante. Sin la cabecera (clientes que no son navegadores) no se bloquea.
-            if _quiere_json(request):
-                return JSONResponse({"ok": False, "errores": ["origen"]}, status_code=403)
-            return RedirectResponse(f"{_PAGINA}?error=1#cotizar", status_code=303)
+        rechazo = _rechazo_de_otro_sitio(request, "cotizar")
+        if rechazo is not None:
+            return rechazo
         return await _recibir_cotizacion(request, caso, ip_config, idempotency_key)
+
+    if not consultas:
+        return  # «Escribinos» solo existe en el modo asistido del CTA (CTA_ASISTIDO=true)
+
+    @router.post("/consultas")
+    async def crear_consulta(
+        request: Request,
+        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+    ) -> Response:
+        # «Escribinos» (SPEC 20): las mismas protecciones que /cotizaciones, canal «correo».
+        rechazo = _rechazo_de_otro_sitio(request, "escribinos")
+        if rechazo is not None:
+            return rechazo
+        return await _recibir_cotizacion(request, caso, ip_config, idempotency_key, "correo")
+
+
+def _rechazo_de_otro_sitio(request: Request, ancla: str) -> Response | None:
+    """Un formulario de otro sitio no puede disparar un envío desde el navegador de un visitante.
+    Sin la cabecera (clientes que no son navegadores) no se bloquea."""
+    if request.headers.get("sec-fetch-site", "").lower() != "cross-site":
+        return None
+    if _quiere_json(request):
+        return JSONResponse({"ok": False, "errores": ["origen"]}, status_code=403)
+    return RedirectResponse(f"{_PAGINA}?error=1#{ancla}", status_code=303)

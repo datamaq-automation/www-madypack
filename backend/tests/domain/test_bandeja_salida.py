@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Bandeja de salida: idempotencia, conflicto, retroceso, alerta y purga. Datos ficticios."""
 
 from datetime import datetime, timedelta

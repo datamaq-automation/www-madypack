@@ -1,7 +1,7 @@
 # Cotizaciones sintéticas para ensayar el release
 
 Para probar la migración y la retención en staging **sin datos reales ni copia de producción**. El generador
-(`backend/tools/datos_sinteticos.py`; la ruta `cotizaciones.infrastructure.datos_sinteticos` queda deprecada por una versión) crea cotizaciones ficticias:
+(`backend/tools/datos_sinteticos.py`; la ruta vieja `cotizaciones.infrastructure.datos_sinteticos` se quitó) crea cotizaciones ficticias:
 
 - Correos en `@ejemplo.test` (dominio reservado), nombres «Persona Ficticia NNNN», teléfonos `+54 11 0000-NNNN`.
 - IPs de documentación (`198.51.100.0/24`, `203.0.113.0/24`): una por cotización.

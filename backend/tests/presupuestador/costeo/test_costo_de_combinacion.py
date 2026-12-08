@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Costo de las 88 combinaciones con parámetros ficticios: ningún monto real."""
 
 from decimal import Decimal
@@ -7,11 +8,11 @@ import pytest
 
 from catalogo.valores import Combinacion, Medida, todas_las_combinaciones
 from domain.costeo.costeador import Costeador
-from presupuestador.costeo.adaptadores.parametros_combinacion_json import (
+from presupuestador.costeo.adapters.parametros_combinacion_json import (
     ParametrosDeCombinacionJson,
 )
-from presupuestador.costeo.adaptadores.parametros_json import ParametrosJson
-from presupuestador.costeo.aplicacion.costo_de_combinacion import (
+from presupuestador.costeo.adapters.parametros_json import ParametrosJson
+from presupuestador.costeo.application.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,
 )

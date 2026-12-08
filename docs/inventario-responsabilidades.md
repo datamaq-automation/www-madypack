@@ -36,7 +36,7 @@ facturación o costos de insumos hasta que el dueño levante la postergación de
 | `cotizaciones/adapters/api/*` | Rutas HTTP, endurecimiento, IP del cliente | No guarda | — | propio | 198 + 137 + 83 |
 | `cotizaciones/adapters/verificacion/turnstile.py`, `adapters/resenas/google_places.py` | Verificación humana y reseñas | Externo | — | propio | 81 + 159 |
 | `cotizaciones/infrastructure/*` (app, config, respaldo, purga, export, estado comercial, verificación de respaldo) | Operación del servicio | Archivos de respaldo y export | — | propio (operación) | ~2 654 en total |
-| `cotizaciones/infrastructure/informe_evidencia.py`, `datos_sinteticos.py` | Informe de evidencia y datos de prueba | Sin datos reales | — | dudoso (6.3) | 212 + 210 |
+| `backend/tools/informe_evidencia.py`, `backend/tools/datos_sinteticos.py` | Informe de evidencia y datos de prueba: herramientas bajo demanda, fuera del producto (#382) | Sin datos reales | — | propio (herramienta; 6.3 opción B, hecho) | 226 + 210 |
 | `frontend/` | Sitio público estático | Ninguno | — | propio | 72 archivos |
 
 ## 2. Bandeja de salida y puertos hacia Xubio
@@ -47,19 +47,19 @@ facturación o costos de insumos hasta que el dueño levante la postergación de
 | `cotizaciones/application/puertos.py` | Puertos: repositorio, correo, reloj, fuente de precios | — | — | propio (contrato) | 122 |
 | `cotizaciones/adapters/xubio/clientes_presupuestos_memoria.py` | `ClientesPort` y `PresupuestosPort` en memoria | Memoria | Clientes y presupuestos son de Xubio | consumo de Xubio por puerto (sin cablear) | 47 |
 | `cotizaciones/adapters/precios/cliente_xubio_oficial.py`, `precios_xubio.py` | Lee listas de precios de Xubio | Ninguno propio | Listas de precios de Xubio | consumo de Xubio por puerto | 87 + 120 |
-| `presupuestador/costeo/adaptadores/gastos_xubio.py` | Traduce asientos contables de Xubio a renglones de gasto | Ninguno propio | Asientos contables: sí (lectura) | consumo de Xubio por puerto (cliente HTTP pendiente de endpoint, #149) | 135 |
+| `presupuestador/costeo/adapters/gastos_xubio.py` | Traduce asientos contables de Xubio a renglones de gasto | Ninguno propio | Asientos contables: sí (lectura) | consumo de Xubio por puerto (cliente HTTP pendiente de endpoint, #149) | 135 |
 
 ## 3. Costeo (costos, márgenes, capacidad, rutas, producción)
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
 | `presupuestador/costeo/dominio/valores/vigencia.py` + `adaptadores/repositorio_valores_sql.py`, `repositorio_valores_memoria.py` | Valores con historial y vigencia (margen, piso, techo, costos) | MySQL (`valores_costeo`) / memoria | Margen y piso: no. Insumos: sí (detalle de compras) | propio para margen y rutas; insumos, ver fila siguiente | 81 + 102 + 52 |
-| `presupuestador/costeo/adaptadores/config_mysql.py`, `verificar_mysql.py` | Conexión y verificación de MySQL | Credenciales (archivo 0600) | — | propio (infraestructura) | 113 + 89 |
-| `presupuestador/costeo/adaptadores/parametros_json.py`, `parametros_yaml.py`, `parametros_combinacion_json.py` | Parámetros de costo desde archivos fuera del repo | Archivo 0600 | Sí: detalle de compras con ítems; `precioUltCompra` solo como último precio | **duplicado, migrar a Xubio cuando haya acceso** (papel y pegamento provisorios; ver `docs/parametros-costos.md`) | 118 + 74 + 54 |
+| `presupuestador/costeo/adapters/config_mysql.py`, `verificar_mysql.py` | Conexión y verificación de MySQL | Credenciales (archivo 0600) | — | propio (infraestructura) | 113 + 89 |
+| `presupuestador/costeo/adapters/parametros_json.py`, `parametros_yaml.py`, `parametros_combinacion_json.py` | Parámetros de costo desde archivos fuera del repo | Archivo 0600 | Sí: detalle de compras con ítems; `precioUltCompra` solo como último precio | **duplicado, migrar a Xubio cuando haya acceso** (papel y pegamento provisorios; ver `docs/parametros-costos.md`) | 118 + 74 + 54 |
 | `presupuestador/costeo/dominio/costos_fijos/grupos.py`, `fuente_de_gastos.py` | Agrupa gastos fijos por grupo y centro | Gastos desde Xubio (asientos) | Asientos: sí (lectura); informes contables: no | consumo de Xubio por puerto; la agrupación es propia | 123 + 66 |
 | `presupuestador/costeo/dominio/sistemas/sistemas.py` | Sistema de costo (completo normalizado integral y variable) | Ninguno | — | propio, Xubio no lo tiene | 130 |
 | `presupuestador/costeo/dominio/capacidad/*`, `dominio/produccion/rutas.py`, `adaptadores/repositorio_rutas.py`, `aplicacion/ruta_de_combinacion.py` | Capacidad normal, rutas por etapa, ruta por defecto | Valores con vigencia | — | propio, Xubio no lo tiene | 23 + 60 + 75 + 54 |
-| `presupuestador/costeo/adaptadores/produccion_csv.py`, `tiradas_csv.py`, `importador_produccion_sql.py` | Importa producción y tiradas de las planillas | MySQL (`produccion_mensual`, `tirada`, `importacion`) | No tiene producción | propio (ver 6.1) | 64 + 75 + 97 |
+| `presupuestador/costeo/adapters/produccion_csv.py`, `tiradas_csv.py`, `importador_produccion_sql.py` | Importa producción y tiradas de las planillas | MySQL (`produccion_mensual`, `tirada`, `importacion`) | No tiene producción | propio (ver 6.1) | 64 + 75 + 97 |
 | `presupuestador/costeo/dominio/variantes/costo_por_variante.py` | Costo por variante (manijas e impresión) | Ninguno | — | propio | 31 |
 
 ## 4. Precios, márgenes y listas
@@ -78,7 +78,7 @@ facturación o costos de insumos hasta que el dueño levante la postergación de
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
-| `remuneraciones/dominio/escala.py`, `politicas.py` | Escala salarial y políticas de costo laboral | Valores (a cargar) | Xubio no tiene nómina ni sueldos | propio (6.2) | 66 + 105 |
+| `domain/remuneraciones/escala.py`, `politicas.py` | Escala salarial y políticas de costo laboral | Valores (a cargar) | Xubio no tiene nómina ni sueldos | propio (6.2) | 66 + 105 |
 
 ## 6. Dudosos: opciones y recomendación
 

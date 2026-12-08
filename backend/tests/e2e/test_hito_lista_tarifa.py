@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Hito de punta a punta sin red: lista de 88 SKU con costos sintéticos, tarifa F + v*q y
 API pública sin rutas con costos. Datos sintéticos; la lista sale marcada como simulada.
 """

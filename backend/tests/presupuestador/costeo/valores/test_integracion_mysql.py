@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Integración con MySQL real. Se omite salvo que estén definidas las variables MADY_MYSQL_*.
 
 Para correrla (cuando DevOps tenga la base de staging con credenciales por archivo de opciones):
@@ -14,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-import presupuestador.costeo.adaptadores as adaptadores
-from presupuestador.costeo.adaptadores.config_mysql import conectar, desde_entorno
-from presupuestador.costeo.adaptadores.migraciones import aplicar_migraciones
-from presupuestador.costeo.adaptadores.repositorio_valores_sql import RepositorioDeValoresSQL
+import presupuestador.costeo.adapters as adaptadores
+from presupuestador.costeo.adapters.config_mysql import conectar, desde_entorno
+from presupuestador.costeo.adapters.migraciones import aplicar_migraciones
+from presupuestador.costeo.adapters.repositorio_valores_sql import RepositorioDeValoresSQL
 
 PREFIJO = "test-integracion/"
 CARPETA = Path(adaptadores.__file__).parent / "migraciones_sql"

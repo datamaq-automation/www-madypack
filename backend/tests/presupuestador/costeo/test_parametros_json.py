@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Adaptador JSON de parámetros: carga el ejemplo ficticio y falla si falta un valor."""
 
 import copy
@@ -10,7 +11,7 @@ import pytest
 
 from catalogo.formato import FormatoBolsa
 from domain.costeo.costeador import Costeador
-from presupuestador.costeo.adaptadores.parametros_json import ParametrosJson
+from presupuestador.costeo.adapters.parametros_json import ParametrosJson
 
 EJEMPLO = Path(__file__).parents[4] / "docs" / "costeo-parametros-ejemplo.json"
 

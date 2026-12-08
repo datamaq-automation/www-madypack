@@ -6,14 +6,65 @@ sistema de costos**: no se carga a mano ni desde el histórico (decisión del du
 
 ## Cómo se genera hoy (verificado en el código)
 
-- `backend/src/presupuestador/generar_lista_precios.py` (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py) toma la plantilla de la lista (80 o 88 combinaciones según el
-  catálogo) y completa `precio` y `estado` para cada código `BOLSA-NNN`.
+- `backend/src/composicion/lista_intercambio.py` genera la lista de intercambio v2 para xubio-api: un precio por SKU
+  de las 88 combinaciones del catálogo. El generador anterior (`presupuestador/generar_lista_precios.py`, por código
+  `BOLSA-NNN`) se retiró.
 - Una combinación sin costo cargado queda con `estado: PENDIENTE` y `precio: null`. **Esa es la lista parcial que ya
   existe**: no inventa valores, y cada bolsa tiene precio solo si todos sus insumos están cargados.
 - Los insumos viven en el YAML de parámetros, fuera del repo (`docs/parametros-costos.ejemplo.yaml`). La migración a
   MySQL con historial y vigencia es el siguiente paso de la arquitectura DDD (`docs/arquitectura-ddd.md`).
 - La cantidad de referencia para el precio unitario es 1 000 bolsas (`CANTIDAD_DE_REFERENCIA`). Es un parámetro
   de presentación, no de costo.
+
+## Valores de la lista v2 (claves)
+
+`python -m composicion.lista_intercambio` lee los valores vigentes en `--vigencia-desde` de la base de valores con
+vigencia (`--valores-mysql`, configuración `MADY_MYSQL_*`) y, para la clave que no esté ahí, de la sección
+`valores_lista` del YAML de parámetros (`--valores-yaml`). Sin valor, el SKU queda `PENDIENTE`, nunca en cero.
+
+| Clave | Qué es |
+|---|---|
+| `lista/base/<papel>/<medida>/<gramaje>` | Costo por bolsa sin manija ni logo (24 ternas del catálogo) |
+| `lista/manijas` | Costo agregado por bolsa con manija |
+| `lista/impresion` | Costo agregado por bolsa con logo |
+| `lista/margen`, `lista/margen_piso`, `lista/margen_techo` | Margen de ganancia, piso y techo (0 a 0,30); sin los tres, el margen queda pendiente |
+
+Ejemplo de clave base: `lista/base/Kraft marrón/12,5 x 8 x 19 cm/100`. Las ternas salen de
+`bases_del_catalogo()` (`presupuestador/precios/application/valores_de_lista.py`).
+
+La lista lleva en `politica.version_politica` la versión de los valores usados:
+`valores;vigencia=<fecha>;huella=<16 hex>`. La huella es un SHA-256 de la vigencia y de las claves con sus valores
+(claves ordenadas, decimales en formato fijo), nunca los valores. Con la fecha y la base de valores, que nunca borra,
+se reconstruye el conjunto y se comprueba que la huella coincide (ISO 9001). Sin valores cargados dice `pendiente`.
+
+## Cómo carga el dueño los valores
+
+La herramienta `composicion.registrar_valor_lista` da de alta un valor por vez en la base de valores con vigencia.
+Se corre donde está configurada la base (`MADY_MYSQL_*`, o `MADY_MYSQL_OPCIONES` con un archivo 0600). La carga en
+la base de producción la hacen el dueño y DevOps, con el plan y el OK del dueño.
+
+1. Elegir la clave (tabla de arriba) y la fecha desde la que rige. Una fecha no puede ser anterior ni igual a la del
+   último valor de esa clave: el pasado no se cambia.
+2. Probar en seco, que no escribe nada. El valor se tipea sin que se vea y no queda en el historial de la terminal:
+
+   ```bash
+   cd backend
+   read -rs VALOR   # tipear el valor y Enter
+   printf '%s\n' "$VALOR" | .venv/bin/python -m composicion.registrar_valor_lista \
+       --clave "lista/manijas" --desde 2026-12-01 --por "Nombre Apellido"
+   ```
+
+   La salida dice qué haría («primer valor» o «cierra el que regía desde …»), sin mostrar el valor.
+3. Si está bien, repetir el mismo comando con `--aplicar` y después `unset VALOR`.
+4. Para el margen se cargan las tres claves (`lista/margen`, `lista/margen_piso`, `lista/margen_techo`), cada una
+   entre 0 y 0,30 (0 % a 30 %). El piso no puede quedar por encima del techo.
+5. Generar la lista en seco con `--valores-mysql` y revisar los pendientes:
+   `python -m composicion.lista_intercambio ... --valores-mysql --simulado`.
+
+Qué rechaza (sale con código 1 y no escribe): una clave que la lista no usa, un valor que no es número o es negativo,
+un margen fuera de 0 a 0,30, un piso por encima del techo y una fecha que cambia el pasado. Sin configuración de la
+base sale con código 2. Ningún mensaje muestra el valor. Cada alta guarda quién la hizo y cuándo; nunca se borra un
+valor (ISO 9001).
 
 ## Tabla de insumos
 

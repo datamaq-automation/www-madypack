@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Repositorio de cotizaciones sobre SQLite. La base vive fuera de frontend/ (carpeta pública)."""
 
 from __future__ import annotations
@@ -72,6 +73,12 @@ CREATE TABLE IF NOT EXISTS rechazos (
     cantidad INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (dia, motivo)
 );
+CREATE TABLE IF NOT EXISTS clics_whatsapp (
+    dia      TEXT    NOT NULL,
+    canal    TEXT    NOT NULL,
+    cantidad INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (dia, canal)
+);
 """
 
 _COLUMNAS: Final = (
@@ -79,7 +86,7 @@ _COLUMNAS: Final = (
     "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
     "estado_mail, estado_confirmacion, ip_hash, origen, bolsas, "
     "fuente, medio, campana, pagina_entrada, gclid, valor_estimado, "
-    "estado_comercial, primera_respuesta_en, version_precios"
+    "estado_comercial, primera_respuesta_en, version_precios, canal_entrada"
 )
 
 
@@ -133,8 +140,8 @@ class RepositorioSQLite:
                 "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
                 "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
                 "ip_hash, origen, bolsas, fuente, medio, campana, pagina_entrada, gclid, "
-                "valor_estimado, retencion_hasta, ip_hash_hasta, version_precios) "
-                "VALUES (" + ", ".join(["?"] * 29) + ") "
+                "valor_estimado, retencion_hasta, ip_hash_hasta, version_precios, canal_entrada) "
+                "VALUES (" + ", ".join(["?"] * 30) + ") "
                 "ON CONFLICT (clave) DO NOTHING",
                 (
                     registro.clave,
@@ -168,6 +175,7 @@ class RepositorioSQLite:
                     _iso_fijo(vence_datos),
                     _iso_fijo(vence_ip),
                     registro.version_precios,
+                    registro.canal_entrada,
                 ),
             )
             insertada = cursor.rowcount == 1
@@ -276,6 +284,16 @@ class RepositorioSQLite:
                 "INSERT INTO rechazos (dia, motivo, cantidad) VALUES (?, ?, 1) "
                 "ON CONFLICT (dia, motivo) DO UPDATE SET cantidad = cantidad + 1",
                 (dia, motivo),
+            )
+
+    @_con_reintento_si_bloqueada
+    def contar_clic_whatsapp(self, canal: str, momento: datetime) -> None:
+        dia = dia_de_negocio(momento).isoformat()
+        with closing(self._conectar()) as con, con:
+            con.execute(
+                "INSERT INTO clics_whatsapp (dia, canal, cantidad) VALUES (?, ?, 1) "
+                "ON CONFLICT (dia, canal) DO UPDATE SET cantidad = cantidad + 1",
+                (dia, canal),
             )
 
     def contar_intentos(self, ip_hash: str, desde: datetime) -> int:

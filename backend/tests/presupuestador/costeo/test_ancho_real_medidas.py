@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Ancho real por medida (hoja «medidas y pesos», 29/11/2026): las tres medidas «12» son 12,5 cm.
 
 El texto del catálogo no cambia. Estos tests fijan el formato de máquina de las 10 medidas, para
@@ -10,7 +11,7 @@ import pytest
 
 from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from catalogo.valores import Combinacion, Medida
-from presupuestador.costeo.aplicacion.costo_de_combinacion import (
+from presupuestador.costeo.application.costo_de_combinacion import (
     _ANCHO_REAL_MM,
     formato_de_combinacion,
 )

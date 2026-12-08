@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """run.sh crea backend/.env con permisos 0600, aunque el umask sea el habitual (022)."""
 
 from __future__ import annotations

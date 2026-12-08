@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Papel por bolsa: casos de oro del dueño (SPEC 11) y costo con parámetros ficticios."""
 
 from decimal import Decimal

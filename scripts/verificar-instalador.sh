@@ -64,3 +64,4 @@ if [ "$sha_instalado" != "$esperado" ]; then
   exit 1
 fi
 echo "verificar-instalador: OK, el instalador instalado es el de $commit (SHA256 $esperado)"
+# SPDX-License-Identifier: AGPL-3.0-or-later

@@ -288,7 +288,7 @@ cabeceras de seguridad y sin `X-Robots-Tag`; `http://` -> 301 a `https://madypac
 -> 301; `/prize` y `/wp-json/` -> 410; `robots.txt` y `sitemap.xml` 200; `/api/salud` desde afuera -> 403 y local -> 200; los
 atajos del panel, `/staging` y `/testing` siguen andando. Ese día se vieron tres defectos, corregidos en las plantillas de
 este repo (#58) y **aplicados en el servidor el 05/11/2026 por la tarde** (DevOps, con el release `ddb93e3`): las URL `.php`
-respondían **503** (el Apache de Ferozo las manda a un FastCGI inactivo; ahora la regla de redirecciones les da 410), `www`
+respondían **503** (el Apache del panel de hosting las manda a un FastCGI inactivo; ahora la regla de redirecciones les da 410), `www`
 respondía 200 en vez de redirigir al apex (ahora redirige con 301) y en los 301 con `?gclid=` o `?utm_*` la consulta quedaba
 después del ancla (`/#contacto?gclid=X`, donde las campañas la pierden; ahora queda antes: `/?gclid=X#contacto`). Respaldos
 de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.conf.bak-20261105`. Verificado con
@@ -298,7 +298,7 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
 1. Hay un primer despliegue sano: `readlink /opt/apache/madypack/current` apunta al commit esperado,
    `systemctl status madypack.service` está activo y `curl -s http://127.0.0.1:8001/api/salud` devuelve ese commit.
 2. Contraseña SMTP cargada y prueba de envío a una casilla propia del dueño con código 0.
-3. Respaldo completo del WordPress (cuenta `c2041801`, a confirmar antes de tocar) **con restauración probada**.
+3. Respaldo completo del WordPress (cuenta `<cuenta-del-hosting>`, a confirmar antes de tocar) **con restauración probada**.
 4. El archivo de redirecciones está en la ruta del `Include` (a confirmar por DevOps; por defecto
    `/opt/apache/conf/redirecciones-madypack.conf`), armado con `deploy/redirecciones-apache.conf.ejemplo` **en la versión
    con barra inicial (PR #53)**: la anterior no funciona dentro de un VirtualHost.
@@ -306,7 +306,7 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
    `curl --resolve prueba-corte.madypack.com.ar:443:127.0.0.1`: portada, `/contacto/` -> 301 a `/#contacto`,
    `/quienes-somos/` -> 301 a `/`, `/prize` y `/wp-json/` -> 410, `/robots.txt` y `/sitemap.xml`, y el formulario
    (`POST /api/cotizaciones` con `Accept: application/json`).
-6. Regla operativa del panel (confirmada por DevOps): Ferozo administra los vhosts de `/opt/apache/conf/vhosts/` y **puede
+6. Regla operativa del panel (confirmada por DevOps): El panel de hosting administra los vhosts de `/opt/apache/conf/vhosts/` y **puede
    sobrescribir `madypack.com.ar.conf`** si alguien cambia ese dominio desde su interfaz web (versión de PHP, certificados
    SSL, opciones de redirección). Después del corte **no se toca ese dominio desde el panel**: si pasara, se perdería la
    configuración del sitio nuevo hasta restaurarla (el WordPress ya no está para volver a mostrarse). El staging se mantiene
@@ -372,10 +372,10 @@ del corte), `/opt/apache/bin/httpd -t` y `systemctl reload httpd`.
 
 **Qué se verificó y qué no.** La plantilla se validó con `apache2 -t` (Apache 2.4.69 de Debian, certificado autofirmado y las
 redirecciones reales incluidas), y las reglas de redirección (`.php` -> 410, `www` -> apex, consulta antes del ancla) se
-probaron además con un Apache 2.4 real antes de aplicarlas. El 05/11/2026 DevOps las aplicó en el servidor de DonWeb
+probaron además con un Apache 2.4 real antes de aplicarlas. El 05/11/2026 DevOps las aplicó en el servidor del proveedor
 (`/opt/apache/bin/httpd -t` dio `Syntax OK` y la recarga no dio errores) y `scripts/verificar-sitio.sh` dio 37 correctas y 0
 con falla, tanto desde el servidor como desde afuera. Las líneas SSL, los alias y los atajos del panel del vhost real no se
-copian de la plantilla: se conservan del vhost de DonWeb.
+copian de la plantilla: se conservan del vhost del proveedor.
 
 ### Formato de log con la IP de la conexión (`combined_cip`)
 
@@ -400,7 +400,7 @@ Cloudflare de lo que llega directo a la IP del VPS: según DevOps, los puertos 8
 toma el apodo como texto y cada línea del access log sale como la palabra `combined_cip` (probado con Apache 2.4.69). El log quedaría
 inservible, también para mady-hub, sin ningún aviso. Por eso la verificación del paso 5 de abajo no es opcional.
 
-**Si Ferozo regenera el vhost.** El panel puede sobrescribir `madypack.com.ar.conf` (ver "Corte", punto 6). Si pasa, los dos `CustomLog`
+**Si el panel de hosting regenera el vhost.** El panel puede sobrescribir `madypack.com.ar.conf` (ver "Corte", punto 6). Si pasa, los dos `CustomLog`
 vuelven a `combined`: el sitio y el log siguen válidos, pero el log deja de traer `%{c}a`. El include no se pierde: queda en `conf.d`,
 sin uso. Para recuperar el campo (DevOps, con OK del dueño, porque es un cambio en el servidor), con `curl -4 -sI https://madypack.com.ar/`
 antes y después:
@@ -409,7 +409,7 @@ antes y después:
 2. Respaldar el vhost: `cp -p <vhost de madypack.com.ar> <vhost>.bak-<fecha>`.
 3. En los dos `CustomLog` del access log de madypack (80 y 443), cambiar `combined` por `combined_cip`. Nada más.
 4. `/opt/apache/bin/httpd -t` y `systemctl reload httpd`.
-5. Verificar con una petición de prueba y mirar el access log de madypack (el que lee mady-hub, `/opt/apache/domlogs/c2041801-access_log`):
+5. Verificar con una petición de prueba y mirar el access log de madypack (el que lee mady-hub, `/opt/apache/domlogs/<cuenta-del-hosting>-access_log`):
    `curl -4 -s -o /dev/null "https://madypack.com.ar/?prueba-cip=1"` y `grep prueba-cip <access log> | tail -n 1`. La línea tiene que ser la de
    siempre con una IP al final; si dice solo `combined_cip` o no tiene la IP, volver atrás.
 
@@ -419,7 +419,7 @@ antes y después:
 **Qué se verificó y qué no.** Con un Apache 2.4.69 de Debian y peticiones de prueba se vio que, con el include, la línea del log es la de
 `combined` más la IP de la conexión; que sin el include el log sale como `combined_cip` (y `httpd -t` no avisa); y que el orden de carga no
 importa. La prueba `backend/tests/deploy/test_logformat.py` ata el formato a `combined` + `%{c}a` y valida la línea con `apache2 -t`. No
-se verificó en este repo qué hace Ferozo al regenerar el vhost: es lo que informó DevOps.
+se verificó en este repo qué hace el panel de hosting al regenerar el vhost: es lo que informó DevOps.
 
 ## Respaldo y restauración de la base (producción)
 **Estado: PROPUESTA, sin aplicar en el servidor.** El 05/11/2026 DevOps confirmó que no hay ningún respaldo programado de
@@ -445,6 +445,7 @@ Si la unidad no está instalada, no se corre a mano: se instala primero con el O
 - **Copia cifrada.** Junto a cada respaldo se genera `madypack-….db.age` en `/var/lib/madypack-cifrados` (modo 640, también 14, misma poda), cifrada con la clave pública de `/etc/madypack/respaldo-age.pub`. El respaldo sin cifrar sigue en 600 y es el que se usa para restaurar rápido en este servidor. Si el cifrado falla, el respaldo sin cifrar igual se hace, no se poda nada y la unidad queda en error.
 - **Cuánto se pierde.** Hasta 24 horas de cotizaciones. El correo interno de cada cotización (asunto "Cotización web · …")
   queda además en la casilla de destino, si el envío funcionó.
+- **Modo `--solo-cifrado` (decisión del dueño D9, 06/12/2026; opt-in, la unidad actual no lo usa).** Con `--cifrar-para ARCHIVO --solo-cifrado` el respaldo local queda **solo cifrado**: se respalda y se verifica (`integrity_check`) en una carpeta temporal privada, se cifra a `madypack-….db.age` (más su `.sha256`) en `--destino` (y también en `--destino-cifrado`, si se pasa) y lo que estaba en claro se borra: en `--destino` no queda ningún `.db`. `--conservar N` poda las `.age`. El programa imprime el SHA-256 del respaldo **en claro** para comprobar una restauración (`age -d -i CLAVE_PRIVADA madypack-….db.age | sha256sum` tiene que dar el mismo). Si el cifrado falla sale con 1 y no deja ningún respaldo en claro. Los `.db` en claro que ya hubiera en `--destino` no se tocan: retirarlos es un paso aparte del plan de DevOps, con OK del dueño. Para activarlo, cambiar el `ExecStart` de la unidad a `--destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --solo-cifrado` (más `--destino-cifrado /var/lib/madypack-cifrados` si se sigue sacando la copia). `estado_respaldo` (el parte de estado) y `parte-diario` no dependen del `.db` en claro: el primero escribe solo la hora en `ultimo-respaldo.json` y el segundo solo lee ese archivo. **Restaurar** parte del `.age`: `verificar_respaldo RESPALDO.db.age --identidad CLAVE_PRIVADA` (descifra y restaura en una carpeta temporal; ver `docs/verificacion-restauracion.md`).
 - **Los respaldos tienen datos personales.** Quedan 600, en una carpeta 700 del usuario `madypack`; 14 días es más corto que
   cualquier plazo de retención que se elija en el Issue #11. Si cambia ese plazo, el de los respaldos nunca debe superarlo.
   Si alguien pide la baja de sus datos, desaparecen de los respaldos a más tardar a los 14 días.
@@ -477,7 +478,7 @@ respaldos ya hechos quedan). Un respaldo que falla no avisa a nadie todavía: se
   `restrict,from="<IP de vps-datamaq>",command="rrsync -ro /var/lib/madypack-cifrados" ssh-ed25519 AAAA… bkp-madypack@vps-datamaq`.
   La llave privada nace en `vps-datamaq` y no sale de ahí.
 - **En `vps-datamaq`:** un timer diario (04:30, después del respaldo de las 03:30) que trae los `.age`, con permisos 600, y deja 14. La retención de 12 meses (Issue #11) no se alarga: nada se guarda más de 14 días.
-- **Qué cubre y qué no.** Cubre falla de disco o compromiso de uno de los dos servidores, y borrados por error. No cubre un problema de la cuenta o de DonWeb, porque ambos servidores son del mismo proveedor.
+- **Qué cubre y qué no.** Cubre falla de disco o compromiso de uno de los dos servidores, y borrados por error. No cubre un problema de la cuenta o del proveedor, porque ambos servidores son del mismo proveedor.
 
 El aviso por Telegram vive ahora en el repo mady-hub.
 
@@ -538,9 +539,9 @@ age -d -i ~/.config/madypack/respaldo-age.txt -o madypack-AAAAMMDD-HHMMSS.db mad
 | Servicio | `madypack.service`, `enabled` y activo; 2 workers de uvicorn en `127.0.0.1:8001` |
 | Usuario del servicio | `madypack` |
 | Carpeta de releases | `/opt/apache/madypack` (`releases/<commit>`, `current` atómico, venv en `/opt/apache/madypack/venv`) |
-| Archivo de entorno | `/etc/madypack/produccion.env` (root:root 0600: systemd lee el `EnvironmentFile` como root antes de arrancar el servicio; el usuario de la aplicación no necesita leerlo; `ENTORNO=prod`, correo habilitado, SMTP por `vps-5455262-x.dattaweb.com:587` con STARTTLS) |
+| Archivo de entorno | `/etc/madypack/produccion.env` (root:root 0600: systemd lee el `EnvironmentFile` como root antes de arrancar el servicio; el usuario de la aplicación no necesita leerlo; `ENTORNO=prod`, correo habilitado, SMTP por `<host-del-servidor>:587` con STARTTLS) |
 | Redirecciones de WordPress | `/opt/apache/conf/redirecciones-madypack.conf` (copia de `deploy/redirecciones-apache.conf.ejemplo`, incluida con `Include` desde el vhost) |
-| Vhost | `/opt/apache/conf/vhosts/madypack.com.ar.conf`, **administrado por Ferozo**: no tocar ese dominio desde el panel (puede sobrescribirlo). Plantilla: `deploy/vhost-produccion.conf.ejemplo` |
+| Vhost | `/opt/apache/conf/vhosts/madypack.com.ar.conf`, **administrado por el panel de hosting**: no tocar ese dominio desde el panel (puede sobrescribirlo). Plantilla: `deploy/vhost-produccion.conf.ejemplo` |
 | Vhost de ensayo | `prueba-corte.madypack.com.ar` (solo localhost, hacia el 8001) |
 | Handler PHP global | `/opt/apache/conf.d/05-handler.conf` manda todo `.php` a un FastCGI inactivo: por eso la regla de redirecciones da 410 a los `.php` (sin ella, 503) |
 | Correo | el servidor de correo (Exim) pide `AUTH LOGIN` tras STARTTLS en el 587; la casilla `cotizacion@madypack.com.ar` es un buzón real, no un alias |
@@ -897,3 +898,27 @@ systemctl daemon-reload
 - [ ] Recargar `madypack-respaldo.service` con la unidad nueva (`daemon-reload`), después del merge y del despliegue, con OK del dueño.
 - [ ] Verificar después del próximo respaldo diario (03:30): `/var/lib/madypack-exportes/ultimo-respaldo.json` existe, con `respaldo_utc` reciente y permisos `-rw-r----- madypack madypack-exportes`.
 - [ ] Confirmar que `mady-hub` lo lee (y no lee otros archivos de la carpeta).
+
+### Copia en Cloudflare R2 (decisión del dueño, 05/12/2026; falta aplicar)
+La copia **ya cifrada con age** se sube a un bucket de R2 (`madypack-respaldos`, bloqueo de 14 días y ciclo de vida de 15 días, configurados en el panel de Cloudflare, no en el código). Procedimiento completo y pasos del dueño: `docs/procedimiento-respaldo-r2.md` (repo `mady`).
+- **Código:** `backend/src/cotizaciones/infrastructure/subir_respaldo_r2.py`, solo biblioteca estándar (firma SigV4 con `hmac` y `hashlib`, `urllib`): **no agrega dependencias** al servidor ni a `requirements`.
+- **Unidades (borrador):** `deploy/madypack-respaldo-r2.service` (oneshot, usuario `madypack`) y `deploy/madypack-respaldo-r2.timer` (04:00, después del respaldo de las 03:30).
+- **Credenciales:** `/etc/madypack/r2.env` (600, root) con `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`; la unidad lo lee con `EnvironmentFile=-` (el guion lo hace opcional). **Sin ese archivo está apagado**: sale con 0 y no toca el respaldo local.
+- **Qué sube y qué no:** solo los `madypack-*.db.age`. Nunca la base en claro ni el `.sha256`. Nunca borra ni sobrescribe: `HEAD` primero (si existe, no se toca; con otro tamaño es un error) y `PUT` con `If-None-Match: *`.
+- **Estado para el parte:** escribe `ultimo-respaldo-r2.json` en la carpeta del export con `ultima_copia_utc`, `edad_horas` y `estado`: `ok`; `alerta` (a más de 36 h o sin copia en R2); `apagado` (falta la configuración de R2, sale con 0); `sin_origen` (la carpeta de copias no existe o no tiene ningún `.db.age`, sale con 1). No hay `OnFailure=`: la alerta es el parte diario.
+- **Carpeta de origen:** `R2_ORIGEN`, por defecto `/var/lib/respaldo-externo/madypack` (madypack:respaldo-externo 2750, confirmada por DevOps).
+- **Rollback:** `systemctl disable --now madypack-respaldo-r2.timer` y borrar `/etc/madypack/r2.env`; para cortar el acceso, revocar el token en el panel.
+
+### Modo del CTA: `MADY_CTA_ASISTIDO` y `CTA_ASISTIDO` deben valer lo mismo (épica #474)
+Nombres del dueño (06/12/2026): «directo» = `false`, «asistido» = `true`. Los nombres viejos `MADY_CTA_FILTRO` y `CTA_FILTRO` se aceptan como alias con un aviso; si conviven con valores distintos, el instalador aborta y el backend no arranca (`docs/cta-modo.md`).
+Son **dos variables en dos lugares** y las dos son booleanas (`true` o `false` en minúsculas; vacía o ausente = `false`):
+
+| Variable | Dónde | Qué decide | Cómo se aplica |
+|---|---|---|---|
+| `MADY_CTA_ASISTIDO` | `instalar.env` | qué HTML y JS se publican (bloques `mp-cta:*`, `formulario-config.js`) | **reinstalar** el release; si Cloudflare cachea el JS, purgar `formulario-config.js` |
+| `CTA_ASISTIDO` | entorno del backend (`produccion.env`) | si existe `POST /api/consultas` («Escribinos») y la entrega del WhatsApp por correo | **reiniciar** el servicio |
+
+**Se activan juntas y en este orden:** primero `CTA_ASISTIDO=true` y reiniciar (la ruta existe, nadie la usa todavía), después `MADY_CTA_ASISTIDO=true` y reinstalar. Para apagar, al revés. **Si difieren:** con `MADY_CTA_ASISTIDO=true` y `CTA_ASISTIDO=false` el formulario «Escribinos» se ve pero `/api/consultas` responde 404 (el visitante no puede enviar); con `MADY_CTA_ASISTIDO=false` y `CTA_ASISTIDO=true` la ruta existe sin ninguna página que la use (superficie sin usar, no un fallo visible).
+
+**Qué verifica el instalador** (nada de esto depende del backend): `MADY_CTA_ASISTIDO` debe ser `true` o `false`; cualquier línea con `mp-cta` que no sea un marcador válido (en una línea propia, `<!-- mp-cta:original -->`, `<!-- mp-cta:filtro -->` o `<!-- /mp-cta -->`, o su forma `/* … */` dentro de un `<script>`) aborta con el archivo y la línea; al terminar no puede quedar `__CTA_FILTRO__` ni un marcador `mp-cta` sin resolver en lo que se publica. Si algo falla, no se activa ningún release.
+**Chequeo automático de la coincidencia:** el instalador no lee el entorno del backend (es otro archivo, y puede tener secretos), así que no puede comparar. La comparación se hace desde afuera, solo con lecturas: la página publica `ctaFiltro` en `formulario-config.js` y la ruta del backend responde 405 (existe) o 404 (no existe) a un `GET /api/consultas`. Ver `docs/cta-modo.md`.

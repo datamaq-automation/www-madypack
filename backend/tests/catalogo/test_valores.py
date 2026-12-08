@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Objetos de valor del catálogo: medida, cantidad y combinación."""
 
 import pytest

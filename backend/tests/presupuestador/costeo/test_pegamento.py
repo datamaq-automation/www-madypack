@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Pegamento por bolsa con parámetros ficticios."""
 
 from decimal import Decimal

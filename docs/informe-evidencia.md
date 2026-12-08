@@ -4,7 +4,7 @@ Borrador técnico para ISO 27001 (cláusulas 9.1 y 9.2, A.8.8; opción A, alinea
 
 ## Comando
 ```
-python -m cotizaciones.infrastructure.informe_evidencia [--db BASE] [--estado-respaldo ultimo-respaldo.json] [--plazo-meses 12] [--auditar] [--salida informe.md]
+PYTHONPATH=src python -m tools.informe_evidencia [--db BASE] [--estado-respaldo ultimo-respaldo.json] [--plazo-meses 12] [--auditar] [--salida informe.md]
 ```
 Sin opciones mide solo el repo, sin leer el `.env`. `--db` y `--estado-respaldo` se usan en el servidor (con OK del dueño; son lecturas). `--auditar` corre `pip-audit` si está instalado y consulta la red.
 

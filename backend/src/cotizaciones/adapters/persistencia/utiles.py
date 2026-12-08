@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Repositorio de cotizaciones sobre SQLite. La base vive fuera de frontend/ (carpeta pública)."""
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ from pathlib import Path
 from typing import Final, cast
 
 from cotizaciones.application.modelos import (
+    CANALES_ENTRADA,
+    CanalEntrada,
     EstadoComercial,
     EstadoConfirmacion,
     EstadoMail,
@@ -210,4 +213,12 @@ def _a_registro(fila: sqlite3.Row) -> Registro:
             if fila["primera_respuesta_en"] is None
             else datetime.fromisoformat(fila["primera_respuesta_en"])
         ),
+        canal_entrada=_canal_entrada(fila["canal_entrada"]),
     )
+
+
+def _canal_entrada(valor: str) -> CanalEntrada:
+    """Un valor desconocido en la base es un error de datos: falla en vez de adivinar."""
+    if valor not in CANALES_ENTRADA:
+        raise ValueError(f"canal_entrada desconocido: {valor!r}")
+    return valor

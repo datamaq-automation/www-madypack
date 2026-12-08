@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reseñas de Google desde Places API (New). Solo lectura, timeout corto y caché en memoria.
 
 Pide `GET /v1/places/{id}?languageCode=es` con la máscara de campos mínima. La clave viaja en la

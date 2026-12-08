@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Seguimiento comercial por línea de comandos, datos en tmp_path."""
 
 from __future__ import annotations

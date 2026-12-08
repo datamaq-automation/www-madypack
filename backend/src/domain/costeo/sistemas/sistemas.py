@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Sistemas de costo: estrategias que deciden qué elementos entran en el costo.
 
 Cada sistema declara su alcance (qué grupos de elementos incluye). El costo suma solo esos.
@@ -49,6 +50,7 @@ class ElementosDelCosto:
     indirectos_de_produccion: Decimal | None = None
     administracion: Decimal | None = None
     comercializacion: Decimal | None = None
+    # Gastos financieros: fuera del costo de producto; ver DesgloseDelPrecio.
     financieros: Decimal | None = None
 
     def valores(self) -> dict[str, Decimal | None]:
@@ -114,12 +116,13 @@ class _Sistema:
 COMPLETO_POR_ABSORCION: SistemaDeCosto = _Sistema(
     "completo-por-absorcion", elementos_del_alcance(Alcance.PRODUCCION)
 )
+# El integral es el costo de producto: producción, administración y comercialización. Los gastos
+# financieros van en un renglón aparte (DesgloseDelPrecio), nunca dentro de este costo.
 COMPLETO_INTEGRAL: SistemaDeCosto = _Sistema(
     "completo-integral",
     elementos_del_alcance(Alcance.PRODUCCION)
     | elementos_del_alcance(Alcance.ADMINISTRACION)
-    | elementos_del_alcance(Alcance.COMERCIALIZACION)
-    | elementos_del_alcance(Alcance.FINANCIEROS),
+    | elementos_del_alcance(Alcance.COMERCIALIZACION),
 )
 VARIABLE_RESULTANTE: SistemaDeCosto = _Sistema(
     "variable-resultante", elementos_del_alcance(Alcance.VARIABLE)
@@ -128,3 +131,21 @@ VARIABLE_RESULTANTE: SistemaDeCosto = _Sistema(
 # elementos; este sistema solo suma el alcance integral.
 COMPLETO_NORMALIZADO_INTEGRAL: SistemaDeCosto = COMPLETO_INTEGRAL
 SISTEMA_VIGENTE: SistemaDeCosto = COMPLETO_NORMALIZADO_INTEGRAL
+
+
+@dataclass(frozen=True, slots=True)
+class DesgloseDelPrecio:
+    """Dos renglones separados: el costo de producto y los gastos financieros (decisión del dueño,
+    07/12/2026). El precio final incluye ambos, pero nunca se mezclan en el costo de producto.
+
+    Si falta cualquiera, el total queda pendiente (None): nunca se suma un cero en su lugar.
+    """
+
+    costo_de_producto: Decimal | None
+    gastos_financieros: Decimal | None
+
+    @property
+    def total(self) -> Decimal | None:
+        if self.costo_de_producto is None or self.gastos_financieros is None:
+            return None
+        return self.costo_de_producto + self.gastos_financieros

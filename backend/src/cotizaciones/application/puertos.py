@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Puertos: lo que la aplicación necesita del exterior. Los adaptadores los implementan."""
 
 from __future__ import annotations
@@ -57,6 +58,11 @@ class RepositorioCotizaciones(Protocol):
     def contar_rechazo(self, motivo: str, momento: datetime) -> None:
         """Suma 1 al contador del día de negocio de `momento` para ese motivo. Solo cuenta: no
         guarda IP, hash ni contenido."""
+        ...
+
+    def contar_clic_whatsapp(self, canal: str, momento: datetime) -> None:
+        """Suma 1 a los clics a WhatsApp del día de negocio de `momento` para ese canal de
+        atribución (SPEC 20). Solo cuenta: no guarda IP, hash ni contenido."""
         ...
 
     def contar_intentos(self, ip_hash: str, desde: datetime) -> int:

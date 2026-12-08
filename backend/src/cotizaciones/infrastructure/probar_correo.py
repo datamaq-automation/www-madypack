@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Manda UN mail de prueba con datos ficticios para verificar el SMTP.
 
 Uso: ./run.sh probar-correo --destino <casilla>

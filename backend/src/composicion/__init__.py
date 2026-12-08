@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Raíz de composición (decisión del dueño, 23/11/2026, opción A).
 
 Es el único paquete que conoce a la vez `cotizaciones` y `presupuestador`. Arma las piezas que

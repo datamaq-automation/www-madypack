@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Comando de reenvío de mails pendientes o fallidos.
 
 Uso: ./run.sh reenviar-pendientes [--confirmar] [--lote N] [--pausa SEGUNDOS]
@@ -34,6 +35,7 @@ def ejecutar_reenvio(
     repo = repositorio or RepositorioSQLite(
         ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
     )
+    entrega_whatsapp = ajustes.cta_asistido and ajustes.mail_whatsapp_consultas
     if confirmar and not ajustes.mail_habilitado:
         return 2, (
             "MAIL_HABILITADO=false: no se envió nada. Poné MAIL_HABILITADO=true en backend/.env "
@@ -50,6 +52,7 @@ def ejecutar_reenvio(
             lote,
             pausa,
             pausar,
+            entrega_whatsapp=entrega_whatsapp,
         ).ejecutar(confirmar=False)
         return 0, _texto(resumen)
 
@@ -66,6 +69,7 @@ def ejecutar_reenvio(
         lote,
         pausa,
         pausar,
+        entrega_whatsapp=entrega_whatsapp,
     ).ejecutar(confirmar=True)
     return (1 if resumen.fallidos else 0), _texto(resumen)
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Capacidad de una ruta por etapa: el cuello de botella (dominio puro).
 
 Cada etapa tiene su capacidad normal, calculada con PoliticaDeCapacidadNormal.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Repositorio de cotizaciones sobre SQLite. La base vive fuera de frontend/ (carpeta pública)."""
 
 from __future__ import annotations
@@ -59,6 +60,9 @@ def agregar_columnas_faltantes(con: sqlite3.Connection, plazo_meses: int) -> Non
         # no se reescribe ningún dato. Revertir es DROP COLUMN de estas dos; no borra filas.
         "estado_comercial": "TEXT NOT NULL DEFAULT 'nueva'",
         "primera_respuesta_en": "TEXT",
+        # Canal de entrada (SPEC 20). Las filas anteriores quedan «formulario» por el DEFAULT: no
+        # se reescribe ningún dato. Revertir es DROP COLUMN canal_entrada; no borra filas.
+        "canal_entrada": "TEXT NOT NULL DEFAULT 'formulario'",
     }
     for columna, tipo in nuevas.items():
         if columna not in existentes:
