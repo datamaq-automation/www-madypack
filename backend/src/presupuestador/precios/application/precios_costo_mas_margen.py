@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from catalogo.valores import Cantidad, Combinacion, todas_las_combinaciones
 from domain.precios.politica import (
+    BASE_POR_DEFECTO,
     BASES_DEL_MARGEN,
     CostoDeLaCombinacion,
     precio_con_margen,
@@ -26,7 +27,7 @@ class PreciosCostoMasMargen:
         costos: CostoDeLaCombinacion,
         margen: Decimal,
         cantidad_de_referencia: int,
-        base_margen: str = "variable",
+        base_margen: str = BASE_POR_DEFECTO,
         version: str = "",
     ) -> None:
         if cantidad_de_referencia <= 0:
