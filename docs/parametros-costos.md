@@ -1,5 +1,7 @@
 # Parámetros de costos y márgenes (archivo YAML fuera del repo)
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 > **Provisorio:** los precios de insumos (papel por kilo, pegamento) se reemplazan por la lectura de compras de
 > Xubio. Hasta entonces, un valor faltante es «pendiente», nunca cero. Ver `docs/inventario-responsabilidades.md`.
 

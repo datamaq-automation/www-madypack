@@ -1,5 +1,7 @@
 # Raíz de composición: fuentes de precios
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Decisión del dueño (23/11/2026, opción A) y decisión técnica posterior: la raíz de composición es el paquete `backend/src/composicion/`. Es el único que conoce a la vez `cotizaciones` y `presupuestador`. Ni `cotizaciones` ni `presupuestador` se importan entre sí, y el entry point de uvicorn no cambia.
 
 ## Diagrama
