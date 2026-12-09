@@ -1,5 +1,7 @@
 # SRS-SPECS: www-madypack — Single Source of Truth (SSOT) y especificación
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Estado: borrador (29/11/2026). Plantilla: `datamaq-automation/spec/backend/srs-spec-backend-fastapi.md` (piloto:
 xubio-replica). Este documento es la especificación del repo; **no repite reglas** que viven en otro doc: las
 referencia. Las reglas de operación de la orquestación viven en `mady/CLAUDE.md` y `AGENTS.md`.

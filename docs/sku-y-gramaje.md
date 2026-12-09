@@ -1,5 +1,7 @@
 # SKU propio con gramaje: diseño de identidad, lista y correspondencia
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Estado: diseño (29/11/2026). Decisión del dueño: respetar las planillas de Google; el código de producto es el SKU
 propio (`120819M100SML` = modelo, papel M|B, gramaje 080|100, sufijo) con el gramaje incluido. `BOLSA-xxx` se retira
 con un alias temporal. El catálogo público del sitio **no cambia** (lo decide ventas).
