@@ -1,5 +1,7 @@
 # Arquitectura DDD de www-madypack: contextos, lenguaje y reglas
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Estado: **propuesta para revisión** (29/11/2026). Primer paso de la prioridad «arquitectura primero, valores en
 MySQL» (`docs/gestion/decision-sistema-de-costo.md` del repo padre). No cambia código. Lo verá xubio-api como
 contrato de su simulador. No contiene valores reales: ni costos, ni márgenes, ni precios.

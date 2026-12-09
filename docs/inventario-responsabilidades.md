@@ -1,5 +1,7 @@
 # Inventario de responsabilidades de www-madypack
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Estado: 30/11/2026. Sin datos reales: qué hace cada parte, dónde guarda sus datos y cómo se clasifica.
 Regla vigente: **Xubio es la única fuente de verdad y no se duplica**.
 
