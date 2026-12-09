@@ -22,7 +22,7 @@ Partir de `docs/parametros-costos.ejemplo.yaml`, copiarlo a un archivo real con 
 | `maquinas` | Por máquina: costo hora variable y fijo, velocidad ideal, disponibilidad A, performance P, horas de preparación. |
 | `pegamento` | Cobertura (g/m²) y precio del kilo, de solapa y de fondo. |
 | `catalogo` | Gramaje por papel, máquina que fabrica, costo de manija y de logo por bolsa. |
-| `precios` | Margen (fracción sobre el costo variable) y cantidad de referencia (mínimo 1.000). |
+| `precios` | Margen (fracción sobre el costo completo) y cantidad de referencia (mínimo 1.000). |
 
 Detalle y unidades: `docs/parametros-costos.md`.
 
@@ -36,5 +36,5 @@ Detalle y unidades: `docs/parametros-costos.md`.
 - Las pruebas usan datos ficticios escritos en un directorio temporal.
 
 ## Pendientes del dueño
-- Confirmar si el margen se aplica sobre el costo variable (opción B, implementada) o sobre el costo estándar.
+- Base del margen: costo completo (decisión del dueño, 23/11/2026; vigente desde #545). Sin pendiente.
 - D-09-3 (IVA en la lista de Xubio) **no aplica** a este camino, porque el costeo ya sale sin IVA. Sigue vigente solo si se reactiva Xubio.
