@@ -69,7 +69,7 @@ facturación o costos de insumos hasta que el dueño levante la postergación de
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
 | `presupuestador/precios/dominio/indicadores.py` | Margen de contribución y de ganancia | Ninguno | — | propio, Xubio no lo tiene | 70 |
-| `presupuestador/precios/dominio/margen.py`, `backend/src/domain/precios/pedido_minimo.py`, `variable_competencia.py` | Políticas de margen, pedido mínimo y competencia | Valores con vigencia | — | propio | 141 + 132 + 35 |
+| `backend/src/domain/precios/margen.py`, `backend/src/domain/precios/pedido_minimo.py`, `backend/src/domain/precios/variable_competencia.py` | Políticas de margen, pedido mínimo y competencia | Valores con vigencia | — | propio | 141 + 132 + 35 |
 | `presupuestador/precios/dominio/referencias.py` | Bandas de referencia de competidores | Observaciones (manual o externas) | — | propio (la lista de competidores la fija el dueño) | 90 |
 | `presupuestador/precios/dominio/correspondencia_sku.py`, `gramaje_fijado.py`, `skus_stock.py`, `sku.py` | Código SKU propio, gramaje y tabla de stock | Código en el repo (datos de producto, no de stock) | `ProductoVentaBean.codigo` es la fuente del código | **partido** (ver 6.4): el código se lee de Xubio; los atributos técnicos quedan propios | 47 + 60 + 37 + 54 |
 | `presupuestador/precios/dominio/intercambio.py`, `precios/aplicacion/lista_intercambio.py`, `composicion/lista_intercambio.py` | Genera la lista de precios v2 que se carga en Xubio | Archivo de salida | La lista de precios es de Xubio | **duplicado, migrar a Xubio** | 132 + 66 + 78 |
