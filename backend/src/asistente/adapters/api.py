@@ -12,12 +12,13 @@ módulo no conoce el resto del sitio.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Callable, Mapping
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from asistente.application.conversar import Conversar, Turno
 
@@ -30,8 +31,25 @@ class NuevaConversacion(BaseModel):
     token: str = Field(default="", max_length=4096)
 
 
+# R12: caracteres de control (salvo tab y saltos de línea) y de formato (Cf: override bidi,
+# espacios de ancho cero) no llegan a la conversación: el mensaje se rechaza con 422.
+_SALTOS_PERMITIDOS = frozenset("\t\n\r")
+
+
 class Mensaje(BaseModel):
     texto: str = Field(min_length=1, max_length=LARGO_MAXIMO_MENSAJE)
+
+    @field_validator("texto")
+    @classmethod
+    def _texto_utilizable(cls, texto: str) -> str:
+        if not texto.strip():
+            raise ValueError("el mensaje no puede ser solo espacios")
+        for caracter in texto:
+            if caracter in _SALTOS_PERMITIDOS:
+                continue
+            if unicodedata.category(caracter) in ("Cc", "Cf"):
+                raise ValueError("el mensaje tiene caracteres de control")
+        return texto
 
 
 def crear_router_asistente(
