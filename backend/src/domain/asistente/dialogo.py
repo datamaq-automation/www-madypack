@@ -77,7 +77,8 @@ def con_precio(conv: Conversacion, precio: Decimal | None) -> Paso:
     """Resultado del motor de precios para el pedido confirmado. None: sin precio, deriva."""
     if conv.estado != "precio":
         raise ValueError(f"el precio llega en el estado «precio», no en «{conv.estado}»")
-    if precio is None:
+    # R11: el motor no entrega un precio utilizable (nulo, no finito, no positivo): se deriva.
+    if precio is None or not precio.is_finite() or precio <= 0:
         return _derivar(conv, "sin_precio")
     siguiente = replace(conv, estado="contacto", precio=precio)
     return Paso(siguiente, Respuesta("precio", dato=str(precio)))

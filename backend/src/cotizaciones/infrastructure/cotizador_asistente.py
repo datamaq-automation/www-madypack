@@ -15,7 +15,7 @@ from typing import Protocol
 
 from catalogo.valores import Cantidad, Combinacion, Medida
 from cotizaciones.application.puertos import FuentePrecios
-from cotizaciones.domain.valor import redondear_a_centena
+from cotizaciones.domain.valor import es_precio_utilizable, redondear_a_centena
 
 log = logging.getLogger("asistente")
 
@@ -53,6 +53,8 @@ class CotizadorConFuentePrecios:
         except Exception:
             log.exception("el asistente no pudo calcular el precio")
             return None
-        if unitario is None:
+        # R11: solo se muestra un precio unitario utilizable (positivo y en centavos).
+        if unitario is None or not es_precio_utilizable(unitario):
+            log.warning("el asistente recibió un precio unitario no utilizable")
             return None
         return redondear_a_centena(unitario * cantidad.unidades)
