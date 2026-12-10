@@ -70,6 +70,14 @@ def test_costo_o_margen_invalidos_se_rechazan(costo: str, margen: str) -> None:
         precio_con_margen(Decimal(costo), Decimal(margen))
 
 
+@pytest.mark.parametrize(("costo", "margen"), [("0.001", "0"), ("0.004", "0.1")])
+def test_un_precio_que_redondea_a_cero_no_se_muestra(costo: str, margen: str) -> None:
+    # R11: el motor no entrega un precio de 0,00 ni por debajo del costo: sin precio.
+    c = next(iter(todas_las_combinaciones()))
+    fuente = PreciosCostoMasMargen(CostosFijos(Decimal(costo)), Decimal(margen), 1000)
+    assert fuente.precio_unitario(c, Cantidad(1000)) is None
+
+
 def test_la_fuente_usa_la_cantidad_de_la_linea_y_none_si_no_hay_costo() -> None:
     c = next(iter(todas_las_combinaciones()))
     assert PreciosCostoMasMargen(CostosFijos(Decimal(10)), Decimal("0.5"), 1000).precio_unitario(

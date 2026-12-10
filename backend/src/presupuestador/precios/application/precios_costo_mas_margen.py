@@ -16,6 +16,7 @@ from domain.precios.politica import (
     BASES_DEL_MARGEN,
     CostoDeLaCombinacion,
     precio_con_margen,
+    precio_valido,
 )
 
 
@@ -55,4 +56,8 @@ class PreciosCostoMasMargen:
             costo = self._costos.costo_completo(combinacion, bolsas)
         else:
             costo = self._costos.costo_variable(combinacion, bolsas)
-        return None if costo is None else precio_con_margen(costo, self._margen)
+        if costo is None:
+            return None
+        precio = precio_con_margen(costo, self._margen)
+        # R11: un precio inválido se trata como «sin precio», nunca se muestra.
+        return precio if precio_valido(precio, costo) else None

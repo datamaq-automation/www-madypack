@@ -28,6 +28,18 @@ def precio_con_margen(costo_base: Decimal, margen: Decimal) -> Decimal:
     return (costo_base * (1 + margen)).quantize(ESCALA_DEL_PRECIO, rounding=ROUND_HALF_UP)
 
 
+def precio_de_centavos(precio: Decimal) -> bool:
+    """R11: un precio utilizable es finito, positivo y con como mucho centavos."""
+    return precio.is_finite() and precio > 0 and precio == precio.quantize(ESCALA_DEL_PRECIO)
+
+
+def precio_valido(precio: Decimal, costo_base: Decimal) -> bool:
+    """R11: además de `precio_de_centavos`, el precio no queda debajo del costo base redondeado
+    a centavos (piso de contribución: el margen nunca es negativo)."""
+    piso = costo_base.quantize(ESCALA_DEL_PRECIO, rounding=ROUND_HALF_UP)
+    return precio_de_centavos(precio) and precio >= piso
+
+
 class CostoDeLaCombinacion(Protocol):
     """Puerto: de dónde salen los costos de una bolsa (lo implementa el costeo)."""
 

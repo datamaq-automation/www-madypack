@@ -39,3 +39,8 @@ class ValorEstimado:
 def redondear_a_centena(monto: Decimal) -> Decimal:
     """Redondea al múltiplo de 100 más cercano; en el medio, hacia arriba."""
     return (monto / 100).quantize(Decimal(1), rounding=ROUND_HALF_UP) * 100
+
+
+def es_precio_utilizable(precio: Decimal) -> bool:
+    """R11: un precio unitario se muestra solo si es finito, positivo y con como mucho centavos."""
+    return precio.is_finite() and precio > 0 and precio == precio.quantize(Decimal("0.01"))

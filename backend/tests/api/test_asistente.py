@@ -61,6 +61,32 @@ def test_la_respuesta_nunca_repite_el_texto_del_cliente(tmp_path: Path) -> None:
     assert "script" not in respuesta.text and "ejemplo" not in respuesta.text
 
 
+@pytest.mark.parametrize(
+    "texto",
+    ["   ", "\x00hola", "hola\x1b[31m", "\u202ehola", "ana\u200b@ejemplo.test", "hola\x07"],
+)
+def test_un_mensaje_con_caracteres_de_control_o_solo_espacios_da_422(
+    tmp_path: Path, texto: str
+) -> None:
+    # R12: el texto del cliente se valida antes de llegar a la conversación.
+    cliente = _con_asistente(tmp_path)
+    assert _decir(cliente, _iniciar(cliente), texto).status_code == 422
+
+
+def test_un_texto_con_saltos_y_tabulaciones_se_acepta(tmp_path: Path) -> None:
+    cliente = _con_asistente(tmp_path)
+    assert _decir(cliente, _iniciar(cliente), "2000 bolsas\n\tblancas").status_code == 200
+
+
+def test_una_inyeccion_sql_no_afecta_la_base(tmp_path: Path) -> None:
+    # R12: consultas parametrizadas; el texto del cliente nunca se ejecuta.
+    cliente = _con_asistente(tmp_path)
+    id_ = _iniciar(cliente)
+    ataque = "'); DROP TABLE asistente_conversaciones; --"
+    assert _decir(cliente, id_, ataque).status_code == 200
+    assert _decir(cliente, id_, "2000 bolsas blancas 22x30 con manija sin logo").status_code == 200
+
+
 def test_un_id_desconocido_da_404(tmp_path: Path) -> None:
     assert _decir(_con_asistente(tmp_path), "no-existe", "hola").status_code == 404
 
