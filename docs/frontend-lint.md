@@ -44,6 +44,19 @@ pruebas de pytest que solo leen los archivos de `frontend/`:
 ESLint sigue opcional en `./scripts/ci.sh`. Pasa a obligatorio (el gate falla si falta Node) cuando todas las máquinas
 que corren el gate tengan Node 20 y `npm ci`. Ese cambio es una línea en `scripts/ci.sh` y se avisa antes.
 
+## HTML con htmlhint (#240, ítem 2)
+
+Opción elegida: **htmlhint** (`htmlhint@1.9.2`, fijado en `package.json`), con las reglas por defecto, sobre
+`index.html`, `404.html` y `politica-de-privacidad.html`. Se corre desde `./scripts/ci.sh` junto al lint de JS, con
+`node_modules` de `npm ci`. CSS: sigue validado por `test_validacion_html_css.py` (#421), que corre siempre con pytest.
+Alternativas descartadas: stylelint (suma ~800 líneas de lock y otro conjunto de reglas) y el validador W3C `vnu.jar`
+(exige Java y bajar un jar, no reproducible desde el lock).
+
+Estado: **solo informe**. Hoy htmlhint reporta hallazgos en `index.html` (etiquetas `<a class="mp-card">` y
+`<section id="cotizar">` repetidas en el bloque de cotización, id duplicado): el gate no falla por eso. Pasa a bloqueante
+cuando la lista de hallazgos llegue a cero, en un PR aparte.
+Rollback: quitar el bloque `htmlhint` de `scripts/ci.sh` y revertir `package.json` y `package-lock.json`.
+
 ## Peso de la portada (#240, ítem 4, opción A; #247)
 
 `./scripts/ci.sh` imprime, al final, el peso sin comprimir de `index.html` y de lo que la portada carga (CSS, JS con
