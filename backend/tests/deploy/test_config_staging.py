@@ -5,13 +5,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from pydantic.fields import FieldInfo
+
 from cotizaciones.infrastructure.config import Ajustes
 
 DEPLOY = Path(__file__).resolve().parents[3] / "deploy"
 # Variables de Ajustes que no se fijan en el entorno de staging (tienen valor por defecto o las
 # resuelve el código): COMMIT sale del archivo VERSION del paquete; RUTA_FRONTEND es fija.
-# CTA_FILTRO: alias viejo de CTA_ASISTIDO, solo para .env sin migrar; el ejemplo no lo lleva.
-NO_EN_ENTORNO = {"COMMIT", "RUTA_FRONTEND", "CTA_FILTRO"}
+# CTA_ASISTIDO y CTA_FILTRO son nombres viejos: el ejemplo no los lleva.
+NO_EN_ENTORNO = {"COMMIT", "RUTA_FRONTEND", "CTA_ASISTIDO", "CTA_FILTRO"}
+
+
+def _nombre_de_entorno(nombre: str, campo: FieldInfo) -> str:
+    alias = campo.validation_alias
+    return alias if isinstance(alias, str) else nombre.upper()
 
 
 def _nombres_de_entorno(archivo: Path) -> dict[str, str]:
@@ -26,7 +33,9 @@ def _nombres_de_entorno(archivo: Path) -> dict[str, str]:
 
 
 def test_staging_env_cubre_todas_las_variables_de_ajustes() -> None:
-    esperadas = {campo.upper() for campo in Ajustes.model_fields} - NO_EN_ENTORNO
+    esperadas = {
+        _nombre_de_entorno(nombre, campo) for nombre, campo in Ajustes.model_fields.items()
+    } - NO_EN_ENTORNO
     presentes = set(_nombres_de_entorno(DEPLOY / "staging.env.ejemplo"))
     assert presentes == esperadas, (
         f"faltan: {sorted(esperadas - presentes)}; sobran: {sorted(presentes - esperadas)}"
