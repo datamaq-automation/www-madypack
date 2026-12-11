@@ -1,9 +1,9 @@
 # Plan: modo del CTA (directo / asistido) antes del chatbot
 
-Estado: propuesta para revisión de la orquestadora. Sin código. No cambia lo que ve el público.
+Estado: aprobado (#579). Sin código. No cambia lo que ve el público. Nombre de la variable actualizado a `IS_CTA_ASISTIDO` (épica #580).
 
 **Contexto.** El dueño decidió que el chatbot reemplaza a WhatsApp como CTA principal. Hoy el modo
-es un booleano (`CTA_ASISTIDO`, ver `docs/cta-modo.md`, decisión del 06/12/2026). Se lee en
+es un booleano (`IS_CTA_ASISTIDO`, ver `docs/cta-modo.md`, decisión del 06/12/2026). Se lee en
 `infrastructure/config.py` y llega a `application/registrar_cotizacion.py` (exige necesidad, envía
 el WhatsApp por correo), a `adapters/api/rutas.py` (monta o no «Escribinos») y a
 `infrastructure/app.py` (composición).
@@ -16,7 +16,7 @@ el WhatsApp por correo), a `adapters/api/rutas.py` (monta o no «Escribinos») y
 
 **(b) Enum de modo de CTA: `directo` | `asistido`.** Se define en el dominio de `cotizaciones`
 (`domain/modo_cta.py`, sin FastAPI, SQLite ni SMTP). La aplicación recibe el valor del enum y
-nunca mira la variable de entorno. El adaptador de configuración traduce `CTA_ASISTIDO=true|false`
+nunca mira la variable de entorno. El adaptador de configuración traduce `IS_CTA_ASISTIDO=true|false`
 al enum. Un tercer modo es agregar un valor y sus casos.
 
 ## Recomendación: (b)
@@ -27,7 +27,7 @@ al enum. Un tercer modo es agregar un valor y sus casos.
    `rutas.py` y `app.py` usan el enum.
 
 **Por qué no cambia el contrato del dueño:** la variable de entorno y el instalador siguen
-siendo booleanos (`MADY_CTA_ASISTIDO`, `CTA_ASISTIDO`). El enum vive solo dentro del código. No
+siendo booleanos (`MADY_CTA_ASISTIDO`, `IS_CTA_ASISTIDO`). El enum vive solo dentro del código. No
 hace falta una decisión nueva del dueño para este paso.
 
 **Lo que sí queda para el dueño (nivel 3, después del chatbot):** cómo se configura un tercer modo.
@@ -39,7 +39,7 @@ agregar otra. Se decide cuando haya un modo que configurar.
 1. **Este plan** (docs). Sin código.
 2. **Enum `ModoCta` en el dominio**, con tests de la traducción desde el booleano. Sin uso todavía.
 3. **Aplicación y composición usan `ModoCta`**, con valor por defecto `directo`. El sitio no cambia:
-   las pruebas existentes de `CTA_ASISTIDO=false` y `true` siguen iguales.
+   las pruebas existentes de `IS_CTA_ASISTIDO=false` y `true` siguen iguales.
 4. **Quitar el booleano de la aplicación**, si queda algún uso.
 
 Cada PR: `./scripts/ci.sh` en verde, menos de 400 líneas, sin tocar `frontend/` ni la portada. Los
