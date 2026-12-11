@@ -578,6 +578,62 @@ def test_revertir_sin_release_presente_falla_sin_tocar_current(
     assert _activo(entorno) == A
 
 
+def test_revertir_a_release_podado_falla_sin_tocar_current(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    # Con MADY_CONSERVAR=1 la poda borra A al instalar B: revertir a A ya no tiene release presente.
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl, MADY_CONSERVAR="1").returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl, MADY_CONSERVAR="1").returncode == 0
+    assert not (entorno.raiz / "releases" / A).exists()
+    log_antes = entorno.log.read_text()
+    resultado = _revertir(entorno, A, systemctl, MADY_CONSERVAR="1")
+    assert resultado.returncode == 1, resultado.stderr
+    assert f"no hay release {A}" in resultado.stderr
+    assert "reversión" not in resultado.stdout
+    assert _activo(entorno) == B
+    assert entorno.servido.read_text() == B
+    # Falla antes de tocar el enlace: no hay reinicio nuevo.
+    assert entorno.log.read_text() == log_antes
+
+
+@pytest.mark.parametrize(
+    "commit_invalido",
+    [
+        "",
+        "a" * 39,
+        "a" * 41,
+        "A" * 40,
+        "g" * 40,
+        "../" + "a" * 37,
+        "a" * 40 + "\n",
+    ],
+    ids=[
+        "vacio",
+        "39-caracteres",
+        "41-caracteres",
+        "mayusculas",
+        "no-hexadecimal",
+        "ruta",
+        "salto-de-linea",
+    ],
+)
+def test_revertir_con_sha_invalido_falla_con_uso_sin_tocar_nada(
+    entorno: Entorno, systemctl: Path, commit_invalido: str
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    log_antes = entorno.log.read_text()
+    resultado = _revertir(entorno, commit_invalido, systemctl)
+    assert resultado.returncode == 2, resultado.stderr
+    assert "uso:" in resultado.stderr
+    assert "no hay release" not in resultado.stderr
+    assert _activo(entorno) == A
+    assert entorno.servido.read_text() == A
+    assert entorno.log.read_text() == log_antes
+
+
 def test_revertir_con_chequeo_fallido_sale_con_1(entorno: Entorno, systemctl: Path) -> None:
     _paquete(entorno, A)
     assert _instalar(entorno, A, systemctl).returncode == 0
