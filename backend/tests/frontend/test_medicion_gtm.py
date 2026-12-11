@@ -283,7 +283,7 @@ def test_con_probar_sin_etiquetas_se_dice_que_no_mide(tmp_path: Path) -> None:
     assert any("[madypack] sin_medicion" in i and "no hay etiquetas" in i for i in res["infos"])
 
 
-def test_con_probar_sin_GTM_se_avisa_que_no_hay_dataLayer_y_no_sale_nada_directo(tmp_path: Path) -> None:
+def test_sin_GTM_se_avisa_y_no_sale_nada_directo(tmp_path: Path) -> None:
     # Sin GTM no hay vía de medición: se avisa por depuración y el sitio no envía por su cuenta.
     res = _correr(tmp_path, search=PRUEBA, config={**CONFIG_FICTICIA, "gtm": ""}, pedido=PEDIDO_OK)
     assert any("[madypack] sin_datalayer" in i for i in res["infos"])
