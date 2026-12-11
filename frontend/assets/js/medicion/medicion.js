@@ -16,7 +16,7 @@ import {
   decisionGuardada,
   valorDelBoton,
 } from './consentimiento.js';
-import { camposDeConversion, datosDePedido, datosParaGtm } from './valor.js';
+import { datosDePedido, datosParaGtm } from './valor.js';
 import { crearDepuracion } from './depuracion.js';
 
 const EVENTOS = {
@@ -187,19 +187,8 @@ function iniciar() {
       datos = datos || {};
       /* Pedido: transaction_id siempre; value y currency solo si el servidor dio un valor (SPEC 09). */
       if (nombre === 'pedido') datos = datosDePedido(datos);
-      /* Envío directo a GA4, Meta y Ads. Con envioDirecto en false, lo cuenta GTM (evita el conteo doble). */
-      enviarA('ga4', nombre, () => {
-        if (cfg.envioDirecto && window.gtag && cfg.ga4) window.gtag('event', EVENTOS[nombre].ga, datos);
-      });
-      enviarA('meta', nombre, () => {
-        if (cfg.envioDirecto && window.fbq && cfg.pixel && EVENTOS[nombre].meta) window.fbq('track', EVENTOS[nombre].meta, datos);
-      });
-      enviarA('ads', nombre, () => {
-        const etiqueta = EVENTOS[nombre].ads && cfg.adsConversion && cfg.adsConversion[EVENTOS[nombre].ads];
-        const extra = nombre === 'pedido' ? camposDeConversion(datos) : {};
-        if (cfg.envioDirecto && window.gtag && cfg.ads && etiqueta) window.gtag('event', 'conversion', Object.assign({ send_to: cfg.ads + '/' + etiqueta }, extra));
-      });
-      /* Con GTM, el mismo evento va al dataLayer (solo campos de datosParaGtm) para que los activadores lo vean. */
+      /* GTM es la única vía de medición: el evento va al dataLayer (solo campos de datosParaGtm) y las
+       * etiquetas de GA4, Meta y Ads las disparan desde el contenedor. El sitio no envía nada directo. */
       enviarA('dataLayer', nombre, () => {
         const paraGtm = datosParaGtm(datos);
         if (cfg.gtm && window.dataLayer) {

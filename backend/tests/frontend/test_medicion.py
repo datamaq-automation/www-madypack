@@ -75,6 +75,13 @@ def test_clarity_no_esta_en_la_configuracion_ni_en_el_modulo() -> None:
     assert "clarity" not in MODULO.lower()
 
 
+def test_el_sitio_no_envia_directo_a_las_plataformas() -> None:
+    # GTM es la única vía de medición: el módulo no manda eventos ni conversiones por su cuenta.
+    assert "gtag('event'" not in MODULO
+    assert "'conversion'" not in MODULO
+    assert "fbq('track', EVENTOS" not in MODULO
+
+
 def test_un_error_de_medicion_no_llega_al_formulario() -> None:
     # El registro va en try/catch; el catch avisa por la depuración, sin el detalle del error.
     assert "try {" in MODULO and "} catch {" in MODULO
