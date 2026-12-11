@@ -142,6 +142,10 @@ if [ -n "${MADY_CTA_FILTRO:-}" ]; then
   MADY_CTA_ASISTIDO="${MADY_CTA_ASISTIDO:-$MADY_CTA_FILTRO}"
 fi
 MADY_CTA_ASISTIDO="${MADY_CTA_ASISTIDO:-false}"
+# Token del sitio de Chatwoot (widget, épica #580): solo se usa en modo asistido. Formato del token de Chatwoot.
+if [ "$MADY_CTA_ASISTIDO" = "true" ] && [ -n "${MADY_CHATWOOT_TOKEN:-}" ] && ! [[ "$MADY_CHATWOOT_TOKEN" =~ ^[A-Za-z0-9_-]{8,128}$ ]]; then
+  die "MADY_CHATWOOT_TOKEN debe tener formato [A-Za-z0-9_-]{8,128}"
+fi
 # Clave PÚBLICA (site key) del widget de Cloudflare Turnstile. Opcional. Claves reales 0x…; las de
 # prueba de Cloudflare empiezan con 1x, 2x o 3x. La clave secreta NO va acá: vive en el backend.
 if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && ! [[ "$MADY_TURNSTILE_SITEKEY" =~ ^[0-3]x[A-Za-z0-9_-]{10,}$ ]]; then
@@ -385,6 +389,11 @@ fi
 if [ -f "$cfg_formulario" ]; then
   sed -i -e "s/__CTA_ASISTIDO__/${MADY_CTA_ASISTIDO}/g" -e "s/__CTA_FILTRO__/${MADY_CTA_ASISTIDO}/g" "$cfg_formulario" \
     || die "no se pudo configurar el modo del CTA en $cfg_formulario"
+  # Token del widget de Chatwoot (épica #580): solo se publica en modo asistido; en directo, vacío.
+  token_chatwoot=""
+  if [ "$MADY_CTA_ASISTIDO" = "true" ]; then token_chatwoot="${MADY_CHATWOOT_TOKEN:-}"; fi
+  sed -i "s/__CHATWOOT_TOKEN__/${token_chatwoot}/g" "$cfg_formulario" \
+    || die "no se pudo configurar el token del widget en $cfg_formulario"
 fi
 # Verificación posterior: nada del modo del CTA puede quedar sin resolver en lo que se va a publicar.
 if grep -rlE '__CTA_(ASISTIDO|FILTRO)__' "$tmp/frontend" >/dev/null 2>&1; then
