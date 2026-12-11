@@ -55,45 +55,15 @@ function prepararGoogle() {
 }
 
 function cargarEtiquetas(cfg) {
+  /* GTM es la única vía de medición: el contenedor carga GA4, Ads y Meta. El sitio solo carga el contenedor
+   * y el stub de gtag que escribe en el dataLayer (Consent Mode lo lee desde ahí). Después del consentimiento. */
   if (cfg.gtm) {
-    /* Contenedor de Tag Manager: se carga después del consentimiento, igual que el resto */
-    window.dataLayer = window.dataLayer || [];
+    prepararGoogle();
     window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
     const t = document.createElement('script');
     t.async = true;
     t.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(cfg.gtm);
     document.head.appendChild(t);
-  }
-  if (cfg.ga4 || cfg.ads) {
-    const g = document.createElement('script');
-    g.async = true;
-    g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.ga4 || cfg.ads);
-    document.head.appendChild(g);
-    prepararGoogle();
-    window.gtag('js', new Date());
-    if (cfg.ga4) window.gtag('config', cfg.ga4);
-    if (cfg.ads) window.gtag('config', cfg.ads);
-  }
-  if (cfg.pixel) {
-    /* Código estándar del píxel de Meta */
-    (function (f, b, e, v, n, t, s) {
-      if (f.fbq) return;
-      n = f.fbq = function () {
-        n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-      };
-      if (!f._fbq) f._fbq = n;
-      n.push = n;
-      n.loaded = true;
-      n.version = '2.0';
-      n.queue = [];
-      t = b.createElement(e);
-      t.async = true;
-      t.src = v;
-      s = b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t, s);
-    })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
-    window.fbq('init', cfg.pixel);
-    window.fbq('track', 'PageView');
   }
 }
 

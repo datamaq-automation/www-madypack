@@ -127,8 +127,6 @@ CONFIG_MEDICION_FICTICIA = (
     b"window.MEDICION = {\n"
     b"  ga4: '__GA4__',\n"
     b"  googleAds: '__GOOGLE_ADS__',\n"
-    b"  googleAdsConversion: '__ADS_CONVERSION__',\n"
-    b"  googleAdsConversionFormulario: '__ADS_CONVERSION_FORMULARIO__',\n"
     b"  clarity: '__CLARITY__',\n"
     b"  metaPixel: '__META_PIXEL__',\n"
     b"  gtm: '__GTM__',\n"
@@ -826,15 +824,11 @@ def test_sin_variables_medicion_config_queda_con_valores_vacios(
     )
     assert "ga4: ''," in cfg
     assert "googleAds: ''," in cfg
-    assert "googleAdsConversion: ''," in cfg
-    assert "googleAdsConversionFormulario: ''," in cfg
     assert "clarity: ''," in cfg
     assert "metaPixel: ''," in cfg
     assert "gtm: ''" in cfg
     assert "__GA4__" not in cfg
     assert "__GOOGLE_ADS__" not in cfg
-    assert "__ADS_CONVERSION__" not in cfg
-    assert "__ADS_CONVERSION_FORMULARIO__" not in cfg
     assert "__CLARITY__" not in cfg
     assert "__META_PIXEL__" not in cfg
     assert "__GTM__" not in cfg
@@ -850,8 +844,6 @@ def test_con_variables_validas_quedan_los_valores_en_medicion_config(
         systemctl,
         MADY_GA4="G-12345ABCDE",
         MADY_GOOGLE_ADS="AW-987654321",
-        MADY_ADS_CONVERSION="Conv_Etiqueta-1",
-        MADY_ADS_CONVERSION_FORMULARIO="Conv_Form_9",
         MADY_CLARITY="testclarity99",
         MADY_META_PIXEL="1122334455",
         MADY_GTM="GTM-WGDHKRW8",
@@ -862,8 +854,6 @@ def test_con_variables_validas_quedan_los_valores_en_medicion_config(
     )
     assert "ga4: 'G-12345ABCDE'," in cfg
     assert "googleAds: 'AW-987654321'," in cfg
-    assert "googleAdsConversion: 'Conv_Etiqueta-1'," in cfg
-    assert "googleAdsConversionFormulario: 'Conv_Form_9'," in cfg
     assert "clarity: 'testclarity99'," in cfg
     assert "metaPixel: '1122334455'," in cfg
     assert "gtm: 'GTM-WGDHKRW8'" in cfg
@@ -876,8 +866,6 @@ def test_con_variables_validas_quedan_los_valores_en_medicion_config(
         ("MADY_GA4", "G-invalido_minusculas"),
         ("MADY_GOOGLE_ADS", "AW-ABCDEF"),
         ("MADY_GOOGLE_ADS", "123456789"),
-        ("MADY_ADS_CONVERSION", "conv etiqueta espaciada"),
-        ("MADY_ADS_CONVERSION_FORMULARIO", "form invalido space"),
         ("MADY_CLARITY", "CLARITYMAYUS"),
         ("MADY_META_PIXEL", "pixel_no_numerico"),
         ("MADY_GTM", "gtm-minusculas"),
