@@ -134,3 +134,52 @@ class ClienteAsientosXubio:
         if not isinstance(datos, Mapping):
             raise ErrorGastosXubio("respuesta inesperada")
         return datos
+
+
+def _meses(desde: date, hasta: date) -> list[str]:
+    """Ids AAAAMM de cada mes entre dos fechas, ambos meses incluidos."""
+    ids: list[str] = []
+    anio, mes = desde.year, desde.month
+    while (anio, mes) <= (hasta.year, hasta.month):
+        ids.append(f"{anio:04d}{mes:02d}")
+        anio, mes = (anio + 1, 1) if mes == 12 else (anio, mes + 1)
+    return ids
+
+
+class FuenteDeGastosXubio:
+    """FuenteDeGastos sobre la API oficial: un asiento por mes (AAAAMM); 404 = mes sin datos.
+
+    Junta el cliente con traducir_asiento. Un asiento que no cumple el contrato falla
+    (AsientoInvalido): no se descarta en silencio, porque dejaría un gasto fuera del costo sin
+    avisar. Solo devuelve los renglones cuya fecha cae dentro del rango pedido.
+    """
+
+    def __init__(
+        self,
+        cliente: ClienteAsientosXubio,
+        *,
+        codigo_debe: int,
+        codigo_haber: int,
+        centros: Mapping[str, CentroDeCosto],
+    ) -> None:
+        self._cliente = cliente
+        self._codigo_debe = codigo_debe
+        self._codigo_haber = codigo_haber
+        self._centros = centros
+
+    def renglones(self, desde: date, hasta: date) -> list[RenglonDeGasto]:
+        if desde > hasta:
+            raise ValueError("el rango de fechas está al revés")
+        salida: list[RenglonDeGasto] = []
+        for id_mes in _meses(desde, hasta):
+            bean = self._cliente.asiento(id_mes)
+            if bean is None:
+                continue
+            renglones = traducir_asiento(
+                bean,
+                codigo_debe=self._codigo_debe,
+                codigo_haber=self._codigo_haber,
+                centros=self._centros,
+            )
+            salida.extend(r for r in renglones if desde <= r.periodo <= hasta)
+        return salida
