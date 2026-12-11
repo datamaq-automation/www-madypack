@@ -69,6 +69,15 @@ if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/eslint" ]; t
 else
   omitir_paso eslint "falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)" || exit 1
 fi
+# HTML: htmlhint sobre las páginas públicas. Es solo informe (#240, ítem 2): hoy tiene hallazgos en
+# index.html y no bloquea el gate hasta que queden en cero. Cuando eso pase, se vuelve bloqueante.
+echo "== htmlhint (HTML de las páginas públicas; informe, no bloquea)"
+if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/htmlhint" ]; then
+  (cd "$RAIZ" && node_modules/.bin/htmlhint frontend/index.html frontend/404.html frontend/politica-de-privacidad.html) \
+    || echo "htmlhint: hay hallazgos (informe; ver docs/frontend-lint.md)"
+else
+  echo "htmlhint omitido: falta Node 20+ o 'npm ci' en la raíz (informe, no bloquea)"
+fi
 echo "== peso de la portada (informe, sin topes ni falla; #247)"
 (cd "$RAIZ/backend" && "$PY" -m tools.peso_portada)
 echo "== CI local OK"
