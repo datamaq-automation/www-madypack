@@ -99,6 +99,58 @@ Sale con 0 si el release anterior quedó activo y responde con su commit en `/ap
 release o el chequeo falló (revisar el servicio a mano). Requiere que la copia instalada en `/usr/local/sbin`
 sea la versión con `--revertir` (copiar otra vez `deploy/instalar.sh` si hace falta).
 
+### Checklist de la prueba de rollback en staging
+
+**Estado: pendiente de ejecución por DevOps, con OK previo del dueño.** Esto no se corrió. Es una prueba en el servidor
+de staging (sudo y reinicio de `madypack-staging.service`); no se hace en producción ni desde el agente de la
+orquestación. Las pruebas con dobles de `systemctl` y `/api/salud` están en `backend/tests/deploy/test_instalar.py`
+(`test_revertir_*`) y no reemplazan esta prueba real.
+
+Antes de empezar (la ruta `/opt/apache/staging-madypack` es la de `MADY_RAIZ` en el ejemplo del instalador; DevOps la confirma):
+
+1. Confirmar que hay dos releases presentes: `ls /opt/apache/staging-madypack/releases` (el de `current` y uno anterior).
+   Si no hay un release anterior, no se hace la prueba: primero se instala uno con `develop` como paso normal.
+2. Anotar el release activo: `readlink /opt/apache/staging-madypack/current` y el commit que responde
+   `curl -4 -s https://staging.madypack.com.ar/api/salud`.
+3. Tener a mano el commit anterior (el que está en `releases/`), y el OK del dueño en la terminal de DevOps.
+
+Pasos (comandos exactos, con DevOps y sudo):
+
+```bash
+sudo /usr/local/sbin/madypack-staging-install --revertir <COMMIT_ANTERIOR>
+echo "exit=$?"
+curl -4 -s https://staging.madypack.com.ar/api/salud
+readlink /opt/apache/staging-madypack/current
+```
+
+Criterio de salida:
+
+- `exit=0` del instalador.
+- `/api/salud` responde `estado` ok y `commit` igual a `<COMMIT_ANTERIOR>`.
+- `current` apunta a `releases/<COMMIT_ANTERIOR>`.
+- Después, reinstalar el release más nuevo con `madypack-staging-install <COMMIT_NUEVO>` (flujo normal) y verificar de nuevo
+  `/api/salud` con el commit nuevo, para dejar staging como estaba.
+
+Si `exit=1` o `/api/salud` no responde el commit esperado: no seguir, revisar `systemctl status madypack-staging.service`
+y avisar a la orquestación con el registro.
+
+Plantilla de registro (completar y pegar en el issue de la prueba):
+
+```text
+Fecha (dd/mm/aaaa):
+Ejecutó (DevOps):
+OK del dueño (fecha y dónde):
+Commit de origen (COMMIT_NUEVO):
+Commit de rollback (COMMIT_ANTERIOR):
+exit de --revertir:
+/api/salud antes (commit):
+/api/salud después del rollback (commit y estado):
+current apunta a:
+Reinstalación del commit nuevo (exit y /api/salud):
+Resultado (OK / FALLA / PARCIAL):
+Observaciones:
+```
+
 ## Vhost de staging
 
 La plantilla `deploy/vhost-staging.conf.ejemplo` es la que se entrega a DevOps. Decisiones:
