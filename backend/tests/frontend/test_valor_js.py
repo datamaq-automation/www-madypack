@@ -164,4 +164,5 @@ def test_medicion_usa_el_modulo_solo_en_el_pedido() -> None:
     js = (JS / "medicion.js").read_text(encoding="utf-8")
     assert "from './valor.js'" in js
     assert "if (nombre === 'pedido') datos = datosDePedido(datos);" in js
-    assert "const extra = nombre === 'pedido' ? camposDeConversion(datos) : {};" in js
+    # Sin envío directo a Ads, medicion.js ya no usa camposDeConversion (GTM recibe datosParaGtm).
+    assert "camposDeConversion" not in js

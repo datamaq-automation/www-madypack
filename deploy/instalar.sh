@@ -114,12 +114,6 @@ fi
 if [ -n "${MADY_GOOGLE_ADS:-}" ] && ! [[ "$MADY_GOOGLE_ADS" =~ ^AW-[0-9]+$ ]]; then
   die "MADY_GOOGLE_ADS debe tener formato AW-[0-9]+"
 fi
-if [ -n "${MADY_ADS_CONVERSION:-}" ] && ! [[ "$MADY_ADS_CONVERSION" =~ ^[A-Za-z0-9_-]+$ ]]; then
-  die "MADY_ADS_CONVERSION debe tener formato [A-Za-z0-9_-]+"
-fi
-if [ -n "${MADY_ADS_CONVERSION_FORMULARIO:-}" ] && ! [[ "$MADY_ADS_CONVERSION_FORMULARIO" =~ ^[A-Za-z0-9_-]+$ ]]; then
-  die "MADY_ADS_CONVERSION_FORMULARIO debe tener formato [A-Za-z0-9_-]+"
-fi
 if [ -n "${MADY_CLARITY:-}" ] && ! [[ "$MADY_CLARITY" =~ ^[a-z0-9]+$ ]]; then
   die "MADY_CLARITY debe tener formato [a-z0-9]+"
 fi
@@ -372,8 +366,6 @@ if [ -f "$cfg_medicion" ]; then
   sed -i \
     -e "s/__GA4__/${MADY_GA4:-}/g" \
     -e "s/__GOOGLE_ADS__/${MADY_GOOGLE_ADS:-}/g" \
-    -e "s/__ADS_CONVERSION__/${MADY_ADS_CONVERSION:-}/g" \
-    -e "s/__ADS_CONVERSION_FORMULARIO__/${MADY_ADS_CONVERSION_FORMULARIO:-}/g" \
     -e "s/__CLARITY__/${MADY_CLARITY:-}/g" \
     -e "s/__META_PIXEL__/${MADY_META_PIXEL:-}/g" \
     -e "s/__GTM__/${MADY_GTM:-}/g" \

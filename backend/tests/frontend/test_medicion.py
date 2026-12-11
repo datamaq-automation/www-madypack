@@ -22,16 +22,12 @@ FORMATOS = {
     "ga4": r"G-[A-Z0-9]+",
     "metaPixel": r"[0-9]{6,20}",
     "googleAds": r"AW-[0-9]+",
-    "googleAdsConversion": r"[A-Za-z0-9_-]+",
-    "googleAdsConversionFormulario": r"[A-Za-z0-9_-]+",
     "gtm": r"GTM-[A-Z0-9]+",
 }
 MARCADORES = {
     "ga4": "__GA4__",
     "metaPixel": "__META_PIXEL__",
     "googleAds": "__GOOGLE_ADS__",
-    "googleAdsConversion": "__ADS_CONVERSION__",
-    "googleAdsConversionFormulario": "__ADS_CONVERSION_FORMULARIO__",
     "gtm": "__GTM__",
 }
 
@@ -64,15 +60,23 @@ def test_index_carga_la_configuracion_y_no_tiene_ids_propios() -> None:
     assert "window.MP_MEDICION = {" not in HTML
 
 
-def test_las_etiquetas_se_cargan_desde_sus_dominios_oficiales() -> None:
-    assert "https://www.googletagmanager.com/gtag/js?id=" in MODULO
+def test_solo_se_carga_el_contenedor_de_gtm_desde_su_dominio_oficial() -> None:
+    # GA4, Ads y Meta se disparan desde el contenedor: el sitio no carga sus scripts.
     assert "https://www.googletagmanager.com/gtm.js?id=" in MODULO
-    assert "https://connect.facebook.net/en_US/fbevents.js" in MODULO
+    assert "https://www.googletagmanager.com/gtag/js?id=" not in MODULO
+    assert "https://connect.facebook.net/en_US/fbevents.js" not in MODULO
 
 
 def test_clarity_no_esta_en_la_configuracion_ni_en_el_modulo() -> None:
     assert "clarity" not in _config()
     assert "clarity" not in MODULO.lower()
+
+
+def test_el_sitio_no_envia_directo_a_las_plataformas() -> None:
+    # GTM es la única vía de medición: el módulo no manda eventos ni conversiones por su cuenta.
+    assert "gtag('event'" not in MODULO
+    assert "'conversion'" not in MODULO
+    assert "fbq('track', EVENTOS" not in MODULO
 
 
 def test_un_error_de_medicion_no_llega_al_formulario() -> None:

@@ -192,11 +192,12 @@ def test_el_bloque_inline_corta_antes_de_registrar_un_fallo() -> None:
     assert "if (verificacion && !verificacion.lista())" in texto
 
 
-def test_por_defecto_el_sitio_envia_directo_y_tambien_al_dataLayer(tmp_path: Path) -> None:
+def test_por_defecto_el_sitio_no_envia_directo_y_GTM_recibe_el_evento(tmp_path: Path) -> None:
+    # GTM es la única vía: el sitio no llama a gtag('event') ni a fbq('track') por su cuenta.
     res = _correr(tmp_path, pedido=PEDIDO_OK)
-    assert [a for a in res["gtag"] if a[0] == "event" and a[1] == "generate_lead"]
-    assert [a for a in res["fbq"] if a[0] == "track" and a[1] == "Lead"]
-    assert _eventos_de_sitio(res["dataLayer"])
+    assert not [a for a in res["gtag"] if a[0] == "event"]
+    assert not [a for a in res["fbq"] if a[0] == "track" and a[1] != "PageView"]
+    assert _eventos_de_sitio(res["dataLayer"])[0]["event"] == "generate_lead"
 
 
 def test_con_envio_directo_apagado_GTM_recibe_el_evento_y_el_sitio_no_envia(tmp_path: Path) -> None:
@@ -211,18 +212,14 @@ INTENTO = {"form_name": "cotizacion", "cantidad_items": 2}
 ERROR = {"form_name": "cotizacion", "motivo": "rechazo_servidor"}
 
 
-def test_intento_y_error_van_solo_a_GA4_y_dataLayer_nunca_a_meta_ni_ads(tmp_path: Path) -> None:
+def test_intento_y_error_solo_van_al_dataLayer(tmp_path: Path) -> None:
     res = _correr(
         tmp_path, eventos=[["form_submit_attempt", INTENTO], ["generate_lead_error", ERROR]]
     )
     nombres = [e["event"] for e in _eventos_de_sitio(res["dataLayer"])]
     assert nombres == ["form_submit_attempt", "generate_lead_error"]
-    assert [a[1] for a in res["gtag"] if a[0] == "event"] == [
-        "form_submit_attempt",
-        "generate_lead_error",
-    ]
+    assert not [a for a in res["gtag"] if a[0] == "event"]
     assert not [a for a in res["fbq"] if a[0] == "track" and a[1] != "PageView"]
-    assert not [a for a in res["gtag"] if a[0] == "event" and a[1] == "conversion"]
 
 
 def test_pedido_trae_los_parametros_descriptivos_y_sin_datos_personales(tmp_path: Path) -> None:
@@ -286,10 +283,11 @@ def test_con_probar_sin_etiquetas_se_dice_que_no_mide(tmp_path: Path) -> None:
     assert any("[madypack] sin_medicion" in i and "no hay etiquetas" in i for i in res["infos"])
 
 
-def test_con_probar_sin_GTM_se_avisa_que_no_hay_dataLayer_y_GA4_igual_sale(tmp_path: Path) -> None:
+def test_sin_GTM_se_avisa_y_no_sale_nada_directo(tmp_path: Path) -> None:
+    # Sin GTM no hay vía de medición: se avisa por depuración y el sitio no envía por su cuenta.
     res = _correr(tmp_path, search=PRUEBA, config={**CONFIG_FICTICIA, "gtm": ""}, pedido=PEDIDO_OK)
     assert any("[madypack] sin_datalayer" in i for i in res["infos"])
-    assert [a for a in res["gtag"] if a[0] == "event" and a[1] == "generate_lead"]
+    assert not [a for a in res["gtag"] if a[0] == "event"]
 
 
 def test_el_mensaje_de_consola_no_lleva_datos_personales(tmp_path: Path) -> None:
