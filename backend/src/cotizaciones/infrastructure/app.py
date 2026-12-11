@@ -38,6 +38,7 @@ from cotizaciones.application.puertos import (
     VerificadorHumano,
 )
 from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
+from cotizaciones.domain.widget import configuracion_publica, widget_del_sitio
 from cotizaciones.infrastructure import constructor_precios
 from cotizaciones.infrastructure.asistente import router_asistente
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
@@ -135,6 +136,13 @@ def crear_app(
         confiar_proxy=ajustes.confiar_proxy,
         proxies=parsear_redes(ajustes.proxies_confiables),
     )
+    widget, aviso_widget = widget_del_sitio(
+        ajustes.cta_asistido,
+        ajustes.chatwoot_url,
+        ajustes.chatwoot_token.get_secret_value(),
+    )
+    if aviso_widget:
+        log.warning("widget de chat: %s", aviso_widget)
     app.include_router(
         crear_router(
             caso,
@@ -144,6 +152,7 @@ def crear_app(
             precios=fuente.resumen(),
             clics=ContarClicWhatsapp(repo, reloj),
             consultas=ajustes.cta_asistido,
+            configuracion=configuracion_publica(widget),
         )
     )
     if ajustes.asistente_habilitado:

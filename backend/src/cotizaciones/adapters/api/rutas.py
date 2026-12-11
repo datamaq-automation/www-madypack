@@ -138,10 +138,11 @@ def crear_router(
     resenas: FuenteResenas | None = None,
     precios: Mapping[str, object] | None = None,
     clics: ContarClicWhatsapp | None = None,
+    configuracion: Mapping[str, object] | None = None,
     consultas: bool = False,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
-    _rutas_publicas(router, commit, resenas, precios)
+    _rutas_publicas(router, commit, resenas, precios, configuracion)
     _rutas_de_redireccion(router, clics)
     _rutas_de_cotizacion(router, caso, ip_config, consultas)
     return router
@@ -152,12 +153,18 @@ def _rutas_publicas(
     commit: str,
     resenas: FuenteResenas | None,
     precios: Mapping[str, object] | None,
+    configuracion: Mapping[str, object] | None,
 ) -> None:
     @router.api_route("/salud", methods=["GET", "HEAD"])
     def salud() -> dict[str, object]:
         # Solo lo necesario para verificar un despliegue: sin rutas ni versiones de librerías.
         # `precios`: qué fuente está activa y cuántas combinaciones tienen precio. Sin costos.
         return {"estado": "ok", "commit": commit, "precios": dict(precios or {})}
+
+    @router.api_route("/configuracion", methods=["GET", "HEAD"])
+    def configuracion_del_sitio() -> dict[str, object]:
+        """Lo que el frontend necesita del backend para el CTA. Sin token ni secretos."""
+        return dict(configuracion or {"widget": None})
 
     @router.api_route("/resenas", methods=["GET", "HEAD"])
     def resenas_de_google() -> dict[str, object]:

@@ -55,6 +55,9 @@ class Ajustes(BaseSettings):
     # CTA_FILTRO se retiró: se declara solo para fallar con un mensaje claro si sigue en el .env
     # (sin esto, la variable se ignoraría y el modo quedaría en «directo» sin avisar).
     cta_filtro_retirado: str | None = Field(default=None, validation_alias="CTA_FILTRO")
+    # Widget de chat (Chatwoot), solo en modo asistido. Sin URL o sin token, no se monta.
+    chatwoot_url: str = ""
+    chatwoot_token: SecretStr = SecretStr("")
     # Correo con el WhatsApp tras el filtro. Apagado hasta el OK del dueño (es texto público).
     mail_whatsapp_consultas: bool = False
 
@@ -102,6 +105,34 @@ class Ajustes(BaseSettings):
         except ValueError as exc:
             raise ValueError(f"PROXIES_CONFIABLES tiene una IP o red inválida: {exc}") from None
         return valor
+
+    @field_validator("chatwoot_url")
+    @classmethod
+    def _chatwoot_url_segura(cls, valor: str) -> str:
+        """La URL del widget es https, o http solo hacia loopback, sin usuario ni contraseña."""
+        if not valor:
+            return valor
+        mensaje = (
+            "CHATWOOT_URL debe ser https, o http hacia loopback (127.0.0.1 o ::1), "
+            "sin usuario ni contraseña en la URL"
+        )
+        try:
+            partes = urlsplit(valor)
+            host = partes.hostname or ""
+            partes.port  # noqa: B018  (valida el puerto: lanza ValueError si es inválido)
+        except ValueError:
+            raise ValueError(mensaje) from None
+        if not host or partes.username is not None or partes.password is not None:
+            raise ValueError(mensaje)
+        if partes.scheme == "https":
+            return valor
+        if partes.scheme == "http":
+            try:
+                if ipaddress.ip_address(host).is_loopback:
+                    return valor
+            except ValueError:
+                pass
+        raise ValueError(mensaje)
 
     @field_validator("xubio_api_url")
     @classmethod
