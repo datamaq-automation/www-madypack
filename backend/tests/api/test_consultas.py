@@ -29,7 +29,7 @@ CONSULTA: dict[str, str] = {
 
 def _cliente(tmp_path: Path, **kwargs: Any) -> Any:
     """Como _cliente de test_rutas, pero con el filtro del CTA activo: sin él no hay /consultas."""
-    kwargs.setdefault("ajustes", _ajustes(tmp_path, cta_asistido=True))
+    kwargs.setdefault("ajustes", _ajustes(tmp_path, is_cta_asistido=True))
     return _cliente_base(tmp_path, **kwargs)
 
 
@@ -117,7 +117,7 @@ def test_la_misma_clave_de_idempotencia_no_duplica(tmp_path: Path) -> None:
 def test_ventas_recibe_la_consulta_y_el_cliente_no_recibe_confirmacion(tmp_path: Path) -> None:
     ajustes = _ajustes(
         tmp_path,
-        cta_asistido=True,
+        is_cta_asistido=True,
         mail_habilitado=True,
         mail_confirmacion=True,
         smtp_host="smtp.ejemplo.test",
