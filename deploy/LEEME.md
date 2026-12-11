@@ -73,19 +73,17 @@ readlink /opt/apache/staging-madypack/current        # debe apuntar a releases/<
 systemctl status staging-madypack.service             # active (running)
 ```
 
-Verificar la salud por HTTPS con el Basic Auth del sitio. La credencial se pasa por variable de entorno y no se
-imprime: se lee sin eco y se usa de inmediato.
+Verificar la salud por HTTPS. Staging no tiene Basic Auth (verificado por DevOps el 11/12/2026): `/api/salud` responde
+200 sin credenciales, tanto por loopback como por Cloudflare.
 
 ```bash
-read -rs -p "Basic Auth (usuario:clave): " STAGING_BASIC_AUTH; echo
-curl -fsS -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/api/salud | grep -o '"commit":"[0-9a-f]*"'
-unset STAGING_BASIC_AUTH
+curl -fsS https://staging.madypack.com.ar/api/salud | grep -o '"commit":"[0-9a-f]*"'
 ```
 
-El `commit` que devuelve debe ser el del paquete enviado. Además, con el mismo Basic Auth, un GET a `/api/cotizaciones` debe responder desde el backend con `303`:
+El `commit` que devuelve debe ser el del paquete enviado. Además, un GET a `/api/cotizaciones` debe responder desde el backend con `303`:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/api/cotizaciones
+curl -s -o /dev/null -w '%{http_code}\n' https://staging.madypack.com.ar/api/cotizaciones
 ```
 
 **Rollback (si algo sale mal).** Activa un release que ya está en `releases/` (el instalador conserva los últimos
@@ -101,8 +99,8 @@ sea la versión con `--revertir` (copiar otra vez `deploy/instalar.sh` si hace f
 
 ### Checklist de la prueba de rollback en staging
 
-**Estado: pendiente de ejecución por DevOps, con OK previo del dueño.** Esto no se corrió. Es una prueba en el servidor
-de staging (sudo y reinicio de `madypack-staging.service`); no se hace en producción ni desde el agente de la
+**Estado: pendiente de ejecución, con OK previo del dueño.** La corre el dueño como root, con la hoja de DevOps. Esto no
+se corrió. Es una prueba en el servidor de staging (reinicio de `staging-madypack.service`); no se hace en producción ni desde el agente de la
 orquestación. Las pruebas con dobles de `systemctl` y `/api/salud` están en `backend/tests/deploy/test_instalar.py`
 (`test_revertir_*`) y no reemplazan esta prueba real.
 
@@ -114,10 +112,10 @@ Antes de empezar (la ruta `/opt/apache/staging-madypack` es la de `MADY_RAIZ` en
    `curl -4 -s https://staging.madypack.com.ar/api/salud`.
 3. Tener a mano el commit anterior (el que está en `releases/`), y el OK del dueño en la terminal de DevOps.
 
-Pasos (comandos exactos, con DevOps y sudo):
+Pasos (comandos exactos, como root, sin sudo):
 
 ```bash
-sudo /usr/local/sbin/madypack-staging-install --revertir <COMMIT_ANTERIOR>
+/usr/local/sbin/madypack-staging-install --revertir <COMMIT_ANTERIOR>
 echo "exit=$?"
 curl -4 -s https://staging.madypack.com.ar/api/salud
 readlink /opt/apache/staging-madypack/current
@@ -128,17 +126,19 @@ Criterio de salida:
 - `exit=0` del instalador.
 - `/api/salud` responde `estado` ok y `commit` igual a `<COMMIT_ANTERIOR>`.
 - `current` apunta a `releases/<COMMIT_ANTERIOR>`.
-- Después, reinstalar el release más nuevo con `madypack-staging-install <COMMIT_NUEVO>` (flujo normal) y verificar de nuevo
-  `/api/salud` con el commit nuevo, para dejar staging como estaba.
+- Después, reinstalar el release más nuevo para dejar staging como estaba, y verificar de nuevo `/api/salud` con el
+  commit nuevo. Opción 1 (si el árbol de `<COMMIT_NUEVO>` sigue en `releases/`, sin volver a copiar el paquete):
+  `/usr/local/sbin/madypack-staging-install --revertir <COMMIT_NUEVO>`. Opción 2 (flujo normal, exige el paquete en el
+  buzón de `incoming`): `madypack-staging-install <COMMIT_NUEVO>`.
 
-Si `exit=1` o `/api/salud` no responde el commit esperado: no seguir, revisar `systemctl status madypack-staging.service`
+Si `exit=1` o `/api/salud` no responde el commit esperado: no seguir, revisar `systemctl status staging-madypack.service`
 y avisar a la orquestación con el registro.
 
 Plantilla de registro (completar y pegar en el issue de la prueba):
 
 ```text
 Fecha (dd/mm/aaaa):
-Ejecutó (DevOps):
+Ejecutó (dueño como root, hoja de DevOps):
 OK del dueño (fecha y dónde):
 Commit de origen (COMMIT_NUEVO):
 Commit de rollback (COMMIT_ANTERIOR):
