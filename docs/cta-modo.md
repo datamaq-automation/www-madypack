@@ -1,6 +1,6 @@
 # Filtro del CTA del sitio (épica #474, #475)
 
-Decisión del dueño (06/12/2026): una variable **booleana** define cómo se presenta el contacto. Nombre: `MADY_CTA_ASISTIDO` (instalador) y `CTA_ASISTIDO` (backend). Modos: **directo** (`false`, el sitio actual) y **asistido** (`true`, Escribinos y el asistente).
+Decisión del dueño (06/12/2026): una variable **booleana** define cómo se presenta el contacto. Nombre: `MADY_CTA_ASISTIDO` (instalador) y `IS_CTA_ASISTIDO` (backend). Modos: **directo** (`false`, el sitio actual) y **asistido** (`true`, Escribinos y el asistente).
 
 **Migración desde los nombres viejos (opción A del dueño, 06/12/2026):** `MADY_CTA_FILTRO` y `CTA_FILTRO` se siguen aceptando como alias: si falta el nombre nuevo se usa el viejo con un aviso (stderr del instalador, log del backend); si están los dos con valores distintos, la instalación aborta y el backend no arranca. El instalador acepta también los marcadores viejos `mp-cta:original` (= directo) y `mp-cta:filtro` (= asistido) y el comodín `__CTA_FILTRO__`, mientras se migran `frontend/` (PR aparte, con autorización del dueño) y los `instalar.env` y `.env` de staging y producción. Los alias se quitan cuando ningún entorno los use.
 
@@ -13,7 +13,7 @@ Decisión del dueño (06/12/2026): una variable **booleana** define cómo se pre
 - `MADY_CTA_ASISTIDO` en `instalar.env`: solo `true` o `false` en minúsculas; vacío o ausente = `false`; cualquier otro valor aborta la instalación sin activar nada.
 - `instalar.sh` reemplaza `__CTA_FILTRO__` en `frontend/assets/js/formulario-config.js`. Staging y producción pueden diferir.
 - **Único punto de lectura en el frontend:** ese archivo (solo la cadena exacta `true` activa el filtro) publica `window.MP_CTA_FILTRO` (booleano) y `<html data-cta-filtro="true|false">` antes de pintar. El resto del JS y el CSS solo leen eso.
-- La lectura del backend (`CTA_ASISTIDO`, envío del WhatsApp por correo) se agrega en #477.
+- La lectura del backend (`IS_CTA_ASISTIDO`, envío del WhatsApp por correo) se agrega en #477.
 
 ## Cambiar el valor
 Reinstalar el release con el valor nuevo. `formulario-config.js` se versiona por contenido, así que la URL cambia sola; si Cloudflare lo tiene en caché, ver #180. Rollback: volver al valor anterior y reinstalar.
@@ -44,7 +44,7 @@ Todo lo que solo existe con `MADY_CTA_ASISTIDO=true` (botones nuevos, sección �
 Garantía de `false`: `tests/frontend/test_cta_modos.py` resuelve el HTML con el mismo awk del instalador y compara su SHA-256 con el de la portada de antes del modo. Cambiar a propósito la portada «original» obliga a actualizar esa huella en el mismo PR.
 
 ## Entrega del WhatsApp por correo (#477, criterio de #480: opción A)
-- Backend: `CTA_ASISTIDO` (booleano: solo `true` o `false` en minúsculas; vacío o ausente = `false`; debe coincidir con `MADY_CTA_ASISTIDO`; cualquier otro valor hace fallar el arranque) y `MAIL_WHATSAPP_CONSULTAS` (apagado por defecto).
+- Backend: `IS_CTA_ASISTIDO` (booleano: solo `true` o `false` en minúsculas; vacío o ausente = `false`; debe coincidir con `MADY_CTA_ASISTIDO`; cualquier otro valor hace fallar el arranque) y `MAIL_WHATSAPP_CONSULTAS` (apagado por defecto).
 - Solo si `CTA_ASISTIDO=true` **y** `MAIL_WHATSAPP_CONSULTAS=true`, la consulta de «Escribinos» (`POST /api/consultas`) que pasa el filtro recibe un correo con el enlace de WhatsApp. El filtro de la opción A es lo que el endpoint ya exige: nombre, e-mail válido y mensaje («qué necesita»), más las protecciones de siempre (antispam, tiempo, Turnstile, límites por hora y por dirección). Una consulta inválida no recibe nada.
 - El correo no repite el mensaje ni los datos del cliente. Sale por el mismo carril que la confirmación (`estado_confirmacion`, reintentos y `reenviar_pendientes`, que respeta el interruptor y el canal).
 - Sin cambio con los valores por defecto: a las consultas no se les envía nada; el formulario de cotización conserva su confirmación.

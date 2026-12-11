@@ -46,16 +46,15 @@ class Ajustes(BaseSettings):
     asistente_habilitado: bool = False
     limite_conversaciones_hora: int = Field(default=10, ge=1)
 
-    # Modo del CTA del sitio (épica #474; nombres del dueño, 06/12/2026), booleano: false (por
-    # defecto) = modo «directo», el sitio actual con WhatsApp como canal principal; true = modo
-    # «asistido», «Escribinos» y el asistente; el WhatsApp va por correo al pasar el filtro.
-    # Debe coincidir con MADY_CTA_ASISTIDO del instalador. Solo «true» o «false» en minúsculas
-    # (vacío = false); otro valor hace fallar el arranque.
-    cta_asistido: bool = False
-    # Nombre viejo de CTA_ASISTIDO, aceptado como alias mientras se migran los .env existentes: si
-    # falta CTA_ASISTIDO se usa con un aviso en el log; si están las dos con valores distintos, el
-    # arranque falla. Se quita cuando ningún entorno lo use.
-    cta_filtro: bool | None = None
+    # Modo del CTA del sitio (épica #474, #580). Nombre único: IS_CTA_ASISTIDO, booleano: false
+    # (por defecto) = modo «directo»; true = modo «asistido». Solo «true» o «false» en minúsculas
+    # (vacío = false); otro valor hace fallar el arranque. Debe coincidir con MADY_IS_CTA_ASISTIDO
+    # del instalador. Mientras dura la migración se acepta el nombre viejo CTA_ASISTIDO, con aviso.
+    is_cta_asistido: bool | None = None
+    cta_asistido_viejo: bool | None = Field(default=None, validation_alias="CTA_ASISTIDO")
+    # CTA_FILTRO se retiró: se declara solo para fallar con un mensaje claro si sigue en el .env
+    # (sin esto, la variable se ignoraría y el modo quedaría en «directo» sin avisar).
+    cta_filtro_retirado: str | None = Field(default=None, validation_alias="CTA_FILTRO")
     # Correo con el WhatsApp tras el filtro. Apagado hasta el OK del dueño (es texto público).
     mail_whatsapp_consultas: bool = False
 
@@ -132,34 +131,41 @@ class Ajustes(BaseSettings):
                 pass
         raise ValueError(mensaje)
 
-    @field_validator("cta_asistido", "cta_filtro", mode="before")
+    @field_validator("is_cta_asistido", "cta_asistido_viejo", mode="before")
     @classmethod
     def _cta_solo_true_o_false(cls, valor: object) -> object:
         """Solo «true» y «false» (o un booleano); vacío es false. Nada de 1, yes ni True."""
         if valor is None or isinstance(valor, bool):
-            return valor  # None: el alias ausente (BaseSettings valida también los defaults)
+            return valor  # None: la variable ausente
         if valor in ("", "false"):
             return False
         if valor == "true":
             return True
-        raise ValueError("CTA_ASISTIDO (o CTA_FILTRO, su nombre viejo) debe ser true o false")
+        raise ValueError("IS_CTA_ASISTIDO (o CTA_ASISTIDO, su nombre viejo) debe ser true o false")
 
     @model_validator(mode="after")
-    def _cta_filtro_es_alias_de_cta_asistido(self) -> Ajustes:
-        if self.cta_filtro is None:
+    def _cta_nombre_unico(self) -> Ajustes:
+        if self.cta_filtro_retirado is not None:
+            raise ValueError(
+                "CTA_FILTRO se retiró: renombrala a IS_CTA_ASISTIDO en el .env (docs/cta-modo.md)"
+            )
+        if self.cta_asistido_viejo is None:
             return self
-        if "cta_asistido" in self.model_fields_set:
-            if self.cta_asistido != self.cta_filtro:
-                raise ValueError(
-                    "CTA_ASISTIDO y CTA_FILTRO (nombre viejo) tienen valores distintos: dejá solo"
-                    " CTA_ASISTIDO"
-                )
-        else:
-            self.cta_asistido = self.cta_filtro
-        logging.getLogger(__name__).warning(
-            "CTA_FILTRO es el nombre viejo de CTA_ASISTIDO: renombrala en el .env"
-        )
+        if self.is_cta_asistido is None:
+            self.is_cta_asistido = self.cta_asistido_viejo
+            logging.getLogger(__name__).warning(
+                "CTA_ASISTIDO es el nombre viejo de IS_CTA_ASISTIDO: renombrala en el .env"
+            )
+        elif self.is_cta_asistido != self.cta_asistido_viejo:
+            raise ValueError(
+                "IS_CTA_ASISTIDO y CTA_ASISTIDO (nombre viejo) tienen valores distintos: dejá solo"
+                " IS_CTA_ASISTIDO"
+            )
         return self
+
+    @property
+    def cta_asistido(self) -> bool:
+        return bool(self.is_cta_asistido)
 
     @field_validator("servir_frontend", mode="before")
     @classmethod
