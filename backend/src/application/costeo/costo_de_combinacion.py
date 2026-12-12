@@ -13,7 +13,7 @@ from collections.abc import Callable
 from decimal import Decimal
 
 from domain.catalogo.formato import FormatoBolsa
-from domain.catalogo.valores import Combinacion
+from domain.catalogo.value_objects import Combinacion
 from domain.costeo.costeador import Costeador, CostoPorBolsa
 from domain.costeo.parametros import ParametrosDeCombinacion
 

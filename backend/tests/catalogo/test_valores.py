@@ -3,8 +3,16 @@
 
 import pytest
 
-from domain.catalogo.valores import Cantidad, Combinacion, Medida, todas_las_combinaciones
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.services import todas_las_combinaciones
+from domain.catalogo.value_objects import (
+    LOGOS,
+    MANIJAS,
+    MEDIDAS,
+    PAPELES,
+    Cantidad,
+    Combinacion,
+    Medida,
+)
 
 
 def test_medida_acepta_las_del_catalogo() -> None:

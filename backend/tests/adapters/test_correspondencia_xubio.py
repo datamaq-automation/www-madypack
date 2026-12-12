@@ -11,7 +11,7 @@ from adapters.cotizaciones.precios.correspondencia import (
     CorrespondenciaInvalida,
     cargar_correspondencia,
 )
-from domain.catalogo.valores import todas_las_combinaciones
+from domain.catalogo.services import todas_las_combinaciones
 
 
 def test_el_archivo_versionado_asigna_un_codigo_unico_a_cada_una_de_las_80() -> None:

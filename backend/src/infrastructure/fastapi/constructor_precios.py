@@ -22,7 +22,7 @@ from typing import cast
 
 from adapters.cotizaciones.precios.sin_precios import SinPrecios
 from application.cotizaciones.puertos import ConfiguracionDePrecios
-from domain.catalogo.valores import todas_las_combinaciones
+from domain.catalogo.services import todas_las_combinaciones
 
 VARIABLE = "PRECIOS_CONSTRUCTOR"
 PAQUETE_PERMITIDO = "infrastructure.composicion"

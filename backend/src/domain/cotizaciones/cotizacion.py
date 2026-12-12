@@ -7,7 +7,6 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from domain.catalogo.valores import Cantidad, Combinacion, Medida
 from domain.catalogo.value_objects import (
     CANTIDAD_MAXIMA,
     CANTIDAD_MINIMA,
@@ -16,6 +15,9 @@ from domain.catalogo.value_objects import (
     MAX_BOLSAS,
     MEDIDAS,
     PAPELES,
+    Cantidad,
+    Combinacion,
+    Medida,
 )
 from domain.cotizaciones.valor import LineaPedido
 

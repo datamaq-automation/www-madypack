@@ -189,9 +189,9 @@ def test_la_regla_detecta_las_infracciones() -> None:
     assert infraccion("presupuestador.costeo.adapters.m", "domain.precios") is not None
     assert infraccion("cotizaciones.m", "presupuestador.costeo.dominio") is not None
     assert infraccion("presupuestador.costeo.dominio.m", "cotizaciones.m") is not None
-    assert infraccion("catalogo.valores", "dataclasses") is None
-    assert infraccion("catalogo.valores", "fastapi") is not None
-    assert infraccion("presupuestador.costeo.dominio.m", "catalogo.valores") is None
+    assert infraccion("catalogo.value_objects", "dataclasses") is None
+    assert infraccion("catalogo.value_objects", "fastapi") is not None
+    assert infraccion("presupuestador.costeo.dominio.m", "catalogo.value_objects") is None
     assert (
         infraccion("presupuestador.costeo.application.m", "presupuestador.costeo.dominio.m") is None
     )

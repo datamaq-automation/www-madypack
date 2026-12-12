@@ -17,7 +17,8 @@ from adapters.cotizaciones.precios.precios_xubio import (
     PreciosXubio,
 )
 from application.cotizaciones.puertos import FuentePrecios
-from domain.catalogo.valores import Cantidad, todas_las_combinaciones
+from domain.catalogo.services import todas_las_combinaciones
+from domain.catalogo.value_objects import Cantidad
 
 A, B = list(todas_las_combinaciones())[:2]
 LISTA = {

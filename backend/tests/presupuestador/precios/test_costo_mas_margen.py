@@ -10,7 +10,8 @@ import yaml
 
 from adapters.precios.parametros_precios import ParametrosDePrecios
 from application.precios.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.catalogo.valores import Cantidad, Combinacion, todas_las_combinaciones
+from domain.catalogo.services import todas_las_combinaciones
+from domain.catalogo.value_objects import Cantidad, Combinacion
 from domain.precios.politica import precio_con_margen
 
 from ..costeo.test_costo_de_combinacion import DATOS

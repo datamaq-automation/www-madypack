@@ -12,7 +12,8 @@ import json
 import re
 from pathlib import Path
 
-from domain.catalogo.valores import Combinacion, Medida, todas_las_combinaciones
+from domain.catalogo.services import todas_las_combinaciones
+from domain.catalogo.value_objects import Combinacion, Medida
 
 RUTA_POR_DEFECTO = Path(__file__).with_name("correspondencia_xubio.json")
 PATRON_CODIGO = re.compile(r"^BOLSA-\d{3}$")
