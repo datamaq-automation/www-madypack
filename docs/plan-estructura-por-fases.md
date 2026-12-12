@@ -1,176 +1,171 @@
-# Plan por fases: estructura de carpetas del backend (épica #586)
+# Plan por fases: estructura de la plantilla en el backend (épica #586)
 
-Estado: **plan, sin movimientos**. Este documento no mueve archivos ni cambia imports. Cada fase de abajo es un PR
-propio, y cada uno lo decide el dueño antes de ejecutarse (ver «Decisiones para el dueño»). Medido el 12/12/2026 sobre
-`develop` en `90438f5`, con lectura de `backend/src`, `backend/tests/arquitectura` y `scripts/`. Las cifras de
-importadores son conteos con `grep` (aproximados); cada fase las vuelve a contar antes de mover.
+Estado: **plan, sin movimientos**. Cada fase es un PR propio a `develop`, con menos de 400 líneas cambiadas (adiciones
+más borrados), `./scripts/ci.sh` en verde y sin tocar `frontend/`. Ningún PR de fase mezcla un movimiento con un cambio
+de comportamiento. La estructura de llegada está en `docs/estructura-objetivo.md` (decisiones M0 a M6).
 
-Relacionados: #586 (épica), `docs/estructura-objetivo.md` (la estructura de llegada, verificada por `backend/tests/arquitectura/test_estructura.py`), `CLAUDE.md` de la orquestación («Arquitectura común de los servicios FastAPI», decisión del
-02/12/2026, opción A), `backend/tests/arquitectura/test_dependencias.py`.
+Medido el 12/12/2026 sobre `develop` en `48521ce`. Los conteos de importadores son `grep` aproximados; cada fase los
+vuelve a contar antes de mover.
 
-## 1. Estado actual, medido
+## 1. Punto de partida
 
-| Contexto | Archivos `.py` | Líneas | Forma hoy | Forma objetivo (opción A) |
+| Pieza | Archivos `.py` (sin `__init__`) | Líneas | Destino (M0 a M6) |
+|---|---|---|---|
+| `catalogo/` | 3 | 197 | `domain/catalogo/` (M1) |
+| `asistente/` | 5 | 385 | `application/asistente/`, `adapters/asistente/`; su dominio ya está en `domain/asistente/` |
+| `composicion/` | 6 | 625 | `infrastructure/composicion/` (M2) |
+| `presupuestador/costeo/` | 16 | 1 394 | `application/costeo/`, `adapters/costeo/`; dominio en `domain/costeo/` |
+| `presupuestador/precios/` | 8 | 643 | `application/precios/`, `adapters/precios/`; dominio en `domain/precios/` |
+| `presupuestador/presupuestos/` e `integracion_xubio/` | 0 (solo `__init__`) | 6 cada uno | sin código propio; dominio en `domain/presupuestos/` e `domain/integracion_xubio/` |
+| `cotizaciones/domain/` | 13 | 1 240 | `domain/cotizaciones/` (M0) |
+| `cotizaciones/application/` | 10 | 1 225 | `application/cotizaciones/` |
+| `cotizaciones/adapters/` | 17 | 2 185 | `adapters/cotizaciones/` |
+| `cotizaciones/infrastructure/` | 20 | 2 965 | `infrastructure/fastapi/`, `infrastructure/settings/`, `infrastructure/operacion/` (M3) |
+
+Hallazgos:
+
+- `presupuestador/presupuestos` e `integracion_xubio` no tienen código de capa: sus fases son de limpieza, no de movimiento.
+- El dominio de `cotizaciones` está en `cotizaciones/domain/`, pero la plantilla lo quiere en `domain/`. Esto se resuelve
+  en la fase de cotizaciones (F5a), no antes.
+- Hay 39 `__init__.py` con contenido (cabeceras SPDX). La plantilla los quiere vacíos (M5); se resuelve en la última fase.
+
+## 2. Orden de fases
+
+De la más chica a la más grande, por líneas. `cotizaciones` (7 617 líneas) va al final y se parte en cuatro PR porque
+un solo PR no entra en 400 líneas.
+
+| Fase | Contexto | Archivos afectados | Importadores externos (aprox.) | Estimación del PR |
 |---|---|---|---|---|
-| `catalogo` | 4 | 197 | plano, sin capas; núcleo compartido, solo stdlib | ver decisión 1 |
-| `asistente` | 8 + 11 en `domain/asistente` | 385 + dominio | ya tiene `adapters/`, `application/`; dominio arriba | igual (solo revisar reglas) |
-| `composicion` | 7 | 625 | plano; raíz de composición (único que importa `presupuestador`) | `composicion/aplicacion` y `composicion/adaptadores` (decisión 2) |
-| `cotizaciones` | 72 (14 en `cotizaciones/domain`) | 7 617 | ya tiene `adapters/`, `application/`, `infrastructure/`, y **dominio propio** | dominio en `domain/cotizaciones` (fase 6) |
-| `presupuestador` | 38 en 4 contextos | 2 111 | ya tiene `<ctx>/adapters`, `<ctx>/application`; dominio arriba | igual |
-| `domain/` (arriba) | 57 en 6 carpetas | 3 336 | dominio de `presupuestador` y de `asistente` | dominio por contexto (02/12) |
+| F0 | inventario y línea base | ninguno | — | 0 (sin PR de código) |
+| F1 | `catalogo` | 3 de `catalogo/` | 25 en `src/`, 1 en `tools/`, ~48 textuales en tests | ~70 líneas |
+| F2 | `asistente` | 5 de `asistente/` | 1 en `src/` (`cotizaciones/infrastructure/asistente.py`), 13 archivos de tests | ~60 líneas |
+| F3 | `composicion` | 6 de `composicion/` | 0 en `src/`, 6 archivos de tests | ~90 líneas |
+| F4a | `presupuestador/costeo` (adapters) | 8 archivos | ~25 | ~120 líneas |
+| F4b | `presupuestador/costeo` (application) | 8 archivos | ~25 | ~120 líneas |
+| F4c | `presupuestador/precios` | 8 archivos | ~14 | ~110 líneas |
+| F4d | `presupuestador` (limpieza de vacíos) | carpetas sin código | — | ~20 líneas |
+| F5a | `cotizaciones/domain` → `domain/cotizaciones` | 13 archivos | 24 | ~150 líneas |
+| F5b | `cotizaciones/application` → `application/cotizaciones` | 10 archivos | a calcular en la fase | ~200 líneas |
+| F5c | `cotizaciones/adapters` → `adapters/cotizaciones` (en dos PR si pasa de 400) | 17 archivos | a calcular | ~300 líneas |
+| F5d | `cotizaciones/infrastructure` → `infrastructure/...` (en dos PR) | 20 archivos | a calcular | ~300 líneas |
+| F6 | cierre: `main.py`, `__init__` vacíos, reglas finales | ver sección 4 | — | ~150 líneas |
 
-Hallazgos que cambian el plan original de la épica:
+Cada estimación se confirma en el PR con `git diff --stat origin/develop...HEAD`. Si pasa de 400, la fase se parte
+antes de abrir el PR.
 
-- **Dos caminos de dominio**: el dominio de `cotizaciones` está en `src/cotizaciones/domain/`, y el de los demás
-  contextos en `src/domain/<contexto>/`. La regla de `test_dependencias.py` trata `domain.<ctx>` como
-  `presupuestador.<ctx>.dominio`; así, `domain/asistente` y `cotizaciones/domain` quedan mal clasificados.
-- **`cotizaciones` y `presupuestador` ya tienen la forma de destino** (capas por carpeta). Sus fases de mover solo
-  resuelven lo que sobra (el dominio de cotizaciones, en la fase 6). Las fases 4 y 5 son de verificación.
-- **`asistente` también tiene su forma**: solo su dominio, que ya está arriba, y una importación de `cotizaciones`
-  hacia `asistente` (`cotizaciones/infrastructure/asistente.py`) que el plan no arregla (es un cambio de
-  dependencia, no de carpeta).
-- **`catalogo` y `composicion` son los únicos planos**: son las dos fases de movimiento real.
+## 3. Fases, una por una
 
-## 2. Decisiones para el dueño (nivel 3, con recomendación)
+Para cada fase: `git mv` de los archivos (conserva el historial; verificar con `git log --follow`), reescritura de
+los imports `from <viejo>` a `from <nuevo>` en `src/` y `tests/`, y un commit de movimiento separado del commit de
+reglas si hay reglas que actualizar.
 
-1. **¿`catalogo` se mueve a `domain/catalogo/` o queda como núcleo compartido en `src/catalogo/`?**
-   - A) Quedarse en `src/catalogo/` (**recomendada**): hoy es el «núcleo compartido» que nombra el test de
-     dependencias y el contrato de la épica. Mover no aporta nada y cambia 25 archivos de importación.
-   - B) Mover a `domain/catalogo/`: alinea con «dominio por contexto», pero obliga a cambiar la regla de
-     `test_dependencias.py` que hoy trata `catalogo` como nombre fijo.
-   - Si el dueño elige A, la fase 1 se reduce a verificación.
-2. **¿`composicion` se parte en `aplicacion/` y `adaptadores/`?** (`composicion` no tiene dominio propio; sus archivos
-   son de aplicación o de adaptador.) Recomendación: sí, porque no tiene importadores de fuera (cero) y la partición
-   no cambia comportamiento. Ojo: es la raíz que puede importar `presupuestador`, y la regla
-   `RAIZ_DE_COMPOSICION = "composicion"` (`test_dependencias.py:152`) tiene que seguir apuntando a la carpeta.
-3. **¿Las capas se llaman `application`/`adapters` (nombres actuales) o `aplicacion`/`adaptadores` (decisión del
-   02/12)?** Recomendación: **no renombrar dentro de estas fases**. El renombre es una fase aparte (7), con su propio
-   PR, para no mezclar movimiento con nombres.
-4. **Dominio de `cotizaciones`** (fase 6): `domain/cotizaciones/` (recomendada, coherente con la decisión del 02/12).
+### F0: inventario y línea base
 
-## 3. Reglas de ejecución
-
-- **No mezclar movimiento con comportamiento.** Cada PR de fase solo mueve archivos y reescribe imports (`from X` →
-  `from Y`). No cambia lógica, nombres de funciones ni firmas, ni agrega ni quita dependencias.
-- **Tests en verde antes y después.** Antes de mover, `./scripts/ci.sh` en verde en `develop` (sobre un checkout limpio).
-  Después, el mismo comando en el PR, y el resultado en el PR.
-- **Un movimiento por PR**, con el commit de movimiento separado del commit de reglas de arquitectura (si las hay).
-  Si el commit de reglas falla, el de movimiento sigue siendo válido por sí solo.
-- **Tamaño**: cada PR por debajo de 400 líneas cambiadas (adiciones más borrados). Un `git mv` puro cuenta casi cero;
-  lo que cuenta son las líneas de `import` reescritas.
-- **Usar `git mv`** para conservar el historial. Verificar con `git log --follow` después del PR.
-- **Sin movimiento de datos ni de servidor.** Ninguna fase toca el VPS, el instalador ni la base de datos.
-
-## 4. Fases
-
-Orden: de la más chica a la más grande, como pidió la orquestadora. Las fases 3 y 4 son las únicas grandes; la 6 es la
-de los dos caminos de dominio.
-
-### Fase 0: inventario y línea base (sin PR de código)
-
-- Archivos: ninguno.
-- Acción: congelar la lista de importadores por contexto (la tabla de la sección 1) y guardar el resultado de
-  `./scripts/ci.sh` en `develop` como línea base.
-- Pruebas de arquitectura que cambian: ninguna.
+- Sin PR de código. Congelar la tabla de la sección 1 y `./scripts/ci.sh` en verde en un checkout limpio de `develop`.
 - Riesgo: bajo. Rollback: no aplica.
 
-### Fase 1: `catalogo`
+### F1: `catalogo` → `domain/catalogo/`
 
-- Archivos afectados: `src/catalogo/{__init__,formato,opciones,valores}.py`. Con la decisión 1A, ninguno.
-- Imports a reescribir: con 1B, en 25 archivos de `src/` fuera de `catalogo` (`cotizaciones/` 10, `domain/` 6,
-  `presupuestador/` 7, `composicion/` 2), y en `backend/tools/datos_sinteticos.py` (dos líneas).
-- Pruebas de arquitectura que cambian: con 1B, `test_dependencias.py` (la regla de `catalogo`, líneas 63, 65 y 107) y el
-  mapeo de `domain.<ctx>` (líneas 51-54), que no debe atribuir `catalogo` a `presupuestador`.
-- Riesgo: medio con 1B (muchos importadores, pero cambio mecánico); bajo con 1A.
-- Rollback: `git revert` del PR. Sin datos.
-
-### Fase 2: `asistente`
-
-- Archivos afectados: ninguno de la forma actual. El dominio ya está en `src/domain/asistente/`.
-- Acción: verificar que la regla de `test_dependencias.py` clasifica bien `domain.asistente` (hoy lo toma como
-  `presupuestador.asistente.dominio`) y corregir el mapeo, en un commit de reglas, sin mover archivos.
-- Imports a reescribir: ninguno.
-- Pruebas de arquitectura que cambian: `test_dependencias.py` (mapeo de `domain.<ctx>`, si el contexto no pertenece a
-  `presupuestador`).
-- Deuda que queda fuera de la fase (no es de carpetas): `cotizaciones/infrastructure/asistente.py` importa
-  `asistente`. Va a decisión aparte, porque cambiar esa dependencia es cambio de arquitectura.
-- Riesgo: bajo. Rollback: `git revert` del commit de reglas.
-
-### Fase 3: `composicion`
-
-- Archivos afectados: `src/composicion/{__init__,costo_sku,fuentes_precios,lista_intercambio,precios,
-  registrar_valor_lista,valores_lista}.py` (7 archivos, 625 líneas).
-- Acción (decisión 2A): partir en `composicion/aplicacion/` y `composicion/adaptadores/`, según el archivo. Hay que
-  leer cada archivo antes del PR y clasificarlo; la regla es que un archivo que solo lee o escribe en disco, red o
-  base de datos va a `adaptadores/`.
-- Imports a reescribir: dentro de `composicion/` (cero importadores externos, según el conteo). Los tests
-  de `backend/tests/composicion/` (6 archivos) y los scripts con `python -m composicion...` si los hay (revisar en la
-  fase; el conteo de `scripts/` no los encontró).
-- Pruebas de arquitectura que cambian: `RAIZ_DE_COMPOSICION` en `test_dependencias.py` (línea 152) sigue siendo la raíz;
-  si la raíz pasa a ser `composicion/aplicacion/`, hay que ajustar la constante, no la regla.
-- Riesgo: medio: la raíz de composición es la que cablea el resto; un import roto aquí rompe el arranque. Mitigación:
-  `tests/e2e` y el arranque de la app en la fase.
+- Archivos: `src/catalogo/{formato,opciones,valores}.py` (sin `__init__`) → `src/domain/catalogo/`.
+- Imports: `from catalogo.` → `from domain.catalogo.` en 25 archivos de `src/`, en `backend/tools/datos_sinteticos.py`
+  (2 líneas) y en los tests que los importan.
+- Pruebas de arquitectura que cambian: `test_dependencias.py`. `catalogo` deja de ser un nombre de primer nivel: la regla
+  «catalogo solo importa stdlib y a sí mismo» (líneas 63, 65 y 107) pasa a `domain.catalogo`. El mapeo `domain.<ctx>` →
+  `presupuestador.<ctx>` (líneas 51-54) deja de aplicarse a `catalogo`.
+- Riesgo: medio-bajo (cambio mecánico con muchos importadores; `mypy` y `pytest` lo detectan).
 - Rollback: `git revert` del PR.
 
-### Fase 4: `cotizaciones` (verificación, sin mover el dominio)
+### F2: `asistente` → `application/asistente/` y `adapters/asistente/`
 
-- Archivos afectados: ninguno de capas. Tiene `adapters/`, `application/`, `infrastructure/`.
-- Acción: verificar que las capas cumplen la regla (`test_dependencias.py`, `test_cotizaciones_*`) y la allowlist de
-  `test_clean_design.py` (claves `cotizaciones/adapters/...`). No mover nada: el dominio se mueve en la fase 6.
-- Imports a reescribir: ninguno en esta fase.
-- Pruebas de arquitectura que cambian: ninguna.
-- Riesgo: bajo. Rollback: no aplica.
+- Archivos: `src/asistente/application/` → `src/application/asistente/`; `src/asistente/adapters/` →
+  `src/adapters/asistente/`. `src/domain/asistente/` no se mueve.
+- Imports: `from asistente.application` y `from asistente.adapters` en el propio paquete, en
+  `cotizaciones/infrastructure/asistente.py` y en `tests/asistente/` (13 archivos).
+- Pruebas de arquitectura que cambian: `test_dependencias.py` (mapeo `domain.<ctx>`, líneas 51-54), porque
+  `asistente` no pertenece a `presupuestador`. `test_estructura.py` ya espera estas rutas.
+- Deuda que queda fuera de la fase: `cotizaciones` importa `asistente`. Es una dependencia entre contextos, no un
+  movimiento; va a decisión aparte.
+- Riesgo: bajo. Rollback: `git revert`.
 
-### Fase 5: `presupuestador` (verificación)
+### F3: `composicion` → `infrastructure/composicion/`
 
-- Archivos afectados: ninguno. Ya tiene `<ctx>/adapters` y `<ctx>/application` para sus cuatro contextos.
-- Acción: verificar que `test_presupuestador_respeta_las_capas_y_los_contextos` pasa sin cambios, y revisar las claves
-  de `test_clean_design.py` (`presupuestador/precios/adapters/valores_lista.py`, `presupuestador/costeo/adapters/...`).
-- Pruebas de arquitectura que cambian: ninguna.
-- Riesgo: bajo. Rollback: no aplica.
+- Archivos: `src/composicion/*.py` (6) → `src/infrastructure/composicion/`.
+- Imports: dentro del paquete y en `tests/composicion/` (6 archivos). Nadie fuera importa `composicion` (conteo cero).
+- Pruebas de arquitectura que cambian: `RAIZ_DE_COMPOSICION` (`test_dependencias.py`, línea 152) pasa a
+  `infrastructure.composicion`; la regla «solo la raíz importa `presupuestador`» (líneas 168-175) y «nada importa
+  composición» (línea 178) se reescriben con el nombre nuevo.
+- Riesgo: medio: la raíz de composición cablea el arranque; un import roto aquí rompe la app. Mitigación: `tests/e2e`
+  y el arranque en la misma fase.
+- Rollback: `git revert`.
 
-### Fase 6: los dos caminos de dominio
+### F4: `presupuestador` (costeo y precios)
 
-- Problema: el dominio de `cotizaciones` vive en `src/cotizaciones/domain/` (14 archivos, 24 archivos lo importan),
-  y el de los demás contextos en `src/domain/<ctx>/`.
-- Acción (decisión 4): `git mv src/cotizaciones/domain src/domain/cotizaciones`, y reescribir `cotizaciones.domain.*`
-  a `domain.cotizaciones.*` en todo `src/` y `tests/`. Es un movimiento puro.
-- Pruebas de arquitectura que cambian:
-  - `test_dependencias.py`: la regla `cotizaciones.domain` (líneas 137-138, 159-163) pasa a `domain.cotizaciones`, y
-    el mapeo de `domain.<ctx>` → `presupuestador.<ctx>.dominio` deja de aplicarse a `cotizaciones`.
-  - `test_cotizaciones_y_presupuestador_no_se_importan` sigue igual, con el nombre nuevo.
-- Riesgo: medio-alto: el dominio de cotizaciones es el más nombrado (111 archivos de tests lo mencionan, conteo textual). Mitigación: el
-  movimiento va en un commit, sin cambios de lógica; `mypy` y la suite completa tienen que pasar sin tocar un test.
-- Rollback: `git revert` del PR; sin datos.
+- F4a y F4b: `presupuestador/costeo/adapters` → `adapters/costeo/` y `presupuestador/costeo/application` →
+  `application/costeo/`. Dos PR para quedar debajo de 400 líneas. `domain/costeo/` no se mueve.
+- F4c: `presupuestador/precios/{adapters,application}` → `adapters/precios/` y `application/precios/`. `domain/precios/`
+  no se mueve.
+- F4d: `presupuestador/presupuestos` e `integracion_xubio` no tienen código: se borran sus carpetas vacías, y se
+  retira `presupuestador/` cuando queda vacío.
+- Imports: `from presupuestador.costeo.adapters` → `from adapters.costeo`, y lo mismo para `application`, en `src/` y
+  `tests/presupuestador/` (62 archivos de pruebas; se reescriben solo los que cambian).
+- Pruebas de arquitectura que cambian: `test_dependencias.py` (`_infraccion_presupuestador`, líneas 74-85: el bloque
+  de contextos del presupuestador pasa a bounded contexts; líneas 107-111 `test_presupuestador_respeta_las_capas...`),
+  y `test_clean_design.py` (claves de la allowlist que empiezan con `presupuestador/`, líneas 104 y 107).
+- Riesgo: medio: `costeo` es el contexto más grande (25 importadores externos). Mitigación: F4a y F4b por separado.
+- Rollback: `git revert` de cada PR.
 
-### Fase 7 (opcional, decisión 3): nombres de capas
+### F5: `cotizaciones` (la fase más grande)
 
-- Renombrar `application` → `aplicacion` y `adapters` → `adaptadores` según la decisión del 02/12.
-- Es solo renombre; va en su propio PR y solo después de las fases 1-6.
-- Pruebas de arquitectura: `SINONIMOS_DE_CAPA` de `test_dependencias.py` (línea 41) ya acepta ambos nombres; hay que
-  quitar la sinonimia cuando el renombre esté completo.
+- F5a: `cotizaciones/domain/` → `src/domain/cotizaciones/`. 24 importadores; las claves de `test_clean_design.py` no lo
+  nombran. Pruebas que cambian: `test_dependencias.py`, líneas 119-120 y 137-138 (la regla `cotizaciones.domain`).
+- F5b: `cotizaciones/application/` → `src/application/cotizaciones/`.
+- F5c: `cotizaciones/adapters/` → `src/adapters/cotizaciones/`. Si pasa de 400 líneas, en dos PR (api/bandeja/correo
+  y persistencia/precios/resenas/verificacion/xubio). Las claves de `test_clean_design.py` que empiezan con
+  `cotizaciones/adapters/` (líneas 89-101) se reescriben en el PR de cada subcarpeta.
+- F5d: `cotizaciones/infrastructure/`: `app.py` → `infrastructure/fastapi/`; `config.py` → `infrastructure/settings/`;
+  los comandos de operación (`respaldar_base`, `verificar_respaldo`, `subir_respaldo_r2`, `exportar_cotizaciones`,
+  `purga`, `suprimir`, `retencion`, `probar_correo`, `reenviar_pendientes`, `estado_*`, `reloj`, `version`,
+  `csp_importmap`, `indexacion`) → `infrastructure/operacion/`. El cableado de `constructor_precios`, `cotizador_asistente` y `asistente` va a `infrastructure/fastapi/` si es arranque, y se decide en la fase.
+  En dos PR si pasa de 400 líneas. Los comandos son los que más cambian: `tests/infrastructure/` (28 archivos).
+- Riesgo: alto en F5c y F5d por el volumen. Mitigación: cada PR se revisa con la suite completa; si falla, se revierte.
 
-## 5. Pruebas de arquitectura: qué cambia en cada fase
+### F6: cierre
 
-| Prueba | Fases en las que puede cambiar | Motivo |
+- Crear `src/main.py` como entrypoint ASGI (`app = create_app()`), con `create_app` en `infrastructure/fastapi/app.py`.
+- Vaciar los 39 `__init__.py` con contenido (decisión M5). Es un cambio mecánico sin efecto en el comportamiento.
+- Reemplazar las reglas 4 a 6 de `test_dependencias.py` por las de `test_estructura.py` (sección 4), en un commit
+  de reglas aparte. Solo después de que todas las fases anteriores estén mergeadas.
+- Quitar de `test_estructura.py` los xfail de las rutas, que deben estar todas en `develop`.
+
+## 4. Pruebas de arquitectura: cambios por fase
+
+Recalculado con la estructura de la plantilla. Las reglas de contexto de `test_dependencias.py` dejan de hablar de
+`presupuestador` y pasan a bounded contexts.
+
+| Prueba | Qué cambia | Fases |
 |---|---|---|
-| `test_dependencias.py` (reglas por contexto, mapeo `domain.<ctx>`, `catalogo`, `composicion`) | 1, 2, 3, 6, 7 | nombres de paquete y de raíz |
-| `test_clean_design.py` (allowlist de intermediarios por ruta) | ninguna esperada; revisar en 4 y 5 | las claves son rutas de archivo |
-| `test_margenes_no_se_mezclan.py` (ruta `domain/precios/indicadores.py`) | ninguna (no se mueve `domain/precios`) | |
-| `test_god_components.py` (líneas, métodos, complejidad) | ninguna | no depende de la ruta |
-| `test_main_al_final.py` (scripts) | ninguna | |
+| `test_dependencias.py`, mapeo `domain.<ctx>` → `presupuestador.<ctx>.dominio` (líneas 51-54) | se quita: `domain/<c>` es el dominio de `c`, sin prefijo `presupuestador` | F1, F2, F4 |
+| `test_dependencias.py`, regla de `catalogo` (líneas 63, 65, 107) | `catalogo` pasa a `domain.catalogo` | F1 |
+| `test_dependencias.py`, regla de presupuestador (líneas 74-85, 107-112) | pasa a regla de bounded contexts | F4 |
+| `test_dependencias.py`, regla de `cotizaciones` (líneas 119-120, 137-138) | `cotizaciones.domain` → `domain.cotizaciones` | F5a |
+| `test_dependencias.py`, raíz de composición (líneas 152, 159-178) | `composicion` → `infrastructure.composicion` | F3 |
+| `test_dependencias.py`, reglas 4 a 6 de `docs/estructura-objetivo.md` | reemplazadas por `test_estructura.py` | F6 |
+| `test_clean_design.py`, allowlist (líneas 89-119) | claves con rutas nuevas | F4, F5c |
+| `test_estructura.py` | los xfail de cada ruta se quitan solos al existir; se completan las reglas | todas |
+| `test_margenes_no_se_mezclan.py` (ruta `domain/precios/indicadores.py`) | ninguna: `domain/precios` no se mueve | ninguna |
+| `test_god_components.py`, `test_main_al_final.py` | ninguna: no dependen de la ruta | ninguna |
 
-## 6. Riesgos generales
+## 5. Riesgos generales
 
-- **Imports relativos o rutas en strings**: `mypy` y `pytest` (con `pythonpath = ["src"]`) detectan los rotos en
-  import; las rutas en strings (la allowlist, `INDICADORES` en `test_margenes_no_se_mezclan.py`) no, y hay que buscarlas
-  con `grep` antes de cada PR.
-- **Empaquetado**: `scripts/empaquetar.sh` arma el paquete con `git archive`. Un movimiento de carpetas cambia lo que
-  entra al paquete; `tests/deploy/test_empaquetar_reproducible.py` lo verifica en cada PR.
-- **Historial**: `git mv` conserva el historial; verificar con `git log --follow`.
+- **Rutas en strings**: `mypy` y `pytest` detectan los imports rotos; no detectan las rutas escritas como texto (la
+  allowlist, `INDICADORES`). Se buscan con `grep` antes de cada PR.
+- **Empaquetado**: `scripts/empaquetar.sh` arma el paquete con `git archive`; `tests/deploy/test_empaquetar_reproducible.py`
+  lo verifica en cada PR.
+- **Historial**: `git mv` más un commit de movimiento por PR; `git log --follow` para verificar.
+- **Sin datos ni servidor**: ninguna fase toca la base de datos, el instalador ni el VPS.
 
-## 7. Criterio de cierre
+## 6. Criterio de cierre
 
-La épica se cierra cuando: (a) las fases 1-6 (o 1A en su lugar) están en `develop` con `./scripts/ci.sh` en verde en
-un checkout limpio; (b) `test_dependencias.py` clasifica todos los paquetes de `src/` sin excepciones no documentadas;
-(c) no queda ningún `cotizaciones.domain` ni `presupuestador` en `src/domain/`. La fase 7 es opcional y se decide aparte.
+La épica se cierra cuando: (a) F1 a F6 están en `develop` con `./scripts/ci.sh` en verde en un checkout limpio;
+(b) `test_estructura.py` no tiene xfail; (c) no queda `cotizaciones/domain`, `presupuestador/` ni `composicion/` en
+`src/`.
