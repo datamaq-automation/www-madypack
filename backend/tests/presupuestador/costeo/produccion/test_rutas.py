@@ -5,7 +5,8 @@ from decimal import Decimal
 
 import pytest
 
-from domain.costeo.produccion.rutas import Etapa, Ruta, TipoEtapa, costo_de_ruta
+from domain.costeo.services import costo_de_ruta
+from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 
 CORTADO = Etapa("cortado", TipoEtapa.EXTERNA, "tercerizacion")
 CUERDA_1 = Etapa("cuerdas-1", TipoEtapa.PROPIA, "cuerdas_y_manijas")

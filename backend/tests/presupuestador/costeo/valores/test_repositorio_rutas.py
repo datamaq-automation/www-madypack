@@ -7,8 +7,8 @@ from decimal import Decimal
 import pytest
 
 from adapters.costeo.repositorio_rutas import RepositorioDeRutas
-from domain.costeo.produccion.rutas import Etapa, Ruta, TipoEtapa
 from domain.costeo.valores.vigencia import RepositorioDeValores
+from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 
 AHORA = datetime(2026, 11, 29, 12)
 CORTADO = Etapa("cortado", TipoEtapa.EXTERNA, "tercerizacion", "bolsas_lisas")
