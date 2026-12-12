@@ -15,8 +15,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
 
-from domain.asistente.morfologia import raiz
 from domain.asistente.normalizacion import TextoNormalizado, normalizar
+from domain.asistente.services import raiz
 
 UMBRAL_POR_DEFECTO: Final = 0.5
 # Palabras que no distinguen una pregunta de otra. «bolsa» está en casi todas las del sitio.

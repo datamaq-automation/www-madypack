@@ -19,8 +19,8 @@ from dataclasses import dataclass, replace
 from typing import Any, Final
 
 from domain.asistente.lexico import NEGADOS, Lexico, Termino, medida_del_catalogo
-from domain.asistente.morfologia import raiz
 from domain.asistente.normalizacion import MARCADOR_MEDIDA, TextoNormalizado, numero_en
+from domain.asistente.services import raiz
 
 _COLOR: Final = raiz("color")
 _UNIDADES: Final = frozenset({"u", "un", "unidad", "unidades", "uds"})

@@ -1,16 +1,32 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Análisis morfológico liviano en español (SPEC 20): reduce una palabra a su raíz.
-
-Reglas propias y chicas, pensadas para el vocabulario de un pedido de bolsas: plural, diminutivo
-(-ita, -ito) y vocal final de género. «bolsas», «bolsita» y «bolsa» dan la misma raíz. No es un
-lematizador general: alcanza con que las formas de una misma palabra coincidan.
-"""
+"""Servicios de dominio del asistente: morfología de palabras y enmascarado de datos de contacto."""
 
 from __future__ import annotations
 
+import re
 from typing import Final
 
+MARCA_CORREO: Final = "<correo>"
+
+
+MARCA_TELEFONO: Final = "<telefono>"
+
+
+_CORREO: Final = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
+
+
+# Ocho o más dígitos, con espacios, guiones o paréntesis en el medio y un «+» opcional. El punto
+# no separa: «10.000.000» es una cantidad, no un teléfono.
+_TELEFONO: Final = re.compile(r"\+?\(?\d(?:[\s()-]*\d){7,}")
+
+
+def enmascarar(texto: str) -> str:
+    return _TELEFONO.sub(MARCA_TELEFONO, _CORREO.sub(MARCA_CORREO, texto))
+
+
 _LARGO_MINIMO: Final = 4
+
+
 _VOCALES: Final = "aeiou"
 
 
