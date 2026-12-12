@@ -29,7 +29,7 @@ Congelamiento vigente: no se agregan funciones nuevas sobre compras, proveedores
 facturación o costos de insumos hasta que el dueño levante la postergación del acceso a Xubio real.
 
 Paso 5 del plan (sección 7), congelado: rutas, capacidad, margen y su política, tarifa de dos partes y competencia
-(`backend/src/domain/costeo/capacidad/*`, `backend/src/domain/costeo/produccion/rutas.py`,
+(`backend/src/domain/costeo/services.py` (capacidad y rutas), `backend/src/domain/costeo/value_objects.py` (rutas y tiradas),
 `backend/src/presupuestador/costeo/adapters/repositorio_rutas.py`, `backend/src/presupuestador/costeo/application/ruta_de_combinacion.py`,
 `backend/src/domain/precios/indicadores.py`, `backend/src/domain/precios/margen.py`, `backend/src/domain/precios/pedido_minimo.py`,
 `backend/src/domain/precios/variable_competencia.py`). No se agregan funciones nuevas: solo correcciones de errores y

@@ -35,6 +35,9 @@ class ProduccionMensual:
             raise ValueError("la producción no puede ser negativa")
 
 
+ESCALA_DEL_DINERO = Decimal("0.0001")
+
+
 @dataclass(frozen=True, slots=True)
 class CostoInsumo:
     codigo: str

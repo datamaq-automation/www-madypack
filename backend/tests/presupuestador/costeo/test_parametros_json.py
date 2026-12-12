@@ -11,7 +11,7 @@ import pytest
 
 from adapters.costeo.parametros_json import ParametrosJson
 from domain.catalogo.value_objects import FormatoBolsa
-from domain.costeo.costeador import Costeador
+from domain.costeo.services import Costeador
 
 EJEMPLO = Path(__file__).parents[4] / "docs" / "costeo-parametros-ejemplo.json"
 
