@@ -9,12 +9,12 @@ from decimal import Decimal
 
 import pytest
 
-from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from domain.catalogo.valores import Combinacion, Medida
-from presupuestador.costeo.application.costo_de_combinacion import (
+from application.costeo.costo_de_combinacion import (
     _ANCHO_REAL_MM,
     formato_de_combinacion,
 )
+from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.valores import Combinacion, Medida
 
 MEDIDAS_12 = ("12,5 x 8 x 19 cm", "12,5 x 8 x 26 cm", "12,5 x 8 x 41 cm")
 

@@ -10,12 +10,12 @@ from adapters.costeo.parametros_combinacion_json import (
     ParametrosDeCombinacionJson,
 )
 from adapters.costeo.parametros_json import ParametrosJson
-from domain.catalogo.valores import Combinacion, Medida, todas_las_combinaciones
-from domain.costeo.costeador import Costeador
-from presupuestador.costeo.application.costo_de_combinacion import (
+from application.costeo.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,
 )
+from domain.catalogo.valores import Combinacion, Medida, todas_las_combinaciones
+from domain.costeo.costeador import Costeador
 
 DATOS: dict[str, Any] = {
     "solapa_cm": "3",
