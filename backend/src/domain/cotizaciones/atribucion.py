@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
-from domain.cotizaciones.canales import IA_DOMINIOS
+from domain.cotizaciones.value_objects import IA_DOMINIOS
 
 LARGO_FUENTE: Final = 100
 LARGO_MEDIO: Final = 100

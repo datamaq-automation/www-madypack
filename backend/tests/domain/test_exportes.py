@@ -7,7 +7,6 @@ from typing import cast
 
 import pytest
 
-from domain.cotizaciones.canales import CANALES
 from domain.cotizaciones.exportes import (
     ESTADOS_MAIL,
     VERSION_ESQUEMA,
@@ -16,6 +15,7 @@ from domain.cotizaciones.exportes import (
     dia_de_ayer,
     dia_de_negocio,
 )
+from domain.cotizaciones.value_objects import CANALES
 
 CLAVES_NUEVAS_V7 = ("por_estado_comercial", "sin_responder", "primera_respuesta_horas_mediana")
 CLAVES_NUEVAS_V8 = ("por_canal_entrada", "clics_whatsapp")

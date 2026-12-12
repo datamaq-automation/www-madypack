@@ -11,7 +11,7 @@ from domain.cotizaciones.atribucion import (
     atribucion_desde,
     normalizar_referrer,
 )
-from domain.cotizaciones.canales import canal_de
+from domain.cotizaciones.services import canal_de
 
 
 def test_visita_con_campana_de_google_ads_guarda_los_cinco_campos() -> None:

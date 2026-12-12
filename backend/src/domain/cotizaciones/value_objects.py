@@ -14,6 +14,58 @@ from domain.catalogo.value_objects import (
     Combinacion,
 )
 
+CANALES: Final[tuple[str, ...]] = ("google_ads", "meta", "ia", "organico", "directo", "otro")
+
+META_FUENTES: Final = frozenset(
+    {
+        "facebook",
+        "instagram",
+        "fb",
+        "ig",
+        "meta",
+        "l.facebook.com",
+        "l.instagram.com",
+        "m.facebook.com",
+    }
+)
+
+IA_DOMINIOS: Final[tuple[str, ...]] = (
+    "chatgpt.com",
+    "chat.openai.com",
+    "openai.com",
+    "perplexity.ai",
+    "gemini.google.com",
+    "copilot.microsoft.com",
+    "claude.ai",
+    "you.com",
+    "phind.com",
+)
+
+GOOGLE_FUENTES: Final = frozenset({"google", "google.com", "www.google.com"})
+
+BUSCADORES: Final = frozenset(
+    {
+        "google",
+        "google.com",
+        "bing",
+        "bing.com",
+        "duckduckgo",
+        "duckduckgo.com",
+        "yahoo",
+        "search.yahoo.com",
+        "ecosia",
+        "ecosia.org",
+        "brave",
+        "brave.com",
+    }
+)
+
+MEDIOS_PAGO_GOOGLE: Final = frozenset({"cpc", "ppc", "paid", "paidsearch", "paid_search"})
+
+MEDIOS_PAGO: Final = MEDIOS_PAGO_GOOGLE | frozenset({"paid_social", "display"})
+
+FUENTES_DIRECTAS: Final = frozenset({"", "directo", "(direct)"})
+
 CENTAVO = Decimal("0.01")
 
 

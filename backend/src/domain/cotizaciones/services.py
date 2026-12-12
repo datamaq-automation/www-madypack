@@ -9,11 +9,54 @@ from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from domain.cotizaciones.value_objects import (
+    BUSCADORES,
+    FUENTES_DIRECTAS,
+    GOOGLE_FUENTES,
+    IA_DOMINIOS,
+    MEDIOS_PAGO,
+    MEDIOS_PAGO_GOOGLE,
+    META_FUENTES,
     PATRON_TOKEN,
     PLAZO_DATOS_MESES,
     PLAZO_IP,
     Widget,
 )
+
+
+def _normalizar(valor: str) -> str:
+    limpio = (valor or "").strip().lower().rstrip(".")
+    return "" if limpio == "(none)" else limpio
+
+
+def _es_ia(fuente: str) -> bool:
+    return any(fuente == d or fuente.endswith("." + d) for d in IA_DOMINIOS)
+
+
+def _canal_pago(f: str, m: str, gclid: str) -> str | None:
+    if (gclid or "").strip():
+        return "google_ads"
+    if f in META_FUENTES:
+        return "meta"
+    if _es_ia(f):
+        return "ia"
+    if f in GOOGLE_FUENTES and m in MEDIOS_PAGO_GOOGLE:
+        return "google_ads"
+    return None
+
+
+def _canal_no_pago(f: str, m: str) -> str:
+    if m == "organic" or (f in BUSCADORES and m not in MEDIOS_PAGO):
+        return "organico"
+    if f in FUENTES_DIRECTAS:
+        return "directo"
+    return "otro"
+
+
+def canal_de(fuente: str, medio: str, gclid: str) -> str:
+    """Canal de una cotización según su fuente, medio y clic de Google Ads."""
+    f = _normalizar(fuente)
+    m = _normalizar(medio)
+    return _canal_pago(f, m, gclid) or _canal_no_pago(f, m)
 
 
 def clave_de_limite(ip: str) -> str:
