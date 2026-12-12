@@ -16,8 +16,7 @@ from typing import Final
 
 from application.asistente.puertos import CotizadorDePedido, Reloj, RepositorioConversaciones
 from domain.asistente.dialogo import Conversacion, Paso, Respuesta, con_precio, responder
-from domain.asistente.faq import IndiceFaq
-from domain.asistente.services import Lexico, clasificar, enmascarar, extraer, normalizar
+from domain.asistente.services import IndiceFaq, Lexico, clasificar, enmascarar, extraer, normalizar
 
 MAXIMO_MENSAJES: Final = 30
 # Estados en los que una pregunta frecuente se responde sin cambiar el estado.

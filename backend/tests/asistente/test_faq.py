@@ -12,9 +12,8 @@ import yaml
 from adapters.asistente.faq_yaml import CONTENIDO, cargar_faq
 from application.asistente.conversar import Conversar
 from domain.asistente.dialogo import REQUERIDOS
-from domain.asistente.faq import IndiceFaq, PreguntaFrecuente
-from domain.asistente.services import normalizar
-from domain.asistente.value_objects import Slots
+from domain.asistente.services import IndiceFaq, normalizar
+from domain.asistente.value_objects import PreguntaFrecuente, Slots
 from tests.application.fakes import RelojFijo
 from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
 
