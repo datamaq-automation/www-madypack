@@ -18,7 +18,7 @@ from adapters.costeo.gastos_xubio import (
     FuenteDeGastosXubio,
     _meses,
 )
-from domain.costeo.costos_fijos.grupos import CentroDeCosto
+from domain.costeo.value_objects import CentroDeCosto
 
 CENTROS = {"PROD": CentroDeCosto.PRODUCCION}
 

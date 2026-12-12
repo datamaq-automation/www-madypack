@@ -65,6 +65,32 @@ class CostoCompras:
 
 CENTAVO = Decimal("0.01")
 
+
+class GrupoDeCosto(Enum):
+    MANO_DE_OBRA = "mano_de_obra"
+    ELECTRICIDAD = "electricidad"
+    ADMINISTRATIVOS = "administrativos"
+
+
+class CentroDeCosto(Enum):
+    PRODUCCION = "produccion"
+    ADMINISTRACION = "administracion"
+
+
+class ElementoDelCosto(Enum):
+    INDIRECTOS_DE_PRODUCCION = "indirectos_de_produccion"
+    ADMINISTRACION = "administracion"
+
+
+@dataclass(frozen=True, slots=True)
+class GastoMensualPromedio:
+    """Promedio mensual de un grupo, calculado sobre 12 meses del balance. None = falta el dato."""
+
+    grupo: GrupoDeCosto
+    importe: Decimal | None
+    centro: CentroDeCosto | None
+
+
 _CM2_POR_M2 = Decimal(10_000)
 
 _G_POR_KG = Decimal(1_000)

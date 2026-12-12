@@ -6,14 +6,12 @@ from decimal import Decimal
 
 import pytest
 
-from domain.costeo.costos_fijos.grupos import (
+from domain.costeo.services import costos_por_elemento, elemento_del_grupo, reparto_por_bolsa
+from domain.costeo.value_objects import (
     CentroDeCosto,
     ElementoDelCosto,
     GastoMensualPromedio,
     GrupoDeCosto,
-    costos_por_elemento,
-    elemento_del_grupo,
-    reparto_por_bolsa,
 )
 
 # Ejemplos ficticios: ningún importe es real.
