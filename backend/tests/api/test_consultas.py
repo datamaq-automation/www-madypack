@@ -29,7 +29,7 @@ CONSULTA: dict[str, str] = {
 
 def _cliente(tmp_path: Path, **kwargs: Any) -> Any:
     """Como _cliente de test_rutas, pero con el filtro del CTA activo: sin él no hay /consultas."""
-    kwargs.setdefault("ajustes", _ajustes(tmp_path, is_cta_asistido=True))
+    kwargs.setdefault("ajustes", _ajustes(tmp_path, ES_WHATSAPP=False))
     return _cliente_base(tmp_path, **kwargs)
 
 
@@ -117,7 +117,7 @@ def test_la_misma_clave_de_idempotencia_no_duplica(tmp_path: Path) -> None:
 def test_ventas_recibe_la_consulta_y_el_cliente_no_recibe_confirmacion(tmp_path: Path) -> None:
     ajustes = _ajustes(
         tmp_path,
-        is_cta_asistido=True,
+        ES_WHATSAPP=False,
         mail_habilitado=True,
         mail_confirmacion=True,
         smtp_host="smtp.ejemplo.test",
@@ -140,7 +140,7 @@ def test_ventas_recibe_la_consulta_y_el_cliente_no_recibe_confirmacion(tmp_path:
 def test_sin_el_filtro_del_cta_la_ruta_no_existe_y_el_formulario_sigue_andando(
     tmp_path: Path,
 ) -> None:
-    cliente, _, _ = _cliente_base(tmp_path)  # CTA_ASISTIDO por defecto: false
+    cliente, _, _ = _cliente_base(tmp_path)  # ES_WHATSAPP por defecto: true (sin ruta)
     assert _consulta(cliente, headers=JSON).status_code == 404
     assert _envio(cliente, headers=JSON).status_code == 200
 
@@ -153,11 +153,12 @@ def test_con_el_filtro_del_cta_la_ruta_existe(tmp_path: Path) -> None:
 def test_el_backend_arranca_con_la_variable_ausente_y_con_los_dos_valores(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for valor, hay_ruta in ((None, False), ("false", False), ("true", True)):
+    # ES_WHATSAPP=false es Chatwoot (con ruta); true o ausente es WhatsApp directo (sin ruta).
+    for valor, hay_ruta in ((None, False), ("true", False), ("false", True)):
         if valor is None:
-            monkeypatch.delenv("CTA_ASISTIDO", raising=False)
+            monkeypatch.delenv("ES_WHATSAPP", raising=False)
         else:
-            monkeypatch.setenv("CTA_ASISTIDO", valor)
+            monkeypatch.setenv("ES_WHATSAPP", valor)
         carpeta = tmp_path / (valor or "ausente")
-        cliente, _, _ = _cliente_base(carpeta)  # lee CTA_ASISTIDO del entorno
+        cliente, _, _ = _cliente_base(carpeta)  # lee ES_WHATSAPP del entorno
         assert (_consulta(cliente, headers=JSON).status_code != 404) is hay_ruta

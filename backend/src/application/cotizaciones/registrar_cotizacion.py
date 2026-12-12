@@ -98,14 +98,14 @@ class Politica:
     limite_por_hora_sin_verificacion: int = 2
     # Alícuota de IVA (parámetro; 21 % por defecto en la configuración). None = pendiente.
     alicuota_iva: Decimal | None = None
-    # CTA_ASISTIDO=true (#474, #477): la consulta de «Escribinos» que pasó la validación y las
+    # ES_WHATSAPP=false (#474, #477): la consulta de «Escribinos» que pasó la validación y las
     # protecciones recibe por correo el enlace de WhatsApp. Apagado por defecto: lo decide el dueño.
     entrega_whatsapp_por_correo: bool = False
-    # CTA_ASISTIDO=true: «Escribinos» exige tipo de bolsa y cantidad aprox. (#480, opción A).
+    # ES_WHATSAPP=false: «Escribinos» exige tipo de bolsa y cantidad aprox. (#480, opción A).
     consulta_exige_necesidad: bool = False
 
     def confirma_al_cliente(self, consulta: bool) -> bool:
-        """Si se le manda correo al cliente: el WhatsApp a «Escribinos» (CTA_ASISTIDO=true) o la
+        """Si se le manda correo al cliente: el WhatsApp a «Escribinos» (ES_WHATSAPP=false) o la
         confirmación de cotización al formulario."""
         return self.entrega_whatsapp_por_correo if consulta else self.mail_confirmacion
 
@@ -173,7 +173,7 @@ class RegistrarCotizacion:
         if rechazo is not None:
             return rechazo
         valor, version = (None, "") if consulta else self._estimar(cotizacion)
-        # A una consulta no se le envía la confirmación de cotización: solo, con CTA_ASISTIDO=true y
+        # A una consulta no se le envía la confirmación de cotización: solo, con ES_WHATSAPP=false y
         # el dueño lo habilitaron, el correo con el WhatsApp (texto público: apagado por defecto).
         confirma = p.confirma_al_cliente(consulta)
         nuevo = Registro(

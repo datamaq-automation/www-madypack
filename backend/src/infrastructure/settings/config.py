@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import ipaddress
-import logging
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -46,14 +45,17 @@ class Ajustes(BaseSettings):
     asistente_habilitado: bool = False
     limite_conversaciones_hora: int = Field(default=10, ge=1)
 
-    # Modo del CTA del sitio (épica #474, #580). Nombre único: IS_CTA_ASISTIDO, booleano: false
-    # (por defecto) = modo «directo»; true = modo «asistido». Solo «true» o «false» en minúsculas
-    # (vacío = false); otro valor hace fallar el arranque. Debe coincidir con MADY_IS_CTA_ASISTIDO
-    # del instalador. Mientras dura la migración se acepta el nombre viejo CTA_ASISTIDO, con aviso.
-    is_cta_asistido: bool | None = None
-    cta_asistido_viejo: bool | None = Field(default=None, validation_alias="CTA_ASISTIDO")
+    # Modo del CTA del sitio (épica #474, #580; nombre del dueño, 12/12/2026). ES_WHATSAPP,
+    # booleano: true (por defecto) = el CTA va a WhatsApp directo; false = el CTA va a Chatwoot
+    # (chat widget, «asistido»). Solo «true» o «false» en minúsculas (vacío = ausente = true); otro
+    # valor hace fallar el arranque. Debe coincidir con ES_WHATSAPP del instalador (instalar.env).
+    es_whatsapp: bool | None = Field(default=None, validation_alias="ES_WHATSAPP")
+    # Los nombres viejos NO se traducen: traducirlos invertiría el valor sin que nadie lo note.
+    # Si aparecen en el entorno, el arranque falla y dice cuál es el nombre nuevo.
+    cta_nombre_viejo_is: str | None = Field(default=None, validation_alias="IS_CTA_ASISTIDO")
+    cta_nombre_viejo_cta: str | None = Field(default=None, validation_alias="CTA_ASISTIDO")
     # CTA_FILTRO se retiró: se declara solo para fallar con un mensaje claro si sigue en el .env
-    # (sin esto, la variable se ignoraría y el modo quedaría en «directo» sin avisar).
+    # (sin esto, la variable se ignoraría y el modo quedaría sin avisar).
     cta_filtro_retirado: str | None = Field(default=None, validation_alias="CTA_FILTRO")
     # Widget de chat (Chatwoot), solo en modo asistido. Sin URL o sin token, no se monta.
     chatwoot_url: str = ""
@@ -162,41 +164,41 @@ class Ajustes(BaseSettings):
                 pass
         raise ValueError(mensaje)
 
-    @field_validator("is_cta_asistido", "cta_asistido_viejo", mode="before")
+    @field_validator("es_whatsapp", mode="before")
     @classmethod
-    def _cta_solo_true_o_false(cls, valor: object) -> object:
-        """Solo «true» y «false» (o un booleano); vacío es false. Nada de 1, yes ni True."""
+    def _es_whatsapp_solo_true_o_false(cls, valor: object) -> object:
+        """Solo «true» y «false» (o un booleano); vacío es ausente (true). Nada de 1 ni yes."""
         if valor is None or isinstance(valor, bool):
-            return valor  # None: la variable ausente
-        if valor in ("", "false"):
+            return valor
+        if valor == "":
+            return None
+        if valor == "false":
             return False
         if valor == "true":
             return True
-        raise ValueError("IS_CTA_ASISTIDO (o CTA_ASISTIDO, su nombre viejo) debe ser true o false")
+        raise ValueError("ES_WHATSAPP debe ser true o false")
 
     @model_validator(mode="after")
-    def _cta_nombre_unico(self) -> Ajustes:
+    def _cta_nombres_viejos(self) -> Ajustes:
+        # Un nombre viejo, aunque esté vacío, hace fallar el arranque: no se traduce, porque
+        # traducirlo invertiría el valor sin que nadie lo note (decisión del dueño, 12/12/2026).
         if self.cta_filtro_retirado is not None:
-            raise ValueError(
-                "CTA_FILTRO se retiró: renombrala a IS_CTA_ASISTIDO en el .env (docs/cta-modo.md)"
-            )
-        if self.cta_asistido_viejo is None:
-            return self
-        if self.is_cta_asistido is None:
-            self.is_cta_asistido = self.cta_asistido_viejo
-            logging.getLogger(__name__).warning(
-                "CTA_ASISTIDO es el nombre viejo de IS_CTA_ASISTIDO: renombrala en el .env"
-            )
-        elif self.is_cta_asistido != self.cta_asistido_viejo:
-            raise ValueError(
-                "IS_CTA_ASISTIDO y CTA_ASISTIDO (nombre viejo) tienen valores distintos: dejá solo"
-                " IS_CTA_ASISTIDO"
-            )
+            raise ValueError("CTA_FILTRO se retiró: renombrala a ES_WHATSAPP en el .env")
+        for nombre, valor in (
+            ("IS_CTA_ASISTIDO", self.cta_nombre_viejo_is),
+            ("CTA_ASISTIDO", self.cta_nombre_viejo_cta),
+        ):
+            if valor is not None:
+                raise ValueError(
+                    f"{nombre} es el nombre viejo del modo del CTA: renombrala a ES_WHATSAPP "
+                    "(true = WhatsApp directo, false = Chatwoot) y revisá su valor"
+                )
         return self
 
     @property
     def cta_asistido(self) -> bool:
-        return bool(self.is_cta_asistido)
+        """True si el CTA va a Chatwoot (ES_WHATSAPP=false). Ausente o true: WhatsApp directo."""
+        return self.es_whatsapp is False
 
     @field_validator("servir_frontend", mode="before")
     @classmethod
