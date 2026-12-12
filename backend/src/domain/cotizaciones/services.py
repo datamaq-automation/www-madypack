@@ -14,15 +14,27 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from domain.catalogo.value_objects import (
+    CANTIDAD_MAXIMA,
+    CANTIDAD_MINIMA,
+    LOGOS,
+    MANIJAS,
+    MAX_BOLSAS,
+    MEDIDAS,
+    PAPELES,
+)
 from domain.cotizaciones.exceptions import (
     ConflictoDeCuerpo,
+    ErroresDeValidacion,
 )
 from domain.cotizaciones.value_objects import (
     _BUSCADORES_REFERRER,
     _CONTROL,
+    _EMAIL,
     _FECHA,
     _GCLID_VALIDO,
     _GOOGLE,
+    _LARGO_EMAIL,
     _REDES_REFERRER,
     BASE_PUBLICA,
     BASE_SEGUNDOS,
@@ -41,10 +53,13 @@ from domain.cotizaciones.value_objects import (
     IA_DOMINIOS,
     INTENTOS_MAXIMOS,
     LARGO_CAMPANA,
+    LARGO_CANTIDAD_APROX,
     LARGO_FUENTE,
     LARGO_GCLID,
     LARGO_MEDIO,
+    LARGO_MENSAJE_CONSULTA,
     LARGO_PAGINA,
+    LARGO_TIPO_BOLSA,
     MEDIOS_PAGO,
     MEDIOS_PAGO_GOOGLE,
     META_FUENTES,
@@ -57,9 +72,11 @@ from domain.cotizaciones.value_objects import (
     VERSION_ESQUEMA,
     ZONA_NEGOCIO,
     Atribucion,
+    Cotizacion,
     Entrada,
     Estado,
     Fila,
+    LineaBolsa,
     LineaDeBolsa,
     Seguimiento,
     Widget,
@@ -233,6 +250,151 @@ def canal_de(fuente: str, medio: str, gclid: str) -> str:
     f = _normalizar(fuente)
     m = _normalizar(medio)
     return _canal_pago(f, m, gclid) or _canal_no_pago(f, m)
+
+
+def _linea(valor: str, maximo: int) -> str:
+    """Una sola línea, sin espacios sobrantes, recortada. Evita inyección de cabeceras."""
+    limpio = " ".join(valor.replace("\r", " ").replace("\n", " ").replace("\t", " ").split())
+    return limpio[:maximo]
+
+
+def _bloque(valor: str, maximo: int) -> str:
+    """Respeta los saltos de línea y reduce líneas vacías repetidas."""
+    texto = valor.replace("\r\n", "\n").replace("\r", "\n").strip()
+    while "\n\n\n" in texto:
+        texto = texto.replace("\n\n\n", "\n\n")
+    return texto[:maximo]
+
+
+def _cantidad(valor: str) -> int | None:
+    """Entero con los dígitos del texto. Sin dígitos devuelve None.
+
+    Un número enorme no se convierte: int() falla por encima de los 4300 dígitos y alcanza con
+    devolver algo mayor al tope para que la validación lo rechace.
+    """
+    solo_digitos = "".join(c for c in valor if c.isdecimal())
+    if not solo_digitos:
+        return None
+    if len(solo_digitos) > len(str(CANTIDAD_MAXIMA)):
+        return CANTIDAD_MAXIMA + 1
+    return int(solo_digitos)
+
+
+def _bolsas(datos: Mapping[str, str], errores: list[str]) -> tuple[LineaBolsa, ...]:
+    """Lee `bolsas[i][campo]`, con i de 0 a 9. Una línea totalmente vacía se ignora."""
+    lineas: list[LineaBolsa] = []
+    for i in range(MAX_BOLSAS):
+        campo = f"bolsas[{i}][{{}}]".format
+        papel = _linea(datos.get(campo("papel"), ""), 20)
+        manija = _linea(datos.get(campo("manija"), ""), 20)
+        medida = _linea(datos.get(campo("medida"), ""), 60)
+        logo = _linea(datos.get(campo("logo"), ""), 20)
+        cantidad = _cantidad(datos.get(campo("cantidad"), ""))
+        if cantidad is None and not (papel or manija or medida or logo):
+            continue
+
+        for nombre, valor, validos in (
+            ("papel", papel, PAPELES),
+            ("manija", manija, MANIJAS),
+            ("medida", medida, MEDIDAS),
+            ("logo", logo, LOGOS),
+        ):
+            if valor and valor not in validos:
+                errores.append(campo(nombre))
+
+        if cantidad is None or not 1 <= cantidad <= CANTIDAD_MAXIMA:
+            errores.append(campo("cantidad"))
+            continue
+        lineas.append(LineaBolsa(papel, manija, medida, logo, cantidad))
+    return tuple(lineas)
+
+
+def _validar_necesidad(datos: Mapping[str, str], errores: list[str], exigir: bool) -> str:
+    """Tipo de bolsa (texto) y cantidad aproximada (con al menos un número). Vacío si no se exige y
+    no vinieron."""
+    tipo = _linea(datos.get("tipo_bolsa", ""), LARGO_TIPO_BOLSA)
+    cantidad = _linea(datos.get("cantidad_aprox", ""), LARGO_CANTIDAD_APROX)
+    if exigir and not tipo:
+        errores.append("tipo_bolsa")
+    if (exigir or cantidad) and not any(c.isdigit() for c in cantidad):
+        errores.append("cantidad_aprox")
+    lineas = []
+    if tipo:
+        lineas.append(f"Tipo de bolsa: {tipo}")
+    if cantidad:
+        lineas.append(f"Cantidad aproximada: {cantidad}")
+    return "\n".join(lineas)
+
+
+def _validar_contacto(datos: Mapping[str, str], errores: list[str]) -> tuple[str, str, str, str]:
+    nombre = _linea(datos.get("nombre", ""), 120)
+    if not nombre:
+        errores.append("nombre")
+    empresa = _linea(datos.get("empresa", ""), 120)
+    email = _linea(datos.get("email", ""), _LARGO_EMAIL + 1)
+    if len(email) > _LARGO_EMAIL or not _EMAIL.match(email):
+        errores.append("email")
+    celular = _linea(datos.get("celular", ""), 40)
+    if celular and sum(c.isdigit() for c in celular) < 8:
+        errores.append("celular")
+    return nombre, empresa, email, celular
+
+
+def validar_consulta(datos: Mapping[str, str], *, exigir_necesidad: bool = False) -> Cotizacion:
+    """«Escribinos» (SPEC 20): los mismos datos de contacto y un mensaje obligatorio, sin bolsas.
+    Con el filtro del CTA activo (#474, criterio #480 opción A) se exige además qué necesita: tipo
+    de bolsa y cantidad aproximada, que se anteponen al mensaje. Lanza ErroresDeValidacion."""
+    errores: list[str] = []
+    nombre, empresa, email, celular = _validar_contacto(datos, errores)
+    mensaje = _bloque(datos.get("mensaje", ""), LARGO_MENSAJE_CONSULTA)
+    if not mensaje:
+        errores.append("mensaje")
+    necesidad = _validar_necesidad(datos, errores, exigir_necesidad)
+    if errores:
+        raise ErroresDeValidacion(errores)
+    if necesidad:
+        mensaje = f"{necesidad}\n\n{mensaje}"
+    return Cotizacion(
+        nombre=nombre,
+        empresa=empresa,
+        email=email,
+        celular=celular,
+        bolsas=(),
+        comentarios=mensaje,
+        acepta_promociones=datos.get("novedades", "") == "Sí",
+    )
+
+
+def _validar_pedido(bolsas: list[LineaBolsa] | tuple[LineaBolsa, ...], errores: list[str]) -> None:
+    hay_error_de_linea = any(e.startswith("bolsas[") for e in errores)
+    if not bolsas and not hay_error_de_linea:
+        errores.append("pedido")
+    elif not hay_error_de_linea and sum(linea.cantidad for linea in bolsas) < CANTIDAD_MINIMA:
+        # Regla de MadyPack, sin excepciones: el mínimo es sobre el total de las líneas.
+        errores.append("minimo")
+
+
+def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
+    """Valida y normaliza los campos del formulario. Lanza ErroresDeValidacion."""
+    errores: list[str] = []
+    nombre, empresa, email, celular = _validar_contacto(datos, errores)
+    bolsas = _bolsas(datos, errores)
+    _validar_pedido(bolsas, errores)
+    comentarios = _bloque(datos.get("mensaje", ""), 1000)
+    acepta = datos.get("novedades", "") == "Sí"
+
+    if errores:
+        raise ErroresDeValidacion(errores)
+
+    return Cotizacion(
+        nombre=nombre,
+        empresa=empresa,
+        email=email,
+        celular=celular,
+        bolsas=bolsas,
+        comentarios=comentarios,
+        acepta_promociones=acepta,
+    )
 
 
 def dia_de_negocio(creada_en: datetime) -> date:
