@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from domain.cotizaciones.indexacion import BASE_PUBLICA, llms_txt
+from domain.cotizaciones.services import llms_txt
+from domain.cotizaciones.value_objects import BASE_PUBLICA
 from infrastructure.operacion.indexacion import generar
 from infrastructure.settings.config import RAIZ_REPO
 

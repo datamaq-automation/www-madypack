@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from domain.cotizaciones.indexacion import RUTAS_PUBLICAS
+from domain.cotizaciones.value_objects import RUTAS_PUBLICAS
 from infrastructure.fastapi.app import crear_app
 from infrastructure.operacion.indexacion import generar, leer_indexable, main
 from infrastructure.settings.config import RAIZ_REPO, Ajustes
