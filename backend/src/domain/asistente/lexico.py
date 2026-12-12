@@ -16,7 +16,7 @@ from decimal import Decimal
 from typing import Final
 
 from domain.asistente.medidas import PATRON_MEDIDA, MedidaEscrita, leer_medida
-from domain.asistente.morfologia import raiz
+from domain.asistente.services import raiz
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, TEXTOS_ANTERIORES
 
 CATEGORIAS: Final = ("producto", "material", "papel", "manija", "logo", "negacion")
