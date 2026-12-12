@@ -121,3 +121,73 @@ como xfail; una que existe lo pasa.
 ## Excepciones de nombre en domain
 
 Ninguna por ahora. Cada excepción va como `- `contexto/archivo.py`: motivo`, y el test de nombres la lee de aquí.
+
+## Certezas verificadas (12/12/2026)
+
+Medido sobre `develop` antes de mover nada. Son el punto de partida de la refactorización de #586; no cambian la lista de rutas.
+
+1. El código sigue en `backend/src/`. Mover el paquete a `src/` en la raíz queda para después de terminar la refactorización (decisión del dueño, 12/12/2026).
+2. Ningún contexto de negocio importa a otro distinto, salvo `catalogo`. Se midieron `domain/`, `application/` y `adapters/` con el árbol AST: cero cruces entre `asistente`, `cotizaciones`, `costeo`, `precios`, `presupuestos`, `integracion_xubio` y `remuneraciones`.
+3. El dominio no importa FastAPI, Starlette, `infrastructure`, `adapters`, `application` ni módulos de SQL o SMTP. Medido sobre todo `domain/`: cero casos.
+4. Archivos de más de 400 líneas (límite de `test_god_components.py`):
+   - `domain/cotizaciones/services.py`: 694 líneas (excepción con xfail estricto, #641).
+   - `domain/asistente/services.py`: 669 líneas (excepción con xfail estricto en `test_god_components.py`).
+   - `domain/costeo/services.py`: 509 líneas (excepción con xfail estricto, #620).
+   - `domain/cotizaciones/value_objects.py`: 470 líneas (excepción con xfail estricto, #641).
+5. Cruces desde `infrastructure/`: la raíz de composición (`infrastructure/composicion`) puede importar todos los contextos, como dice la regla 6. `infrastructure/fastapi/asistente.py` importa `asistente` y `cotizaciones` (`adapters`, `application` y `domain`). Ninguna regla hoy lo prohíbe, porque la regla 5 permite a `infrastructure` importar cualquier capa.
+
+## Reglas pendientes para tests/arquitectura
+
+Ninguna se implementó todavía. Cada una va como su propio PR, en el orden de la lista, con su prueba antes que el cambio.
+
+1. Regla 4 en `test_estructura.py`: exigir que ningún contexto de negocio importe a otro, salvo `catalogo`. Hoy vive en `test_dependencias.py`.
+2. Regla 5 y 6 en `test_dependencias.py`: `infrastructure` no lo importa nadie salvo `main.py`, y `composicion` lo importa solo la raíz.
+3. Regla de tamaño para `domain/`, con los cuatro archivos de la sección anterior como excepciones documentadas y con xfail estricto.
+4. Regla para `infrastructure/fastapi/`: ningún router importa un contexto de negocio directamente sin pasar por `composicion`. Requiere decidir antes si `asistente.py` se mueve o se permite (ver la certeza 5); es una decisión de arquitectura, no de lote.
+5. Regla de nombres de plantilla: que `precios` deje de ser xfail cuando queden cero archivos fuera de la plantilla.
+
+## Orden de los lotes del renombre (decisión de la orquestadora, 12/12/2026)
+
+Renombre del código de `backend/src/` para cumplir la plantilla (`use_cases`, `dtos`, `view_models`, `presenters`,
+`gateways`, `controllers`, `repositories`, `models`, `events.py`). La división de archivos grandes queda al final, después
+de este renombre. Cada lote: PR menor a 400 líneas, contra `develop`, con `./scripts/ci.sh` completo y merge autorizado
+por el dueño.
+
+- **L1 asistente.** Primero, por ser el de menor impacto.
+- **L2 precios.**
+- **L3 costeo.**
+- **L4 gateways de cotizaciones.**
+- **L5 API y persistencia de cotizaciones.**
+- **L6 núcleo de `application/cotizaciones`.** Al final, porque es el que más depende de los anteriores.
+
+## Mapeo de application/ y adapters/ a la plantilla (análisis de impacto, solo lectura)
+
+Destino relativo a `backend/src/`. Un archivo que se parte en dos destinos va en dos filas.
+
+| Origen | Destino | Motivo |
+|---|---|---|
+| `application/cotizaciones/registrar_cotizacion.py`, `reenviar_pendientes.py`, `estimar_valor.py`, `clics_whatsapp.py`, `clientes_presupuestos.py` | `application/cotizaciones/use_cases/` | Casos de uso: una acción del usuario o de un proceso. |
+| `application/cotizaciones/modelos.py` | `application/cotizaciones/dtos/` | Estructuras de transporte, sin lógica. |
+| `application/cotizaciones/presentacion.py` | `adapters/cotizaciones/view_models/` | Forma de presentar datos al cliente HTTP o a la plantilla. |
+| `application/cotizaciones/mensajes.py` | `adapters/cotizaciones/presenters/` | Textos y formato de salida. |
+| `application/cotizaciones/estrategias.py` | `domain/cotizaciones/services.py` | Funciones puras de cálculo, sin estado ni E/S. |
+| `application/cotizaciones/puertos.py` (persistencia) | `domain/cotizaciones/repositories.py` | Puertos de almacenamiento del dominio. |
+| `application/cotizaciones/puertos.py` (resto) | `application/cotizaciones/gateways/` | Puertos a servicios externos. |
+| `application/asistente/conversar.py` | `application/asistente/use_cases/` | Caso de uso. |
+| `application/asistente/puertos.py` | `domain/asistente/repositories.py` | Puertos de persistencia. |
+| `application/costeo/costo_de_combinacion.py`, `ruta_de_combinacion.py` | `domain/costeo/services.py` | Funciones puras de costeo. |
+| `application/precios/precios_costo_mas_margen.py`, `lista_intercambio.py`, `valores_de_lista.py` | `application/precios/use_cases/` | Casos de uso de precios. |
+| `adapters/cotizaciones/persistencia/sqlite.py` | `infrastructure/orm/repositories/` | Implementación de persistencia. |
+| `adapters/cotizaciones/persistencia/esquema.py` | `infrastructure/orm/models/` | Esquema de tablas. |
+| `adapters/cotizaciones/api/rutas.py` | `adapters/cotizaciones/controllers/` (lógica) y `infrastructure/fastapi/routers/` (declaración) | Separa la lógica de la declaración del framework. |
+| `adapters/api/endurecimiento.py`, `ip_cliente.py` | `infrastructure/fastapi/` | Dependen de FastAPI. |
+| `adapters/xubio/*`, `adapters/cotizaciones/correo/smtp.py`, `precios/*` (cliente, correspondencia, sin_precios), `bandeja/memoria.py`, `verificacion/turnstile.py`, `resenas/google_places.py` | `gateways/` | Adaptadores a servicios externos. |
+| JSON de datos y `parametros_precios` | `infrastructure/settings/` | Datos y configuración, no lógica. |
+
+## Tests que leen rutas y hay que actualizar en cada lote
+
+Cada lote actualiza en el mismo PR las pruebas que leen rutas o nombres que cambian:
+
+- Archivo `tests/arquitectura/test_clean_design.py`: las claves tienen la forma `adapters/...:Clase.metodo`.
+- Archivo `tests/arquitectura/test_estructura.py`: hace `rglob` sobre las carpetas y lee este documento.
+- Archivo `tests/presupuestador/costeo/valores/test_esquema_produccion.py` y `tests/presupuestador/costeo/valores/test_importador_produccion_sql.py`: leen `adapters/costeo/migraciones_sql`. Si el renombre mueve el módulo que carga esos SQL, hay que actualizar estas rutas en el mismo lote.
