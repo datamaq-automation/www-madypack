@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from domain.catalogo.formato import FormatoBolsa, ancho_de_bobina_cm, cutoff_cm
+from domain.catalogo.services import ancho_de_bobina_cm, cutoff_cm
+from domain.catalogo.value_objects import FormatoBolsa
 from domain.costeo.parametros import ParametrosDeCosteo
 
 _CM2_POR_M2 = Decimal(10_000)

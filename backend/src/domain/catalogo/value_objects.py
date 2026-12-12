@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Objetos de valor del catálogo: medida, cantidad, combinación de bolsa y opciones del formulario.
+"""Objetos de valor del catálogo: medida, cantidad, combinación, formato de bolsa y opciones.
 
 Las opciones son la fuente de verdad del backend. Una combinación válida es la clave para buscar
 un precio (papel + manija + medida + logo). El frontend (index.html) repite estas listas: si
@@ -9,7 +9,57 @@ cambian, hay que actualizar el HTML.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Final
+
+ANCHOS_MM: tuple[int, ...] = (125, 160, 220, 260, 280, 300)
+
+
+FUELLE_MINIMO_MM = 80
+
+
+FUELLE_MAXIMO_MM = 180
+
+
+CUTOFF_MAXIMO_CM = Decimal(53)
+
+
+GRAMAJES: tuple[int, ...] = (80, 100)
+
+
+COLORES: tuple[str, ...] = ("marron", "blanco")
+
+
+SOLAPA_MINIMA_CM = Decimal(2)
+
+
+SOLAPA_MAXIMA_CM = Decimal(4)
+
+
+_MM_POR_CM = Decimal(10)
+
+
+@dataclass(frozen=True, slots=True)
+class FormatoBolsa:
+    """Ancho, alto y fuelle en cm; gramaje en g/m²; color del papel. No valida por sí solo."""
+
+    ancho_cm: Decimal
+    alto_cm: Decimal
+    fuelle_cm: Decimal
+    gramaje: int
+    color: str
+
+    @classmethod
+    def desde_mm(
+        cls, ancho_mm: int, alto_mm: int, fuelle_mm: int, gramaje: int, color: str
+    ) -> FormatoBolsa:
+        return cls(
+            Decimal(ancho_mm) / _MM_POR_CM,
+            Decimal(alto_mm) / _MM_POR_CM,
+            Decimal(fuelle_mm) / _MM_POR_CM,
+            gramaje,
+            color,
+        )
 
 
 @dataclass(frozen=True, slots=True)

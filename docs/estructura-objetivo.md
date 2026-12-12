@@ -117,3 +117,7 @@ como xfail; una que existe lo pasa.
 - `src/infrastructure/settings/config.py`
 - `src/infrastructure/operacion/`
 - `src/infrastructure/composicion/`
+
+## Excepciones de nombre en domain
+
+Ninguna por ahora. Cada excepción va como `- `contexto/archivo.py`: motivo`, y el test de nombres la lee de aquí.
