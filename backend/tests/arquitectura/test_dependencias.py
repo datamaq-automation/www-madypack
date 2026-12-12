@@ -148,11 +148,19 @@ def test_la_regla_detecta_las_infracciones() -> None:
     assert infraccion("presupuestador.costeo.adapters.m", "fastapi") is None
 
 
-# Excepción explícita y acotada (decisión técnica, 23/11/2026): la raíz de composición es el
-# paquete `composicion`, el único que importa `presupuestador`. Ningún otro paquete de src lo
-# importa, y nada importa `composicion` de forma estática: la raíz se carga por nombre desde
+# Excepción explícita y acotada (decisión técnica, 23/11/2026; movida a infrastructure en #586,
+# fase 3): la raíz de composición es `infrastructure.composicion`, la única que importa
+# `presupuestador`. Nada importa la raíz de forma estática: se carga por nombre desde
 # PRECIOS_CONSTRUCTOR (cotizaciones/infrastructure/constructor_precios.py), validada al arrancar.
-RAIZ_DE_COMPOSICION = "composicion"
+RAIZ_DE_COMPOSICION = "infrastructure.composicion"
+
+
+def _es_raiz(modulo: str) -> bool:
+    return modulo == RAIZ_DE_COMPOSICION or modulo.startswith(RAIZ_DE_COMPOSICION + ".")
+
+
+def _origen_logico(origen: str) -> str:
+    return "raiz" if _es_raiz(origen) else origen.split(".")[0]
 
 
 def _paquetes_de_src() -> list[str]:
@@ -163,26 +171,26 @@ def test_cotizaciones_no_importa_estaticamente_ni_composicion_ni_presupuestador(
     prohibidos = [
         f"{origen} importa {destino}"
         for origen, destino in _imports("cotizaciones")
-        if destino.split(".")[0] in {RAIZ_DE_COMPOSICION, "presupuestador"}
+        if _es_raiz(destino) or destino.split(".")[0] == "presupuestador"
     ]
     assert prohibidos == []
 
 
 def test_solo_la_raiz_de_composicion_importa_presupuestador() -> None:
     importadores = {
-        origen.split(".")[0]
+        _origen_logico(origen)
         for paquete in _paquetes_de_src()
         for origen, destino in _imports(paquete)
         if destino.split(".")[0] == "presupuestador"
     }
-    assert importadores <= {"presupuestador", RAIZ_DE_COMPOSICION}
+    assert importadores <= {"presupuestador", "raiz"}
 
 
 def test_nada_importa_composicion_de_forma_estatica() -> None:
     importadores = {
-        origen.split(".")[0]
+        _origen_logico(origen)
         for paquete in _paquetes_de_src()
         for origen, destino in _imports(paquete)
-        if destino.split(".")[0] == RAIZ_DE_COMPOSICION
+        if _es_raiz(destino)
     }
-    assert importadores <= {RAIZ_DE_COMPOSICION}
+    assert importadores <= {"raiz"}
