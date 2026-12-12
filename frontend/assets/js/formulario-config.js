@@ -10,9 +10,12 @@
  *   cadena exacta «true» activa el filtro; cualquier otra cosa, el marcador sin reemplazar o vacío es
  *   false. El resultado queda en window.MP_CTA_FILTRO (booleano) y en <html data-cta-filtro="true|false">
  *   antes de pintar. */
+/* Token del sitio de Chatwoot (widget, épica #580): lo reemplaza instalar.sh con MADY_CHATWOOT_TOKEN
+ * solo en modo asistido; en directo queda vacío y el widget no se monta. */
 window.MP_FORMULARIO = {
   turnstileSitekey: '__TURNSTILE_SITEKEY__',
-  ctaFiltro: '__CTA_FILTRO__'
+  ctaFiltro: '__CTA_FILTRO__',
+  chatwootToken: '__CHATWOOT_TOKEN__'
 };
 window.MP_CTA_FILTRO = window.MP_FORMULARIO.ctaFiltro === 'true';
 document.documentElement.setAttribute('data-cta-filtro', String(window.MP_CTA_FILTRO));
