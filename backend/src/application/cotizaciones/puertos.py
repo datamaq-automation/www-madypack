@@ -8,7 +8,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Protocol
 
-from cotizaciones.application.modelos import Mensaje, Registro, TipoEnvio
+from application.cotizaciones.modelos import Mensaje, Registro, TipoEnvio
 from domain.catalogo.valores import Cantidad, Combinacion
 from domain.cotizaciones.resenas import Resenas
 from domain.cotizaciones.valor import LineaPedido, ValorEstimado

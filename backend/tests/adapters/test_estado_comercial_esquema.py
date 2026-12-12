@@ -6,8 +6,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+from application.cotizaciones.modelos import ESTADOS_COMERCIALES
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.application.modelos import ESTADOS_COMERCIALES
 from tests.adapters.test_sqlite import _registro
 
 NUEVAS = ("estado_comercial", "primera_respuesta_en")

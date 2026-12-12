@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from cotizaciones.application.clientes_presupuestos import Cliente, Presupuesto
+from application.cotizaciones.clientes_presupuestos import Cliente, Presupuesto
 
 
 class ClientesEnMemoria:

@@ -56,6 +56,9 @@ def _canonico(modulo: str) -> str:
     if partes[:2] == ["domain", "cotizaciones"]:
         # Dominio de cotizaciones (#586, fase 5a): es el contexto `cotizaciones` de la regla.
         return ".".join(["cotizaciones", *partes[2:]])
+    if partes[:2] == ["application", "cotizaciones"]:
+        # Aplicación de cotizaciones (#586, fase 5b): se compara como `cotizaciones.application`.
+        return ".".join(["cotizaciones", "application", *partes[2:]])
     if partes[0] == "domain" and len(partes) >= 2:
         return ".".join(["presupuestador", partes[1], "dominio", *partes[2:]])
     # Capas por contexto del presupuestador (#586, fase 4d): application/adapters/<ctx>.
@@ -77,7 +80,11 @@ def _rutas_del_paquete(paquete: str) -> list[Path]:
     """Carpetas de src que forman un paquete. El presupuestador ya no es una carpeta: son sus
     contextos dentro de application/ y adapters/ (domain/ se revisa aparte)."""
     if paquete == "cotizaciones":
-        return [SRC / "cotizaciones", SRC / "domain" / "cotizaciones"]
+        return [
+            SRC / "cotizaciones",
+            SRC / "domain" / "cotizaciones",
+            SRC / "application" / "cotizaciones",
+        ]
     if paquete == "presupuestador":
         return [
             SRC / capa / contexto

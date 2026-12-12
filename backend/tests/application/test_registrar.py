@@ -7,9 +7,9 @@ from datetime import timedelta
 
 import pytest
 
-from cotizaciones.application.modelos import Mensaje
-from cotizaciones.application.puertos import Correo, ErrorDeEnvio
-from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from application.cotizaciones.modelos import Mensaje
+from application.cotizaciones.puertos import Correo, ErrorDeEnvio
+from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
 from domain.catalogo.opciones import MEDIDAS
 from domain.cotizaciones.atribucion import Atribucion
 from tests.application.fakes import (

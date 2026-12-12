@@ -5,15 +5,15 @@ from decimal import Decimal
 
 import pytest
 
+from application.cotizaciones.clientes_presupuestos import (
+    Cliente,
+    LineaDePresupuesto,
+    Presupuesto,
+)
 from cotizaciones.adapters.xubio.clientes_presupuestos_memoria import (
     ClientesEnMemoria,
     ConflictoDePresupuesto,
     PresupuestosEnMemoria,
-)
-from cotizaciones.application.clientes_presupuestos import (
-    Cliente,
-    LineaDePresupuesto,
-    Presupuesto,
 )
 
 LINEA = LineaDePresupuesto("120819M100SML", 1000, Decimal("100.00"))

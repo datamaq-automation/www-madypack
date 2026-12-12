@@ -15,14 +15,14 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
+from application.cotizaciones.clics_whatsapp import ContarClicWhatsapp
+from application.cotizaciones.mensajes import url_whatsapp
+from application.cotizaciones.modelos import CanalEntrada, Resultado
+from application.cotizaciones.presentacion import PRESENTACION_VIGENTE
+from application.cotizaciones.puertos import FuenteResenas
+from application.cotizaciones.registrar_cotizacion import Entrada, RegistrarCotizacion
 from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
-from cotizaciones.application.clics_whatsapp import ContarClicWhatsapp
-from cotizaciones.application.mensajes import url_whatsapp
-from cotizaciones.application.modelos import CanalEntrada, Resultado
-from cotizaciones.application.presentacion import PRESENTACION_VIGENTE
-from cotizaciones.application.puertos import FuenteResenas
-from cotizaciones.application.registrar_cotizacion import Entrada, RegistrarCotizacion
 from domain.catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.cotizaciones.impuestos import DesgloseIva
 from domain.cotizaciones.resenas import Resenas

@@ -29,11 +29,11 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 
-from cotizaciones.application.estimar_valor import EstimarValorConversion
-from cotizaciones.application.estrategias import CANAL_FORMULARIO
-from cotizaciones.application.mensajes import mensaje_al_cliente, mensaje_madypack
-from cotizaciones.application.modelos import CanalEntrada, Registro, Resultado
-from cotizaciones.application.puertos import (
+from application.cotizaciones.estimar_valor import EstimarValorConversion
+from application.cotizaciones.estrategias import CANAL_FORMULARIO
+from application.cotizaciones.mensajes import mensaje_al_cliente, mensaje_madypack
+from application.cotizaciones.modelos import CanalEntrada, Registro, Resultado
+from application.cotizaciones.puertos import (
     Correo,
     ErrorDeEnvio,
     Reloj,

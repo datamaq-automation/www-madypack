@@ -26,7 +26,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
 
-from cotizaciones.application.modelos import ESTADOS_COMERCIALES, EstadoComercial
+from application.cotizaciones.modelos import ESTADOS_COMERCIALES, EstadoComercial
 from cotizaciones.infrastructure.config import cargar_ajustes
 from cotizaciones.infrastructure.reloj import RelojSistema
 

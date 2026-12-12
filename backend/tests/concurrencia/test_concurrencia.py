@@ -12,10 +12,10 @@ import threading
 import time
 from pathlib import Path
 
+from application.cotizaciones.modelos import Mensaje
+from application.cotizaciones.reenviar_pendientes import ReenviarPendientes
+from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.application.modelos import Mensaje
-from cotizaciones.application.reenviar_pendientes import ReenviarPendientes
-from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
 from cotizaciones.infrastructure.reloj import RelojSistema
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
 

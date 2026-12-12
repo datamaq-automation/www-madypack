@@ -17,14 +17,14 @@ from adapters.asistente.api import crear_router_asistente
 from adapters.asistente.faq_yaml import cargar_faq, cargar_textos
 from adapters.asistente.sqlite import RepositorioConversacionesSQLite
 from application.asistente.conversar import Conversar
-from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
-from cotizaciones.application.puertos import (
+from application.cotizaciones.puertos import (
     FuentePrecios,
     Reloj,
     RepositorioCotizaciones,
     VerificadorHumano,
 )
-from cotizaciones.application.registrar_cotizacion import VENTANA_LIMITE
+from application.cotizaciones.registrar_cotizacion import VENTANA_LIMITE
+from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
 from cotizaciones.infrastructure.config import Ajustes
 from cotizaciones.infrastructure.cotizador_asistente import CotizadorConFuentePrecios
 from domain.cotizaciones.limite_ip import clave_de_limite

@@ -16,7 +16,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Final, cast
 
-from cotizaciones.application.modelos import (
+from application.cotizaciones.modelos import (
     CANALES_ENTRADA,
     CanalEntrada,
     EstadoComercial,

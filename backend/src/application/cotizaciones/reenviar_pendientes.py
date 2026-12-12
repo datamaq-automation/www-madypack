@@ -11,10 +11,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
-from cotizaciones.application.mensajes import mensaje_al_cliente, mensaje_madypack
-from cotizaciones.application.modelos import Registro, TipoEnvio
-from cotizaciones.application.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
-from cotizaciones.application.registrar_cotizacion import confirmacion_permitida
+from application.cotizaciones.mensajes import mensaje_al_cliente, mensaje_madypack
+from application.cotizaciones.modelos import Registro, TipoEnvio
+from application.cotizaciones.puertos import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
+from application.cotizaciones.registrar_cotizacion import confirmacion_permitida
 
 log = logging.getLogger("cotizaciones.reenvio")
 

@@ -15,6 +15,18 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from application.cotizaciones.clics_whatsapp import ContarClicWhatsapp
+from application.cotizaciones.estimar_valor import EstimarValorConversion
+from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
+from application.cotizaciones.puertos import (
+    ConfiguracionDePrecios,
+    Correo,
+    FuenteResenas,
+    Reloj,
+    RepositorioCotizaciones,
+    VerificadorHumano,
+)
+from application.cotizaciones.registrar_cotizacion import Politica, RegistrarCotizacion
 from cotizaciones.adapters.api.endurecimiento import LimiteCuerpo, NoGuardarEnCache
 from cotizaciones.adapters.api.ip_cliente import IpConfig, parsear_redes
 from cotizaciones.adapters.api.rutas import crear_router
@@ -26,18 +38,6 @@ from cotizaciones.adapters.resenas.google_places import (
     SinResenas,
 )
 from cotizaciones.adapters.verificacion.turnstile import VerificadorTurnstile
-from cotizaciones.application.clics_whatsapp import ContarClicWhatsapp
-from cotizaciones.application.estimar_valor import EstimarValorConversion
-from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from cotizaciones.application.puertos import (
-    ConfiguracionDePrecios,
-    Correo,
-    FuenteResenas,
-    Reloj,
-    RepositorioCotizaciones,
-    VerificadorHumano,
-)
-from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
 from cotizaciones.infrastructure import constructor_precios
 from cotizaciones.infrastructure.asistente import router_asistente
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes

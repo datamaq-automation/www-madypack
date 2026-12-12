@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
+from application.cotizaciones.modelos import Mensaje
+from application.cotizaciones.puertos import ErrorDeEnvio
 from cotizaciones.adapters.correo.smtp import CorreoSMTP
-from cotizaciones.application.modelos import Mensaje
-from cotizaciones.application.puertos import ErrorDeEnvio
 
 
 class ConexionFalsa:

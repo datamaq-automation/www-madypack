@@ -7,7 +7,7 @@ import logging
 from collections.abc import Sequence
 from decimal import Decimal
 
-from cotizaciones.application.puertos import FuentePrecios
+from application.cotizaciones.puertos import FuentePrecios
 from domain.catalogo.valores import Combinacion
 from domain.cotizaciones.valor import LineaPedido, ValorEstimado, redondear_a_centena
 
