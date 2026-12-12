@@ -29,6 +29,9 @@ PERMITIDAS = frozenset(
         "PYTEST_CURRENT_TEST",
         "PYTEST_VERSION",
         "COVERAGE_RUN",
+        # Tamaño de terminal que exportan las herramientas del runner, no configuración del usuario.
+        "COLUMNS",
+        "LINES",
     }
 )
 
