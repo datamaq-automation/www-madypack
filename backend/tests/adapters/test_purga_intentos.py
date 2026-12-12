@@ -5,7 +5,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
 VENTANA = timedelta(hours=1)

@@ -16,7 +16,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from cotizaciones.adapters.xubio.clientes_http import ClienteLeido
+from adapters.cotizaciones.xubio.clientes_http import ClienteLeido
 
 RUTA = "/API/1.1/presupuestoBean"
 CAMPOS_MAESTRO: dict[str, tuple[str, ...]] = {

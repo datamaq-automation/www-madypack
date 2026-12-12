@@ -68,7 +68,7 @@ def test_main_usa_el_plazo_del_entorno(
     capsys: pytest.CaptureFixture[str],
     plazo: int,
 ) -> None:
-    from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+    from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 
     ruta = tmp_path / "madypack.db"
     RepositorioSQLite(ruta)

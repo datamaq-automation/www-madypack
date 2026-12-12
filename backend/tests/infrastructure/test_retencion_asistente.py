@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from adapters.asistente.sqlite import RepositorioConversacionesSQLite
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.infrastructure import purga, retencion
 from domain.asistente.dialogo import Conversacion
 from domain.cotizaciones.retencion import sumar_meses

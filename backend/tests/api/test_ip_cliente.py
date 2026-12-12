@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from cotizaciones.adapters.api.ip_cliente import (
+from adapters.cotizaciones.api.ip_cliente import (
     DESCONOCIDA,
     ip_del_cliente,
     parsear_redes,

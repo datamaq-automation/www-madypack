@@ -59,6 +59,9 @@ def _canonico(modulo: str) -> str:
     if partes[:2] == ["application", "cotizaciones"]:
         # Aplicación de cotizaciones (#586, fase 5b): se compara como `cotizaciones.application`.
         return ".".join(["cotizaciones", "application", *partes[2:]])
+    if partes[:2] == ["adapters", "cotizaciones"]:
+        # Adaptadores de cotizaciones (#586, fase 5c): se compara como `cotizaciones.adapters`.
+        return ".".join(["cotizaciones", "adapters", *partes[2:]])
     if partes[0] == "domain" and len(partes) >= 2:
         return ".".join(["presupuestador", partes[1], "dominio", *partes[2:]])
     # Capas por contexto del presupuestador (#586, fase 4d): application/adapters/<ctx>.
@@ -84,6 +87,7 @@ def _rutas_del_paquete(paquete: str) -> list[Path]:
             SRC / "cotizaciones",
             SRC / "domain" / "cotizaciones",
             SRC / "application" / "cotizaciones",
+            SRC / "adapters" / "cotizaciones",
         ]
     if paquete == "presupuestador":
         return [

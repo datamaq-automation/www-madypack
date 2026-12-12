@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from cotizaciones.adapters.resenas.google_places import ResenasGooglePlaces, SinResenas
+from adapters.cotizaciones.resenas.google_places import ResenasGooglePlaces, SinResenas
 from cotizaciones.infrastructure.app import construir_fuente_resenas, crear_app
 from cotizaciones.infrastructure.config import Ajustes
 from domain.cotizaciones.resenas import Resena, Resenas

@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
+from adapters.cotizaciones.xubio.clientes_http import ClientesXubioHttp, ErrorClientesXubio
 from application.cotizaciones.clientes_presupuestos import Cliente
-from cotizaciones.adapters.xubio.clientes_http import ClientesXubioHttp, ErrorClientesXubio
 
 
 class _Respuesta:

@@ -17,7 +17,7 @@ from collections.abc import Callable, Mapping
 from decimal import Decimal
 from typing import Any
 
-from cotizaciones.adapters.precios.correspondencia import Correspondencia
+from adapters.cotizaciones.precios.correspondencia import Correspondencia
 from domain.catalogo.valores import Cantidad, Combinacion
 
 log = logging.getLogger(__name__)

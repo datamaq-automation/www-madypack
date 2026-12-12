@@ -22,8 +22,8 @@ from pathlib import Path
 
 import pytest
 
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.modelos import Registro
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.infrastructure.config import RAIZ_REPO
 from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
 

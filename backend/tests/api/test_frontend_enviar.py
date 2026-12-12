@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from cotizaciones.adapters.api.endurecimiento import MAX_CAMPOS
+from adapters.cotizaciones.api.endurecimiento import MAX_CAMPOS
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import Ajustes
 from domain.catalogo.opciones import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.infrastructure import estado_comercial as ec
 from tests.adapters.test_sqlite import _registro
 
