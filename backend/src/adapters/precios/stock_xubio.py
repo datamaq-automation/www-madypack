@@ -14,7 +14,7 @@ from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from domain.precios.stock import SaldoStock
+from domain.precios.value_objects import SaldoStock
 
 RUTA = "/API/1.1/productoStock"
 
