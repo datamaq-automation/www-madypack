@@ -12,7 +12,7 @@ from domain.catalogo.value_objects import (
     Combinacion,
     Medida,
 )
-from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
+from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 
 
 def _cotizacion(*bolsas: LineaBolsa) -> Cotizacion:

@@ -9,8 +9,7 @@ from pathlib import Path
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.modelos import Registro
-from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
-from domain.cotizaciones.value_objects import Atribucion
+from domain.cotizaciones.value_objects import Atribucion, Cotizacion, LineaBolsa
 
 AHORA = datetime(2026, 10, 22, 12, 0, tzinfo=UTC)
 

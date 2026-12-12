@@ -3,9 +3,7 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
-from dataclasses import dataclass
 
 from domain.catalogo.value_objects import (
     CANTIDAD_MAXIMA,
@@ -15,85 +13,19 @@ from domain.catalogo.value_objects import (
     MAX_BOLSAS,
     MEDIDAS,
     PAPELES,
-    Cantidad,
-    Combinacion,
-    Medida,
 )
-from domain.cotizaciones.value_objects import LineaPedido
-
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-_LARGO_EMAIL = 160
-# Mensaje libre de «Escribinos» (SPEC 20). Más largo que los comentarios del formulario: es todo
-# lo que la persona cuenta.
-LARGO_MENSAJE_CONSULTA = 2000
-LARGO_TIPO_BOLSA = 120
-LARGO_CANTIDAD_APROX = 40
-
-
-class ErroresDeValidacion(Exception):
-    """Lista de campos inválidos. El nombre de cada campo coincide con el `name` del HTML."""
-
-    def __init__(self, campos: list[str]) -> None:
-        super().__init__(f"campos inválidos: {', '.join(campos)}")
-        self.campos = sorted(set(campos))
-
-
-@dataclass(frozen=True, slots=True)
-class LineaBolsa:
-    """Un tipo de bolsa del pedido. Las opciones son optativas; la cantidad, no."""
-
-    papel: str
-    manija: str
-    medida: str
-    logo: str
-    cantidad: int
-
-
-@dataclass(frozen=True, slots=True)
-class Cotizacion:
-    nombre: str
-    empresa: str
-    email: str
-    celular: str
-    bolsas: tuple[LineaBolsa, ...]
-    comentarios: str
-    acepta_promociones: bool
-
-    @property
-    def total(self) -> int:
-        return sum(linea.cantidad for linea in self.bolsas)
-
-    def lineas_pedido(self) -> tuple[LineaPedido, ...]:
-        """Las bolsas como líneas del catálogo. Lanza ValueError si una bolsa no tiene todas sus
-        opciones: el formulario las deja optativas, y una combinación incompleta no tiene precio."""
-        return tuple(
-            LineaPedido(
-                Combinacion(linea.papel, linea.manija, Medida(linea.medida), linea.logo),
-                Cantidad(linea.cantidad),
-            )
-            for linea in self.bolsas
-        )
-
-    def contenido(self) -> dict[str, object]:
-        """Campos normalizados, en orden estable. Sirve para huellas y para plantillas."""
-        return {
-            "nombre": self.nombre,
-            "empresa": self.empresa,
-            "email": self.email,
-            "celular": self.celular,
-            "bolsas": [
-                {
-                    "papel": linea.papel,
-                    "manija": linea.manija,
-                    "medida": linea.medida,
-                    "logo": linea.logo,
-                    "cantidad": linea.cantidad,
-                }
-                for linea in self.bolsas
-            ],
-            "comentarios": self.comentarios,
-            "acepta_promociones": self.acepta_promociones,
-        }
+from domain.cotizaciones.exceptions import (
+    ErroresDeValidacion,
+)
+from domain.cotizaciones.value_objects import (
+    _EMAIL,
+    _LARGO_EMAIL,
+    LARGO_CANTIDAD_APROX,
+    LARGO_MENSAJE_CONSULTA,
+    LARGO_TIPO_BOLSA,
+    Cotizacion,
+    LineaBolsa,
+)
 
 
 def _linea(valor: str, maximo: int) -> str:

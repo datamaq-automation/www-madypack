@@ -40,14 +40,10 @@ from application.cotizaciones.puertos import (
     RepositorioCotizaciones,
     VerificadorHumano,
 )
-from domain.cotizaciones.cotizacion import (
-    Cotizacion,
-    ErroresDeValidacion,
-    validar_consulta,
-    validar_cotizacion,
-)
+from domain.cotizaciones.cotizacion import validar_consulta, validar_cotizacion
+from domain.cotizaciones.exceptions import ErroresDeValidacion
 from domain.cotizaciones.services import atribucion_desde, clave_de_limite
-from domain.cotizaciones.value_objects import DesgloseIva
+from domain.cotizaciones.value_objects import Cotizacion, DesgloseIva
 
 log = logging.getLogger("cotizaciones")
 
