@@ -6,6 +6,18 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
+from domain.costeo.value_objects import (
+    RenglonDeGasto,
+)
+
+
+class FuenteDeGastosVacia:
+    """Adaptador de hoy: sin conexión a Xubio para gastos. Sin renglones: todo queda pendiente."""
+
+    def renglones(self, desde: date, hasta: date) -> list[RenglonDeGasto]:
+        del desde, hasta  # el adaptador vacío no consulta nada
+        return []
+
 
 class FuenteDeGastosFinancierosVacia:
     """Adaptador de hoy: sin fuente conectada. Siempre pendiente; nunca un cero."""

@@ -3,19 +3,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import hashlib
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from domain.catalogo.services import ancho_de_bobina_cm, cutoff_cm
 from domain.catalogo.value_objects import FormatoBolsa
 from domain.costeo.exceptions import (
+    CuentaSinMapear,
     ValorNoAplicable,
 )
 from domain.costeo.repositories import (
     ParametrosDeCosteo,
     ParametrosDeManoDeObra,
     ParametrosDePegamento,
+    PoliticaDeCapacidadNormal,
 )
 from domain.costeo.value_objects import (
     _CM2_POR_M2,
@@ -30,9 +33,111 @@ from domain.costeo.value_objects import (
     ElementoDelCosto,
     GastoMensualPromedio,
     GrupoDeCosto,
+    ProduccionMensual,
+    RenglonDeGasto,
     Ruta,
     ValorVigente,
 )
+
+
+def _mes_anterior(anio: int, mes: int) -> tuple[int, int]:
+    return (anio - 1, 12) if mes == 1 else (anio, mes - 1)
+
+
+def _ultimos_meses(hoy: date, cantidad: int) -> list[str]:
+    """Los `cantidad` meses completos anteriores al mes de `hoy`, del más viejo al más nuevo."""
+    anio, mes = hoy.year, hoy.month
+    meses: list[str] = []
+    for _ in range(cantidad):
+        anio, mes = _mes_anterior(anio, mes)
+        meses.append(f"{anio:04d}-{mes:02d}")
+    return list(reversed(meses))
+
+
+def version_capacidad(nombre: str, historia_usada: Sequence[ProduccionMensual]) -> str:
+    """Huella de la política y de los meses usados. Solo el hash: sin números sueltos."""
+    detalle = ";".join(f"{m.mes}:{m.bolsas}" for m in sorted(historia_usada, key=lambda m: m.mes))
+    huella = hashlib.sha256(f"{nombre}|{detalle}".encode()).hexdigest()[:16]
+    return f"capacidad;politica={nombre};historia={huella}"
+
+
+class PromedioMovil:
+    """Promedio de los últimos `meses` meses completos. Si falta un mes, no hay capacidad."""
+
+    def __init__(self, meses: int) -> None:
+        if meses <= 0:
+            raise ValueError("el promedio móvil necesita al menos un mes")
+        self._meses = meses
+        self.nombre = f"promedio-movil-{meses}"
+
+    def capacidad(self, historia: Sequence[ProduccionMensual], hoy: date) -> CapacidadNormal | None:
+        por_mes = {m.mes: m for m in historia}
+        esperados = _ultimos_meses(hoy, self._meses)
+        if any(mes not in por_mes for mes in esperados):
+            return None
+        usados = [por_mes[mes] for mes in esperados]
+        promedio = sum((m.bolsas for m in usados), Decimal(0)) / Decimal(self._meses)
+        if promedio <= 0:
+            return None
+        return CapacidadNormal(
+            bolsas_por_mes=promedio,
+            criterio=self.nombre,
+            version=version_capacidad(self.nombre, usados),
+        )
+
+
+def version_potencial(nombre: str, bolsas_por_minuto: Decimal, minutos_por_mes: Decimal) -> str:
+    """Huella de la política y de sus parámetros: solo el hash, sin los números."""
+    detalle = f"{nombre}|{bolsas_por_minuto}|{minutos_por_mes}"
+    huella = hashlib.sha256(detalle.encode()).hexdigest()[:16]
+    return f"capacidad;politica={nombre};parametros={huella}"
+
+
+class CapacidadPotencial:
+    """Capacidad potencial: lo que la máquina podría producir (velocidad por minutos productivos).
+
+    No mira la historia: es un dato de la máquina, no de la producción real. Los parámetros los pasa
+    quien construye la política, desde una fuente confidencial (fuera del repo); no tienen valor por
+    defecto. Es otra estrategia para el costeo: no reemplaza a la vigente (promedio de 12 meses).
+    """
+
+    def __init__(self, bolsas_por_minuto: Decimal, minutos_por_mes: Decimal) -> None:
+        if bolsas_por_minuto <= 0 or minutos_por_mes <= 0:
+            raise ValueError("la capacidad potencial necesita velocidad y minutos positivos")
+        self._bolsas_por_minuto = bolsas_por_minuto
+        self._minutos_por_mes = minutos_por_mes
+        self.nombre = "capacidad-potencial"
+
+    def capacidad(self, historia: Sequence[ProduccionMensual], hoy: date) -> CapacidadNormal | None:
+        bolsas_por_mes = self._bolsas_por_minuto * self._minutos_por_mes
+        return CapacidadNormal(
+            bolsas_por_mes=bolsas_por_mes,
+            criterio=self.nombre,
+            version=version_potencial(self.nombre, self._bolsas_por_minuto, self._minutos_por_mes),
+        )
+
+
+VIGENTE: PoliticaDeCapacidadNormal = PromedioMovil(meses=12)
+
+
+def promedio_mensual_por_grupo(
+    renglones: Iterable[RenglonDeGasto],
+    mapa_cuenta_grupo: Mapping[str, GrupoDeCosto],
+    meses: int,
+) -> dict[GrupoDeCosto, Decimal]:
+    """Promedio mensual por grupo. Sin renglones, el grupo no aparece (queda pendiente).
+
+    Cuenta sin mapear: CuentaSinMapear. Los meses deben ser positivos.
+    """
+    if meses <= 0:
+        raise ValueError("los meses del promedio deben ser positivos")
+    totales: dict[GrupoDeCosto, Decimal] = {}
+    for renglon in renglones:
+        grupo = mapa_cuenta_grupo.get(renglon.cuenta_codigo)
+        if grupo is None:
+            raise CuentaSinMapear(f"la cuenta {renglon.cuenta_codigo} no está mapeada a un grupo")
+        totales[grupo] = totales.get(grupo, Decimal(0)) + renglon.importe
+    return {grupo: total / Decimal(meses) for grupo, total in totales.items()}
 
 
 def elemento_del_grupo(
