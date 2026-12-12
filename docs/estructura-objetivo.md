@@ -1,92 +1,119 @@
 # Estructura objetivo del backend (épica #586)
 
-Documento de referencia. Lo verifica `backend/tests/arquitectura/test_estructura.py`: si cambia una ruta de aquí, cambia
-el test. El plan de migración, por fases, está en `docs/plan-estructura-por-fases.md`.
+Documento de referencia. Lo verifica `backend/tests/arquitectura/test_estructura.py`: si cambia una ruta de aquí,
+cambia el test. El plan de migración, por contexto y con un PR por fase, está en `docs/plan-estructura-por-fases.md`.
 
-Estado: **objetivo**, no realidad. Las rutas que aún no existen están marcadas como xfail en el test y se
-desmarcan cuando cada fase las mueve. Las decisiones pendientes del dueño están en el plan (sección 2); aquí se
-escribe la opción recomendada.
+Decisión del dueño (12/12/2026): `www-madypack` adopta la estructura de la plantilla
+(`datamaq-automation/spec/backend/srs-spec-backend-fastapi.md`, sección 4.3): cuatro capas bajo `src/`, con cada
+bounded context dentro de cada capa.
+
+Estado: **objetivo**, no realidad. Las rutas que aún no existen están marcadas como xfail en el test y se desmarcan
+cuando cada fase las mueve.
 
 ## Árbol
 
 ```
 backend/src/
-  catalogo/                    núcleo compartido: solo stdlib (decisión 1A)
-  domain/                      dominio puro, por contexto
+  main.py                          entrypoint ASGI (app = create_app()); hoy create_app está en cotizaciones/infrastructure/app.py
+  domain/                          CÍRCULO 1: dominio puro, un bounded context por carpeta
+    catalogo/                      núcleo compartido (decisión M1)
     asistente/
+    cotizaciones/                  hoy en cotizaciones/domain/
     costeo/
-    cotizaciones/              fase 6 (hoy en cotizaciones/domain/)
-    integracion_xubio/
     precios/
     presupuestos/
+    integracion_xubio/
     remuneraciones/
-  asistente/
-    application/
-    adapters/
-  composicion/                 raíz de composición (decisión 2A)
-    application/
-    adapters/
-  cotizaciones/
-    application/
-    adapters/
-    infrastructure/
-  presupuestador/
-    costeo/{application,adapters}/
-    integracion_xubio/{application,adapters}/
-    precios/{application,adapters}/
-    presupuestos/{application,adapters}/
+  application/                     CÍRCULO 2: casos de uso y puertos, por bounded context
+    asistente/
+    cotizaciones/
+    costeo/
+    precios/
+    presupuestos/
+    integracion_xubio/
+  adapters/                        CÍRCULO 3: implementaciones de los puertos, por bounded context
+    asistente/
+    cotizaciones/
+    costeo/
+    precios/
+    presupuestos/
+    integracion_xubio/
+  infrastructure/                  CÍRCULO 4: frameworks y drivers
+    fastapi/                       app.py y routers (thin controllers)
+    settings/                      config.py (Settings), logger
+    operacion/                     comandos de respaldo, exportes, purga y correo (decisión M3)
+    composicion/                   raíz de composición (decisión M2)
 ```
 
-## Qué va en cada capa
+Los nombres de las subcarpetas de cada capa se mantienen en la primera migración (`use_cases/`, `dtos/`,
+`controllers/`, etc. de la plantilla no se exigen todavía). Lo que se fija aquí son las capas y los contextos.
 
-- **`domain/<contexto>/`**: reglas de negocio puras. Sin FastAPI, SQLite, SMTP, HTTP ni archivos. Sin importar
-  `application`, `adapters` ni `infrastructure` de ningún contexto.
-- **`<contexto>/application/`**: casos de uso y puertos (`Protocol`). Puede importar su dominio y `catalogo`. No
-  importa `adapters` ni `infrastructure`, ni frameworks, ni otros contextos.
-- **`<contexto>/adapters/`**: implementaciones de los puertos (base de datos, correo, HTTP, archivos, API). Puede usar
-  frameworks. No importa otros contextos.
-- **`<contexto>/infrastructure/`** (solo `cotizaciones`): arranque y cableado de la aplicación del contexto.
-- **`catalogo/`**: solo biblioteca estándar y a sí mismo.
-- **`composicion/`**: la única carpeta que puede importar `presupuestador`. Cablea los contextos entre sí. Nada
-  importa `composicion`.
+## Decisiones de mapeo
 
-## Reglas de dependencia
+Las tomó la sesión de www-madypack (recomendación implementada, según la instrucción de la orquestadora).
 
-1. `domain/<c>` importa solo stdlib, `catalogo` y `domain/<c>`.
-2. `<c>/application` importa solo stdlib, `catalogo`, `domain/<c>` y su propia `application`.
-3. `<c>/adapters` importa lo anterior, más frameworks y su propio `adapters`.
-4. Ningún contexto importa a otro, salvo por `catalogo`. Excepción: `composicion`.
-5. `cotizaciones` y `presupuestador` no se importan entre sí.
-6. Nada importa `composicion` de forma estática.
+- **M0. Bounded contexts.** Son las carpetas temáticas: `catalogo`, `asistente`, `cotizaciones`, `costeo`, `precios`,
+  `presupuestos`, `integracion_xubio` y `remuneraciones`. `presupuestador` deja de ser contexto: es solo el nombre del
+  grupo que hoy tiene cuatro subcontextos (`costeo`, `precios`, `presupuestos`, `integracion_xubio`). La regla de
+  `test_dependencias.py` ya los trata como contextos separados, así que no cambia la frontera.
+- **M1. `catalogo` → `domain/catalogo/`.** Razón: importa solo la biblioteca estándar y no tiene adaptadores; es dato
+  de dominio compartido. Queda como el único contexto que todos pueden importar (regla 4 de abajo).
+- **M2. `composicion` → `infrastructure/composicion/`.** Razón: es la raíz que cablea adaptadores con MySQL, variables
+  de entorno y argparse. Eso es detalle de entrega, no dominio ni aplicación. Sigue siendo el único paquete que puede
+  importar `costeo`/`precios`/`presupuestos` (ver regla 6).
+- **M3. `cotizaciones/infrastructure/`** se reparte: `app.py` → `infrastructure/fastapi/`; `config.py` →
+  `infrastructure/settings/config.py`; los comandos de operación (respaldos, exportes, purga, correo, verificación de
+  respaldo) → `infrastructure/operacion/`.
+- **M4. Prefijo `src.` en los imports: no se adopta.** La plantilla pide `from src...`. Con `pythonpath = ["src"]` el
+  código ya resuelve sus paquetes sin ese prefijo, y cambiarlo reescribe cientos de imports sin beneficio. Se revisa si
+  el dueño lo pide.
+- **M5. `__init__.py` vacíos (0 bytes).** Se adopta, en la última fase: hoy hay 39 `__init__.py` con contenido (la
+  mayoría, cabeceras SPDX). Es un cambio mecánico que no cambia comportamiento.
+- **M6. `remuneraciones`.** Va a `domain/remuneraciones/` como contexto propio. Hoy solo lo importan sus propios
+  archivos; si una fase encuentra un importador externo, se revisa en esa fase.
 
-Las reglas 1 a 3 se verifican en `test_estructura.py`. Las reglas 4 a 6 siguen en `test_dependencias.py` hasta la fase
-final, cuando las reemplace este documento.
+## Reglas de dependencia por capa
+
+1. `domain/<c>` importa solo stdlib, `catalogo` y `domain/<c>`. Nada de `application`, `adapters` ni `infrastructure`.
+2. `application/<c>` importa solo stdlib, `catalogo`, `domain/<c>` y `application/<c>`. No importa `adapters`,
+   `infrastructure` ni frameworks.
+3. `adapters/<c>` importa lo de la regla 2, más frameworks y `adapters/<c>`. No importa `infrastructure`.
+4. Ningún bounded context importa a otro, salvo `catalogo`. `cotizaciones` y los contextos de `presupuestador`
+   (`costeo`, `precios`, `presupuestos`, `integracion_xubio`) no se importan entre sí.
+5. `infrastructure` puede importar cualquier capa; nada importa `infrastructure`, salvo `main.py`.
+6. Nada importa `infrastructure/composicion` de forma estática. `composicion` es la única raíz que importa `costeo`,
+   `precios`, `presupuestos` e `integracion_xubio` a la vez.
+
+Las reglas 1 a 3 las verifica `test_estructura.py`. Las reglas 4 a 6 siguen en `test_dependencias.py` hasta que una
+fase las reemplace; `test_dependencias.py` se recalcula en cada fase (ver el plan).
 
 ## Rutas obligatorias
 
 Lista leída por `test_estructura.py`. Cada línea es una ruta relativa a `backend/`. Una ruta que no existe marca el test
 como xfail; una que existe lo pasa.
 
-- `src/catalogo/`
+- `src/main.py`
+- `src/domain/catalogo/`
 - `src/domain/asistente/`
-- `src/domain/costeo/`
 - `src/domain/cotizaciones/`
-- `src/domain/integracion_xubio/`
+- `src/domain/costeo/`
 - `src/domain/precios/`
 - `src/domain/presupuestos/`
+- `src/domain/integracion_xubio/`
 - `src/domain/remuneraciones/`
-- `src/asistente/application/`
-- `src/asistente/adapters/`
-- `src/composicion/application/`
-- `src/composicion/adapters/`
-- `src/cotizaciones/application/`
-- `src/cotizaciones/adapters/`
-- `src/cotizaciones/infrastructure/`
-- `src/presupuestador/costeo/application/`
-- `src/presupuestador/costeo/adapters/`
-- `src/presupuestador/integracion_xubio/application/`
-- `src/presupuestador/integracion_xubio/adapters/`
-- `src/presupuestador/precios/application/`
-- `src/presupuestador/precios/adapters/`
-- `src/presupuestador/presupuestos/application/`
-- `src/presupuestador/presupuestos/adapters/`
+- `src/application/asistente/`
+- `src/application/cotizaciones/`
+- `src/application/costeo/`
+- `src/application/precios/`
+- `src/application/presupuestos/`
+- `src/application/integracion_xubio/`
+- `src/adapters/asistente/`
+- `src/adapters/cotizaciones/`
+- `src/adapters/costeo/`
+- `src/adapters/precios/`
+- `src/adapters/presupuestos/`
+- `src/adapters/integracion_xubio/`
+- `src/infrastructure/fastapi/`
+- `src/infrastructure/settings/config.py`
+- `src/infrastructure/operacion/`
+- `src/infrastructure/composicion/`

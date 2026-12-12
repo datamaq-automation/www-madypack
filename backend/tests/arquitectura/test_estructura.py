@@ -89,6 +89,23 @@ def _infracciones_de_aplicacion(src: Path) -> list[str]:
     return fallas
 
 
+def _infracciones_de_adaptadores(src: Path) -> list[str]:
+    """Regla 3: adapters/<c> no importa infrastructure."""
+    fallas: list[str] = []
+    for carpeta in sorted(src.rglob("adapters")):
+        if not carpeta.is_dir() or "__pycache__" in carpeta.parts:
+            continue
+        for archivo in _archivos(carpeta):
+            for modulo in _imports(archivo):
+                if "infrastructure" in modulo.split("."):
+                    fallas.append(f"{archivo.relative_to(src)} importa {modulo}")
+    return fallas
+
+
+def test_los_adaptadores_no_importan_infrastructure() -> None:
+    assert _infracciones_de_adaptadores(SRC) == []
+
+
 def test_el_dominio_solo_importa_stdlib_catalogo_y_su_contexto() -> None:
     assert _infracciones_de_dominio(SRC) == []
 
