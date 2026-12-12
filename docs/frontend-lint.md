@@ -52,10 +52,11 @@ Opción elegida: **htmlhint** (`htmlhint@1.9.2`, fijado en `package.json`), con 
 Alternativas descartadas: stylelint (suma ~800 líneas de lock y otro conjunto de reglas) y el validador W3C `vnu.jar`
 (exige Java y bajar un jar, no reproducible desde el lock).
 
-Estado: **solo informe**. Hoy htmlhint reporta hallazgos en `index.html` (etiquetas `<a class="mp-card">` y
-`<section id="cotizar">` repetidas en el bloque de cotización, id duplicado): el gate no falla por eso. Pasa a bloqueante
-cuando la lista de hallazgos llegue a cero, en un PR aparte.
-Rollback: quitar el bloque `htmlhint` de `scripts/ci.sh` y revertir `package.json` y `package-lock.json`.
+Estado: **bloqueante**. htmlhint no corre sobre el fuente de `index.html`, porque ahí los dos modos del CTA están
+mezclados (un `<a>` abierto en un modo y cerrado en el otro daba falsos errores). Lo corre `backend/tools/lint_html_modos.py`,
+que resuelve cada modo (`original` y `filtro`) con el mismo awk de `deploy/instalar.sh` y valida lo que se publica.
+Si falla, `./scripts/ci.sh` falla. Sin Node o sin `npm ci`, el paso se omite con aviso (igual que ESLint; `CI_ESTRICTO=1` lo vuelve error).
+Rollback: volver el bloque `htmlhint` de `scripts/ci.sh` a informe y revertir `backend/tools/lint_html_modos.py`.
 
 ## Peso de la portada (#240, ítem 4, opción A; #247)
 
