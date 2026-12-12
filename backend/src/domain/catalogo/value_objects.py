@@ -2,8 +2,8 @@
 """Objetos de valor del catálogo: medida, cantidad, combinación de bolsa y opciones del formulario.
 
 Las opciones son la fuente de verdad del backend. Una combinación válida es la clave para buscar
-un precio (papel + manija + medida + logo). El frontend (index.html) repite estas listas: si cambian,
-hay que actualizar el HTML.
+un precio (papel + manija + medida + logo). El frontend (index.html) repite estas listas: si
+cambian, hay que actualizar el HTML.
 """
 
 from __future__ import annotations
