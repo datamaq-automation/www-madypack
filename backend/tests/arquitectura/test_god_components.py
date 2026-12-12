@@ -71,8 +71,9 @@ ARCHIVO_CON_XFAIL = "archivo src/domain/asistente/services.py"
 # Excepción documentada: services del costeo supera el umbral al aplanar domain/costeo (440 líneas).
 # Plan de partición en el issue #620. Mismo criterio: xfail estricto.
 ARCHIVO_COSTEO_CON_XFAIL = "archivo src/domain/costeo/services.py"
-# Excepción documentada: services de cotizaciones supera el umbral tras mover exportes y sus helpers
-# (506 líneas hoy). Plan de partición en el issue #641. Mismo criterio: xfail estricto.
+# Excepción documentada: services de cotizaciones supera el umbral tras mover exportes y las
+# validaciones de cotizacion (650 líneas hoy). Plan de partición en el issue #641.
+# Mismo criterio: xfail estricto.
 ARCHIVO_COTIZACIONES_CON_XFAIL = "archivo src/domain/cotizaciones/services.py"
 # Excepción documentada: value_objects de cotizaciones supera el umbral al mover constantes, la
 # excepción de validación y LineaBolsa/Cotizacion (458 líneas). Plan de partición en el issue #641.
