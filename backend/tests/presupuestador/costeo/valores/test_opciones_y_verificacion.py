@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from presupuestador.costeo.adapters.config_mysql import (
+from adapters.costeo.config_mysql import (
     ConfiguracionMysqlInvalida,
     desde_entorno,
 )
-from presupuestador.costeo.adapters.verificar_mysql import CARPETA_MIGRACIONES, verificar
+from adapters.costeo.verificar_mysql import CARPETA_MIGRACIONES, verificar
 
 
 def _opciones(tmp_path: Path, contenido: str, modo: int = 0o600) -> Path:

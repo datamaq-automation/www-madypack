@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from presupuestador.costeo.adapters.tiradas_csv import TiradasInvalidas, leer_tiradas
+from adapters.costeo.tiradas_csv import TiradasInvalidas, leer_tiradas
 
 CABECERA = (
     "periodo,fecha,medida,papel,cantidad_buena,cantidad_mala,kilos_papel,kilos_buenos,kilos_malos"

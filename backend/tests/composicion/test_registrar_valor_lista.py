@@ -7,15 +7,15 @@ from datetime import date, datetime
 
 import pytest
 
-from infrastructure.composicion.costo_sku import MARGEN_MAXIMO
-from infrastructure.composicion.registrar_valor_lista import main
-from presupuestador.costeo.adapters.repositorio_valores_memoria import (
+from adapters.costeo.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from presupuestador.costeo.adapters.repositorio_valores_sql import (
+from adapters.costeo.repositorio_valores_sql import (
     RepositorioDeValoresSQL,
     esquema_valores,
 )
+from infrastructure.composicion.costo_sku import MARGEN_MAXIMO
+from infrastructure.composicion.registrar_valor_lista import main
 from presupuestador.precios.application.valores_de_lista import (
     CLAVE_MANIJAS,
     CLAVE_MARGEN,

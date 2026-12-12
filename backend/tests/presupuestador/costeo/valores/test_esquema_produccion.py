@@ -6,16 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from presupuestador.costeo.adapters.migraciones import aplicar_migraciones
+from adapters.costeo.migraciones import aplicar_migraciones
 
-CARPETA = (
-    Path(__file__).resolve().parents[4]
-    / "src"
-    / "presupuestador"
-    / "costeo"
-    / "adapters"
-    / "migraciones_sql"
-)
+CARPETA = Path(__file__).resolve().parents[4] / "src" / "adapters" / "costeo" / "migraciones_sql"
 
 
 def _conexion() -> sqlite3.Connection:

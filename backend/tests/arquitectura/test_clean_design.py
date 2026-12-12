@@ -104,7 +104,7 @@ EXCEPCIONES_NOMBRADAS: dict[str, str] = {
     "presupuestador/precios/adapters/valores_lista.py:ValoresEnMemoria.contenido": (
         "consulta por clave del puerto de valores de la lista"
     ),
-    "presupuestador/costeo/adapters/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
+    "adapters/costeo/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
         "traduce la ruta a clave y contenido del repositorio de valores"
     ),
     "domain/precios/margen.py:UtilizacionPlanta.ajuste": (
