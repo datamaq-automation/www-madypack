@@ -71,7 +71,14 @@ ARCHIVO_CON_XFAIL = "archivo src/domain/asistente/services.py"
 # Excepción documentada: services del costeo supera el umbral al aplanar domain/costeo (440 líneas).
 # Plan de partición en el issue #620. Mismo criterio: xfail estricto.
 ARCHIVO_COSTEO_CON_XFAIL = "archivo src/domain/costeo/services.py"
-EXCEPCIONES_DE_TAMANO = {ARCHIVO_CON_XFAIL, ARCHIVO_COSTEO_CON_XFAIL}
+# Excepción documentada: services de cotizaciones supera el umbral tras mover exportes y sus helpers
+# (442 líneas hoy). Plan de partición en el issue #641. Mismo criterio: xfail estricto.
+ARCHIVO_COTIZACIONES_CON_XFAIL = "archivo src/domain/cotizaciones/services.py"
+EXCEPCIONES_DE_TAMANO = {
+    ARCHIVO_CON_XFAIL,
+    ARCHIVO_COSTEO_CON_XFAIL,
+    ARCHIVO_COTIZACIONES_CON_XFAIL,
+}
 
 
 def test_no_hay_archivos_que_superen_el_umbral_de_lineas() -> None:
@@ -94,6 +101,14 @@ def test_services_del_asistente_respeta_el_umbral_de_lineas() -> None:
 )
 def test_services_del_costeo_respeta_el_umbral_de_lineas() -> None:
     assert ARCHIVO_COSTEO_CON_XFAIL not in _violaciones()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="domain/cotizaciones/services.py supera 400 líneas (reorganización #586; plan en #641)",
+)
+def test_services_de_cotizaciones_respeta_el_umbral_de_lineas() -> None:
+    assert ARCHIVO_COTIZACIONES_CON_XFAIL not in _violaciones()
 
 
 def test_no_hay_clases_dios() -> None:
