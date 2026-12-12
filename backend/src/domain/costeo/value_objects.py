@@ -177,6 +177,77 @@ class InformeDeCalidad:
         return len({r.periodo for r in registros})
 
 
+class Alcance(Enum):
+    VARIABLE = "variable"  # solo lo que varía con la producción
+    PRODUCCION = "produccion"  # producción, con indirectos de producción absorbidos
+    ADMINISTRACION = "administracion"  # administración
+    COMERCIALIZACION = "comercializacion"
+    FINANCIEROS = "financieros"
+
+
+_VARIABLES = frozenset(
+    {
+        "papel",
+        "pegamento",
+        "mano_de_obra_directa",
+        "manija_y_logo",
+        "tercerizacion",
+        "cuerdas_y_manijas",
+    }
+)
+
+_PRODUCCION = _VARIABLES | {"indirectos_de_produccion"}
+
+
+@dataclass(frozen=True, slots=True)
+class ElementosDelCosto:
+    """Un valor por elemento. None = pendiente (falta el dato). Nunca cero por defecto."""
+
+    papel: Decimal | None = None
+    pegamento: Decimal | None = None
+    mano_de_obra_directa: Decimal | None = None
+    manija_y_logo: Decimal | None = None
+    tercerizacion: Decimal | None = None  # cortado e impresión externos (talleres)
+    cuerdas_y_manijas: Decimal | None = None  # cuerdas retorcidas y confección de manijas
+    indirectos_de_produccion: Decimal | None = None
+    administracion: Decimal | None = None
+    comercializacion: Decimal | None = None
+    # Gastos financieros: fuera del costo de producto; ver DesgloseDelPrecio.
+    financieros: Decimal | None = None
+
+    def valores(self) -> dict[str, Decimal | None]:
+        return {
+            "papel": self.papel,
+            "pegamento": self.pegamento,
+            "mano_de_obra_directa": self.mano_de_obra_directa,
+            "manija_y_logo": self.manija_y_logo,
+            "tercerizacion": self.tercerizacion,
+            "cuerdas_y_manijas": self.cuerdas_y_manijas,
+            "indirectos_de_produccion": self.indirectos_de_produccion,
+            "administracion": self.administracion,
+            "comercializacion": self.comercializacion,
+            "financieros": self.financieros,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class DesgloseDelPrecio:
+    """Dos renglones separados: el costo de producto y los gastos financieros (decisión del dueño,
+    07/12/2026). El precio final incluye ambos, pero nunca se mezclan en el costo de producto.
+
+    Si falta cualquiera, el total queda pendiente (None): nunca se suma un cero en su lugar.
+    """
+
+    costo_de_producto: Decimal | None
+    gastos_financieros: Decimal | None
+
+    @property
+    def total(self) -> Decimal | None:
+        if self.costo_de_producto is None or self.gastos_financieros is None:
+            return None
+        return self.costo_de_producto + self.gastos_financieros
+
+
 @dataclass(frozen=True, slots=True)
 class ValorVigente:
     clave: str

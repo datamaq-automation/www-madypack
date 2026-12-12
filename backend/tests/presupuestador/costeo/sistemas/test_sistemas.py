@@ -7,17 +7,15 @@ Valores de ejemplo, ficticios: ningún monto es real.
 from dataclasses import replace
 from decimal import Decimal
 
-from domain.costeo.sistemas.sistemas import (
+from domain.costeo.services import (
     COMPLETO_INTEGRAL,
     COMPLETO_POR_ABSORCION,
     SISTEMA_VIGENTE,
     VARIABLE_RESULTANTE,
-    Alcance,
-    DesgloseDelPrecio,
-    ElementosDelCosto,
     _Sistema,
     elementos_del_alcance,
 )
+from domain.costeo.value_objects import Alcance, DesgloseDelPrecio, ElementosDelCosto
 
 D = Decimal
 # Ejemplos ficticios por elemento.

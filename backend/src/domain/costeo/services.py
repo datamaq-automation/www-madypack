@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -19,18 +20,23 @@ from domain.costeo.repositories import (
     ParametrosDeManoDeObra,
     ParametrosDePegamento,
     PoliticaDeCapacidadNormal,
+    SistemaDeCosto,
 )
 from domain.costeo.value_objects import (
     _CM2_POR_M2,
     _G_POR_KG,
+    _PRODUCCION,
+    _VARIABLES,
     CENTAVO,
     CERO,
     FONDO,
     SOLAPA,
+    Alcance,
     CapacidadDeRuta,
     CapacidadNormal,
     CentroDeCosto,
     ElementoDelCosto,
+    ElementosDelCosto,
     GastoMensualPromedio,
     GrupoDeCosto,
     ProduccionMensual,
@@ -355,6 +361,65 @@ def costo_de_ruta(ruta: Ruta, costos_por_etapa: Mapping[str, Decimal | None]) ->
             return None
         total += costo
     return total
+
+
+def elementos_del_alcance(alcance: Alcance) -> frozenset[str]:
+    """Qué elementos incluye cada alcance."""
+    if alcance is Alcance.VARIABLE:
+        return _VARIABLES
+    if alcance is Alcance.PRODUCCION:
+        return _PRODUCCION
+    if alcance is Alcance.ADMINISTRACION:
+        return frozenset({"administracion"})
+    if alcance is Alcance.COMERCIALIZACION:
+        return frozenset({"comercializacion"})
+    return frozenset({"financieros"})
+
+
+def total_del_alcance(elementos: ElementosDelCosto, alcance: frozenset[str]) -> Decimal | None:
+    """Suma los elementos del alcance. Si falta alguno, devuelve None (incompleto, no suma cero)."""
+    valores = elementos.valores()
+    total = Decimal(0)
+    for nombre in alcance:
+        valor = valores.get(nombre)
+        if valor is None:
+            return None  # pendiente: no se suma un cero en su lugar
+        total += valor
+    return total
+
+
+@dataclass(frozen=True, slots=True)
+class _Sistema:
+    nombre: str
+    alcance: frozenset[str]
+
+    def costo(self, elementos: ElementosDelCosto) -> Decimal | None:
+        return total_del_alcance(elementos, self.alcance)
+
+
+# Estrategias. El vigente es el integral normalizado; los demás existen sin cablear.
+COMPLETO_POR_ABSORCION: SistemaDeCosto = _Sistema(
+    "completo-por-absorcion", elementos_del_alcance(Alcance.PRODUCCION)
+)
+
+# El integral es el costo de producto: producción, administración y comercialización. Los gastos
+# financieros van en un renglón aparte (DesgloseDelPrecio), nunca dentro de este costo.
+COMPLETO_INTEGRAL: SistemaDeCosto = _Sistema(
+    "completo-integral",
+    elementos_del_alcance(Alcance.PRODUCCION)
+    | elementos_del_alcance(Alcance.ADMINISTRACION)
+    | elementos_del_alcance(Alcance.COMERCIALIZACION),
+)
+
+VARIABLE_RESULTANTE: SistemaDeCosto = _Sistema(
+    "variable-resultante", elementos_del_alcance(Alcance.VARIABLE)
+)
+
+# Vigente (29/11): completo normalizado integral. La normalización (capacidad normal) viene en los
+# elementos; este sistema solo suma el alcance integral.
+COMPLETO_NORMALIZADO_INTEGRAL: SistemaDeCosto = COMPLETO_INTEGRAL
+
+SISTEMA_VIGENTE: SistemaDeCosto = COMPLETO_NORMALIZADO_INTEGRAL
 
 
 def validar_cambio(ultimo: ValorVigente | None, desde: date) -> None:

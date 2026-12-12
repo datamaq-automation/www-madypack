@@ -10,6 +10,7 @@ from typing import Protocol
 
 from domain.costeo.value_objects import (
     CapacidadNormal,
+    ElementosDelCosto,
     ProduccionMensual,
     RenglonDeGasto,
     ValorVigente,
@@ -127,6 +128,16 @@ class ParametrosDeCombinacion(Protocol):
     def costo_logo_por_bolsa(self) -> Decimal | None:
         """Costo variable de imprimir el logo por bolsa; None si todavía no está cargado."""
         ...
+
+
+class SistemaDeCosto(Protocol):
+    @property
+    def nombre(self) -> str: ...
+
+    @property
+    def alcance(self) -> frozenset[str]: ...
+
+    def costo(self, elementos: ElementosDelCosto) -> Decimal | None: ...
 
 
 class RepositorioDeValores(Protocol):
