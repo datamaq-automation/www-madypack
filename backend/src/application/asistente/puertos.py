@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import Protocol
 
 from domain.asistente.dialogo import Conversacion
-from domain.asistente.gramatica import Slots
+from domain.asistente.value_objects import Slots
 
 
 class CotizadorDePedido(Protocol):

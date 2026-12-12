@@ -1,21 +1,124 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Servicios de dominio del asistente: morfología, números, medidas, normalización y léxico."""
+"""Servicios del asistente: morfología, números, medidas, léxico, gramática e intención."""
 
 from __future__ import annotations
 
 import re
 import unicodedata
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from decimal import Decimal, InvalidOperation
-from typing import Final
+from typing import Any, Final
 
 from domain.asistente.value_objects import (
     FORMAS,
+    NEGADOS,
     MedidaEscrita,
+    Slots,
     Termino,
     TextoNormalizado,
 )
 from domain.catalogo.value_objects import MEDIDAS, TEXTOS_ANTERIORES
+
+_UNIDADES_DE_CANTIDAD: Final = frozenset({"u", "un", "unidad", "unidades", "uds"})
+
+
+def extraer(texto: TextoNormalizado, lexico: Lexico) -> Slots:
+    return _Analizador(texto, lexico).pedido()
+
+
+class _Analizador:
+    def __init__(self, texto: TextoNormalizado, lexico: Lexico) -> None:
+        self._palabras = texto.palabras
+        self._medidas = list(texto.medidas)
+        self._lexico = lexico
+        self._i = 0
+        self._slots = Slots()
+
+    def pedido(self) -> Slots:
+        while self._i < len(self._palabras):
+            self._elemento()
+        return self._slots
+
+    def _elemento(self) -> None:
+        palabra = self._palabras[self._i]
+        valor, consumidas = numero_en(self._palabras, self._i)
+        if valor is not None:
+            self._i += consumidas
+            self._cantidad_o_colores(valor)
+        elif palabra == MARCADOR_MEDIDA:
+            self._i += 1
+            self._medida()
+        else:
+            self._i += 1
+            self._termino(self._lexico.buscar(palabra))
+
+    def _cantidad_o_colores(self, valor: int) -> None:
+        siguiente = self._anticipar()
+        if raiz(siguiente) == _COLOR:
+            self._i += 1
+            self._poner("colores", valor)
+            return
+        if siguiente in _UNIDADES_DE_CANTIDAD:
+            self._i += 1
+        if valor > 0:
+            self._poner("cantidad", valor)
+
+    def _medida(self) -> None:
+        escrita = self._medidas.pop(0)
+        del_catalogo = medida_del_catalogo(escrita)
+        if del_catalogo is None:
+            self._poner("medida_fuera_de_catalogo", escrita.texto())
+        else:
+            self._poner("medida", del_catalogo)
+
+    def _termino(self, termino: Termino | None) -> None:
+        if termino is None or termino.categoria in ("producto", "material"):
+            return
+        if termino.categoria == "negacion":
+            negado = self._lexico.buscar(self._anticipar())
+            if negado is not None and negado.categoria in NEGADOS:
+                self._i += 1
+                self._poner(negado.categoria, NEGADOS[negado.categoria])
+            return
+        self._poner(termino.categoria, termino.valor)
+
+    def _anticipar(self) -> str:
+        return self._palabras[self._i] if self._i < len(self._palabras) else ""
+
+    def _poner(self, campo: str, valor: object) -> None:
+        actual = getattr(self._slots, campo)
+        if actual is not None and actual != valor and campo not in self._slots.conflictos:
+            self._slots = replace(self._slots, conflictos=(*self._slots.conflictos, campo))
+        elif actual is None:
+            cambios: dict[str, Any] = {campo: valor}
+            self._slots = replace(self._slots, **cambios)
+
+
+INTENCIONES: Final = (
+    "persona",
+    "pedido_minimo",
+    "plazos",
+    "envios",
+    "cotizar",
+    "materiales",
+    "otro",
+)
+
+
+def _clausulas(*grupos: str) -> tuple[frozenset[str], ...]:
+    """Cada grupo es una cláusula: palabras separadas por espacios, todas obligatorias."""
+    return tuple(frozenset(raiz(p) for p in grupo.split()) for grupo in grupos)
+
+
+def clasificar(texto: TextoNormalizado, slots: Slots) -> str:
+    raices = {raiz(p) for p in texto.palabras}
+    activas = [i for i, reglas in _REGLAS.items() if any(c <= raices for c in reglas)]
+    if "persona" in activas:
+        return "persona"
+    if not slots.vacio():
+        return "cotizar"
+    return activas[0] if activas else "otro"
 
 
 class Lexico:
@@ -367,4 +470,19 @@ def _sin_genero(palabra: str) -> str:
 _CATALOGO: Final[dict[tuple[Decimal, ...], str]] = {
     **{_dimensiones(t): v for t, v in TEXTOS_ANTERIORES.items()},
     **{_dimensiones(m): m for m in MEDIDAS},
+}
+
+
+_COLOR: Final = raiz("color")
+
+
+_REGLAS: Final[dict[str, tuple[frozenset[str], ...]]] = {
+    "persona": _clausulas(
+        "persona", "humano", "asesor", "vendedor", "llamar", "llamame", "hablar alguien"
+    ),
+    "pedido_minimo": _clausulas("minimo", "cuantas menos", "pocas", "cantidad chica"),
+    "plazos": _clausulas("plazo", "demora", "tardan", "cuando entregan", "urgente", "dias"),
+    "envios": _clausulas("envio", "envian", "enviar", "mandan", "domicilio", "flete", "retirar"),
+    "cotizar": _clausulas("precio", "cotizar", "cotizacion", "presupuesto", "cuesta", "sale"),
+    "materiales": _clausulas("material", "gramaje", "gramos", "reciclado", "resistente", "papel"),
 }

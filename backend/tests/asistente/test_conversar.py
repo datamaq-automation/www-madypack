@@ -10,7 +10,7 @@ import pytest
 
 from application.asistente.conversar import Conversar
 from domain.asistente.dialogo import Conversacion
-from domain.asistente.gramatica import Slots
+from domain.asistente.value_objects import Slots
 from tests.application.fakes import RelojFijo
 
 COMPLETO = "2000 bolsas blancas 22x30 con manija sin logo"

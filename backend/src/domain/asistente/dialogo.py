@@ -16,8 +16,7 @@ from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from typing import Any, Final
 
-from domain.asistente.gramatica import Slots
-from domain.asistente.value_objects import TextoNormalizado
+from domain.asistente.value_objects import Slots, TextoNormalizado
 from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 ESTADOS: Final = ("saludo", "pedido", "confirmacion", "precio", "contacto", "cierre", "derivada")

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Objetos de valor del asistente: medidas, texto normalizado y términos del léxico."""
+"""Objetos de valor del asistente: medidas, texto normalizado, léxico y slots del pedido."""
 
 from __future__ import annotations
 
@@ -8,6 +8,22 @@ from decimal import Decimal
 from typing import Final
 
 from domain.catalogo.value_objects import LOGOS, MANIJAS, PAPELES
+
+
+@dataclass(frozen=True, slots=True)
+class Slots:
+    cantidad: int | None = None
+    medida: str | None = None
+    # Medida escrita que no está en el catálogo (texto normalizado, por ejemplo «30 x 40 cm»).
+    medida_fuera_de_catalogo: str | None = None
+    papel: str | None = None
+    manija: str | None = None
+    logo: str | None = None
+    colores: int | None = None
+    conflictos: tuple[str, ...] = ()
+
+    def vacio(self) -> bool:
+        return self == Slots()
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,9 +61,17 @@ class TextoNormalizado:
 
 
 CATEGORIAS: Final = ("producto", "material", "papel", "manija", "logo", "negacion")
+
+
 _MARRON, _BLANCO = PAPELES
+
+
 _CON_MANIJA, _SIN_MANIJA = MANIJAS
+
+
 _SIN_LOGO, _CON_LOGO = LOGOS
+
+
 FORMAS: Final[dict[str, Termino]] = {
     "bolsa": Termino("producto", "bolsa"),
     "kraft": Termino("material", "kraft"),
@@ -68,5 +92,7 @@ FORMAS: Final[dict[str, Termino]] = {
     "lisa": Termino("logo", _SIN_LOGO),
     "sin": Termino("negacion", "sin"),
 }
+
+
 # Lo que se obtiene negando una categoría («sin manija», «sin logo»).
 NEGADOS: Final[dict[str, str]] = {"manija": _SIN_MANIJA, "logo": _SIN_LOGO}

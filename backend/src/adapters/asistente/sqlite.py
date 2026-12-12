@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from domain.asistente.dialogo import Conversacion
-from domain.asistente.gramatica import Slots
+from domain.asistente.value_objects import Slots
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS asistente_conversaciones (

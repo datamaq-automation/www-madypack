@@ -3,8 +3,8 @@
 
 from __future__ import annotations
 
-from domain.asistente.gramatica import Slots, extraer
-from domain.asistente.services import Lexico, normalizar
+from domain.asistente.services import Lexico, extraer, normalizar
+from domain.asistente.value_objects import Slots
 
 LEXICO = Lexico()
 

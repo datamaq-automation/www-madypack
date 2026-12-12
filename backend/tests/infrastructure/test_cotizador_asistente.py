@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.asistente.gramatica import Slots
+from domain.asistente.value_objects import Slots
 from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
 from tests.application.fakes import PreciosFalsos
