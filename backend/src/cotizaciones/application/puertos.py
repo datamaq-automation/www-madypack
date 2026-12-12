@@ -9,9 +9,9 @@ from decimal import Decimal
 from typing import Literal, Protocol
 
 from cotizaciones.application.modelos import Mensaje, Registro, TipoEnvio
-from cotizaciones.domain.resenas import Resenas
-from cotizaciones.domain.valor import LineaPedido, ValorEstimado
 from domain.catalogo.valores import Cantidad, Combinacion
+from domain.cotizaciones.resenas import Resenas
+from domain.cotizaciones.valor import LineaPedido, ValorEstimado
 
 
 class ErrorDeEnvio(Exception):

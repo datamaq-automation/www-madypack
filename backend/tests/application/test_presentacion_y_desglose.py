@@ -8,7 +8,7 @@ from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from cotizaciones.application.presentacion import SoloNeto
 from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
-from cotizaciones.domain.impuestos import DesgloseIva
+from domain.cotizaciones.impuestos import DesgloseIva
 from tests.application.fakes import (
     PreciosFalsos,
     RelojFijo,

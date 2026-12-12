@@ -12,7 +12,7 @@ from cotizaciones.application.mensajes import (
     url_whatsapp,
 )
 from cotizaciones.application.modelos import Registro
-from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
+from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
 

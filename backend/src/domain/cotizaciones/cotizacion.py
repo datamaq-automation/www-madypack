@@ -7,7 +7,6 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from cotizaciones.domain.valor import LineaPedido
 from domain.catalogo.opciones import (
     CANTIDAD_MAXIMA,
     CANTIDAD_MINIMA,
@@ -18,6 +17,7 @@ from domain.catalogo.opciones import (
     PAPELES,
 )
 from domain.catalogo.valores import Cantidad, Combinacion, Medida
+from domain.cotizaciones.valor import LineaPedido
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _LARGO_EMAIL = 160

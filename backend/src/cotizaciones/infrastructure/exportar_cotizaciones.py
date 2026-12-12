@@ -30,8 +30,10 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
-from cotizaciones.domain.canales import canal_de
-from cotizaciones.domain.exportes import (
+from cotizaciones.infrastructure.config import RAIZ_REPO, cargar_ajustes
+from cotizaciones.infrastructure.reloj import RelojSistema
+from domain.cotizaciones.canales import canal_de
+from domain.cotizaciones.exportes import (
     HORAS_SIN_RESPONDER_POR_DEFECTO,
     ZONA_NEGOCIO,
     LineaDeBolsa,
@@ -40,8 +42,6 @@ from cotizaciones.domain.exportes import (
     dia_de_ayer,
     dia_de_negocio,
 )
-from cotizaciones.infrastructure.config import RAIZ_REPO, cargar_ajustes
-from cotizaciones.infrastructure.reloj import RelojSistema
 
 DIRECTORIO_SALIDA_POR_DEFECTO = RAIZ_REPO / "datos" / "exportes"
 

@@ -41,9 +41,9 @@ from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
-from cotizaciones.domain.retencion import PLAZO_DATOS_MESES
 from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.catalogo.valores import Cantidad, Combinacion
+from domain.cotizaciones.retencion import PLAZO_DATOS_MESES
 
 CANTIDAD_MINIMA_SINTETICA = 1000
 PRECIO_DE_PRUEBA = 100

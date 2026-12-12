@@ -3,9 +3,9 @@
 
 import pytest
 
-from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
 from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.catalogo.valores import Cantidad, Combinacion, Medida
+from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
 
 
 def _cotizacion(*bolsas: LineaBolsa) -> Cotizacion:

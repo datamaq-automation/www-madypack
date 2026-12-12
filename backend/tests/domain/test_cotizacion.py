@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from cotizaciones.domain.cotizacion import ErroresDeValidacion, LineaBolsa, validar_cotizacion
 from domain.catalogo.opciones import MEDIDAS
+from domain.cotizaciones.cotizacion import ErroresDeValidacion, LineaBolsa, validar_cotizacion
 
 BASE: dict[str, str] = {
     "nombre": "Ana Ficticia",

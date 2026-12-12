@@ -9,10 +9,10 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from cotizaciones.domain.indexacion import RUTAS_PUBLICAS
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes
 from cotizaciones.infrastructure.indexacion import generar, leer_indexable, main
+from domain.cotizaciones.indexacion import RUTAS_PUBLICAS
 from tests.application.fakes import RelojFijo
 
 

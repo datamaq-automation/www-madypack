@@ -3,7 +3,7 @@
 
 from decimal import Decimal
 
-from cotizaciones.domain.impuestos import DesgloseIva
+from domain.cotizaciones.impuestos import DesgloseIva
 
 # Ejemplo (ficticio): neto 10 000,00; alícuota 21 % (parámetro, confirmar con el contador).
 EJEMPLO_NETO = Decimal("10000.00")

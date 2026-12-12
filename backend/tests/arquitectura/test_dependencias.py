@@ -53,6 +53,9 @@ def _canonico(modulo: str) -> str:
     if partes[:2] == ["domain", "catalogo"]:
         # Núcleo compartido (#586, M1): domain/catalogo es el mismo `catalogo` de la regla.
         return ".".join(partes[1:])
+    if partes[:2] == ["domain", "cotizaciones"]:
+        # Dominio de cotizaciones (#586, fase 5a): es el contexto `cotizaciones` de la regla.
+        return ".".join(["cotizaciones", *partes[2:]])
     if partes[0] == "domain" and len(partes) >= 2:
         return ".".join(["presupuestador", partes[1], "dominio", *partes[2:]])
     # Capas por contexto del presupuestador (#586, fase 4d): application/adapters/<ctx>.
@@ -73,6 +76,8 @@ CAPAS_DEL_PRESUPUESTADOR = ("application", "adapters")
 def _rutas_del_paquete(paquete: str) -> list[Path]:
     """Carpetas de src que forman un paquete. El presupuestador ya no es una carpeta: son sus
     contextos dentro de application/ y adapters/ (domain/ se revisa aparte)."""
+    if paquete == "cotizaciones":
+        return [SRC / "cotizaciones", SRC / "domain" / "cotizaciones"]
     if paquete == "presupuestador":
         return [
             SRC / capa / contexto
@@ -162,8 +167,8 @@ def test_la_regla_detecta_las_infracciones() -> None:
         is not None
     )
     assert infraccion("presupuestador.costeo.adapters.m", "domain.precios") is not None
-    assert infraccion("cotizaciones.domain.m", "presupuestador.costeo.dominio") is not None
-    assert infraccion("presupuestador.costeo.dominio.m", "cotizaciones.domain") is not None
+    assert infraccion("cotizaciones.m", "presupuestador.costeo.dominio") is not None
+    assert infraccion("presupuestador.costeo.dominio.m", "cotizaciones.m") is not None
     assert infraccion("catalogo.valores", "dataclasses") is None
     assert infraccion("catalogo.valores", "fastapi") is not None
     assert infraccion("presupuestador.costeo.dominio.m", "catalogo.valores") is None

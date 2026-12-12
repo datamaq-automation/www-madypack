@@ -9,7 +9,7 @@ from datetime import datetime
 from cotizaciones.adapters.persistencia.utiles import (
     _iso_fijo,
 )
-from cotizaciones.domain.retencion import vencimientos
+from domain.cotizaciones.retencion import vencimientos
 
 
 def migrar(con: sqlite3.Connection, plazo_meses: int) -> None:

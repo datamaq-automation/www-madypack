@@ -25,12 +25,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from cotizaciones.domain.retencion import sumar_meses
 from cotizaciones.infrastructure import purga
 from cotizaciones.infrastructure.config import cargar_ajustes
 from cotizaciones.infrastructure.exportar_cotizaciones import DIRECTORIO_SALIDA_POR_DEFECTO
 from cotizaciones.infrastructure.reloj import RelojSistema
 from cotizaciones.infrastructure.respaldar_base import DESTINO_POR_DEFECTO
+from domain.cotizaciones.retencion import sumar_meses
 
 
 @dataclass(frozen=True, slots=True)

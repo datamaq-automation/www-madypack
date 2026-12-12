@@ -21,7 +21,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from cotizaciones.domain.resenas import MAX_RESENAS, Resena, Resenas
+from domain.cotizaciones.resenas import MAX_RESENAS, Resena, Resenas
 
 log = logging.getLogger(__name__)
 

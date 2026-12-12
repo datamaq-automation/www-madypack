@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from cotizaciones.adapters.bandeja.memoria import BandejaDeSalidaEnMemoria
-from cotizaciones.domain.bandeja_salida import (
+from domain.cotizaciones.bandeja_salida import (
     INTENTOS_MAXIMOS,
     ConflictoDeCuerpo,
     Estado,

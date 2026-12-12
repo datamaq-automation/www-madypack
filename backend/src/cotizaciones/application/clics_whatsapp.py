@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 
 from cotizaciones.application.puertos import Reloj, RepositorioCotizaciones
-from cotizaciones.domain.canales import canal_de
+from domain.cotizaciones.canales import canal_de
 
 log = logging.getLogger("cotizaciones")
 # Los parámetros vienen de la URL: se recortan antes de clasificarlos.
