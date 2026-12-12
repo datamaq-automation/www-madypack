@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from domain.catalogo.services import ancho_de_bobina_cm, cutoff_cm
 from domain.catalogo.value_objects import FormatoBolsa
-from domain.costeo.parametros import ParametrosDeCosteo
+from domain.costeo.repositories import ParametrosDeCosteo
 
 _CM2_POR_M2 = Decimal(10_000)
 _G_POR_KG = Decimal(1_000)

@@ -21,8 +21,8 @@ from domain.costeo.mano_de_obra import (
     mano_de_obra_variable,
 )
 from domain.costeo.papel import costo_papel
-from domain.costeo.parametros import ParametrosDelCosteador
-from domain.costeo.pegamento import costo_pegamento
+from domain.costeo.repositories import ParametrosDelCosteador
+from domain.costeo.services import costo_pegamento
 
 ESCALA_DEL_DINERO = Decimal("0.0001")
 

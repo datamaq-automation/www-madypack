@@ -65,6 +65,14 @@ class CostoCompras:
 
 CENTAVO = Decimal("0.01")
 
+SOLAPA = "solapa"
+
+FONDO = "fondo"
+
+_CM2_POR_M2 = Decimal(10_000)
+
+_G_POR_KG = Decimal(1_000)
+
 
 class TipoEtapa(Enum):
     PROPIA = "propia"
