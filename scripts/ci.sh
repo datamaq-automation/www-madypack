@@ -69,14 +69,13 @@ if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/eslint" ]; t
 else
   omitir_paso eslint "falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)" || exit 1
 fi
-# HTML: htmlhint sobre las páginas públicas. Es solo informe (#240, ítem 2): hoy tiene hallazgos en
-# index.html y no bloquea el gate hasta que queden en cero. Cuando eso pase, se vuelve bloqueante.
-echo "== htmlhint (HTML de las páginas públicas; informe, no bloquea)"
+# HTML: htmlhint sobre lo que se publica en cada modo del CTA (#240, ítem 2). Bloquea: lo resuelve
+# tools.lint_html_modos con el mismo awk de instalar.sh, así que no ve los dos modos mezclados.
+echo "== htmlhint (HTML de las páginas públicas, modos original y filtro)"
 if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/htmlhint" ]; then
-  (cd "$RAIZ" && node_modules/.bin/htmlhint frontend/index.html frontend/404.html frontend/politica-de-privacidad.html) \
-    || echo "htmlhint: hay hallazgos (informe; ver docs/frontend-lint.md)"
+  (cd "$RAIZ/backend" && "$PY" -m tools.lint_html_modos)
 else
-  echo "htmlhint omitido: falta Node 20+ o 'npm ci' en la raíz (informe, no bloquea)"
+  omitir_paso htmlhint "falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)" || exit 1
 fi
 echo "== peso de la portada (informe, sin topes ni falla; #247)"
 (cd "$RAIZ/backend" && "$PY" -m tools.peso_portada)
