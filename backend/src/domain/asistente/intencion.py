@@ -12,8 +12,8 @@ from __future__ import annotations
 from typing import Final
 
 from domain.asistente.gramatica import Slots
-from domain.asistente.normalizacion import TextoNormalizado
 from domain.asistente.services import raiz
+from domain.asistente.value_objects import TextoNormalizado
 
 INTENCIONES: Final = (
     "persona",

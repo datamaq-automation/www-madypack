@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
 
-from domain.asistente.medidas import PATRON_MEDIDA, MedidaEscrita, leer_medida
-from domain.asistente.services import raiz
+from domain.asistente.services import PATRON_MEDIDA, leer_medida, raiz
+from domain.asistente.value_objects import MedidaEscrita
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, TEXTOS_ANTERIORES
 
 CATEGORIAS: Final = ("producto", "material", "papel", "manija", "logo", "negacion")

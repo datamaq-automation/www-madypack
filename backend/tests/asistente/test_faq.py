@@ -14,7 +14,7 @@ from application.asistente.conversar import Conversar
 from domain.asistente.dialogo import REQUERIDOS
 from domain.asistente.faq import IndiceFaq, PreguntaFrecuente
 from domain.asistente.gramatica import Slots
-from domain.asistente.normalizacion import normalizar
+from domain.asistente.services import normalizar
 from tests.application.fakes import RelojFijo
 from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
 
