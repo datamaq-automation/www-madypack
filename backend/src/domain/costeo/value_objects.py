@@ -7,6 +7,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from enum import Enum
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +33,70 @@ class ProduccionMensual:
             raise ValueError(f"mes con formato inválido: {self.mes!r}")
         if self.bolsas < 0:
             raise ValueError("la producción no puede ser negativa")
+
+
+@dataclass(frozen=True, slots=True)
+class CostoInsumo:
+    codigo: str
+    ultimo_costo_unitario: Decimal | None
+    fecha_ultimo: date | None
+    costo_promedio_ponderado: Decimal | None
+    cantidad_total: Decimal | None
+    comprobantes: int | None
+    fuente: str
+
+
+@dataclass(frozen=True, slots=True)
+class CostoCompras:
+    simulado: bool
+    moneda: str | None
+    insumos: tuple[CostoInsumo, ...]
+    excepciones: tuple[
+        tuple[str, str], ...
+    ]  # (comprobante, motivo): facturas sin detalle, sin costo
+
+    def costo_de(self, codigo: str) -> CostoInsumo | None:
+        return next((i for i in self.insumos if i.codigo == codigo), None)
+
+    def mapa_insumo_a_sku(self) -> None:
+        """Pendiente: el mapa insumo → código de producto lo define el catálogo de Xubio (#373)."""
+        return None
+
+
+CENTAVO = Decimal("0.01")
+
+
+class TipoEtapa(Enum):
+    PROPIA = "propia"
+    EXTERNA = "externa"
+
+
+@dataclass(frozen=True, slots=True)
+class Etapa:
+    nombre: str
+    tipo: TipoEtapa
+    elemento: str  # elemento del costo que absorbe, p. ej. "tercerizacion" o "cuerdas_y_manijas"
+    deposito_salida: str | None = None  # p. ej. "bolsas_lisas"; None si no es un depósito de salida
+
+    def __post_init__(self) -> None:
+        if not self.nombre.strip():
+            raise ValueError("la etapa necesita un nombre")
+
+
+@dataclass(frozen=True, slots=True)
+class Ruta:
+    nombre: str
+    etapas: tuple[Etapa, ...]
+    manijas: bool
+    impresion: bool
+    delivery: bool
+
+    def __post_init__(self) -> None:
+        if not self.etapas:
+            raise ValueError("una ruta necesita al menos una etapa")
+        nombres = [e.nombre for e in self.etapas]
+        if len(set(nombres)) != len(nombres):
+            raise ValueError(f"la ruta {self.nombre} repite una etapa")
 
 
 @dataclass(frozen=True, slots=True)

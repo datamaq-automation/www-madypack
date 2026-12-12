@@ -12,7 +12,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from domain.costeo.costo_compras import CostoCompras, CostoInsumo
+from domain.costeo.value_objects import CostoCompras, CostoInsumo
 
 
 class FormatoCostoComprasInvalido(ValueError):

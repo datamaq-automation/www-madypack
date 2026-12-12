@@ -12,8 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 
-from domain.costeo.produccion.rutas import Ruta
-from domain.costeo.value_objects import CapacidadNormal
+from domain.costeo.value_objects import CapacidadNormal, Ruta
 
 
 @dataclass(frozen=True, slots=True)

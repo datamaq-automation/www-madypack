@@ -4,8 +4,7 @@
 from decimal import Decimal
 
 from domain.costeo.produccion.capacidad_etapas import capacidad_de_ruta
-from domain.costeo.produccion.rutas import Etapa, Ruta, TipoEtapa
-from domain.costeo.value_objects import CapacidadNormal
+from domain.costeo.value_objects import CapacidadNormal, Etapa, Ruta, TipoEtapa
 
 CORTADO = Etapa("cortado", TipoEtapa.EXTERNA, "tercerizacion")
 PEGADO = Etapa("pegado", TipoEtapa.PROPIA, "mano_de_obra_directa")
