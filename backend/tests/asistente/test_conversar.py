@@ -8,7 +8,7 @@ from decimal import Decimal
 
 import pytest
 
-from asistente.application.conversar import Conversar
+from application.asistente.conversar import Conversar
 from domain.asistente.dialogo import Conversacion
 from domain.asistente.gramatica import Slots
 from tests.application.fakes import RelojFijo

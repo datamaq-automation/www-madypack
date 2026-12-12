@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from asistente.adapters.faq_yaml import CONTENIDO, cargar_faq
-from asistente.application.conversar import Conversar
+from adapters.asistente.faq_yaml import CONTENIDO, cargar_faq
+from application.asistente.conversar import Conversar
 from domain.asistente.dialogo import REQUERIDOS
 from domain.asistente.faq import IndiceFaq, PreguntaFrecuente
 from domain.asistente.gramatica import Slots

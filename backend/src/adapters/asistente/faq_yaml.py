@@ -10,7 +10,8 @@ import yaml
 
 from domain.asistente.faq import UMBRAL_POR_DEFECTO, IndiceFaq, PreguntaFrecuente
 
-CONTENIDO: Final = Path(__file__).resolve().parents[1] / "contenido"
+# El contenido sigue en src/asistente/contenido (datos, fase 2 de #586): misma ruta que antes.
+CONTENIDO: Final = Path(__file__).resolve().parents[2] / "asistente" / "contenido"
 RUTA_POR_DEFECTO: Final = CONTENIDO / "preguntas_frecuentes.yaml"
 RUTA_TEXTOS: Final = CONTENIDO / "textos.yaml"
 

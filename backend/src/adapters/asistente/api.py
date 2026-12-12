@@ -20,7 +20,7 @@ from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from asistente.application.conversar import Conversar, Turno
+from application.asistente.conversar import Conversar, Turno
 
 LARGO_MAXIMO_MENSAJE = 500
 # admitir(request, token) -> None si pasa, o el código HTTP del rechazo (422, 429).
