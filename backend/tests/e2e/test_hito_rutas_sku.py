@@ -12,13 +12,13 @@ from adapters.costeo.repositorio_rutas import RepositorioDeRutas
 from adapters.costeo.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
+from application.costeo.ruta_de_combinacion import costo_de_bolsa_por_ruta
 from domain.catalogo.valores import Combinacion, Medida
 from domain.costeo.produccion.rutas import Etapa, Ruta, TipoEtapa
 from domain.costeo.variantes.costo_por_variante import costo_de_variante
 from domain.precios.correspondencia_sku import sku_de_combinacion
 from domain.precios.intercambio import DatosDeLista, construir_lista_intercambio
 from domain.precios.sku import Sku
-from presupuestador.costeo.application.ruta_de_combinacion import costo_de_bolsa_por_ruta
 
 AHORA = datetime(2026, 11, 29, 12)
 FECHA = date(2026, 12, 1)
