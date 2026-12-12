@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Final
+from enum import Enum
+from typing import Any, Final
 
 from domain.catalogo.value_objects import (
     Cantidad,
@@ -51,6 +52,34 @@ class Atribucion:
     campana: str = ""
     pagina_entrada: str = ""
     gclid: str = ""
+
+
+BASE_SEGUNDOS = 60
+
+TOPE_SEGUNDOS = 6 * 3600
+
+INTENTOS_MAXIMOS = 8
+
+
+class Estado(Enum):
+    PENDIENTE = "pendiente"
+    CONFIRMADO = "confirmado"
+    FALLIDO = "fallido"  # agotados los intentos: requiere atención
+
+
+@dataclass(frozen=True, slots=True)
+class Entrada:
+    clave_externa: str
+    tipo: str  # p. ej. "presupuesto" o "cliente"
+    huella: str
+    cuerpo: dict[str, Any] | None  # None una vez confirmada (se purga)
+    estado: Estado
+    intentos: int
+    proximo: datetime
+    creada_en: datetime
+    ultimo_error: str = ""  # tipo de error, sin datos
+    referencia_externa: str | None = None
+    alerta: bool = False
 
 
 CANALES: Final[tuple[str, ...]] = ("google_ads", "meta", "ia", "organico", "directo", "otro")
