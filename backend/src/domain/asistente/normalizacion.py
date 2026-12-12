@@ -15,7 +15,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Final
 
 from domain.asistente.medidas import PATRON_MEDIDA, MedidaEscrita, leer_medida
-from domain.asistente.numeros import leer_numero
+from domain.asistente.services import leer_numero
 
 LARGO_MAXIMO: Final = 500
 MARCADOR_MEDIDA: Final = "<medida>"
