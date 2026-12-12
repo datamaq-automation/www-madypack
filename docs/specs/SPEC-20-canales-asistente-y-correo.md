@@ -57,8 +57,8 @@ contradicción con los requisitos, valen los requisitos y se corrige este archiv
 | `normalizacion.py` | Minúsculas, sin tildes, espacios; números en letras («quinientas» → 500, «mil», «dos mil quinientas»); medidas («30x40», «30 x 40 cm», «30 por 40») → `Medida(ancho, alto[, fuelle])`. | Tabla de casos. |
 | `morfologia.py` | Stemmer liviano para español (plurales, diminutivos -ita/-ito, género), con reglas propias. | «bolsas», «bolsita» y «bolsa» → mismo término. |
 | `services.py` (léxico; términos en `value_objects.py`) | Léxico del catálogo más los sinónimos del YAML. Corrección de tipeo con Damerau-Levenshtein ≤ 1 (≤ 2 para palabras de más de 7 letras), solo contra el léxico. | «craft» → kraft; «retorsida» → retorcida. |
-| `gramatica.py` | Gramática chica independiente del contexto, con un parser recursivo descendente sobre tokens etiquetados: `PEDIDO → CANT? PRODUCTO ATRIB*`, `ATRIB → PAPEL | MEDIDA | MANIJA | IMPRESION | COLORES`. Produce los *slots*. | Corpus. |
-| `intencion.py` | Modelo booleano de palabras clave: cotizar, pedido mínimo, plazos, envíos, materiales, persona, otro. Puerto `ClasificadorDeIntencion`; esta es la implementación `PorReglas`. | Corpus. |
+| `services.py` (gramática; `Slots` en `value_objects.py`) | Gramática chica independiente del contexto, con un parser recursivo descendente sobre tokens etiquetados: `PEDIDO → CANT? PRODUCTO ATRIB*`, `ATRIB → PAPEL | MEDIDA | MANIJA | IMPRESION | COLORES`. Produce los *slots*. | Corpus. |
+| `services.py` (intención) | Modelo booleano de palabras clave: cotizar, pedido mínimo, plazos, envíos, materiales, persona, otro. Puerto `ClasificadorDeIntencion`; esta es la implementación `PorReglas`. | Corpus. |
 
 Corpus de regresión: `backend/tests/asistente/corpus/*.yaml`, con frases sintéticas y su resultado esperado (*slots*,
 intención, o «derivar»). Solo hay datos sintéticos: sirve también para la práctica profesionalizante.
