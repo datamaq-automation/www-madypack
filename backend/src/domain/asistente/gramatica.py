@@ -18,9 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any, Final
 
-from domain.asistente.lexico import NEGADOS, Lexico, Termino, medida_del_catalogo
-from domain.asistente.services import MARCADOR_MEDIDA, numero_en, raiz
-from domain.asistente.value_objects import TextoNormalizado
+from domain.asistente.services import MARCADOR_MEDIDA, Lexico, medida_del_catalogo, numero_en, raiz
+from domain.asistente.value_objects import NEGADOS, Termino, TextoNormalizado
 
 _COLOR: Final = raiz("color")
 _UNIDADES: Final = frozenset({"u", "un", "unidad", "unidades", "uds"})

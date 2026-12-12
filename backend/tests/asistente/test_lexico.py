@@ -7,17 +7,8 @@ from decimal import Decimal
 
 import pytest
 
-from domain.asistente.lexico import (
-    CATEGORIAS,
-    FORMAS,
-    NEGADOS,
-    Lexico,
-    Termino,
-    distancia,
-    medida_del_catalogo,
-)
-from domain.asistente.services import normalizar
-from domain.asistente.value_objects import MedidaEscrita
+from domain.asistente.services import Lexico, distancia, medida_del_catalogo, normalizar
+from domain.asistente.value_objects import CATEGORIAS, FORMAS, NEGADOS, MedidaEscrita, Termino
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, TEXTOS_ANTERIORES
 
 LEXICO = Lexico()
