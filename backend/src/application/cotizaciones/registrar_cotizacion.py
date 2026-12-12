@@ -47,8 +47,8 @@ from domain.cotizaciones.cotizacion import (
     validar_consulta,
     validar_cotizacion,
 )
-from domain.cotizaciones.impuestos import DesgloseIva
-from domain.cotizaciones.limite_ip import clave_de_limite
+from domain.cotizaciones.services import clave_de_limite
+from domain.cotizaciones.value_objects import DesgloseIva
 
 log = logging.getLogger("cotizaciones")
 

@@ -3,7 +3,8 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
-from domain.cotizaciones.retencion import PLAZO_DATOS_MESES, sumar_meses, vencimientos
+from domain.cotizaciones.services import sumar_meses, vencimientos
+from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 
 
 def test_los_plazos_son_12_meses_y_90_dias() -> None:

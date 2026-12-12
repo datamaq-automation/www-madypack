@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from domain.cotizaciones.retencion import sumar_meses
+from domain.cotizaciones.services import sumar_meses
 from infrastructure.operacion import purga
 from infrastructure.operacion.exportar_cotizaciones import DIRECTORIO_SALIDA_POR_DEFECTO
 from infrastructure.operacion.reloj import RelojSistema

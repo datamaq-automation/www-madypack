@@ -17,7 +17,7 @@ from adapters.cotizaciones.resenas.google_places import (
     ResenasGooglePlaces,
     SinResenas,
 )
-from domain.cotizaciones.resenas import Resenas
+from domain.cotizaciones.value_objects import Resenas
 
 CLAVE = "clave-secreta-de-prueba"
 LUGAR = "ChIJ-lugar-ficticio_123"

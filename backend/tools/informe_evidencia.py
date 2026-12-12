@@ -30,7 +30,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from domain.cotizaciones.retencion import PLAZO_DATOS_MESES
+from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 from infrastructure.operacion import purga
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.settings.config import RAIZ_REPO

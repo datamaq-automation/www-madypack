@@ -25,7 +25,8 @@ from application.cotizaciones.modelos import (
     Registro,
 )
 from domain.cotizaciones.exportes import dia_de_negocio
-from domain.cotizaciones.retencion import PLAZO_DATOS_MESES, vencimientos
+from domain.cotizaciones.services import vencimientos
+from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS cotizaciones (

@@ -10,8 +10,8 @@ from typing import Literal, Protocol
 
 from application.cotizaciones.modelos import Mensaje, Registro, TipoEnvio
 from domain.catalogo.value_objects import Cantidad, Combinacion
-from domain.cotizaciones.resenas import Resenas
 from domain.cotizaciones.valor import LineaPedido, ValorEstimado
+from domain.cotizaciones.value_objects import Resenas
 
 
 class ErrorDeEnvio(Exception):

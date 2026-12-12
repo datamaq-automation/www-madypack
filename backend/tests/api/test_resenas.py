@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from adapters.cotizaciones.resenas.google_places import ResenasGooglePlaces, SinResenas
-from domain.cotizaciones.resenas import Resena, Resenas
+from domain.cotizaciones.value_objects import Resena, Resenas
 from infrastructure.fastapi.app import construir_fuente_resenas, crear_app
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo

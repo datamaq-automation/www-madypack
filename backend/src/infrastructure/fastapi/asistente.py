@@ -25,8 +25,8 @@ from application.cotizaciones.puertos import (
     VerificadorHumano,
 )
 from application.cotizaciones.registrar_cotizacion import VENTANA_LIMITE
-from domain.cotizaciones.limite_ip import clave_de_limite
-from domain.cotizaciones.retencion import PLAZO_ASISTENTE_MESES, sumar_meses
+from domain.cotizaciones.services import clave_de_limite, sumar_meses
+from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
 from infrastructure.settings.config import Ajustes
 
