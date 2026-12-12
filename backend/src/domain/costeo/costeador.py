@@ -16,13 +16,13 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from domain.catalogo.services import ancho_de_bobina_cm, motivos_de_rechazo
 from domain.catalogo.value_objects import FormatoBolsa
-from domain.costeo.mano_de_obra import (
+from domain.costeo.repositories import ParametrosDelCosteador
+from domain.costeo.services import (
+    costo_papel,
+    costo_pegamento,
     mano_de_obra_fija_absorbida,
     mano_de_obra_variable,
 )
-from domain.costeo.papel import costo_papel
-from domain.costeo.repositories import ParametrosDelCosteador
-from domain.costeo.services import costo_pegamento
 
 ESCALA_DEL_DINERO = Decimal("0.0001")
 
