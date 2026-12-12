@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from domain.catalogo.value_objects import FormatoBolsa
-from domain.costeo.costeador import Costeador, redondear_dinero
+from domain.costeo.services import Costeador, redondear_dinero
 
 
 class ParametrosFalsos:

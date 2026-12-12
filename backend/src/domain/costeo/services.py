@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from domain.catalogo.services import ancho_de_bobina_cm, cutoff_cm
+from domain.catalogo.services import ancho_de_bobina_cm, cutoff_cm, motivos_de_rechazo
 from domain.catalogo.value_objects import FormatoBolsa
 from domain.costeo.exceptions import (
     CuentaSinMapear,
@@ -17,6 +17,7 @@ from domain.costeo.exceptions import (
 )
 from domain.costeo.repositories import (
     ParametrosDeCosteo,
+    ParametrosDelCosteador,
     ParametrosDeManoDeObra,
     ParametrosDePegamento,
     PoliticaDeCapacidadNormal,
@@ -29,6 +30,7 @@ from domain.costeo.value_objects import (
     _VARIABLES,
     CENTAVO,
     CERO,
+    ESCALA_DEL_DINERO,
     FONDO,
     SOLAPA,
     Alcance,
@@ -124,6 +126,10 @@ class CapacidadPotencial:
 
 
 VIGENTE: PoliticaDeCapacidadNormal = PromedioMovil(meses=12)
+
+
+def redondear_dinero(monto: Decimal) -> Decimal:
+    return monto.quantize(ESCALA_DEL_DINERO, rounding=ROUND_HALF_UP)
 
 
 def promedio_mensual_por_grupo(
@@ -272,6 +278,18 @@ def mano_de_obra_fija_absorbida(
     return _por_bolsa(produccion.costo_hora_fijo(maquina), maquina, bolsas, produccion, calidad)
 
 
+@dataclass(frozen=True, slots=True)
+class CostoPorBolsa:
+    """Costo de una bolsa buena, por componente, ya redondeado."""
+
+    papel: Decimal
+    pegamento: Decimal
+    mano_de_obra_variable: Decimal
+    costo_variable: Decimal
+    mano_de_obra_fija_absorbida: Decimal
+    costo_estandar: Decimal
+
+
 def superficie_cm2(formato: FormatoBolsa, ancho_bobina_cm: Decimal) -> Decimal:
     """Superficie de papel de una bolsa: ancho de bobina por cutoff."""
     return ancho_bobina_cm * cutoff_cm(formato)
@@ -329,6 +347,33 @@ def costo_pegamento(
         gramos = gramos_de_pegamento(formato, aplicacion, solapa_cm, parametros)
         total += gramos / _G_POR_KG * parametros.precio_del_kilo_de_pegamento(aplicacion)
     return total
+
+
+class Costeador:
+    def __init__(self, parametros: ParametrosDelCosteador) -> None:
+        self._p = parametros
+
+    def costear(self, formato: FormatoBolsa, maquina: str, bolsas: int) -> CostoPorBolsa:
+        motivos = motivos_de_rechazo(formato)
+        if motivos:
+            raise ValueError("formato no presupuestable: " + "; ".join(motivos))
+        solapa = self._p.solapa_cm()
+        bobina = ancho_de_bobina_cm(formato, solapa)
+        if bobina > self._p.ancho_maximo_de_bobina_cm():
+            raise ValueError(f"ancho de bobina {bobina} cm supera el máximo de la máquina")
+        papel = costo_papel(formato, self._p, bolsas, bobina)
+        pegamento = costo_pegamento(formato, solapa, self._p)
+        variable_mo = mano_de_obra_variable(maquina, bolsas, self._p, self._p)
+        fija = mano_de_obra_fija_absorbida(maquina, bolsas, self._p, self._p)
+        variable = papel + pegamento + variable_mo
+        return CostoPorBolsa(
+            papel=redondear_dinero(papel),
+            pegamento=redondear_dinero(pegamento),
+            mano_de_obra_variable=redondear_dinero(variable_mo),
+            costo_variable=redondear_dinero(variable),
+            mano_de_obra_fija_absorbida=redondear_dinero(fija),
+            costo_estandar=redondear_dinero(variable + fija),
+        )
 
 
 def capacidad_de_ruta(
