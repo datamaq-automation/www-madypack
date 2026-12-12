@@ -13,10 +13,10 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, Request
 
-from asistente.adapters.api import crear_router_asistente
-from asistente.adapters.faq_yaml import cargar_faq, cargar_textos
-from asistente.adapters.sqlite import RepositorioConversacionesSQLite
-from asistente.application.conversar import Conversar
+from adapters.asistente.api import crear_router_asistente
+from adapters.asistente.faq_yaml import cargar_faq, cargar_textos
+from adapters.asistente.sqlite import RepositorioConversacionesSQLite
+from application.asistente.conversar import Conversar
 from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
 from cotizaciones.application.puertos import (
     FuentePrecios,

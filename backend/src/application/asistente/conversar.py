@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Final
 
-from asistente.application.puertos import CotizadorDePedido, Reloj, RepositorioConversaciones
+from application.asistente.puertos import CotizadorDePedido, Reloj, RepositorioConversaciones
 from domain.asistente.dialogo import Conversacion, Paso, Respuesta, con_precio, responder
 from domain.asistente.enmascarado import enmascarar
 from domain.asistente.faq import IndiceFaq

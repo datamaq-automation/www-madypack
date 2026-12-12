@@ -9,7 +9,7 @@ from typing import Any, Literal
 import pytest
 from fastapi.testclient import TestClient
 
-from asistente.application.conversar import MAXIMO_MENSAJES
+from application.asistente.conversar import MAXIMO_MENSAJES
 from tests.api.test_rutas import _ajustes, _cliente
 
 URL = "/api/asistente/conversaciones"
@@ -144,8 +144,8 @@ def test_turnstile_al_crear_la_conversacion(
 def test_el_texto_sale_de_textos_yaml_con_el_dato() -> None:
     from fastapi import FastAPI
 
-    from asistente.adapters.api import crear_router_asistente
-    from asistente.application.conversar import Conversar
+    from adapters.asistente.api import crear_router_asistente
+    from application.asistente.conversar import Conversar
     from tests.application.fakes import RelojFijo
     from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
 
