@@ -33,7 +33,7 @@ from cotizaciones.adapters.precios.precios_xubio import ClienteXubioHttp, Precio
 from cotizaciones.adapters.precios.sin_precios import SinPrecios
 from cotizaciones.application.puertos import FuentePrecios
 from domain.catalogo.valores import Cantidad, todas_las_combinaciones
-from presupuestador.composicion import precios_desde_archivo
+from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 
 log = logging.getLogger("composicion")
 

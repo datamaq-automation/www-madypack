@@ -28,7 +28,7 @@ class ValorEstimado:
     canal: str
     origen: str
     # Versión de la lista de precios con la que se calculó
-    # (ver presupuestador.composicion.version_de).
+    # (ver infrastructure.composicion.fuente_costo_mas_margen.version_de).
     # Interna: no sale en ninguna respuesta pública. Vacía si la fuente no la informa.
     version: str = ""
 

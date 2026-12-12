@@ -23,7 +23,7 @@ SRC = Path(__file__).resolve().parents[2] / "src"
 
 def _imports(paquete: str) -> Iterator[tuple[str, str]]:
     """Pares (módulo que importa, módulo importado) de todo el paquete."""
-    for archivo in sorted((SRC / paquete).rglob("*.py")):
+    for archivo in sorted(p for raiz in _rutas_del_paquete(paquete) for p in raiz.rglob("*.py")):
         partes = list(archivo.relative_to(SRC).with_suffix("").parts)
         if partes[-1] == "__init__":
             partes.pop()
@@ -55,7 +55,32 @@ def _canonico(modulo: str) -> str:
         return ".".join(partes[1:])
     if partes[0] == "domain" and len(partes) >= 2:
         return ".".join(["presupuestador", partes[1], "dominio", *partes[2:]])
+    # Capas por contexto del presupuestador (#586, fase 4d): application/adapters/<ctx>.
+    if (
+        partes[0] in CAPAS_DEL_PRESUPUESTADOR
+        and len(partes) >= 2
+        and partes[1] in CONTEXTOS_PRESUPUESTADOR
+    ):
+        capa = SINONIMOS_DE_CAPA[partes[0]]
+        return ".".join(["presupuestador", partes[1], capa, *partes[2:]])
     return modulo
+
+
+CONTEXTOS_PRESUPUESTADOR = ("costeo", "precios", "presupuestos", "integracion_xubio")
+CAPAS_DEL_PRESUPUESTADOR = ("application", "adapters")
+
+
+def _rutas_del_paquete(paquete: str) -> list[Path]:
+    """Carpetas de src que forman un paquete. El presupuestador ya no es una carpeta: son sus
+    contextos dentro de application/ y adapters/ (domain/ se revisa aparte)."""
+    if paquete == "presupuestador":
+        return [
+            SRC / capa / contexto
+            for capa in CAPAS_DEL_PRESUPUESTADOR
+            for contexto in CONTEXTOS_PRESUPUESTADOR
+            if (SRC / capa / contexto).is_dir()
+        ]
+    return [SRC / paquete]
 
 
 def infraccion(origen: str, destino: str) -> str | None:

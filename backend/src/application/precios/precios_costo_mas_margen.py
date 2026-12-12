@@ -41,7 +41,8 @@ class PreciosCostoMasMargen:
         self._margen = margen
         self._referencia = cantidad_de_referencia
         self._base = base_margen
-        # Versión de la lista (ver presupuestador.composicion.version_de). Sin margen ni costos.
+        # Versión de la lista (ver infrastructure.composicion.fuente_costo_mas_margen.version_de).
+        # Sin margen ni costos.
         self.version = version
 
     def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
