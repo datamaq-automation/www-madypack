@@ -35,7 +35,10 @@ def test_sin_la_forma_modulo_funcion_no_arranca(valor: str) -> None:
         cp.cargar(valor)
 
 
-@pytest.mark.parametrize("valor", ["os:getcwd", "presupuestador.composicion:precios_desde_entorno"])
+@pytest.mark.parametrize(
+    "valor",
+    ["os:getcwd", "presupuestador.costeo.x:precios_desde_entorno"],
+)
 def test_un_modulo_fuera_del_paquete_permitido_no_arranca(valor: str) -> None:
     with pytest.raises(ConstructorInvalido, match="fuera del paquete permitido"):
         cp.cargar(valor)

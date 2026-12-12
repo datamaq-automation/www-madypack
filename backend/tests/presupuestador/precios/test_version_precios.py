@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from application.precios.precios_costo_mas_margen import PreciosCostoMasMargen
 from domain.catalogo.valores import Cantidad, todas_las_combinaciones
-from presupuestador.composicion import version_de
+from infrastructure.composicion.fuente_costo_mas_margen import version_de
 
 CONTENIDO = b"precios:\n  margen: 0.37\n  cantidad_de_referencia: 1000\n"
 CARGADA = date(2026, 11, 29)

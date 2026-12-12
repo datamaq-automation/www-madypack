@@ -15,7 +15,7 @@ import pytest
 import yaml
 
 from domain.catalogo.valores import todas_las_combinaciones
-from presupuestador.composicion import precios_desde_archivo
+from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
 
