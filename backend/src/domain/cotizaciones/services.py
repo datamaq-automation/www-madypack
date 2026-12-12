@@ -19,10 +19,14 @@ from domain.cotizaciones.exceptions import (
 from domain.cotizaciones.value_objects import (
     _BUSCADORES_REFERRER,
     _CONTROL,
+    _FECHA,
     _GCLID_VALIDO,
     _GOOGLE,
     _REDES_REFERRER,
+    BASE_PUBLICA,
     BASE_SEGUNDOS,
+    BOTS_BLOQUEADOS,
+    BOTS_PERMITIDOS,
     BUSCADORES,
     FUENTE_DIRECTA,
     FUENTES_DIRECTAS,
@@ -40,6 +44,7 @@ from domain.cotizaciones.value_objects import (
     PATRON_TOKEN,
     PLAZO_DATOS_MESES,
     PLAZO_IP,
+    RUTAS_PUBLICAS,
     TOPE_SEGUNDOS,
     Atribucion,
     Entrada,
@@ -215,6 +220,70 @@ def canal_de(fuente: str, medio: str, gclid: str) -> str:
     f = _normalizar(fuente)
     m = _normalizar(medio)
     return _canal_pago(f, m, gclid) or _canal_no_pago(f, m)
+
+
+def robots_txt(indexable: bool) -> str:
+    if not indexable:
+        return "User-agent: *\nDisallow: /\n"
+    permitidos = "".join(f"User-agent: {bot}\nAllow: /\n\n" for bot in BOTS_PERMITIDOS)
+    bloqueados = "".join(f"User-agent: {bot}\nDisallow: /\n\n" for bot in BOTS_BLOQUEADOS)
+    return (
+        f"User-agent: *\nAllow: /\n\n{permitidos}{bloqueados}Sitemap: {BASE_PUBLICA}/sitemap.xml\n"
+    )
+
+
+def archivo_de_ruta(ruta: str) -> str:
+    """Archivo del frontend que sirve una ruta pública: "/" es index.html."""
+    return "index.html" if ruta == "/" else ruta.lstrip("/")
+
+
+def sitemap_xml(fechas: Mapping[str, str] | None = None) -> str:
+    """`fechas`: ruta pública -> AAAA-MM-DD del último cambio real. Sin fecha, no hay lastmod."""
+    fechas = fechas or {}
+    for ruta, fecha in fechas.items():
+        if not _FECHA.fullmatch(fecha):
+            raise ValueError(f"fecha inválida para {ruta}: {fecha!r}")
+    entradas = "".join(
+        f"  <url>\n    <loc>{BASE_PUBLICA}{ruta}</loc>\n"
+        + (f"    <lastmod>{fechas[ruta]}</lastmod>\n" if ruta in fechas else "")
+        + "  </url>\n"
+        for ruta in RUTAS_PUBLICAS
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{entradas}"
+        "</urlset>\n"
+    )
+
+
+def llms_txt() -> str:
+    """Resumen para modelos de lenguaje (llms.txt). Solo hechos que ya están en la portada: sin
+    precios ni promesas nuevas. El contacto se remite a la portada para no repetir (y desalinear)
+    datos que viven allí. Si cambia la portada, se revisa este texto (lo cubre un test)."""
+    return (
+        "# MadyPack\n\n"
+        "> Fábrica cooperativa de bolsas de papel en Garín, Buenos Aires. Fabricamos bolsas de "
+        "papel kraft marrón y kraft blanco, con y sin manija, y personalizadas con el logo del "
+        "cliente. Es una marca de la Cooperativa de Trabajo Madygraf Ltda.\n\n"
+        "## Qué ofrecemos\n\n"
+        "- Bolsa de papel kraft blanco con manija\n"
+        "- Bolsa de papel kraft marrón con manija\n"
+        "- Bolsa de papel kraft blanco sin manija\n"
+        "- Bolsa de papel kraft marrón sin manija\n"
+        "- Bolsa de papel personalizada con logo\n\n"
+        "## Condiciones\n\n"
+        "- Pedido mínimo: 1.000 unidades.\n"
+        "- Envíos a todo el país. El envío es gratis a AMBA a partir de 5.000 unidades.\n"
+        "- Se paga por transferencia o en efectivo. Facturamos A y B.\n"
+        "- El precio depende del modelo, la cantidad y la personalización: se cotiza por "
+        "formulario o por WhatsApp.\n\n"
+        "## Enlaces\n\n"
+        f"- [Portada, catálogo y preguntas frecuentes]({BASE_PUBLICA}/)\n"
+        f"- [Pedir una cotización]({BASE_PUBLICA}/#cotizar)\n"
+        f"- [Contacto y ubicación]({BASE_PUBLICA}/#contacto)\n"
+        f"- [Política de privacidad]({BASE_PUBLICA}/politica-de-privacidad.html)\n"
+    )
 
 
 def clave_de_limite(ip: str) -> str:

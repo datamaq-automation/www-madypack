@@ -6,7 +6,7 @@ import re
 import shutil
 from pathlib import Path
 
-from domain.cotizaciones.indexacion import RUTAS_PUBLICAS
+from domain.cotizaciones.value_objects import RUTAS_PUBLICAS
 from infrastructure.operacion.indexacion import generar
 from infrastructure.settings.config import RAIZ_REPO
 

@@ -14,15 +14,12 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from domain.cotizaciones.indexacion import (
+from domain.cotizaciones.services import archivo_de_ruta, llms_txt, robots_txt, sitemap_xml
+from domain.cotizaciones.value_objects import (
     HEADER_NOINDEX,
     META_INDEX,
     META_NOINDEX,
     RUTAS_PUBLICAS,
-    archivo_de_ruta,
-    llms_txt,
-    robots_txt,
-    sitemap_xml,
 )
 
 PAGINAS_HTML = ("index.html", "politica-de-privacidad.html")
