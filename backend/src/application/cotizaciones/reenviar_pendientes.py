@@ -55,7 +55,7 @@ class ReenviarPendientes:
         self._lote = lote
         self._pausa = pausa
         self._pausar = pausar
-        # Correo con el WhatsApp a las consultas de «Escribinos» (CTA_ASISTIDO=true, #477).
+        # Correo con el WhatsApp a las consultas de «Escribinos» (ES_WHATSAPP=false, #477).
         self._entrega_whatsapp = entrega_whatsapp
 
     def ejecutar(self, confirmar: bool) -> Resumen:

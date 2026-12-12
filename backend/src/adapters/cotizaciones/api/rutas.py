@@ -220,7 +220,7 @@ def _rutas_de_cotizacion(
         return await _recibir_cotizacion(request, caso, ip_config, idempotency_key)
 
     if not consultas:
-        return  # «Escribinos» solo existe en el modo asistido del CTA (CTA_ASISTIDO=true)
+        return  # «Escribinos» solo existe en el modo asistido del CTA (ES_WHATSAPP=false)
 
     @router.post("/consultas")
     async def crear_consulta(

@@ -12,8 +12,9 @@ from infrastructure.settings.config import Ajustes
 DEPLOY = Path(__file__).resolve().parents[3] / "deploy"
 # Variables de Ajustes que no se fijan en el entorno de staging (tienen valor por defecto o las
 # resuelve el código): COMMIT sale del archivo VERSION del paquete; RUTA_FRONTEND es fija.
-# CTA_ASISTIDO y CTA_FILTRO son nombres viejos: el ejemplo no los lleva.
-NO_EN_ENTORNO = {"COMMIT", "RUTA_FRONTEND", "CTA_ASISTIDO", "CTA_FILTRO"}
+# IS_CTA_ASISTIDO, CTA_ASISTIDO y CTA_FILTRO son nombres viejos que hacen fallar el arranque: el
+# ejemplo no los lleva.
+NO_EN_ENTORNO = {"COMMIT", "RUTA_FRONTEND", "IS_CTA_ASISTIDO", "CTA_ASISTIDO", "CTA_FILTRO"}
 
 
 def _nombre_de_entorno(nombre: str, campo: FieldInfo) -> str:

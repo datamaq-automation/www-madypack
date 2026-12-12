@@ -34,7 +34,7 @@ def _cliente(tmp_path: Path, **cambios: Any) -> TestClient:
 def test_asistido_con_url_y_token_expone_solo_la_url(tmp_path: Path) -> None:
     cliente = _cliente(
         tmp_path,
-        is_cta_asistido=True,
+        ES_WHATSAPP=False,
         chatwoot_url=URL,
         chatwoot_token=SecretStr(TOKEN),
     )
@@ -48,7 +48,7 @@ def test_asistido_sin_url_no_expone_widget_y_avisa(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     with caplog.at_level(logging.WARNING):
-        cliente = _cliente(tmp_path, is_cta_asistido=True, chatwoot_token=SecretStr(TOKEN))
+        cliente = _cliente(tmp_path, ES_WHATSAPP=False, chatwoot_token=SecretStr(TOKEN))
     assert cliente.get("/api/configuracion").json() == {"widget": None}
     assert "CHATWOOT_URL está vacío" in caplog.text
 
@@ -56,7 +56,7 @@ def test_asistido_sin_url_no_expone_widget_y_avisa(
 def test_directo_no_expone_nada_del_widget_aunque_haya_url_y_token(tmp_path: Path) -> None:
     cliente = _cliente(
         tmp_path,
-        is_cta_asistido=False,
+        ES_WHATSAPP=True,
         chatwoot_url=URL,
         chatwoot_token=SecretStr(TOKEN),
     )
