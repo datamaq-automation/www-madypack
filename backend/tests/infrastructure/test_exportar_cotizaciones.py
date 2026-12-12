@@ -339,7 +339,7 @@ def test_fecha_y_ayer_juntos_son_error_de_uso(
 
 def test_el_export_cuenta_cada_cotizacion_en_su_canal(tmp_path: Path) -> None:
     """Pipeline completo: la fila guardada con su origen aparece en el canal que le corresponde."""
-    from domain.cotizaciones.atribucion import Atribucion
+    from domain.cotizaciones.value_objects import Atribucion
 
     ruta = tmp_path / "canales.db"
     repo = RepositorioSQLite(ruta)

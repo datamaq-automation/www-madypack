@@ -5,22 +5,90 @@ from __future__ import annotations
 
 import calendar
 import ipaddress
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from domain.cotizaciones.value_objects import (
+    _BUSCADORES_REFERRER,
+    _CONTROL,
+    _GCLID_VALIDO,
+    _GOOGLE,
+    _REDES_REFERRER,
     BUSCADORES,
+    FUENTE_DIRECTA,
     FUENTES_DIRECTAS,
     GOOGLE_FUENTES,
     IA_DOMINIOS,
+    LARGO_CAMPANA,
+    LARGO_FUENTE,
+    LARGO_GCLID,
+    LARGO_MEDIO,
+    LARGO_PAGINA,
     MEDIOS_PAGO,
     MEDIOS_PAGO_GOOGLE,
     META_FUENTES,
     PATRON_TOKEN,
     PLAZO_DATOS_MESES,
     PLAZO_IP,
+    Atribucion,
     Widget,
 )
+
+
+def _es_o_subdominio(host: str, dominio: str) -> bool:
+    return host == dominio or host.endswith("." + dominio)
+
+
+def normalizar_referrer(host: str) -> tuple[str, str]:
+    """(fuente, medio) de un sitio de referencia crudo. Sin `www.`; buscadores conocidos como
+    medio `organic`, redes (incluye `l.`, `lm.`, `m.`) como `social` y chats de IA como `ia`.
+    Lo desconocido queda como el host y sin medio. Las fuentes salen en las listas de `canales`,
+    así el canal no cambia."""
+    limpio = _CONTROL.sub("", (host or "").strip().lower()).rstrip(".")
+    limpio = limpio.removeprefix("www.")
+    if any(_es_o_subdominio(limpio, d) for d in IA_DOMINIOS):
+        return limpio, "ia"
+    if _GOOGLE.fullmatch(limpio):
+        return "google", "organic"
+    for dominio, nombre in _BUSCADORES_REFERRER.items():
+        if _es_o_subdominio(limpio, dominio):
+            return nombre, "organic"
+    for dominio, nombre in _REDES_REFERRER.items():
+        if _es_o_subdominio(limpio, dominio):
+            return nombre, "social"
+    return limpio, ""
+
+
+def _texto(valor: str | None, largo: int) -> str:
+    limpio = _CONTROL.sub("", (valor or "").strip())
+    return limpio[:largo]
+
+
+def atribucion_desde(datos: Mapping[str, str]) -> Atribucion:
+    """Arma el origen desde los campos que manda el formulario:
+    `utm_source`, `utm_medium`, `utm_campaign`, `gclid`, `pagina_entrada` y `referrer` (solo el
+    nombre del sitio de referencia, sin ruta ni parámetros).
+
+    Fuente: `utm_source`; si no llegó, el sitio de referencia normalizado (con su medio, si no
+    llegó `utm_medium`); si tampoco, `directo`."""
+    utm_source = _texto(datos.get("utm_source"), LARGO_FUENTE)
+    referrer = _texto(datos.get("referrer"), LARGO_FUENTE)
+    medio_referrer = ""
+    if utm_source:
+        fuente = utm_source
+    elif referrer:
+        fuente, medio_referrer = normalizar_referrer(referrer)
+    else:
+        fuente = FUENTE_DIRECTA
+    gclid = _GCLID_VALIDO.sub("", (datos.get("gclid") or "").strip())[:LARGO_GCLID]
+    return Atribucion(
+        fuente=fuente,
+        medio=_texto(datos.get("utm_medium"), LARGO_MEDIO) or medio_referrer,
+        campana=_texto(datos.get("utm_campaign"), LARGO_CAMPANA),
+        pagina_entrada=_texto(datos.get("pagina_entrada"), LARGO_PAGINA),
+        gclid=gclid,
+    )
 
 
 def _normalizar(valor: str) -> str:
