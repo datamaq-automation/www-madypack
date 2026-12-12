@@ -201,6 +201,8 @@ El job `desplegar-staging` de `.github/workflows/ci.yml` corre solo si se cumple
 cargadas** (las cargó la orquestadora el 22/10/2026; los valores no van al repo ni a este documento):
 
 - Variable del repo `STAGING_DEPLOY_HABILITADO` = `true`. Sin ella el job queda `skipped`.
+  Historial: el 12/12/2026 quedó en `false` mientras se mergeaba el renombre `ES_WHATSAPP` (cada merge a `develop`
+  habría desplegado a staging) y se volvió a `true` con OK del dueño para el despliegue de prueba de esa fecha.
 - Secretos del repo, cargados:
   - `STAGING_SSH_KEY`: llave privada ed25519 dedicada a la cuenta `deploy-madypack-staging`. La privada original se
     destruyó después de cargarla; la pública está en `authorized_keys` del servidor, con la línea de `command=`.
