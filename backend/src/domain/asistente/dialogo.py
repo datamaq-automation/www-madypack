@@ -1,62 +1,29 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Máquina de estados del diálogo (SPEC 20): llena los datos del pedido y decide qué responder.
-
-    SALUDO → PEDIDO → CONFIRMACION → PRECIO → CONTACTO → CIERRE
-                 ↘ DERIVADA (persona, fuera de catálogo, bajo el mínimo, sin precio, no entiende)
-
-El dominio no escribe textos para el cliente: devuelve una clave de respuesta (por ejemplo
-«preguntar_medida») con sus datos y opciones. Los textos son públicos, los aprueba el dueño y se
-resuelven afuera. Pregunta solo lo que falta. Tras un mensaje sin nada útil ofrece opciones en
-botones; tras el segundo, deriva a una persona. Determinista: sin reloj ni azar.
-"""
+"""Máquina de estados del diálogo del asistente (SPEC 20)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import fields, replace
 from decimal import Decimal
-from typing import Any, Final
+from typing import Any
 
-from domain.asistente.value_objects import Slots, TextoNormalizado
-from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
-
-ESTADOS: Final = ("saludo", "pedido", "confirmacion", "precio", "contacto", "cierre", "derivada")
-REQUERIDOS: Final = ("cantidad", "medida", "papel", "manija", "logo")
-OPCIONES: Final[dict[str, tuple[str, ...]]] = {
-    "cantidad": (),
-    "medida": MEDIDAS,
-    "papel": PAPELES,
-    "manija": MANIJAS,
-    "logo": LOGOS,
-}
-FALLOS_PARA_DERIVAR: Final = 2
-_SI: Final = frozenset({"si", "dale", "ok", "correcto", "perfecto", "exacto", "confirmo"})
-_NO: Final = frozenset({"no", "incorrecto", "cambiar"})
-_PREGUNTAS_FRECUENTES: Final = frozenset({"pedido_minimo", "plazos", "envios", "materiales"})
-_SI_NO: Final = ("si", "no")
-
-
-@dataclass(frozen=True, slots=True)
-class Respuesta:
-    clave: str
-    opciones: tuple[str, ...] = ()
-    dato: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class Conversacion:
-    estado: str = "saludo"
-    slots: Slots = field(default_factory=Slots)
-    fallos: int = 0
-    precio: Decimal | None = None
-    motivo_derivacion: str | None = None
-    # Mensajes recibidos: el caso de uso corta la conversación al llegar al máximo.
-    mensajes: int = 0
-
-
-@dataclass(frozen=True, slots=True)
-class Paso:
-    conversacion: Conversacion
-    respuesta: Respuesta
+from domain.asistente.entities import (
+    Conversacion,
+    Paso,
+)
+from domain.asistente.value_objects import (
+    _NO,
+    _PREGUNTAS_FRECUENTES,
+    _SI,
+    _SI_NO,
+    FALLOS_PARA_DERIVAR,
+    OPCIONES,
+    REQUERIDOS,
+    Respuesta,
+    Slots,
+    TextoNormalizado,
+)
+from domain.catalogo.value_objects import CANTIDAD_MINIMA
 
 
 def responder(conv: Conversacion, texto: TextoNormalizado, nuevos: Slots, intencion: str) -> Paso:

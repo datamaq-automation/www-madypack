@@ -9,7 +9,7 @@ from decimal import Decimal
 import pytest
 
 from application.asistente.conversar import Conversar
-from domain.asistente.dialogo import Conversacion
+from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 from tests.application.fakes import RelojFijo
 
