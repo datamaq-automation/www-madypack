@@ -30,7 +30,8 @@ def _config(valor: str, clave: str = "ctaAsistido") -> str:
 @pytest.mark.parametrize(("valor", "codigo"), [("true", "405"), ("false", "404")])
 def test_coherente_con_la_clave_nueva_o_la_vieja(valor: str, codigo: str, clave: str) -> None:
     tipo, mensaje = _coherencia(_config(valor, clave), codigo)
-    assert tipo == "ok" and f"MADY_CTA_ASISTIDO={valor}" in mensaje
+    es_whatsapp = "false" if valor == "true" else "true"
+    assert tipo == "ok" and f"ES_WHATSAPP={es_whatsapp}" in mensaje
 
 
 @pytest.mark.parametrize(("valor", "codigo"), [("true", "404"), ("false", "405")])

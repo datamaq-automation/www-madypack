@@ -56,7 +56,7 @@ if [ -n "$programa" ] && git cat-file -e "$cabeza:frontend/index.html" 2>/dev/nu
   git show "$cabeza:frontend/index.html" > "$tmp/cabeza.html"
   git show "$base:frontend/index.html" > "$tmp/base.html" 2>/dev/null || : > "$tmp/base.html"
   awk -v modo=original -f "$tmp/bloques.awk" "$tmp/cabeza.html" > "$tmp/original.html"
-  echo "Portada en modo directo (MADY_CTA_ASISTIDO=false) contra \`$base\`: $(diff "$tmp/base.html" "$tmp/original.html" | wc -l) líneas de diferencia (0 = idéntica)."
+  echo "Portada en modo directo (ES_WHATSAPP=true) contra \`$base\`: $(diff "$tmp/base.html" "$tmp/original.html" | wc -l) líneas de diferencia (0 = idéntica)."
 fi
 echo "⟦A COMPLETAR: qué ve el visitante con la configuración por defecto, y qué queda apagado⟧"
 echo
