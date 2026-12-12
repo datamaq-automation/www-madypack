@@ -1,0 +1,105 @@
+"""Estructura objetivo (#586): `docs/estructura-objetivo.md` es la fuente; este test la verifica.
+
+- Rutas: cada ruta de la sección «Rutas obligatorias» existe, o queda como xfail (strict) hasta que
+  una fase la mueve. Cuando la fase la crea, el xfail deja de aplicarse solo.
+- Reglas de capa 1 a 3 (domain, application): se verifican con ast sobre los imports.
+- Las reglas 4 a 6 siguen en `test_dependencias.py` hasta la fase final.
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+BACKEND = Path(__file__).resolve().parents[2]
+SRC = BACKEND / "src"
+DOC = BACKEND.parent / "docs" / "estructura-objetivo.md"
+
+
+def rutas_objetivo() -> list[str]:
+    seccion = DOC.read_text(encoding="utf-8").split("## Rutas obligatorias", 1)[1]
+    return re.findall(r"^- `([^`]+)`", seccion, flags=re.MULTILINE)
+
+
+def _marca(ruta: str) -> list[pytest.MarkDecorator]:
+    if (BACKEND / ruta).exists():
+        return []
+    return [pytest.mark.xfail(strict=True, reason=f"todavía no existe: {ruta} (fase pendiente)")]
+
+
+RUTAS = rutas_objetivo()
+
+
+def test_el_documento_lista_las_rutas_objetivo() -> None:
+    assert len(RUTAS) >= 20
+    assert all(ruta.startswith("src/") for ruta in RUTAS)
+
+
+@pytest.mark.parametrize("ruta", [pytest.param(r, marks=_marca(r), id=r) for r in RUTAS])
+def test_la_ruta_objetivo_existe(ruta: str) -> None:
+    assert (BACKEND / ruta).exists()
+
+
+def _imports(archivo: Path) -> list[str]:
+    arbol = ast.parse(archivo.read_text(encoding="utf-8"), filename=str(archivo))
+    modulos: list[str] = []
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.Import):
+            modulos += [alias.name for alias in nodo.names]
+        elif isinstance(nodo, ast.ImportFrom) and nodo.level == 0 and nodo.module:
+            modulos.append(nodo.module)
+    return modulos
+
+
+def _archivos(carpeta: Path) -> list[Path]:
+    return sorted(p for p in carpeta.rglob("*.py") if "__pycache__" not in p.parts)
+
+
+def _infracciones_de_dominio(src: Path) -> list[str]:
+    """Regla 1: domain/<c> importa solo stdlib, catalogo y domain/<c>."""
+    fallas: list[str] = []
+    for archivo in _archivos(src / "domain"):
+        contexto = archivo.relative_to(src / "domain").parts[0]
+        for modulo in _imports(archivo):
+            raiz, *resto = modulo.split(".")
+            if raiz in sys.stdlib_module_names or raiz == "catalogo":
+                continue
+            if raiz == "domain" and resto[:1] == [contexto]:
+                continue
+            fallas.append(f"{archivo.relative_to(src)} importa {modulo}")
+    return fallas
+
+
+def _infracciones_de_aplicacion(src: Path) -> list[str]:
+    """Regla 2: <c>/application no importa adapters, infrastructure ni frameworks."""
+    prohibidos = {"fastapi", "starlette", "sqlite3", "smtplib", "httpx", "requests", "sqlalchemy"}
+    fallas: list[str] = []
+    for carpeta in sorted(src.rglob("application")):
+        if not carpeta.is_dir() or "__pycache__" in carpeta.parts:
+            continue
+        for archivo in _archivos(carpeta):
+            for modulo in _imports(archivo):
+                partes = modulo.split(".")
+                if partes[0] in prohibidos or {"adapters", "infrastructure"} & set(partes):
+                    fallas.append(f"{archivo.relative_to(src)} importa {modulo}")
+    return fallas
+
+
+def test_el_dominio_solo_importa_stdlib_catalogo_y_su_contexto() -> None:
+    assert _infracciones_de_dominio(SRC) == []
+
+
+def test_la_aplicacion_no_importa_adaptadores_ni_frameworks() -> None:
+    assert _infracciones_de_aplicacion(SRC) == []
+
+
+def test_la_regla_detecta_una_infraccion_de_dominio(tmp_path: Path) -> None:
+    dominio = tmp_path / "domain" / "precios"
+    dominio.mkdir(parents=True)
+    codigo = "import fastapi\nfrom domain.costeo import x\n"
+    (dominio / "malo.py").write_text(codigo, encoding="utf-8")
+    assert len(_infracciones_de_dominio(tmp_path)) == 2

@@ -5,7 +5,7 @@ propio, y cada uno lo decide el dueño antes de ejecutarse (ver «Decisiones par
 `develop` en `90438f5`, con lectura de `backend/src`, `backend/tests/arquitectura` y `scripts/`. Las cifras de
 importadores son conteos con `grep` (aproximados); cada fase las vuelve a contar antes de mover.
 
-Relacionados: #586 (épica), `CLAUDE.md` de la orquestación («Arquitectura común de los servicios FastAPI», decisión del
+Relacionados: #586 (épica), `docs/estructura-objetivo.md` (la estructura de llegada, verificada por `backend/tests/arquitectura/test_estructura.py`), `CLAUDE.md` de la orquestación («Arquitectura común de los servicios FastAPI», decisión del
 02/12/2026, opción A), `backend/tests/arquitectura/test_dependencias.py`.
 
 ## 1. Estado actual, medido
