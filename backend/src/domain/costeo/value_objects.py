@@ -77,6 +77,16 @@ class CentroDeCosto(Enum):
     ADMINISTRACION = "administracion"
 
 
+@dataclass(frozen=True, slots=True)
+class RenglonDeGasto:
+    """Un renglón de asiento: cuenta, centro, y el importe con signo (DEBE suma, HABER resta)."""
+
+    periodo: date
+    cuenta_codigo: str
+    centro: CentroDeCosto | None
+    importe: Decimal  # con signo: DEBE positivo, HABER negativo
+
+
 class ElementoDelCosto(Enum):
     INDIRECTOS_DE_PRODUCCION = "indirectos_de_produccion"
     ADMINISTRACION = "administracion"

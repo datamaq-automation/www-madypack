@@ -6,14 +6,15 @@ from decimal import Decimal
 
 import pytest
 
-from domain.costeo.costos_fijos.fuente_de_gastos import (
-    CuentaSinMapear,
-    FuenteDeGastosVacia,
+from domain.costeo.entities import FuenteDeGastosVacia
+from domain.costeo.exceptions import CuentaSinMapear
+from domain.costeo.services import costos_por_elemento, promedio_mensual_por_grupo
+from domain.costeo.value_objects import (
+    CentroDeCosto,
+    GastoMensualPromedio,
+    GrupoDeCosto,
     RenglonDeGasto,
-    promedio_mensual_por_grupo,
 )
-from domain.costeo.services import costos_por_elemento
-from domain.costeo.value_objects import CentroDeCosto, GastoMensualPromedio, GrupoDeCosto
 
 # Cuentas ficticias (SIM-): nunca reales.
 MAPA = {

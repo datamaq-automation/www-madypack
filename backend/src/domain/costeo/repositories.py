@@ -3,19 +3,36 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
 
 from domain.costeo.value_objects import (
+    CapacidadNormal,
     ProduccionMensual,
+    RenglonDeGasto,
     ValorVigente,
 )
+
+
+class PoliticaDeCapacidadNormal(Protocol):
+    nombre: str
+
+    def capacidad(
+        self, historia: Sequence[ProduccionMensual], hoy: date
+    ) -> CapacidadNormal | None: ...
 
 
 class ProduccionHistorica(Protocol):
     def meses(self) -> list[ProduccionMensual]:
         """Historia completa disponible. Lista vacía si no hay datos cargados."""
+        ...
+
+
+class FuenteDeGastos(Protocol):
+    def renglones(self, desde: date, hasta: date) -> list[RenglonDeGasto]:
+        """Renglones del período (ambos extremos incluidos). Lista vacía si no hay datos."""
         ...
 
 

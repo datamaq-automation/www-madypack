@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from domain.costeo.capacidad.politica import PromedioMovil
+from domain.costeo.services import PromedioMovil
 from domain.costeo.sistemas.sistemas import (
     SISTEMA_VIGENTE,
     VARIABLE_RESULTANTE,

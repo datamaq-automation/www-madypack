@@ -11,13 +11,8 @@ from decimal import Decimal
 
 import pytest
 
-from domain.costeo.capacidad.politica import (
-    VIGENTE,
-    CapacidadPotencial,
-    PoliticaDeCapacidadNormal,
-    PromedioMovil,
-    version_potencial,
-)
+from domain.costeo.repositories import PoliticaDeCapacidadNormal
+from domain.costeo.services import VIGENTE, CapacidadPotencial, PromedioMovil, version_potencial
 from domain.costeo.value_objects import CapacidadNormal, ProduccionMensual
 
 HOY = date(2026, 11, 29)
