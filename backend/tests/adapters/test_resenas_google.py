@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from cotizaciones.adapters.resenas.google_places import (
+from adapters.cotizaciones.resenas.google_places import (
     ClientePlacesHttp,
     ErrorPlaces,
     ResenasGooglePlaces,

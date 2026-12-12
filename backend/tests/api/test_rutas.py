@@ -11,7 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import Ajustes
 from domain.catalogo.opciones import MEDIDAS

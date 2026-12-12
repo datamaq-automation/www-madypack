@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.infrastructure.reloj import RelojSistema
 from cotizaciones.infrastructure.respaldar_base import COMANDO_AGE
 

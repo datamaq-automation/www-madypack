@@ -10,13 +10,13 @@ from typing import Any
 
 import pytest
 
-from application.cotizaciones.puertos import FuentePrecios
-from cotizaciones.adapters.precios.correspondencia import Correspondencia
-from cotizaciones.adapters.precios.precios_xubio import (
+from adapters.cotizaciones.precios.correspondencia import Correspondencia
+from adapters.cotizaciones.precios.precios_xubio import (
     ClienteXubioHttp,
     ErrorListaPrecios,
     PreciosXubio,
 )
+from application.cotizaciones.puertos import FuentePrecios
 from domain.catalogo.valores import Cantidad, todas_las_combinaciones
 
 A, B = list(todas_las_combinaciones())[:2]

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.adapters.precios.correspondencia import (
+from adapters.cotizaciones.precios.correspondencia import (
     RUTA_POR_DEFECTO,
     CorrespondenciaInvalida,
     cargar_correspondencia,

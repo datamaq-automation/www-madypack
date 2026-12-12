@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.infrastructure import retencion
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)

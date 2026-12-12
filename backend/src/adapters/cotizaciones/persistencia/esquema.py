@@ -6,7 +6,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
-from cotizaciones.adapters.persistencia.utiles import (
+from adapters.cotizaciones.persistencia.utiles import (
     _iso_fijo,
 )
 from domain.cotizaciones.retencion import vencimientos

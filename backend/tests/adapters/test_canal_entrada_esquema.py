@@ -10,8 +10,8 @@ from typing import cast
 
 import pytest
 
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.modelos import CANALES_ENTRADA, CanalEntrada
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from tests.adapters.test_sqlite import _registro
 
 

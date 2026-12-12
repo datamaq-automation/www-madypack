@@ -16,6 +16,7 @@ from fastapi import APIRouter, Request
 from adapters.asistente.api import crear_router_asistente
 from adapters.asistente.faq_yaml import cargar_faq, cargar_textos
 from adapters.asistente.sqlite import RepositorioConversacionesSQLite
+from adapters.cotizaciones.api.ip_cliente import IpConfig, ip_del_cliente
 from application.asistente.conversar import Conversar
 from application.cotizaciones.puertos import (
     FuentePrecios,
@@ -24,7 +25,6 @@ from application.cotizaciones.puertos import (
     VerificadorHumano,
 )
 from application.cotizaciones.registrar_cotizacion import VENTANA_LIMITE
-from cotizaciones.adapters.api.ip_cliente import IpConfig, ip_del_cliente
 from cotizaciones.infrastructure.config import Ajustes
 from cotizaciones.infrastructure.cotizador_asistente import CotizadorConFuentePrecios
 from domain.cotizaciones.limite_ip import clave_de_limite

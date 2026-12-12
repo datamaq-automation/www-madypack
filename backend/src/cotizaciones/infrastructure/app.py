@@ -15,6 +15,17 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from adapters.cotizaciones.api.endurecimiento import LimiteCuerpo, NoGuardarEnCache
+from adapters.cotizaciones.api.ip_cliente import IpConfig, parsear_redes
+from adapters.cotizaciones.api.rutas import crear_router
+from adapters.cotizaciones.correo.smtp import CorreoSMTP
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
+from adapters.cotizaciones.resenas.google_places import (
+    ClientePlacesHttp,
+    ResenasGooglePlaces,
+    SinResenas,
+)
+from adapters.cotizaciones.verificacion.turnstile import VerificadorTurnstile
 from application.cotizaciones.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.estimar_valor import EstimarValorConversion
 from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
@@ -27,17 +38,6 @@ from application.cotizaciones.puertos import (
     VerificadorHumano,
 )
 from application.cotizaciones.registrar_cotizacion import Politica, RegistrarCotizacion
-from cotizaciones.adapters.api.endurecimiento import LimiteCuerpo, NoGuardarEnCache
-from cotizaciones.adapters.api.ip_cliente import IpConfig, parsear_redes
-from cotizaciones.adapters.api.rutas import crear_router
-from cotizaciones.adapters.correo.smtp import CorreoSMTP
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.adapters.resenas.google_places import (
-    ClientePlacesHttp,
-    ResenasGooglePlaces,
-    SinResenas,
-)
-from cotizaciones.adapters.verificacion.turnstile import VerificadorTurnstile
 from cotizaciones.infrastructure import constructor_precios
 from cotizaciones.infrastructure.asistente import router_asistente
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes

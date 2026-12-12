@@ -20,8 +20,8 @@ import inspect
 from collections.abc import Callable
 from typing import cast
 
+from adapters.cotizaciones.precios.sin_precios import SinPrecios
 from application.cotizaciones.puertos import ConfiguracionDePrecios
-from cotizaciones.adapters.precios.sin_precios import SinPrecios
 from domain.catalogo.valores import todas_las_combinaciones
 
 VARIABLE = "PRECIOS_CONSTRUCTOR"

@@ -98,7 +98,7 @@ class Ajustes(BaseSettings):
     @field_validator("proxies_confiables")
     @classmethod
     def _proxies_validos(cls, valor: str) -> str:
-        from cotizaciones.adapters.api.ip_cliente import parsear_redes
+        from adapters.cotizaciones.api.ip_cliente import parsear_redes
 
         try:
             parsear_redes(valor)

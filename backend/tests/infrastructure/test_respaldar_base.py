@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 
 import cotizaciones.infrastructure.respaldar_base as cli
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.infrastructure.respaldar_base import (
     ErrorDeCifrado,
     cifrar,
