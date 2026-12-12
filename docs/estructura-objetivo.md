@@ -188,6 +188,6 @@ Destino relativo a `backend/src/`. Un archivo que se parte en dos destinos va en
 
 Cada lote actualiza en el mismo PR las pruebas que leen rutas o nombres que cambian:
 
-- `tests/arquitectura/test_clean_design.py`: las claves tienen la forma `adapters/...:Clase.metodo`.
-- `tests/arquitectura/test_estructura.py`: hace `rglob` sobre las carpetas y lee este documento.
-- `tests/presupuestador/costeo/valores/test_esquema_produccion.py` y `tests/presupuestador/costeo/valores/test_importador_produccion_sql.py`: leen `adapters/costeo/migraciones_sql`. Si el renombre mueve el módulo que carga esos SQL, hay que actualizar estas rutas en el mismo lote.
+- Archivo `tests/arquitectura/test_clean_design.py`: las claves tienen la forma `adapters/...:Clase.metodo`.
+- Archivo `tests/arquitectura/test_estructura.py`: hace `rglob` sobre las carpetas y lee este documento.
+- Archivo `tests/presupuestador/costeo/valores/test_esquema_produccion.py` y `tests/presupuestador/costeo/valores/test_importador_produccion_sql.py`: leen `adapters/costeo/migraciones_sql`. Si el renombre mueve el módulo que carga esos SQL, hay que actualizar estas rutas en el mismo lote.
