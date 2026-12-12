@@ -64,7 +64,7 @@ Corpus de regresión: `backend/tests/asistente/corpus/*.yaml`, con frases sinté
 intención, o «derivar»). Solo hay datos sintéticos: sirve también para la práctica profesionalizante.
 
 ## 4. Etapa 3: diálogo, precio y API
-- `dialogo.py`: máquina de estados explícita `SALUDO → PEDIDO → CONFIRMACION → PRECIO → CONTACTO → CIERRE`, más
+- `services.py` (diálogo; `Conversacion` y `Paso` en `entities.py`, `Respuesta` en `value_objects.py`): máquina de estados explícita `SALUDO → PEDIDO → CONFIRMACION → PRECIO → CONTACTO → CIERRE`, más
   `DERIVADA`. Pide solo los *slots* que faltan. Después de 2 intentos fallidos en un estado, ofrece opciones en botones; si
   vuelve a fallar, deriva.
 - El precio sale del puerto `CotizadorDePedido`, con los *slots* validados contra el catálogo. Por debajo del pedido

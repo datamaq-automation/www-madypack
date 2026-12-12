@@ -15,9 +15,17 @@ from dataclasses import dataclass, replace
 from typing import Final
 
 from application.asistente.puertos import CotizadorDePedido, Reloj, RepositorioConversaciones
-from domain.asistente.dialogo import con_precio, responder
 from domain.asistente.entities import Conversacion, Paso
-from domain.asistente.services import IndiceFaq, Lexico, clasificar, enmascarar, extraer, normalizar
+from domain.asistente.services import (
+    IndiceFaq,
+    Lexico,
+    clasificar,
+    con_precio,
+    enmascarar,
+    extraer,
+    normalizar,
+    responder,
+)
 from domain.asistente.value_objects import Respuesta
 
 MAXIMO_MENSAJES: Final = 30

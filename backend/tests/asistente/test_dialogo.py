@@ -7,9 +7,16 @@ from decimal import Decimal
 
 import pytest
 
-from domain.asistente.dialogo import con_precio, contacto_recibido, responder
 from domain.asistente.entities import Conversacion, Paso
-from domain.asistente.services import Lexico, clasificar, extraer, normalizar
+from domain.asistente.services import (
+    Lexico,
+    clasificar,
+    con_precio,
+    contacto_recibido,
+    extraer,
+    normalizar,
+    responder,
+)
 from domain.asistente.value_objects import ESTADOS
 from domain.catalogo.value_objects import MEDIDAS, PAPELES
 
