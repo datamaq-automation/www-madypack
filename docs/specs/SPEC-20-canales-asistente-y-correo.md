@@ -81,7 +81,7 @@ intención, o «derivar»). Solo hay datos sintéticos: sirve también para la p
   plantillas fijas, de las preguntas frecuentes aprobadas y del motor.
 
 ## 5. Etapa 4: preguntas frecuentes y widget
-- `faq.py`: TF-IDF con similitud coseno, propio (stdlib), sobre preguntas normalizadas y con stemming. Umbral en el
+- `services.py` (FAQ; `PreguntaFrecuente` y `Coincidencia` en `value_objects.py`): TF-IDF con similitud coseno, propio (stdlib), sobre preguntas normalizadas y con stemming. Umbral en el
   YAML; por debajo del umbral, repregunta o deriva. El YAML arranca **vacío** en el repo: el contenido es texto público
   y lo aprueba el dueño.
 - Widget: JS propio en `frontend/assets/js/asistente/`, sin scripts de terceros, compatible con la CSP vigente. Se prueba
