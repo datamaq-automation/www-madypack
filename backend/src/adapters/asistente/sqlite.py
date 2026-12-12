@@ -20,7 +20,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
-from domain.asistente.dialogo import Conversacion
+from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 
 _ESQUEMA: Final = """

@@ -14,7 +14,7 @@ import pytest
 
 from adapters.asistente.sqlite import RepositorioConversacionesSQLite
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from domain.asistente.dialogo import Conversacion
+from domain.asistente.entities import Conversacion
 from domain.cotizaciones.retencion import sumar_meses
 from infrastructure.operacion import purga, retencion
 

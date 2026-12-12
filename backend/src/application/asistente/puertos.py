@@ -7,7 +7,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
 
-from domain.asistente.dialogo import Conversacion
+from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 
 

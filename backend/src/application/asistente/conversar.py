@@ -15,8 +15,10 @@ from dataclasses import dataclass, replace
 from typing import Final
 
 from application.asistente.puertos import CotizadorDePedido, Reloj, RepositorioConversaciones
-from domain.asistente.dialogo import Conversacion, Paso, Respuesta, con_precio, responder
+from domain.asistente.dialogo import con_precio, responder
+from domain.asistente.entities import Conversacion, Paso
 from domain.asistente.services import IndiceFaq, Lexico, clasificar, enmascarar, extraer, normalizar
+from domain.asistente.value_objects import Respuesta
 
 MAXIMO_MENSAJES: Final = 30
 # Estados en los que una pregunta frecuente se responde sin cambiar el estado.

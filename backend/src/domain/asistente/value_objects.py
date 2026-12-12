@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Objetos de valor del asistente: medidas, texto, léxico, slots y preguntas frecuentes."""
+"""Objetos de valor del asistente: medidas, texto, léxico, slots y respuestas del diálogo."""
 
 from __future__ import annotations
 
@@ -7,7 +7,44 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
 
-from domain.catalogo.value_objects import LOGOS, MANIJAS, PAPELES
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
+
+ESTADOS: Final = ("saludo", "pedido", "confirmacion", "precio", "contacto", "cierre", "derivada")
+
+
+REQUERIDOS: Final = ("cantidad", "medida", "papel", "manija", "logo")
+
+
+OPCIONES: Final[dict[str, tuple[str, ...]]] = {
+    "cantidad": (),
+    "medida": MEDIDAS,
+    "papel": PAPELES,
+    "manija": MANIJAS,
+    "logo": LOGOS,
+}
+
+
+FALLOS_PARA_DERIVAR: Final = 2
+
+
+_SI: Final = frozenset({"si", "dale", "ok", "correcto", "perfecto", "exacto", "confirmo"})
+
+
+_NO: Final = frozenset({"no", "incorrecto", "cambiar"})
+
+
+_PREGUNTAS_FRECUENTES: Final = frozenset({"pedido_minimo", "plazos", "envios", "materiales"})
+
+
+_SI_NO: Final = ("si", "no")
+
+
+@dataclass(frozen=True, slots=True)
+class Respuesta:
+    clave: str
+    opciones: tuple[str, ...] = ()
+    dato: str | None = None
+
 
 # Palabras que no distinguen una pregunta de otra. «bolsa» está en casi todas las del sitio.
 _TEXTO_VACIAS: Final = (
