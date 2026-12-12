@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from domain.catalogo.valores import Cantidad, Combinacion, todas_las_combinaciones
+from domain.catalogo.services import todas_las_combinaciones
+from domain.catalogo.value_objects import Cantidad, Combinacion
 from domain.precios.politica import (
     BASE_POR_DEFECTO,
     BASES_DEL_MARGEN,

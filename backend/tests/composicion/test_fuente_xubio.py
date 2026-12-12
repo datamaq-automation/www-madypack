@@ -12,7 +12,8 @@ import pytest
 
 from adapters.cotizaciones.precios.correspondencia import cargar_correspondencia
 from adapters.cotizaciones.precios.precios_xubio import ErrorListaPrecios, PreciosXubio
-from domain.catalogo.valores import Cantidad, todas_las_combinaciones
+from domain.catalogo.services import todas_las_combinaciones
+from domain.catalogo.value_objects import Cantidad
 from infrastructure.composicion import fuentes_precios as fp
 
 TOKEN = "tok-secreto-de-prueba-0123456789"

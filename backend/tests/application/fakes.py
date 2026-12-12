@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from application.cotizaciones.modelos import Mensaje, Registro
 from application.cotizaciones.puertos import ErrorDeEnvio
-from domain.catalogo.valores import Cantidad, Combinacion
+from domain.catalogo.value_objects import Cantidad, Combinacion
 
 
 class RepositorioEnMemoria:

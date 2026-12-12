@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from domain.catalogo.valores import Cantidad, Combinacion
+from domain.catalogo.value_objects import Cantidad, Combinacion
 
 
 class SinPrecios:

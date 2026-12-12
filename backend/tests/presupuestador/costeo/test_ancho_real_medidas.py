@@ -13,8 +13,7 @@ from application.costeo.costo_de_combinacion import (
     _ANCHO_REAL_MM,
     formato_de_combinacion,
 )
-from domain.catalogo.valores import Combinacion, Medida
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Combinacion, Medida
 
 MEDIDAS_12 = ("12,5 x 8 x 19 cm", "12,5 x 8 x 26 cm", "12,5 x 8 x 41 cm")
 
@@ -45,7 +44,7 @@ def test_el_formato_de_las_10_medidas_no_cambia_respecto_del_calculo_anterior() 
 
 def test_el_texto_anterior_de_una_medida_12_se_lleva_al_actual() -> None:
     # Una cotización guardada con el texto viejo se costea igual que con el nuevo.
-    from domain.catalogo.valores import Medida
+    from domain.catalogo.value_objects import Medida
 
     assert Medida("12 x 8 x 26 cm").texto == "12,5 x 8 x 26 cm"
     assert formato_de_combinacion(_combinacion("12 x 8 x 26 cm"), gramaje=100) == (
@@ -56,7 +55,7 @@ def test_el_texto_anterior_de_una_medida_12_se_lleva_al_actual() -> None:
 def test_una_medida_inexistente_sigue_rechazada() -> None:
     import pytest as _pytest
 
-    from domain.catalogo.valores import Medida
+    from domain.catalogo.value_objects import Medida
 
     with _pytest.raises(ValueError):
         Medida("12 x 8 x 99 cm")

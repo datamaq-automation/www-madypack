@@ -3,8 +3,15 @@
 
 import pytest
 
-from domain.catalogo.valores import Cantidad, Combinacion, Medida
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import (
+    LOGOS,
+    MANIJAS,
+    MEDIDAS,
+    PAPELES,
+    Cantidad,
+    Combinacion,
+    Medida,
+)
 from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
 
 

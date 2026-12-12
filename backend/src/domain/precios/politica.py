@@ -12,7 +12,7 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
-from domain.catalogo.valores import Combinacion
+from domain.catalogo.value_objects import Combinacion
 
 ESCALA_DEL_PRECIO = Decimal("0.01")
 BASES_DEL_MARGEN = ("variable", "completo")

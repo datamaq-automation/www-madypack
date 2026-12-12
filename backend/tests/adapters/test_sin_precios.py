@@ -3,8 +3,15 @@
 
 from adapters.cotizaciones.precios.sin_precios import SinPrecios
 from application.cotizaciones.puertos import FuentePrecios
-from domain.catalogo.valores import Cantidad, Combinacion, Medida
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import (
+    LOGOS,
+    MANIJAS,
+    MEDIDAS,
+    PAPELES,
+    Cantidad,
+    Combinacion,
+    Medida,
+)
 
 
 def test_sin_precios_no_devuelve_precio_para_ninguna_combinacion() -> None:
