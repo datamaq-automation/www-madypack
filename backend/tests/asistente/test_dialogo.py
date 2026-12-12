@@ -19,7 +19,7 @@ from domain.asistente.gramatica import extraer
 from domain.asistente.intencion import clasificar
 from domain.asistente.lexico import Lexico
 from domain.asistente.normalizacion import normalizar
-from domain.catalogo.opciones import MEDIDAS, PAPELES
+from domain.catalogo.value_objects import MEDIDAS, PAPELES
 
 LEXICO = Lexico()
 COMPLETO = "2000 bolsas blancas 22x30 con manija sin logo"

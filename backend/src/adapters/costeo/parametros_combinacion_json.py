@@ -10,7 +10,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from domain.catalogo.opciones import PAPELES
+from domain.catalogo.value_objects import PAPELES
 
 
 class ParametrosDeCombinacionJson:

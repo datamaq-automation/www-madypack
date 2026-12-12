@@ -14,7 +14,7 @@ from adapters.cotizaciones.api.ip_cliente import (
     ip_del_cliente,
     parsear_redes,
 )
-from domain.catalogo.opciones import MEDIDAS
+from domain.catalogo.value_objects import MEDIDAS
 from infrastructure.fastapi.app import crear_app
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo

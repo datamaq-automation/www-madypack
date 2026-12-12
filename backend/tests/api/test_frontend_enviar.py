@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from adapters.cotizaciones.api.endurecimiento import MAX_CAMPOS
-from domain.catalogo.opciones import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
 from infrastructure.fastapi.app import crear_app
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo

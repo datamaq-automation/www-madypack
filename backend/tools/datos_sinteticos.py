@@ -41,8 +41,8 @@ from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.estimar_valor import EstimarValorConversion
 from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
-from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.catalogo.valores import Cantidad, Combinacion
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.cotizaciones.retencion import PLAZO_DATOS_MESES
 
 CANTIDAD_MINIMA_SINTETICA = 1000

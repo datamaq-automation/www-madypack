@@ -27,8 +27,8 @@ no cambia comportamiento. Las referencias de línea son de `develop` al 13/11/20
 
 ## Duplicaciones que hay que mantener iguales mientras dure la migración
 - `MAX_LINES = 10` y `MIN_TOTAL = 1000` (en línea) = `MAX_LINEAS` y `MINIMO_TOTAL` (`cotizacion/dominio.js`) =
-  `MAX_BOLSAS` y `CANTIDAD_MINIMA` (`backend/src/catalogo/opciones.py`).
-- Las opciones del selector (papel, manija, medida, logo) están en el HTML y en `catalogo/opciones.py`.
+  `MAX_BOLSAS` y `CANTIDAD_MINIMA` (`backend/src/domain/catalogo/value_objects.py`).
+- Las opciones del selector (papel, manija, medida, logo) están en el HTML y en `domain/catalogo/value_objects.py`.
 - El evento `pedido` lleva `id_transaccion` y `valor_estimado`: `medicion/valor.js` los convierte (SPEC 09).
 
 Las pruebas de `backend/tests/frontend/test_index_script_en_linea.py` fijan estas igualdades y la forma del

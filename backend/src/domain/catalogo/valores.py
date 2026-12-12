@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Objetos de valor del catálogo: medida, cantidad y combinación de bolsa.
 
-Validan contra las opciones de `catalogo.opciones`. Una combinación válida es la clave
+Validan contra las opciones de `catalogo.value_objects`. Una combinación válida es la clave
 para buscar un precio (papel + manija + medida + logo).
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from domain.catalogo.opciones import (
+from domain.catalogo.value_objects import (
     CANTIDAD_MAXIMA,
     LOGOS,
     MANIJAS,

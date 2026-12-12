@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from domain.catalogo.opciones import MEDIDAS
+from domain.catalogo.value_objects import MEDIDAS
 from infrastructure.fastapi.app import crear_app
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import CorreoEnMemoria, RelojFijo

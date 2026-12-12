@@ -18,7 +18,7 @@ from typing import Any, Final
 
 from domain.asistente.gramatica import Slots
 from domain.asistente.normalizacion import TextoNormalizado
-from domain.catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 ESTADOS: Final = ("saludo", "pedido", "confirmacion", "precio", "contacto", "cierre", "derivada")
 REQUERIDOS: Final = ("cantidad", "medida", "papel", "manija", "logo")

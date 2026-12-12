@@ -3,7 +3,7 @@
 
 from itertools import product
 
-from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.precios.gramaje_fijado import GRAMAJE_FIJADO
 
 TODAS = set(product(PAPELES, MEDIDAS, MANIJAS, LOGOS))

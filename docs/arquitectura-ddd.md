@@ -105,7 +105,7 @@ Solo donde hay trazabilidad que pide ISO 9001 o un efecto en otro contexto:
    y Precios** dentro de **Cotización**. Debería vivir en el contexto de Precios.
 2. `infrastructure/settings/config.py` guarda `alicuota_iva`, un valor de **Precios**, en la configuración de
    **Cotización**. Debería venir de la tabla de valores con vigencia.
-3. `catalogo/opciones.py` tiene `CANTIDAD_MINIMA` (1 000), una regla de **Precios y Cotización** dentro del **Catálogo**.
+3. `domain/catalogo/value_objects.py` tiene `CANTIDAD_MINIMA` (1 000), una regla de **Precios y Cotización** dentro del **Catálogo**.
 4. `presupuestador/costeo/adapters/parametros_yaml.py` lee la sección `precios` del mismo archivo que los costos:
    **Costeo y Precios comparten un YAML**. Cada contexto debería tener su tabla.
 5. `catalogo/valores.py` normaliza textos de medidas anteriores (`TEXTOS_ANTERIORES`): es **compatibilidad de
