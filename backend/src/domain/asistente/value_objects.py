@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Objetos de valor del asistente: medidas, texto normalizado, léxico y slots del pedido."""
+"""Objetos de valor del asistente: medidas, texto, léxico, slots y preguntas frecuentes."""
 
 from __future__ import annotations
 
@@ -8,6 +8,28 @@ from decimal import Decimal
 from typing import Final
 
 from domain.catalogo.value_objects import LOGOS, MANIJAS, PAPELES
+
+# Palabras que no distinguen una pregunta de otra. «bolsa» está en casi todas las del sitio.
+_TEXTO_VACIAS: Final = (
+    "a al como con cual cuales cuanto de del el en es hay la las lo los me mi para por que "
+    "se si su sus tienen tiene un una uno y yo hola buenas buen dia tarde noche quiero "
+    "quisiera saber necesito consulta pregunta bolsa son esta estan ser"
+)
+
+
+_VACIAS: Final = frozenset(_TEXTO_VACIAS.split())
+
+
+@dataclass(frozen=True, slots=True)
+class PreguntaFrecuente:
+    id: str
+    formas: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Coincidencia:
+    id: str
+    similitud: float
 
 
 @dataclass(frozen=True, slots=True)

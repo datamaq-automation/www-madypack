@@ -8,7 +8,8 @@ from typing import Any, Final
 
 import yaml
 
-from domain.asistente.faq import UMBRAL_POR_DEFECTO, IndiceFaq, PreguntaFrecuente
+from domain.asistente.services import UMBRAL_POR_DEFECTO, IndiceFaq
+from domain.asistente.value_objects import PreguntaFrecuente
 
 # El contenido sigue en src/asistente/contenido (datos, fase 2 de #586): misma ruta que antes.
 CONTENIDO: Final = Path(__file__).resolve().parents[2] / "asistente" / "contenido"
