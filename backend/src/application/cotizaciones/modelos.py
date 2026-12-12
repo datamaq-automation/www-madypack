@@ -8,8 +8,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from domain.cotizaciones.cotizacion import Cotizacion
-from domain.cotizaciones.value_objects import Atribucion, DesgloseIva
+from domain.cotizaciones.value_objects import Atribucion, Cotizacion, DesgloseIva
 
 EstadoMail = Literal["pendiente", "enviado"]
 EstadoConfirmacion = Literal["pendiente", "enviada", "fallida", "no_aplica"]

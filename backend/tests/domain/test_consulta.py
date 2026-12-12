@@ -5,11 +5,9 @@ from __future__ import annotations
 
 import pytest
 
-from domain.cotizaciones.cotizacion import (
-    LARGO_MENSAJE_CONSULTA,
-    ErroresDeValidacion,
-    validar_consulta,
-)
+from domain.cotizaciones.cotizacion import validar_consulta
+from domain.cotizaciones.exceptions import ErroresDeValidacion
+from domain.cotizaciones.value_objects import LARGO_MENSAJE_CONSULTA
 
 BASE = {"nombre": "Ana Ficticia", "email": "ana@ejemplo.test", "mensaje": "Hola"}
 

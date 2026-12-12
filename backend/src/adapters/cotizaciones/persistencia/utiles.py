@@ -24,8 +24,7 @@ from application.cotizaciones.modelos import (
     EstadoMail,
     Registro,
 )
-from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
-from domain.cotizaciones.value_objects import Atribucion
+from domain.cotizaciones.value_objects import Atribucion, Cotizacion, LineaBolsa
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS cotizaciones (

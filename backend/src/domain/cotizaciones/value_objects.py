@@ -13,6 +13,7 @@ from typing import Any, Final
 from domain.catalogo.value_objects import (
     Cantidad,
     Combinacion,
+    Medida,
 )
 
 LARGO_FUENTE: Final = 100
@@ -133,6 +134,30 @@ MEDIOS_PAGO_GOOGLE: Final = frozenset({"cpc", "ppc", "paid", "paidsearch", "paid
 MEDIOS_PAGO: Final = MEDIOS_PAGO_GOOGLE | frozenset({"paid_social", "display"})
 
 FUENTES_DIRECTAS: Final = frozenset({"", "directo", "(direct)"})
+
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+_LARGO_EMAIL = 160
+
+# Mensaje libre de «Escribinos» (SPEC 20). Más largo que los comentarios del formulario: es todo
+# lo que la persona cuenta.
+LARGO_MENSAJE_CONSULTA = 2000
+
+LARGO_TIPO_BOLSA = 120
+
+LARGO_CANTIDAD_APROX = 40
+
+
+@dataclass(frozen=True, slots=True)
+class LineaBolsa:
+    """Un tipo de bolsa del pedido. Las opciones son optativas; la cantidad, no."""
+
+    papel: str
+    manija: str
+    medida: str
+    logo: str
+    cantidad: int
+
 
 VERSION_ESQUEMA: Final = 9
 
@@ -370,6 +395,53 @@ class LineaPedido:
 
     combinacion: Combinacion
     cantidad: Cantidad
+
+
+@dataclass(frozen=True, slots=True)
+class Cotizacion:
+    nombre: str
+    empresa: str
+    email: str
+    celular: str
+    bolsas: tuple[LineaBolsa, ...]
+    comentarios: str
+    acepta_promociones: bool
+
+    @property
+    def total(self) -> int:
+        return sum(linea.cantidad for linea in self.bolsas)
+
+    def lineas_pedido(self) -> tuple[LineaPedido, ...]:
+        """Las bolsas como líneas del catálogo. Lanza ValueError si una bolsa no tiene todas sus
+        opciones: el formulario las deja optativas, y una combinación incompleta no tiene precio."""
+        return tuple(
+            LineaPedido(
+                Combinacion(linea.papel, linea.manija, Medida(linea.medida), linea.logo),
+                Cantidad(linea.cantidad),
+            )
+            for linea in self.bolsas
+        )
+
+    def contenido(self) -> dict[str, object]:
+        """Campos normalizados, en orden estable. Sirve para huellas y para plantillas."""
+        return {
+            "nombre": self.nombre,
+            "empresa": self.empresa,
+            "email": self.email,
+            "celular": self.celular,
+            "bolsas": [
+                {
+                    "papel": linea.papel,
+                    "manija": linea.manija,
+                    "medida": linea.medida,
+                    "logo": linea.logo,
+                    "cantidad": linea.cantidad,
+                }
+                for linea in self.bolsas
+            ],
+            "comentarios": self.comentarios,
+            "acepta_promociones": self.acepta_promociones,
+        }
 
 
 @dataclass(frozen=True, slots=True)
