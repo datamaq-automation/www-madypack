@@ -15,9 +15,9 @@ contrato de su simulador. No contiene valores reales: ni costos, ni márgenes, n
 | **Precios y margen** | A cuánto se vende: política de margen, tarifa F + v, pedido mínimo, versión de la lista | `backend/src/presupuestador/precios/` | Núcleo |
 | **Cotización** | Pedido del cliente: validación, valor estimado, desglose de IVA, correo, consentimiento, retención, seguimiento | `backend/src/cotizaciones/` | Núcleo (el que está de cara al público) |
 | **Referencias de mercado** | Banda de precios de competidores directos (solo referencia) | Todavía no existe (puerto previsto) | Soporte |
-| **Integración Xubio** | Traducir la API de Xubio (beans oficiales) al lenguaje de Precios y de Costeo | `cotizaciones/adapters/precios/precios_xubio.py` y `presupuestador/integracion_xubio/` | Anticorrupción |
+| **Integración Xubio** | Traducir la API de Xubio (beans oficiales) al lenguaje de Precios y de Costeo | `adapters/cotizaciones/precios/precios_xubio.py` y `presupuestador/integracion_xubio/` | Anticorrupción |
 | **Remuneraciones** | Cuánto cuesta un puesto por categoría: escala salarial, costo laboral por mes y hora, política salarial (Real, Convenio, Convenio más porcentaje) | `backend/src/domain/remuneraciones/` | Núcleo (fuente de la mano de obra) |
-| **Composición** | Armar las piezas: elegir fuentes, cargar valores, conectar contextos | `backend/src/infrastructure/composicion/`, `presupuestador/composicion.py`, `cotizaciones/infrastructure/app.py` | Raíz de composición (única que conoce varios contextos) |
+| **Composición** | Armar las piezas: elegir fuentes, cargar valores, conectar contextos | `backend/src/infrastructure/composicion/`, `presupuestador/composicion.py`, `infrastructure/fastapi/app.py` | Raíz de composición (única que conoce varios contextos) |
 
 Existe también `backend/src/presupuestador/presupuestos/` (`adapters` y `application`, con el dominio en `backend/src/domain/presupuestos/`). Su alcance no se
 revisó en este documento: se define en el próximo paso, junto con el mapa definitivo.
@@ -101,16 +101,16 @@ Solo donde hay trazabilidad que pide ISO 9001 o un efecto en otro contexto:
 
 ## 5. Qué mezcla contextos hoy (verificado en el código)
 
-1. `cotizaciones/adapters/precios/` tiene el adaptador de Xubio y la correspondencia por código: es **Integración Xubio
+1. `adapters/cotizaciones/precios/` tiene el adaptador de Xubio y la correspondencia por código: es **Integración Xubio
    y Precios** dentro de **Cotización**. Debería vivir en el contexto de Precios.
-2. `cotizaciones/infrastructure/config.py` guarda `alicuota_iva`, un valor de **Precios**, en la configuración de
+2. `infrastructure/settings/config.py` guarda `alicuota_iva`, un valor de **Precios**, en la configuración de
    **Cotización**. Debería venir de la tabla de valores con vigencia.
 3. `catalogo/opciones.py` tiene `CANTIDAD_MINIMA` (1 000), una regla de **Precios y Cotización** dentro del **Catálogo**.
 4. `presupuestador/costeo/adapters/parametros_yaml.py` lee la sección `precios` del mismo archivo que los costos:
    **Costeo y Precios comparten un YAML**. Cada contexto debería tener su tabla.
 5. `catalogo/valores.py` normaliza textos de medidas anteriores (`TEXTOS_ANTERIORES`): es **compatibilidad de
    Cotizaciones guardadas**, pero vive en el Catálogo.
-6. `cotizaciones/application/presentacion.py` decide qué precio se publica: es **política de Cotización** y no tiene
+6. `application/cotizaciones/presentacion.py` decide qué precio se publica: es **política de Cotización** y no tiene
    valores propios.
 7. `presupuestador/costeo/application/costo_de_combinacion.py` tiene `_ANCHO_REAL_MM` (la tabla de anchos): es **dato de
    Catálogo** dentro de **Costeo**.

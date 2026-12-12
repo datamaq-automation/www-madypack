@@ -18,7 +18,7 @@ hizo el código entre el 23/11 y este cambio). Ventaja: los conteos históricos 
 dice que los datos se eliminan y habría que cambiar ese texto (revisión legal, #19). Queda como opción del dueño en #11.
 
 ## Cómo funciona el job
-- Comando: `python -m cotizaciones.infrastructure.retencion [--simular] [--db RUTA] [--exportes CARPETA] [--respaldos CARPETA] [--ahora ISO]`.
+- Comando: `python -m infrastructure.operacion.retencion [--simular] [--db RUTA] [--exportes CARPETA] [--respaldos CARPETA] [--ahora ISO]`.
 - **No corre solo**: no se ejecuta al importar ni al arrancar la app.
 - `--simular` cuenta lo que haría y no toca nada (abre la base en solo lectura). La salida son conteos y fechas, nunca datos personales.
 - El plazo viene de `RETENCION_COTIZACIONES_MESES`. Cada fila guarda su vencimiento al crearse, así que cambiar la variable afecta solo a las cotizaciones nuevas.
@@ -62,7 +62,7 @@ solo lectura) y no borra archivos; lo prueban `test_retencion_cli.py` y `test_re
 
 **Orden seguro:**
 
-1. **Respaldo.** Antes del release, tomar un respaldo de la base con `cotizaciones.infrastructure.respaldar_base` (API de
+1. **Respaldo.** Antes del release, tomar un respaldo de la base con `infrastructure.operacion.respaldar_base` (API de
    backup de SQLite, con `integrity_check`), guardado fuera del repo. Es la única vía de vuelta si la purga borra de más.
 2. **Migración.** Es el primer arranque del backend con el release nuevo. Verificar que las seis columnas existen
    (`PRAGMA table_info(cotizaciones)`) y que el backend responde `curl -4` a `madypack.com.ar`.

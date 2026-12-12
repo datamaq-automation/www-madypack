@@ -8,7 +8,7 @@ Una persona escribe a atencionalcliente@madypack.com.ar y pide eliminar sus dato
 quien pide es la persona titular del e-mail (responder a esa casilla). No guardar el pedido con datos de más.
 
 ## Pasos (los ejecuta DevOps o el dueño; este repo no toca el servidor)
-1. Simular: `python -m cotizaciones.infrastructure.suprimir --email <correo> --simular`. Informa cuántas cotizaciones se borrarían y cuántos respaldos existen.
+1. Simular: `python -m infrastructure.operacion.suprimir --email <correo> --simular`. Informa cuántas cotizaciones se borrarían y cuántos respaldos existen.
 2. Respaldo previo verificado de la base (`systemctl start madypack-respaldo.service`).
 3. Borrar: el mismo comando sin `--simular`. Borra con `secure_delete`, trunca el `-wal` y deja una fila en `supresiones` (fecha y cantidad, sin e-mail).
 4. A mano, fuera del comando:

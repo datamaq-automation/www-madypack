@@ -10,7 +10,7 @@ contradicción con los requisitos, valen los requisitos y se corrige este archiv
 
 | # | Decisión | Motivo |
 |---|---|---|
-| T1 | La columna nueva se llama **`canal_entrada`**, no `canal`. | `canal` ya existe como regla de atribución (`cotizaciones/domain/canales.py`: `google_ads`, `meta`, `ia`…). Son dos ejes distintos: por dónde entró la consulta y de qué campaña vino. |
+| T1 | La columna nueva se llama **`canal_entrada`**, no `canal`. | `canal` ya existe como regla de atribución (`domain/cotizaciones/canales.py`: `google_ads`, `meta`, `ia`…). Son dos ejes distintos: por dónde entró la consulta y de qué campaña vino. |
 | T2 | Valores de `canal_entrada`: `formulario`, `correo`, `asistente`. Default `formulario`, así las filas viejas quedan bien clasificadas sin migrar datos. | El formulario actual es el único canal que existía. |
 | T3 | Los clics a WhatsApp **no** van a la tabla `cotizaciones`. Se cuentan en una tabla agregada `clics_whatsapp` (día, canal de atribución, cantidad), sin IP ni datos personales. | Un clic no es una consulta. M1 y M2 necesitan el conteo, no a la persona. |
 | T4 | «Escribinos» usa un endpoint hermano **`POST /api/consultas`**, que reusa el mismo pipeline de protecciones que `POST /api/cotizaciones`: sec-fetch-site, Turnstile, honeypot, tiempo mínimo, límite por IP, idempotencia, verificación de correo (SPEC 16) y bandeja de salida. Se guarda en `cotizaciones` con `canal_entrada = 'correo'` y los campos de producto vacíos. | Una sola tabla para medir y para la retención (SPEC 14). No hace falta otro esquema de purga. |

@@ -11,7 +11,7 @@ ni nombres, correos, teléfonos, direcciones ni contenido del pedido.
 | `fecha` | texto `AAAA-MM-DD` | Día de negocio (Argentina, UTC-3) al que corresponde el conteo. |
 | `total` | entero | Cantidad de cotizaciones de ese día. Es la suma de `por_estado` y también la de `por_canal`. |
 | `por_estado` | objeto | Cantidad por estado del mail (`estado_mail`). Siempre trae `pendiente` y `enviado`, aunque valgan 0. Si aparece otro estado, se suma con su nombre. |
-| `por_canal` | objeto | **Desde v2.** Cantidad por canal de origen: `google_ads`, `meta`, `ia`, `organico`, `directo` y `otro`. Siempre trae las seis claves, aunque valgan 0. Su suma es `total`. Sin datos personales. Regla en `backend/src/cotizaciones/domain/canales.py`. |
+| `por_canal` | objeto | **Desde v2.** Cantidad por canal de origen: `google_ads`, `meta`, `ia`, `organico`, `directo` y `otro`. Siempre trae las seis claves, aunque valgan 0. Su suma es `total`. Sin datos personales. Regla en `backend/src/domain/cotizaciones/canales.py`. |
 | `valor_estimado_total` | entero | **Nuevo en v3.** Suma, en ARS sin IVA, del `valor_estimado` de las cotizaciones del día que lo tienen (SPEC 09). `0` si ninguna lo tiene. |
 | `cotizaciones_sin_valor` | entero | **Nuevo en v3.** Cuántas cotizaciones del día quedaron con `valor_estimado` en null (sin precio, o anteriores a la función). Con `valor_estimado_total`, permite saber qué parte del día está valorizada. |
 | `rechazos_robots` | objeto | **Nuevo en v4.** Envíos descartados ese día por el antirrobots, por motivo: `honeypot` (campo trampa lleno), `rapido` (tiempo de relleno menor al mínimo, o ausente con JavaScript) y `limite` (429 por exceso de envíos por hora desde una misma IP) y, **desde v5**, `minimo` (pedido válido pero con total menor a 1.000 unidades, 422). **Desde v6**, `verificacion` (token de Turnstile rechazado, 422) y `verificacion_no_disponible` (Cloudflare no respondió: el envío **no** se rechaza, se deja pasar y solo se cuenta; no es un rechazo, sirve para ver si el servicio falla). En v4 trae solo los tres primeros y en v5 los cuatro primeros. Siempre trae todos los motivos de su versión, aunque valgan `0`. Un lector tolerante ignora los motivos que no conoce. Solo conteos: sin IP, hash ni contenido. |
@@ -66,7 +66,7 @@ Cada día escribe su propio archivo: `<directorio>/AAAA-MM-DD.json`, con la fech
 
 ## Comando
 
-    python -m cotizaciones.infrastructure.exportar_cotizaciones [--fecha AAAA-MM-DD | --ayer]
+    python -m infrastructure.operacion.exportar_cotizaciones [--fecha AAAA-MM-DD | --ayer]
 
 - Sin `--fecha` ni `--ayer`, usa el día de hoy en Argentina.
 - `--horas-sin-responder N`: umbral de `sin_responder` (default 24). No hace falta cambiar la unidad del timer.

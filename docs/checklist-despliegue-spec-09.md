@@ -19,7 +19,7 @@ producción: antes y después de cada cambio, `curl -4` a `https://madypack.com.
 2. **`xubio-api` con la lista de precios sincronizada** y accesible por loopback (`127.0.0.1`, puerto asignado) desde el
    proceso de madypack. **[requiere OK del dueño]** (instancia en el servidor).
 3. **Asignación de `producto_id`** de Xubio a las 80 combinaciones en
-   `backend/src/cotizaciones/adapters/precios/correspondencia_xubio.json`, y `lista_precio_id`. Es un PR del repo (sin
+   `backend/src/adapters/cotizaciones/precios/correspondencia_xubio.json`, y `lista_precio_id`. Es un PR del repo (sin
    secretos). Una combinación sin `producto_id` queda sin precio y la cotización sin valor.
 4. **Variables del backend** en el servidor: `XUBIO_API_URL` y `XUBIO_API_TOKEN` (van juntas; el token lo carga el dueño,
    nunca por chat ni en el repo). **[requiere OK del dueño]**

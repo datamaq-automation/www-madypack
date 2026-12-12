@@ -12,7 +12,7 @@ alguien se olvida de correrla.
 ## Hechos del diseño actual
 - El wrapper SSH (`deploy/wrapper-ssh.sh`) recibe el paquete y llama por `sudo` a la ruta fija del instalador;
   el sudoers solo permite esa ruta con un argumento de 40 hexadecimales.
-- `instalar.sh` ya ejecuta código del paquete como root (`python -m cotizaciones.infrastructure.indexacion` sobre la
+- `instalar.sh` ya ejecuta código del paquete como root (`python -m infrastructure.operacion.indexacion` sobre la
   copia nueva). O sea, quien controla el paquete ya tiene un camino a root en el servidor; la llave de despliegue es
   la frontera de confianza (auditoría del 09/11).
 
