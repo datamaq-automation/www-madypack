@@ -15,9 +15,7 @@ from domain.asistente.dialogo import (
     contacto_recibido,
     responder,
 )
-from domain.asistente.gramatica import extraer
-from domain.asistente.intencion import clasificar
-from domain.asistente.services import Lexico, normalizar
+from domain.asistente.services import Lexico, clasificar, extraer, normalizar
 from domain.catalogo.value_objects import MEDIDAS, PAPELES
 
 LEXICO = Lexico()
