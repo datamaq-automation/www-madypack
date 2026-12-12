@@ -5,8 +5,8 @@ infrastructure fuera de la composición.
 - El dominio de cualquier contexto no importa `sqlite3` ni `smtplib` (I/O de persistencia y correo).
 - Ningún contexto de negocio importa a otro, `asistente` incluido; `catalogo` es la excepción.
 - `infrastructure` fuera de `composicion` no cruza más de un contexto de negocio en un mismo módulo.
-  Hoy `infrastructure/fastapi/asistente.py` lo viola: queda como xfail estricto hasta que el dueño
-  confirme la definición exacta (ver docs/estructura-objetivo.md).
+  Hoy `infrastructure/fastapi/asistente.py` lo viola: es una excepción conocida, xfail estricto,
+  que se corrige en L1 (renombre de asistente); no hay excepción permanente.
 """
 
 from __future__ import annotations
@@ -79,8 +79,8 @@ def test_ningun_contexto_de_negocio_importa_a_otro_incluido_asistente() -> None:
 @pytest.mark.xfail(
     strict=True,
     reason=(
-        "infrastructure/fastapi/asistente.py cruza asistente y cotizaciones; "
-        "definición pendiente del dueño"
+        "excepción conocida: infrastructure/fastapi/asistente.py cruza asistente y cotizaciones; "
+        "se corrige en L1 (renombre de asistente), sin excepción permanente"
     ),
 )
 def test_infrastructure_fuera_de_composicion_no_cruza_contextos() -> None:
