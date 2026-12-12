@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Constructor que carga la app por nombre: PRECIOS_CONSTRUCTOR=composicion.precios:construir."""
+"""Constructor que carga la app por nombre.
+
+PRECIOS_CONSTRUCTOR=infrastructure.composicion.precios:construir
+"""
 
 from __future__ import annotations
 
-from composicion.fuentes_precios import Fuente, elegir
+from infrastructure.composicion.fuentes_precios import Fuente, elegir
 
 
 def construir() -> Fuente:

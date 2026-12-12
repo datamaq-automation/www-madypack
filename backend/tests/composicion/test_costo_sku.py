@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from composicion.costo_sku import (
+from infrastructure.composicion.costo_sku import (
     CostosDeBolsa,
     ParametrosDeMargen,
     con_iva,

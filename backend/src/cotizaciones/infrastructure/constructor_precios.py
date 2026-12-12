@@ -2,14 +2,15 @@
 """Carga dinámica del constructor de la fuente de precios (decisión técnica, 23/11/2026).
 
 Variable: PRECIOS_CONSTRUCTOR, con la forma "modulo:funcion"
-(por ejemplo "composicion.precios:construir").
+(por ejemplo "infrastructure.composicion.precios:construir").
 - Vacía: sin fuente de precios (SinPrecios). El valor de cada cotización queda null.
-- Con valor: se valida AL ARRANCAR. El módulo tiene que estar dentro del paquete permitido
-  (`composicion`), la función tiene que existir, ser invocable sin argumentos y devolver un objeto
-  con `precios` y `resumen()`. Si algo falla, el arranque se detiene con un mensaje que nombra el
-  problema, sin valores.
+- Con valor: se valida AL ARRANCAR. El módulo tiene que estar dentro del paquete
+  permitido (`infrastructure.composicion`), la función tiene que existir, ser invocable
+  sin argumentos y devolver un objeto con `precios` y `resumen()`. Si algo falla, el
+  arranque se detiene con un mensaje que nombra el problema, sin valores.
 
-Este módulo NO importa `composicion` ni `presupuestador` de forma estática: la carga es por nombre.
+Este módulo NO importa `infrastructure.composicion` ni `presupuestador` de forma
+estática: la carga es por nombre.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from cotizaciones.application.puertos import ConfiguracionDePrecios
 from domain.catalogo.valores import todas_las_combinaciones
 
 VARIABLE = "PRECIOS_CONSTRUCTOR"
-PAQUETE_PERMITIDO = "composicion"
+PAQUETE_PERMITIDO = "infrastructure.composicion"
 
 
 class ConstructorInvalido(ValueError):

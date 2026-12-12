@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from composicion.lista_intercambio import main
-from composicion.valores_lista import a_costos_y_margen, armar_fuente
+from infrastructure.composicion.lista_intercambio import main
+from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
 from presupuestador.costeo.adapters.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
