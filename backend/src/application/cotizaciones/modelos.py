@@ -10,7 +10,7 @@ from typing import Literal
 
 from domain.cotizaciones.atribucion import Atribucion
 from domain.cotizaciones.cotizacion import Cotizacion
-from domain.cotizaciones.impuestos import DesgloseIva
+from domain.cotizaciones.value_objects import DesgloseIva
 
 EstadoMail = Literal["pendiente", "enviado"]
 EstadoConfirmacion = Literal["pendiente", "enviada", "fallida", "no_aplica"]

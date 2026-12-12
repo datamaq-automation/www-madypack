@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.cotizaciones.limite_ip import clave_de_limite
+from domain.cotizaciones.services import clave_de_limite
 
 
 def test_ipv6_del_mismo_64_comparten_clave() -> None:

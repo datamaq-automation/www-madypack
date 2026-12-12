@@ -24,8 +24,7 @@ from application.cotizaciones.presentacion import PRESENTACION_VIGENTE
 from application.cotizaciones.puertos import FuenteResenas
 from application.cotizaciones.registrar_cotizacion import Entrada, RegistrarCotizacion
 from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
-from domain.cotizaciones.impuestos import DesgloseIva
-from domain.cotizaciones.resenas import Resenas
+from domain.cotizaciones.value_objects import DesgloseIva, Resenas
 
 log = logging.getLogger("cotizaciones")
 _CLAVE_IDEMPOTENCIA = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
