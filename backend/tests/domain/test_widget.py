@@ -5,7 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from domain.cotizaciones.widget import Widget, configuracion_publica, widget_del_sitio
+from domain.cotizaciones.services import configuracion_publica, widget_del_sitio
+from domain.cotizaciones.value_objects import Widget
 
 TOKEN = "tokenDePruebaAbc123"
 
