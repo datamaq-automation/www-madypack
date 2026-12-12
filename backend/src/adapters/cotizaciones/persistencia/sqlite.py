@@ -24,8 +24,7 @@ from adapters.cotizaciones.persistencia.utiles import (
 from application.cotizaciones.modelos import (
     Registro,
 )
-from domain.cotizaciones.exportes import dia_de_negocio
-from domain.cotizaciones.services import vencimientos
+from domain.cotizaciones.services import dia_de_negocio, vencimientos
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 
 _ESQUEMA: Final = """

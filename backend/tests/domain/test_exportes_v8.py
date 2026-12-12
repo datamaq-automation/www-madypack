@@ -8,7 +8,7 @@ from typing import cast
 
 import pytest
 
-from domain.cotizaciones.exportes import construir_export
+from domain.cotizaciones.services import construir_export
 from domain.cotizaciones.value_objects import CANALES, CANALES_ENTRADA
 
 DIA = date(2026, 10, 22)

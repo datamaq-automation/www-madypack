@@ -72,7 +72,7 @@ ARCHIVO_CON_XFAIL = "archivo src/domain/asistente/services.py"
 # Plan de partición en el issue #620. Mismo criterio: xfail estricto.
 ARCHIVO_COSTEO_CON_XFAIL = "archivo src/domain/costeo/services.py"
 # Excepción documentada: services de cotizaciones supera el umbral tras mover exportes y sus helpers
-# (442 líneas hoy). Plan de partición en el issue #641. Mismo criterio: xfail estricto.
+# (506 líneas hoy). Plan de partición en el issue #641. Mismo criterio: xfail estricto.
 ARCHIVO_COTIZACIONES_CON_XFAIL = "archivo src/domain/cotizaciones/services.py"
 EXCEPCIONES_DE_TAMANO = {
     ARCHIVO_CON_XFAIL,

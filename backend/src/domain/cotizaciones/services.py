@@ -10,7 +10,7 @@ import json
 import statistics
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
@@ -37,6 +37,7 @@ from domain.cotizaciones.value_objects import (
     FUENTE_DIRECTA,
     FUENTES_DIRECTAS,
     GOOGLE_FUENTES,
+    HORAS_SIN_RESPONDER_POR_DEFECTO,
     IA_DOMINIOS,
     INTENTOS_MAXIMOS,
     LARGO_CAMPANA,
@@ -53,6 +54,8 @@ from domain.cotizaciones.value_objects import (
     PLAZO_IP,
     RUTAS_PUBLICAS,
     TOPE_SEGUNDOS,
+    VERSION_ESQUEMA,
+    ZONA_NEGOCIO,
     Atribucion,
     Entrada,
     Estado,
@@ -232,6 +235,12 @@ def canal_de(fuente: str, medio: str, gclid: str) -> str:
     return _canal_pago(f, m, gclid) or _canal_no_pago(f, m)
 
 
+def dia_de_negocio(creada_en: datetime) -> date:
+    if creada_en.tzinfo is None:
+        raise ValueError("creada_en debe tener zona horaria")
+    return creada_en.astimezone(ZONA_NEGOCIO).date()
+
+
 def _seguimiento(
     items: Iterable[Seguimiento], ahora: datetime, horas_sin_responder: int
 ) -> tuple[dict[str, int], int, float | None]:
@@ -250,6 +259,11 @@ def _seguimiento(
             sin_responder += 1
     mediana = round(statistics.median(demoras), 1) if demoras else None
     return por_estado, sin_responder, mediana
+
+
+def dia_de_ayer(ahora: datetime) -> date:
+    """Día de negocio anterior al de `ahora`: el que cubre el export diario de las 06:00."""
+    return dia_de_negocio(ahora) - timedelta(days=1)
 
 
 def _contar_filas(filas: Iterable[Fila]) -> tuple[dict[str, int], dict[str, int], Decimal, int]:
@@ -340,6 +354,59 @@ def _bloque_comercial(
     if sum(comerciales.values()) != total:
         raise ValueError("el seguimiento no coincide con el total")
     return comerciales, sin_responder, mediana
+
+
+def construir_export(
+    fecha: date,
+    filas: Iterable[Fila],
+    rechazos: Mapping[str, int] | None = None,
+    seguimiento: Iterable[Seguimiento] | None = None,
+    ahora: datetime | None = None,
+    horas_sin_responder: int = HORAS_SIN_RESPONDER_POR_DEFECTO,
+    canales_entrada: Iterable[str] | None = None,
+    clics_whatsapp: Mapping[str, int] | None = None,
+    tipos_de_bolsa: Iterable[LineaDeBolsa] | None = None,
+) -> dict[str, object]:
+    """Arma el agregado de un día. `filas` trae (estado_mail, canal[, valor_estimado]) por cada
+    cotización de ese día. Los canales siempre aparecen (aunque valgan 0) y su suma es el total.
+    Sin tercer elemento, o con None, la cotización cuenta como sin valor (v3). `rechazos` trae los
+    envíos descartados por motivo (v4); un motivo ausente vale 0 y uno desconocido es un error.
+
+    v7: `seguimiento` trae un elemento por cotización del día. Sin él, todas cuentan como «nueva»,
+    sin responder 0 y sin mediana. `sin_responder` y la mediana son una FOTO al momento `ahora`:
+    repetir la fecha más tarde puede dar otro valor (el resto del archivo no cambia).
+
+    v8 (SPEC 20, solo aditiva): `canales_entrada` trae el canal de entrada de cada cotización del
+    día (sin él, todas cuentan como «formulario»). `clics_whatsapp` trae los clics del día por canal
+    de atribución; un canal ausente vale 0 y uno desconocido es un error.
+
+    v9 (solo aditiva): `tipos_de_bolsa` trae una línea por tipo de bolsa pedido ese día (canal de
+    atribución, papel, manija, medida y unidades). Sin él, `por_canal_tipo_bolsa` va en cero.
+    Solo conteos: ni cotización, ni cliente, ni contenido."""
+    por_estado, por_canal, valor_total, sin_valor = _contar_filas(filas)
+    rechazados = _rechazos_validados(rechazos)
+    total = sum(por_estado.values())
+    if sum(por_canal.values()) != total:
+        raise ValueError("el conteo por canal no coincide con el total")
+    comerciales, sin_responder, mediana = _bloque_comercial(
+        total, seguimiento, ahora, horas_sin_responder
+    )
+    return {
+        "version": VERSION_ESQUEMA,
+        "fecha": fecha.isoformat(),
+        "total": total,
+        "por_estado": dict(sorted(por_estado.items())),
+        "por_canal": {canal: por_canal[canal] for canal in CANALES},
+        "valor_estimado_total": int(valor_total),
+        "cotizaciones_sin_valor": sin_valor,
+        "rechazos_robots": rechazados,
+        "por_estado_comercial": comerciales,
+        "sin_responder": sin_responder,
+        "primera_respuesta_horas_mediana": mediana,
+        "por_canal_entrada": _por_canal_entrada(total, canales_entrada),
+        "clics_whatsapp": _clics_validados(clics_whatsapp),
+        "por_canal_tipo_bolsa": _por_canal_tipo_bolsa(tipos_de_bolsa),
+    }
 
 
 def robots_txt(indexable: bool) -> str:

@@ -7,7 +7,7 @@ from typing import cast
 
 import pytest
 
-from domain.cotizaciones.exportes import construir_export, dia_de_ayer, dia_de_negocio
+from domain.cotizaciones.services import construir_export, dia_de_ayer, dia_de_negocio
 from domain.cotizaciones.value_objects import CANALES, ESTADOS_MAIL, VERSION_ESQUEMA, Seguimiento
 
 CLAVES_NUEVAS_V7 = ("por_estado_comercial", "sin_responder", "primera_respuesta_horas_mediana")
