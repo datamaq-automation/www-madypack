@@ -5,16 +5,16 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from adapters.precios.referencias import (
+    ReferenciaAutomatica,
+    ReferenciaManual,
+    normalizar_fila,
+)
 from domain.precios.referencias import (
     BandaDeReferencia,
     Clave,
     Observacion,
     calcular_banda,
-)
-from presupuestador.precios.adapters.referencias import (
-    ReferenciaAutomatica,
-    ReferenciaManual,
-    normalizar_fila,
 )
 
 HOY = date(2026, 11, 29)

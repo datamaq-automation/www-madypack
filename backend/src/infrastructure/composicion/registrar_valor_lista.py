@@ -21,14 +21,14 @@ from typing import TextIO
 
 from adapters.costeo.config_mysql import conectar, desde_entorno
 from adapters.costeo.repositorio_valores_sql import RepositorioDeValoresSQL
-from domain.costeo.valores.vigencia import RepositorioDeValores, validar_cambio
-from presupuestador.precios.application.valores_de_lista import (
+from application.precios.valores_de_lista import (
     CLAVE_MARGEN_PISO,
     CLAVE_MARGEN_TECHO,
     ValorDeListaInvalido,
     claves_de_lista,
     validar_contenido,
 )
+from domain.costeo.valores.vigencia import RepositorioDeValores, validar_cambio
 
 
 def _validar_piso_y_techo(

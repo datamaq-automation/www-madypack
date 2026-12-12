@@ -12,14 +12,14 @@ from datetime import date
 from pathlib import Path
 
 from adapters.costeo.parametros_yaml import leer_parametros
-from domain.costeo.valores.vigencia import RepositorioDeValores
-from infrastructure.composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen
-from presupuestador.precios.adapters.valores_lista import ValoresEnMemoria, valores_desde_yaml
-from presupuestador.precios.application.valores_de_lista import (
+from adapters.precios.valores_lista import ValoresEnMemoria, valores_desde_yaml
+from application.precios.valores_de_lista import (
     ConRespaldo,
     FuenteDeValores,
     ValoresDeLista,
 )
+from domain.costeo.valores.vigencia import RepositorioDeValores
+from infrastructure.composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen
 
 
 class ValoresDelRepositorio:

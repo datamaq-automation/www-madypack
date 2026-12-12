@@ -12,9 +12,7 @@ import yaml
 from adapters.costeo.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from infrastructure.composicion.lista_intercambio import main
-from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
-from presupuestador.precios.application.valores_de_lista import (
+from application.precios.valores_de_lista import (
     CLAVE_IMPRESION,
     CLAVE_MANIJAS,
     CLAVE_MARGEN,
@@ -24,6 +22,8 @@ from presupuestador.precios.application.valores_de_lista import (
     clave_base,
     leer_valores_de_lista,
 )
+from infrastructure.composicion.lista_intercambio import main
+from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
 
 DESDE = date(2026, 12, 1)
 MARCA = datetime(2026, 12, 1, 9, 0, 0)
