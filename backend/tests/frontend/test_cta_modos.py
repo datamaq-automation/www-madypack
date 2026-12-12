@@ -16,9 +16,9 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[3]
 INDEX = RAIZ / "frontend" / "index.html"
-# SHA-256 de la portada de develop del 06/12/2026 (antes del filtro del CTA). Si cambiás a propósito
-# la portada «original», actualizá este valor en el mismo PR y dejá escrito el motivo.
-HUELLA_ORIGINAL = "b81def317789bcb891b6d29ecf89e2721f747d191975e0b7b62fb9f9c8435283"
+# SHA-256 de la portada «original». Cambió por el fix de #631 (generate_lead solo con cotización
+# guardada); ver test_conversion_cotizacion.py.
+HUELLA_ORIGINAL = "f2c6d5d322f88b51153a630ea94f0d6b142991dd7a2f557286942897313936d3"
 INSTALAR = RAIZ / "deploy" / "instalar.sh"
 
 pytestmark = pytest.mark.skipif(shutil.which("awk") is None, reason="awk no está instalado")

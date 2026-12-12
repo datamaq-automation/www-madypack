@@ -1134,6 +1134,8 @@ import { mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo } from "/assets
         var unidades = 0, tipos = lineas.todas().length;
         lineas.todas().forEach(function (l) { unidades += parseInt(lineas.cantidad(l).value, 10) || 0; });
         showSuccess();
+        /* generate_lead solo si el servidor guardó la cotización: los descartes silenciosos (robots, honeypot, envío rápido) responden ok con id_transaccion null. */
+        if (data.id_transaccion === null || data.id_transaccion === undefined) { mpDebug('descarte', { motivo: 'sin cotización guardada' }); return; }
         mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web', id_transaccion: data.id_transaccion, valor_estimado: data.valor_estimado, form_name: 'cotizacion', cantidad_items: tipos, tiene_precio: data.valor_estimado !== null && data.valor_estimado !== undefined });
       })
       .catch(function () { mpDebug('red', { motivo: 'sin respuesta o respuesta inválida' }); mpTrack('generate_lead_error', { form_name: 'cotizacion', motivo: 'error_de_red' }); showFailure(); })
