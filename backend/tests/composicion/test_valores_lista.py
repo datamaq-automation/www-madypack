@@ -9,11 +9,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from infrastructure.composicion.lista_intercambio import main
-from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
-from presupuestador.costeo.adapters.repositorio_valores_memoria import (
+from adapters.costeo.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
+from infrastructure.composicion.lista_intercambio import main
+from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
 from presupuestador.precios.application.valores_de_lista import (
     CLAVE_IMPRESION,
     CLAVE_MANIJAS,

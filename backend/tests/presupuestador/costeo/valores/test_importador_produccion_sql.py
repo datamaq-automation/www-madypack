@@ -8,21 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from domain.costeo.produccion.tiradas import RegistroTirada
-from presupuestador.costeo.adapters.importador_produccion_sql import (
+from adapters.costeo.importador_produccion_sql import (
     ConflictoDeImportacion,
     importar,
 )
-from presupuestador.costeo.adapters.migraciones import aplicar_migraciones
+from adapters.costeo.migraciones import aplicar_migraciones
+from domain.costeo.produccion.tiradas import RegistroTirada
 
-CARPETA = (
-    Path(__file__).resolve().parents[4]
-    / "src"
-    / "presupuestador"
-    / "costeo"
-    / "adapters"
-    / "migraciones_sql"
-)
+CARPETA = Path(__file__).resolve().parents[4] / "src" / "adapters" / "costeo" / "migraciones_sql"
 
 
 def _con() -> sqlite3.Connection:

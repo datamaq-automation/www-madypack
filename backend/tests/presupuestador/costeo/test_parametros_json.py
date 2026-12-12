@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
+from adapters.costeo.parametros_json import ParametrosJson
 from domain.catalogo.formato import FormatoBolsa
 from domain.costeo.costeador import Costeador
-from presupuestador.costeo.adapters.parametros_json import ParametrosJson
 
 EJEMPLO = Path(__file__).parents[4] / "docs" / "costeo-parametros-ejemplo.json"
 

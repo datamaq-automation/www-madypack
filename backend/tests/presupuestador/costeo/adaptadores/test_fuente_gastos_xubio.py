@@ -11,14 +11,14 @@ from typing import Any
 
 import pytest
 
-from domain.costeo.costos_fijos.grupos import CentroDeCosto
-from presupuestador.costeo.adapters.gastos_xubio import (
+from adapters.costeo.gastos_xubio import (
     AsientoInvalido,
     ClienteAsientosXubio,
     ErrorGastosXubio,
     FuenteDeGastosXubio,
     _meses,
 )
+from domain.costeo.costos_fijos.grupos import CentroDeCosto
 
 CENTROS = {"PROD": CentroDeCosto.PRODUCCION}
 
