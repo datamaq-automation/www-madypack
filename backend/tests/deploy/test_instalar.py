@@ -1175,9 +1175,10 @@ def test_formulario_config_sigue_versionado_junto_a_medicion(
     assert "__VERSION__" not in html
 
 
-# --- Marcador __CTA_FILTRO__ (#474): recibe el valor invertido de ES_WHATSAPP (false = Chatwoot) ---
+# --- Marcador __CTA_FILTRO__ (#474): recibe el inverso de ES_WHATSAPP (false = Chatwoot) ---
 CONFIG_CON_FILTRO = (
-    b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
+    b"window.MP_FORMULARIO = {\n"
+    b"  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
     b"  ctaFiltro: '__CTA_FILTRO__'\n};\n"
 )
 
@@ -1216,8 +1217,8 @@ def test_cta_filtro_invalido_aborta_sin_activar_nada(
     assert _activo(entorno) is None
 
 
-# --- Renombre (dueño, 12/12/2026): ES_WHATSAPP (true = WhatsApp directo, false = Chatwoot). Los nombres
-# viejos MADY_CTA_ASISTIDO y MADY_CTA_FILTRO no se traducen: si están, la instalación aborta. ---
+# --- Renombre (dueño, 12/12/2026): ES_WHATSAPP (true = WhatsApp directo, false = Chatwoot).
+# Los nombres viejos (MADY_CTA_ASISTIDO, MADY_CTA_FILTRO) no se traducen: abortan. ---
 CONFIG_CON_ASISTIDO = (
     b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
     b"  ctaAsistido: '__CTA_ASISTIDO__'\n};\n"
@@ -1420,7 +1421,5 @@ def test_bloques_cta_tambien_con_marcas_de_comentario_js(entorno: Entorno, syste
         b"/* mp-cta:filtro */\nvar a = 2;\n/* /mp-cta */\n</script>\n" + ROBOTS
     )
     _paquete(entorno, A, extra={"frontend/index.html": js})
-    assert (
-        _instalar(entorno, A, systemctl, INDEXABLE="true", ES_WHATSAPP="false").returncode == 0
-    )
+    assert _instalar(entorno, A, systemctl, INDEXABLE="true", ES_WHATSAPP="false").returncode == 0
     assert _index_instalado(entorno) == b"<script>\nvar a = 2;\n</script>\n" + ROBOTS
