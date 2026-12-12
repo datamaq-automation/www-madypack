@@ -10,6 +10,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final, Literal
 
+from application.cotizaciones.modelos import (
+    Registro,
+)
 from cotizaciones.adapters.persistencia import esquema
 from cotizaciones.adapters.persistencia.utiles import (
     _a_registro,
@@ -20,9 +23,6 @@ from cotizaciones.adapters.persistencia.utiles import (
     _iso,
     _iso_fijo,
     _modo_privado,
-)
-from cotizaciones.application.modelos import (
-    Registro,
 )
 from domain.cotizaciones.exportes import dia_de_negocio
 from domain.cotizaciones.retencion import PLAZO_DATOS_MESES, vencimientos

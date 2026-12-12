@@ -6,9 +6,9 @@ from decimal import Decimal
 
 import pytest
 
-from cotizaciones.application.estimar_valor import EstimarValorConversion
-from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from application.cotizaciones.estimar_valor import EstimarValorConversion
+from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
+from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
 from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.catalogo.valores import Combinacion, Medida
 from tests.application.fakes import (

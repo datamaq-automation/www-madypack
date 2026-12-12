@@ -7,8 +7,8 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from application.cotizaciones.modelos import Registro
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.application.modelos import Registro
 from domain.cotizaciones.atribucion import Atribucion
 from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
 

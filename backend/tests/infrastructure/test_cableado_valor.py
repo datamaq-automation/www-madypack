@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
-from cotizaciones.application.estimar_valor import EstimarValorConversion
-from cotizaciones.application.registrar_cotizacion import RegistrarCotizacion
+from application.cotizaciones.estimar_valor import EstimarValorConversion
+from application.cotizaciones.registrar_cotizacion import RegistrarCotizacion
 from cotizaciones.infrastructure import app as composicion
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import Ajustes

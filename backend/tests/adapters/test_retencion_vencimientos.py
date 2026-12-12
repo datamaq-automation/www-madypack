@@ -8,8 +8,8 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
+from application.cotizaciones.modelos import Registro
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.application.modelos import Registro
 from tests.adapters.test_sqlite import _registro
 
 

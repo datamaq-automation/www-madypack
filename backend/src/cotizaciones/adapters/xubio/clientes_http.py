@@ -16,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from cotizaciones.application.clientes_presupuestos import Cliente
+from application.cotizaciones.clientes_presupuestos import Cliente
 
 RUTA = "/v2/clienteBean"
 MAX_PAGINAS = 50

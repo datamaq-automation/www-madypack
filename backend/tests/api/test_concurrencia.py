@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 from pydantic import SecretStr
 
-from cotizaciones.application.modelos import Mensaje
+from application.cotizaciones.modelos import Mensaje
 from cotizaciones.infrastructure.app import crear_app
 from cotizaciones.infrastructure.config import Ajustes
 from tests.application.fakes import RelojFijo

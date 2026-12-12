@@ -13,8 +13,8 @@ import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from cotizaciones.application.modelos import Mensaje
-from cotizaciones.application.puertos import Correo, ErrorDeEnvio
+from application.cotizaciones.modelos import Mensaje
+from application.cotizaciones.puertos import Correo, ErrorDeEnvio
 from cotizaciones.infrastructure.app import construir_correo
 from cotizaciones.infrastructure.config import Ajustes, cargar_ajustes
 

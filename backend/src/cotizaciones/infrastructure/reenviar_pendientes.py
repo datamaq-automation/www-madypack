@@ -14,9 +14,9 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 
+from application.cotizaciones.puertos import Correo
+from application.cotizaciones.reenviar_pendientes import ReenviarPendientes, Resumen
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.application.puertos import Correo
-from cotizaciones.application.reenviar_pendientes import ReenviarPendientes, Resumen
 from cotizaciones.infrastructure.app import construir_correo
 from cotizaciones.infrastructure.config import Ajustes, cargar_ajustes
 from cotizaciones.infrastructure.reloj import RelojSistema

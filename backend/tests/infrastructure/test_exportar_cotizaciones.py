@@ -16,8 +16,8 @@ from typing import cast
 
 import pytest
 
+from application.cotizaciones.modelos import Registro
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.application.modelos import Registro
 from cotizaciones.infrastructure.config import RAIZ_REPO
 from cotizaciones.infrastructure.exportar_cotizaciones import (
     DIRECTORIO_SALIDA_POR_DEFECTO,
