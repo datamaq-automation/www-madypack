@@ -120,3 +120,72 @@ def test_la_regla_detecta_una_infraccion_de_dominio(tmp_path: Path) -> None:
     codigo = "import fastapi\nfrom domain.costeo import x\n"
     (dominio / "malo.py").write_text(codigo, encoding="utf-8")
     assert len(_infracciones_de_dominio(tmp_path)) == 2
+
+
+# Nombres de archivo de la plantilla dentro de domain/<contexto>/ (docs/estructura-objetivo.md).
+PLANTILLA_DOMINIO = frozenset(
+    {
+        "__init__.py",
+        "entities.py",
+        "value_objects.py",
+        "services.py",
+        "repositories.py",
+        "events.py",
+        "exceptions.py",
+    }
+)
+SECCION_EXCEPCIONES = "## Excepciones de nombre en domain"
+
+
+def excepciones_de_nombre() -> frozenset[str]:
+    """Pares `contexto/archivo.py` documentados en la sección de excepciones, con su motivo."""
+    texto = DOC.read_text(encoding="utf-8")
+    if SECCION_EXCEPCIONES not in texto:
+        pytest.fail(f"falta la sección «{SECCION_EXCEPCIONES}» en {DOC.name}")
+    seccion = texto.split(SECCION_EXCEPCIONES, 1)[1].split("\n## ", 1)[0]
+    return frozenset(re.findall(r"^- `([\w/]+\.py)`:", seccion, flags=re.MULTILINE))
+
+
+def _archivos_de_dominio(contexto: str) -> list[str]:
+    carpeta = SRC / "domain" / contexto
+    return sorted(
+        str(p.relative_to(carpeta)) for p in carpeta.rglob("*.py") if "__pycache__" not in p.parts
+    )
+
+
+def _contextos_de_dominio() -> list[str]:
+    return sorted(
+        p.name for p in (SRC / "domain").iterdir() if p.is_dir() and p.name != "__pycache__"
+    )
+
+
+def _no_conformes(contexto: str) -> list[str]:
+    excepciones = excepciones_de_nombre()
+    return [
+        archivo
+        for archivo in _archivos_de_dominio(contexto)
+        if archivo not in PLANTILLA_DOMINIO and f"{contexto}/{archivo}" not in excepciones
+    ]
+
+
+def _marca_contexto(contexto: str) -> list[pytest.MarkDecorator]:
+    # Transición: un contexto sin migrar queda como xfail (strict) hasta que sus archivos cumplan.
+    if not _no_conformes(contexto):
+        return []
+    return [
+        pytest.mark.xfail(
+            strict=True,
+            reason=f"domain/{contexto} tiene archivos fuera de la plantilla (migración pendiente)",
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    "contexto",
+    [pytest.param(c, marks=_marca_contexto(c), id=c) for c in _contextos_de_dominio()],
+)
+def test_los_archivos_de_domain_usan_los_nombres_de_la_plantilla(contexto: str) -> None:
+    assert _no_conformes(contexto) == [], (
+        f"domain/{contexto} tiene archivos con nombre fuera de la plantilla; renombrarlos o "
+        f"documentarlos en «{SECCION_EXCEPCIONES}» de {DOC.name}"
+    )

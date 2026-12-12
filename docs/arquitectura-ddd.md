@@ -108,7 +108,7 @@ Solo donde hay trazabilidad que pide ISO 9001 o un efecto en otro contexto:
 3. `domain/catalogo/value_objects.py` tiene `CANTIDAD_MINIMA` (1 000), una regla de **Precios y Cotización** dentro del **Catálogo**.
 4. `presupuestador/costeo/adapters/parametros_yaml.py` lee la sección `precios` del mismo archivo que los costos:
    **Costeo y Precios comparten un YAML**. Cada contexto debería tener su tabla.
-5. `catalogo/valores.py` normaliza textos de medidas anteriores (`TEXTOS_ANTERIORES`): es **compatibilidad de
+5. `domain/catalogo/value_objects.py` normaliza textos de medidas anteriores (`TEXTOS_ANTERIORES`): es **compatibilidad de
    Cotizaciones guardadas**, pero vive en el Catálogo.
 6. `application/cotizaciones/presentacion.py` decide qué precio se publica: es **política de Cotización** y no tiene
    valores propios.

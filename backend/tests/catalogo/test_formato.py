@@ -6,14 +6,13 @@ from typing import Any
 
 import pytest
 
-from domain.catalogo.formato import (
-    ANCHOS_MM,
-    FormatoBolsa,
+from domain.catalogo.services import (
     ancho_de_bobina_cm,
     cutoff_cm,
     es_formato_valido,
     motivos_de_rechazo,
 )
+from domain.catalogo.value_objects import ANCHOS_MM, FormatoBolsa
 
 
 def _formato(
