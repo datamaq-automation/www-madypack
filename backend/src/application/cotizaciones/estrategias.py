@@ -9,7 +9,8 @@ from decimal import Decimal
 
 from application.cotizaciones.puertos import FuentePrecios
 from domain.catalogo.value_objects import Combinacion
-from domain.cotizaciones.valor import LineaPedido, ValorEstimado, redondear_a_centena
+from domain.cotizaciones.services import redondear_a_centena
+from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 
 log = logging.getLogger(__name__)
 
