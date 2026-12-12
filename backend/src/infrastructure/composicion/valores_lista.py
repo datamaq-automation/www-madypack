@@ -11,8 +11,8 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-from composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen
 from domain.costeo.valores.vigencia import RepositorioDeValores
+from infrastructure.composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen
 from presupuestador.costeo.adapters.parametros_yaml import leer_parametros
 from presupuestador.precios.adapters.valores_lista import ValoresEnMemoria, valores_desde_yaml
 from presupuestador.precios.application.valores_de_lista import (

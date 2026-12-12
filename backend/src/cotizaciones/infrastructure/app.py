@@ -122,7 +122,7 @@ def crear_app(
     reloj: Reloj | None = None,
     fuente_precios: ConfiguracionDePrecios | None = None,
 ) -> FastAPI:
-    """`fuente_precios` la arma la raíz de composición (paquete `composicion`). Sin ella, los
+    """`fuente_precios` la arma la raíz de composición (`infrastructure.composicion`). Sin ella, los
     valores de las cotizaciones quedan null (SinPrecios), como en las pruebas."""
     repo = repositorio or RepositorioSQLite(
         ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses

@@ -17,7 +17,7 @@ contrato de su simulador. No contiene valores reales: ni costos, ni márgenes, n
 | **Referencias de mercado** | Banda de precios de competidores directos (solo referencia) | Todavía no existe (puerto previsto) | Soporte |
 | **Integración Xubio** | Traducir la API de Xubio (beans oficiales) al lenguaje de Precios y de Costeo | `cotizaciones/adapters/precios/precios_xubio.py` y `presupuestador/integracion_xubio/` | Anticorrupción |
 | **Remuneraciones** | Cuánto cuesta un puesto por categoría: escala salarial, costo laboral por mes y hora, política salarial (Real, Convenio, Convenio más porcentaje) | `backend/src/domain/remuneraciones/` | Núcleo (fuente de la mano de obra) |
-| **Composición** | Armar las piezas: elegir fuentes, cargar valores, conectar contextos | `backend/src/composicion/`, `presupuestador/composicion.py`, `cotizaciones/infrastructure/app.py` | Raíz de composición (única que conoce varios contextos) |
+| **Composición** | Armar las piezas: elegir fuentes, cargar valores, conectar contextos | `backend/src/infrastructure/composicion/`, `presupuestador/composicion.py`, `cotizaciones/infrastructure/app.py` | Raíz de composición (única que conoce varios contextos) |
 
 Existe también `backend/src/presupuestador/presupuestos/` (`adapters` y `application`, con el dominio en `backend/src/domain/presupuestos/`). Su alcance no se
 revisó en este documento: se define en el próximo paso, junto con el mapa definitivo.

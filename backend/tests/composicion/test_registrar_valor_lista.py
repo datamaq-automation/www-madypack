@@ -7,8 +7,8 @@ from datetime import date, datetime
 
 import pytest
 
-from composicion.costo_sku import MARGEN_MAXIMO
-from composicion.registrar_valor_lista import main
+from infrastructure.composicion.costo_sku import MARGEN_MAXIMO
+from infrastructure.composicion.registrar_valor_lista import main
 from presupuestador.costeo.adapters.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
