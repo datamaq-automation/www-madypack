@@ -13,7 +13,7 @@ import yaml
 from domain.asistente.gramatica import extraer
 from domain.asistente.intencion import clasificar
 from domain.asistente.lexico import Lexico
-from domain.asistente.normalizacion import normalizar
+from domain.asistente.services import normalizar
 
 CASOS: list[dict[str, Any]] = yaml.safe_load(
     (Path(__file__).parent / "corpus" / "frases.yaml").read_text(encoding="utf-8")

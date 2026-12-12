@@ -5,12 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.asistente.normalizacion import (
-    LARGO_MAXIMO,
-    MARCADOR_MEDIDA,
-    normalizar,
-    sin_tildes,
-)
+from domain.asistente.services import LARGO_MAXIMO, MARCADOR_MEDIDA, normalizar, sin_tildes
 
 
 def test_minusculas_sin_tildes_y_sin_signos() -> None:

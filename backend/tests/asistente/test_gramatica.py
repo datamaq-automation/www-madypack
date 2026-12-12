@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from domain.asistente.gramatica import Slots, extraer
 from domain.asistente.lexico import Lexico
-from domain.asistente.normalizacion import normalizar
+from domain.asistente.services import normalizar
 
 LEXICO = Lexico()
 
