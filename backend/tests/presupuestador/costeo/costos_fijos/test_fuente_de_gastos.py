@@ -12,12 +12,8 @@ from domain.costeo.costos_fijos.fuente_de_gastos import (
     RenglonDeGasto,
     promedio_mensual_por_grupo,
 )
-from domain.costeo.costos_fijos.grupos import (
-    CentroDeCosto,
-    GastoMensualPromedio,
-    GrupoDeCosto,
-    costos_por_elemento,
-)
+from domain.costeo.services import costos_por_elemento
+from domain.costeo.value_objects import CentroDeCosto, GastoMensualPromedio, GrupoDeCosto
 
 # Cuentas ficticias (SIM-): nunca reales.
 MAPA = {

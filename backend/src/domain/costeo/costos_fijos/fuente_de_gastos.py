@@ -16,7 +16,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from domain.costeo.costos_fijos.grupos import CentroDeCosto, GrupoDeCosto
+from domain.costeo.value_objects import CentroDeCosto, GrupoDeCosto
 
 
 @dataclass(frozen=True, slots=True)

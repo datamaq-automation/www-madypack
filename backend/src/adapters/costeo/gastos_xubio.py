@@ -18,7 +18,7 @@ from decimal import Decimal
 from typing import Any
 
 from domain.costeo.costos_fijos.fuente_de_gastos import RenglonDeGasto
-from domain.costeo.costos_fijos.grupos import CentroDeCosto
+from domain.costeo.value_objects import CentroDeCosto
 
 
 class ErrorGastosXubio(RuntimeError):
