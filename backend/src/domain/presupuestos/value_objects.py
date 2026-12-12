@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Dinero: monto, moneda e IVA explícito. No se mezclan montos con y sin IVA en una operación."""
+"""Objetos de valor del presupuesto: dinero, estado del presupuesto y vigencia."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
+from enum import Enum
 
-from domain.presupuestos.errores import ErrorDeDominio
+from domain.presupuestos.exceptions import (
+    MezclaDeIva,
+    TransicionInvalida,
+)
 
 _CENTAVO = Decimal("0.01")
 
@@ -55,5 +60,47 @@ class Dinero:
             raise ValueError("no se suman montos de distinta moneda")
 
 
-class MezclaDeIva(ErrorDeDominio):
-    """Se intentó operar montos con y sin IVA sin convertirlos antes."""
+class EstadoPresupuesto(Enum):
+    PENDIENTE = -3
+    APROBADO = -2
+    RECHAZADO = -7
+    REMITIDO = -4
+    FACTURADO = -5
+
+    @property
+    def codigo_xubio(self) -> int:
+        return self.value
+
+    def cambiar_a(self, nuevo: EstadoPresupuesto) -> EstadoPresupuesto:
+        if nuevo not in _TRANSICIONES[self]:
+            raise TransicionInvalida(f"de {self.name} no se pasa a {nuevo.name}")
+        return nuevo
+
+    def puede_pasar_a(self, nuevo: EstadoPresupuesto) -> bool:
+        return nuevo in _TRANSICIONES[self]
+
+
+_TRANSICIONES: dict[EstadoPresupuesto, frozenset[EstadoPresupuesto]] = {
+    EstadoPresupuesto.PENDIENTE: frozenset(
+        {EstadoPresupuesto.APROBADO, EstadoPresupuesto.RECHAZADO}
+    ),
+    EstadoPresupuesto.APROBADO: frozenset(
+        {EstadoPresupuesto.REMITIDO, EstadoPresupuesto.FACTURADO}
+    ),
+    EstadoPresupuesto.REMITIDO: frozenset({EstadoPresupuesto.FACTURADO}),
+    EstadoPresupuesto.RECHAZADO: frozenset(),
+    EstadoPresupuesto.FACTURADO: frozenset(),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Vigencia:
+    emitido: date
+    vence: date
+
+    def __post_init__(self) -> None:
+        if self.vence < self.emitido:
+            raise ValueError("el vencimiento no puede ser anterior a la emisión")
+
+    def vigente_en(self, dia: date) -> bool:
+        return self.emitido <= dia <= self.vence
