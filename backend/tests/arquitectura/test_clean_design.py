@@ -101,7 +101,7 @@ EXCEPCIONES_NOMBRADAS: dict[str, str] = {
     "cotizaciones/adapters/xubio/clientes_presupuestos_memoria.py:ClientesEnMemoria.buscar": (
         "consulta por identificación del puerto de clientes"
     ),
-    "presupuestador/precios/adapters/valores_lista.py:ValoresEnMemoria.contenido": (
+    "adapters/precios/valores_lista.py:ValoresEnMemoria.contenido": (
         "consulta por clave del puerto de valores de la lista"
     ),
     "adapters/costeo/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
