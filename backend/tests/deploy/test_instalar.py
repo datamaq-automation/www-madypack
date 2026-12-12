@@ -1175,25 +1175,25 @@ def test_formulario_config_sigue_versionado_junto_a_medicion(
     assert "__VERSION__" not in html
 
 
-# --- Filtro del CTA (#474): MADY_CTA_FILTRO (true|false) reemplaza __CTA_FILTRO__ ---
+# --- Marcador __CTA_FILTRO__ (#474): recibe el valor invertido de ES_WHATSAPP (false = Chatwoot) ---
 CONFIG_CON_FILTRO = (
     b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
     b"  ctaFiltro: '__CTA_FILTRO__'\n};\n"
 )
 
 
-@pytest.mark.parametrize("valor", ["true", "false"])
-def test_cta_filtro_valido_reemplaza_el_marcador(
-    entorno: Entorno, systemctl: Path, valor: str
+@pytest.mark.parametrize(("valor", "esperado"), [("true", "false"), ("false", "true")])
+def test_cta_filtro_reemplaza_el_marcador_con_el_valor_invertido(
+    entorno: Entorno, systemctl: Path, valor: str, esperado: str
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_FILTRO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_FILTRO=valor)
+    resultado = _instalar(entorno, A, systemctl, ES_WHATSAPP=valor)
     assert resultado.returncode == 0, resultado.stderr
     cfg = _formulario(entorno)
-    assert f"ctaFiltro: '{valor}'" in cfg and "__CTA_FILTRO__" not in cfg
+    assert f"ctaFiltro: '{esperado}'" in cfg and "__CTA_FILTRO__" not in cfg
 
 
-@pytest.mark.parametrize("extra", [{}, {"MADY_CTA_FILTRO": ""}])
+@pytest.mark.parametrize("extra", [{}, {"ES_WHATSAPP": ""}])
 def test_sin_cta_filtro_o_vacio_queda_false(
     entorno: Entorno, systemctl: Path, extra: dict[str, str]
 ) -> None:
@@ -1210,13 +1210,14 @@ def test_cta_filtro_invalido_aborta_sin_activar_nada(
     entorno: Entorno, systemctl: Path, valor: str
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_FILTRO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_FILTRO=valor)
+    resultado = _instalar(entorno, A, systemctl, ES_WHATSAPP=valor)
     assert resultado.returncode == 1
-    assert "MADY_CTA_FILTRO debe ser true o false" in resultado.stderr
+    assert "ES_WHATSAPP debe ser true o false" in resultado.stderr
     assert _activo(entorno) is None
 
 
-# --- Renombre (dueño, 06/12/2026): MADY_CTA_ASISTIDO; MADY_CTA_FILTRO, alias con aviso ---
+# --- Renombre (dueño, 12/12/2026): ES_WHATSAPP (true = WhatsApp directo, false = Chatwoot). Los nombres
+# viejos MADY_CTA_ASISTIDO y MADY_CTA_FILTRO no se traducen: si están, la instalación aborta. ---
 CONFIG_CON_ASISTIDO = (
     b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
     b"  ctaAsistido: '__CTA_ASISTIDO__'\n};\n"
@@ -1224,58 +1225,49 @@ CONFIG_CON_ASISTIDO = (
 
 
 @pytest.mark.parametrize("config", [CONFIG_CON_ASISTIDO, CONFIG_CON_FILTRO])
-@pytest.mark.parametrize("valor", ["true", "false"])
-def test_cta_asistido_reemplaza_el_comodin_nuevo_y_el_viejo_sin_aviso(
-    entorno: Entorno, systemctl: Path, valor: str, config: bytes
+@pytest.mark.parametrize(("valor", "cta_asistido"), [("true", "false"), ("false", "true")])
+def test_es_whatsapp_invierte_el_valor_que_recibe_el_frontend(
+    entorno: Entorno, systemctl: Path, valor: str, cta_asistido: str, config: bytes
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: config})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=valor)
+    resultado = _instalar(entorno, A, systemctl, ES_WHATSAPP=valor)
     assert resultado.returncode == 0, resultado.stderr
     cfg = _formulario(entorno)
-    assert f"'{valor}'" in cfg and "__CTA_" not in cfg
+    assert f"'{cta_asistido}'" in cfg and "__CTA_" not in cfg
     assert "nombre viejo" not in resultado.stderr
 
 
-@pytest.mark.parametrize("valor", ["true", "false"])
-def test_el_nombre_viejo_solo_se_usa_con_aviso(
-    entorno: Entorno, systemctl: Path, valor: str
+def test_es_whatsapp_ausente_instala_como_whatsapp_directo(
+    entorno: Entorno, systemctl: Path
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_FILTRO=valor)
+    resultado = _instalar(entorno, A, systemctl)
     assert resultado.returncode == 0, resultado.stderr
-    assert f"ctaAsistido: '{valor}'" in _formulario(entorno)
-    assert "MADY_CTA_FILTRO es el nombre viejo de MADY_CTA_ASISTIDO" in resultado.stderr
+    assert "ctaAsistido: 'false'" in _formulario(entorno)
 
 
-@pytest.mark.parametrize("valor", ["true", "false"])
-def test_los_dos_nombres_con_el_mismo_valor_instalan(
-    entorno: Entorno, systemctl: Path, valor: str
+@pytest.mark.parametrize("variable", ["MADY_CTA_ASISTIDO", "MADY_CTA_FILTRO"])
+@pytest.mark.parametrize("valor", ["true", "false", ""])
+def test_el_nombre_viejo_aborta_sin_activar_nada(
+    entorno: Entorno, systemctl: Path, variable: str, valor: str
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=valor, MADY_CTA_FILTRO=valor)
-    assert resultado.returncode == 0, resultado.stderr
-    assert f"ctaAsistido: '{valor}'" in _formulario(entorno)
-
-
-@pytest.mark.parametrize(("nuevo", "viejo"), [("true", "false"), ("false", "true")])
-def test_los_dos_nombres_con_valores_distintos_abortan_sin_activar_nada(
-    entorno: Entorno, systemctl: Path, nuevo: str, viejo: str
-) -> None:
-    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=nuevo, MADY_CTA_FILTRO=viejo)
+    resultado = _instalar(entorno, A, systemctl, **{variable: valor})
     assert resultado.returncode == 1
-    assert "tienen valores distintos" in resultado.stderr
+    assert f"{variable} es el nombre viejo del modo del CTA: renombrala a ES_WHATSAPP" in (
+        resultado.stderr
+    )
     assert _activo(entorno) is None
 
 
-@pytest.mark.parametrize("valor", ["True", "1", "asistido", "true;x"])
-def test_cta_asistido_invalido_aborta_sin_activar_nada(
+@pytest.mark.parametrize("valor", ["True", "1", "whatsapp", "true;x"])
+def test_es_whatsapp_invalido_aborta_sin_activar_nada(
     entorno: Entorno, systemctl: Path, valor: str
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=valor)
+    resultado = _instalar(entorno, A, systemctl, ES_WHATSAPP=valor)
     assert resultado.returncode == 1
-    assert "MADY_CTA_ASISTIDO debe ser true o false" in resultado.stderr
+    assert "ES_WHATSAPP debe ser true o false" in resultado.stderr
     assert _activo(entorno) is None
 
 
@@ -1295,9 +1287,8 @@ ASISTIDO = (b"solo asistido", b"viejo asistido")
     ("variables", "quedan", "salen"),
     [
         ({}, DIRECTO, ASISTIDO),
-        ({"MADY_CTA_ASISTIDO": "false"}, DIRECTO, ASISTIDO),
-        ({"MADY_CTA_ASISTIDO": "true"}, ASISTIDO, DIRECTO),
-        ({"MADY_CTA_FILTRO": "true"}, ASISTIDO, DIRECTO),
+        ({"ES_WHATSAPP": "true"}, DIRECTO, ASISTIDO),
+        ({"ES_WHATSAPP": "false"}, ASISTIDO, DIRECTO),
     ],
 )
 def test_marcadores_nuevos_y_viejos_resuelven_al_mismo_modo(
@@ -1315,7 +1306,7 @@ def test_marcadores_nuevos_y_viejos_resuelven_al_mismo_modo(
     assert b"mp-cta" not in html
 
 
-# --- Bloques del CTA (#474): queda solo el bloque del valor de MADY_CTA_FILTRO; sin marcas ---
+# --- Bloques del CTA (#474): queda solo el bloque del modo de ES_WHATSAPP; sin marcas ---
 ROBOTS = b'<meta name="robots" content="index, follow">\n'
 HTML_CON_BLOQUES = (
     b"<h1>base</h1>\n"
@@ -1333,15 +1324,15 @@ def _index_instalado(e: Entorno) -> bytes:
     ("modo", "quedan", "salen"),
     [
         (None, b"solo original", b"solo filtro"),
-        ("false", b"solo original", b"solo filtro"),
-        ("true", b"solo filtro", b"solo original"),
+        ("true", b"solo original", b"solo filtro"),
+        ("false", b"solo filtro", b"solo original"),
     ],
 )
 def test_bloques_cta_dejan_solo_el_del_modo(
     entorno: Entorno, systemctl: Path, modo: str | None, quedan: bytes, salen: bytes
 ) -> None:
     _paquete(entorno, A, extra={"frontend/index.html": HTML_CON_BLOQUES})
-    extra = {} if modo is None else {"MADY_CTA_FILTRO": modo}
+    extra = {} if modo is None else {"ES_WHATSAPP": modo}
     resultado = _instalar(entorno, A, systemctl, INDEXABLE="true", **extra)
     assert resultado.returncode == 0, resultado.stderr
     html = _index_instalado(entorno)
@@ -1430,6 +1421,6 @@ def test_bloques_cta_tambien_con_marcas_de_comentario_js(entorno: Entorno, syste
     )
     _paquete(entorno, A, extra={"frontend/index.html": js})
     assert (
-        _instalar(entorno, A, systemctl, INDEXABLE="true", MADY_CTA_FILTRO="true").returncode == 0
+        _instalar(entorno, A, systemctl, INDEXABLE="true", ES_WHATSAPP="false").returncode == 0
     )
     assert _index_instalado(entorno) == b"<script>\nvar a = 2;\n</script>\n" + ROBOTS

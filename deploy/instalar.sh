@@ -123,27 +123,24 @@ fi
 if [ -n "${MADY_GTM:-}" ] && ! [[ "$MADY_GTM" =~ ^GTM-[A-Z0-9]+$ ]]; then
   die "MADY_GTM debe tener formato GTM-[A-Z0-9]+"
 fi
-# Modo del CTA del sitio (épica #474; nombres del dueño, 06/12/2026), MADY_CTA_ASISTIDO booleano: false
-# (por defecto, modo «directo»: el sitio actual con WhatsApp como canal principal) o true (modo
-# «asistido»: Escribinos y asistente como canales; el WhatsApp tras el filtro). Vacío o ausente = false.
-# Solo «true» o «false» en minúsculas: otro valor aborta la instalación.
-# MADY_CTA_FILTRO, el nombre viejo, se acepta mientras se migran los instalar.env: si falta el nuevo se
-# usa con un aviso; si están los dos con valores distintos, la instalación aborta.
-for variable_cta in MADY_CTA_ASISTIDO MADY_CTA_FILTRO; do
-  if [ -n "${!variable_cta:-}" ] && ! [[ "${!variable_cta}" =~ ^(true|false)$ ]]; then
-    die "$variable_cta debe ser true o false"
+# Modo del CTA del sitio (épica #474; nombre del dueño, 12/12/2026): ES_WHATSAPP, booleano. true (por
+# defecto) = el CTA va a WhatsApp directo; false = el CTA va a Chatwoot (chat widget, modo «asistido»).
+# Vacío o ausente = true. Solo «true» o «false» en minúsculas: otro valor aborta la instalación.
+# Los nombres viejos (MADY_CTA_ASISTIDO y MADY_CTA_FILTRO) NO se traducen: si están, la instalación aborta,
+# porque traducirlos invertiría el valor sin que nadie lo note.
+for variable_vieja in MADY_CTA_ASISTIDO MADY_CTA_FILTRO; do
+  if [ -n "${!variable_vieja+x}" ]; then
+    die "$variable_vieja es el nombre viejo del modo del CTA: renombrala a ES_WHATSAPP (true = WhatsApp directo, false = Chatwoot)"
   fi
 done
-if [ -n "${MADY_CTA_FILTRO:-}" ]; then
-  if [ -n "${MADY_CTA_ASISTIDO:-}" ] && [ "$MADY_CTA_ASISTIDO" != "$MADY_CTA_FILTRO" ]; then
-    die "MADY_CTA_ASISTIDO y MADY_CTA_FILTRO (nombre viejo) tienen valores distintos: dejá solo MADY_CTA_ASISTIDO"
-  fi
-  echo "instalar: aviso: MADY_CTA_FILTRO es el nombre viejo de MADY_CTA_ASISTIDO; renombrala en instalar.env" >&2
-  MADY_CTA_ASISTIDO="${MADY_CTA_ASISTIDO:-$MADY_CTA_FILTRO}"
+if [ -n "${ES_WHATSAPP:-}" ] && ! [[ "$ES_WHATSAPP" =~ ^(true|false)$ ]]; then
+  die "ES_WHATSAPP debe ser true o false"
 fi
-MADY_CTA_ASISTIDO="${MADY_CTA_ASISTIDO:-false}"
-# Token del sitio de Chatwoot (widget, épica #580): solo se usa en modo asistido. Formato del token de Chatwoot.
-if [ "$MADY_CTA_ASISTIDO" = "true" ] && [ -n "${MADY_CHATWOOT_TOKEN:-}" ] && ! [[ "$MADY_CHATWOOT_TOKEN" =~ ^[A-Za-z0-9_-]{8,128}$ ]]; then
+ES_WHATSAPP="${ES_WHATSAPP:-true}"
+# El frontend recibe «asistido» (true = Chatwoot): es el inverso de ES_WHATSAPP.
+if [ "$ES_WHATSAPP" = "true" ]; then cta_asistido="false"; else cta_asistido="true"; fi
+# Token del sitio de Chatwoot (widget, épica #580): solo se usa con Chatwoot (ES_WHATSAPP=false). Formato del token de Chatwoot.
+if [ "$cta_asistido" = "true" ] && [ -n "${MADY_CHATWOOT_TOKEN:-}" ] && ! [[ "$MADY_CHATWOOT_TOKEN" =~ ^[A-Za-z0-9_-]{8,128}$ ]]; then
   die "MADY_CHATWOOT_TOKEN debe tener formato [A-Za-z0-9_-]{8,128}"
 fi
 # Clave PÚBLICA (site key) del widget de Cloudflare Turnstile. Opcional. Claves reales 0x…; las de
@@ -291,12 +288,12 @@ commit_consola="${commit:-dev}"
 
 # Bloques por modo del CTA (épica #474): en el HTML, las líneas entre «<!-- mp-cta:directo -->» o
 # «<!-- mp-cta:asistido -->» (o «/* mp-cta:asistido */» dentro de un <script>) y «<!-- /mp-cta -->» solo
-# quedan si coinciden con MADY_CTA_ASISTIDO (false = «directo», true = «asistido»); las líneas marcadoras
+# quedan si coinciden con el modo del CTA (directo = ES_WHATSAPP=true; asistido = Chatwoot); las líneas marcadoras
 # se quitan siempre. Así, en modo «directo» el HTML servido es el de siempre, sin rastro del modo
 # «asistido». Los nombres viejos de los marcadores («original» = directo, «filtro» = asistido) se aceptan
 # mientras se migra el HTML. Un bloque sin cerrar, anidado o con otro nombre aborta la instalación.
 cta_modo="directo"
-if [ "$MADY_CTA_ASISTIDO" = "true" ]; then cta_modo="asistido"; fi
+if [ "$cta_asistido" = "true" ]; then cta_modo="asistido"; fi
 resolver_bloques_cta() {
   local archivo="$1" salida
   salida="$(mktemp "${archivo}.XXXXXX")"
@@ -384,14 +381,14 @@ if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && [ -f "$cfg_formulario" ]; then
   sed -i "s/__TURNSTILE_SITEKEY__/${MADY_TURNSTILE_SITEKEY}/g" "$cfg_formulario" \
     || die "no se pudo configurar Turnstile en $cfg_formulario"
 fi
-# --- Modo del CTA: el comodín siempre se reemplaza (sin MADY_CTA_ASISTIDO, por «false»). Se aceptan el
+# --- Modo del CTA: el comodín siempre se reemplaza (con ES_WHATSAPP ausente, por «directo»). Se aceptan el
 # nombre nuevo (__CTA_ASISTIDO__) y el viejo (__CTA_FILTRO__) mientras se migra el JS. Sin el archivo, no hace nada.
 if [ -f "$cfg_formulario" ]; then
-  sed -i -e "s/__CTA_ASISTIDO__/${MADY_CTA_ASISTIDO}/g" -e "s/__CTA_FILTRO__/${MADY_CTA_ASISTIDO}/g" "$cfg_formulario" \
+  sed -i -e "s/__CTA_ASISTIDO__/${cta_asistido}/g" -e "s/__CTA_FILTRO__/${cta_asistido}/g" "$cfg_formulario" \
     || die "no se pudo configurar el modo del CTA en $cfg_formulario"
   # Token del widget de Chatwoot (épica #580): solo se publica en modo asistido; en directo, vacío.
   token_chatwoot=""
-  if [ "$MADY_CTA_ASISTIDO" = "true" ]; then token_chatwoot="${MADY_CHATWOOT_TOKEN:-}"; fi
+  if [ "$cta_asistido" = "true" ]; then token_chatwoot="${MADY_CHATWOOT_TOKEN:-}"; fi
   sed -i "s/__CHATWOOT_TOKEN__/${token_chatwoot}/g" "$cfg_formulario" \
     || die "no se pudo configurar el token del widget en $cfg_formulario"
 fi

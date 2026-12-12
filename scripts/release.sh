@@ -51,7 +51,7 @@ sha_paquete="$(cut -d' ' -f1 "$salida/$nombre.sha256")"
 (cd "$salida" && sha256sum -c --status "$nombre.sha256") || error "el SHA256 del paquete no coincide con su .sha256"
 sha_instalador="$(git show "$sha:deploy/instalar.sh" | sha256sum | cut -d' ' -f1)"
 
-# Portada en modo «directo» (MADY_CTA_ASISTIDO=false): se resuelven los bloques con el mismo awk de instalar.sh.
+# Portada en modo «directo» (ES_WHATSAPP=true): se resuelven los bloques con el mismo awk de instalar.sh.
 programa="$(git show "$sha:deploy/instalar.sh" \
   | sed -n "/awk -v modo=\"\$cta_modo\" '/,/^  ' \"\\\$archivo\"/p" | sed '1d;$d')"
 tmp="$(mktemp -d)"
@@ -78,7 +78,7 @@ principal="$(git show "$base:frontend/index.html" 2>/dev/null | sha256sum | cut 
   echo "- **SHA256 del paquete:** \`$sha_paquete\` (verificado contra su \`.sha256\`)"
   echo "- **SHA256 del instalador (deploy/instalar.sh del commit):** \`$sha_instalador\`"
   echo "  DevOps lo compara con \`sha256sum /usr/local/sbin/madypack-install\` del servidor antes de desplegar."
-  echo "- **Portada en modo directo (MADY_CTA_ASISTIDO=false):** \`$portada\`"
+  echo "- **Portada en modo directo (ES_WHATSAPP=true):** \`$portada\`"
   echo "  Portada de \`$base\` sin resolver: \`$principal\` (difieren si hay cambios de portada en el release)."
   echo "- **Commits sobre \`$base\`:** $(git rev-list --count "$base..$sha")"
   echo
