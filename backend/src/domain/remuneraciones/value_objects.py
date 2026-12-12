@@ -1,15 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Remuneraciones: escala salarial por categoría y costo laboral (dominio puro, sin
-infraestructura).
-
-Lenguaje: Categoria (número de la escala), BaseHoraria (horas mensuales de referencia: 184, 175 o
-    150),
-EscalaSalarial (mensual por categoría, con mes de vigencia), CostoLaboral (lo que cuesta un puesto
-    por
-mes y por hora). Sin dato, el costo es None («pendiente»): nunca cero.
-
-Minimización de datos: todo se modela por categoría. No hay nombres de personas en este contexto.
-"""
+"""Objetos de valor de la remuneración: categoría, base horaria, escala salarial y costo laboral."""
 
 from __future__ import annotations
 
@@ -18,6 +8,8 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 BASES_HORARIAS = (184, 175, 150)
+
+
 CENTAVO = Decimal("0.01")
 
 

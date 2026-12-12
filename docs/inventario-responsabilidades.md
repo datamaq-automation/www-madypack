@@ -87,7 +87,7 @@ mantenimiento. No cambia ningún valor de precio, margen ni tarifa. Rollback: re
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
-| `domain/remuneraciones/escala.py`, `politicas.py` | Escala salarial y políticas de costo laboral | Valores (a cargar) | Xubio no tiene nómina ni sueldos | propio (6.2) | 66 + 105 |
+| `domain/remuneraciones/value_objects.py`, `repositories.py`, `services.py` | Escala salarial y políticas de costo laboral | Valores (a cargar) | Xubio no tiene nómina ni sueldos | propio (6.2) | 66 + 105 |
 
 ## 6. Dudosos: opciones y recomendación
 

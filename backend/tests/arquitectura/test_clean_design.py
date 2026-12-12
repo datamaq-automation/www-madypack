@@ -116,7 +116,7 @@ EXCEPCIONES_NOMBRADAS: dict[str, str] = {
     "domain/precios/margen.py:VariacionCostoPapel.ajuste": (
         "variable de margen: delega en el ajuste lineal compartido"
     ),
-    "domain/remuneraciones/escala.py:EscalaSalarial.mensual": (
+    "domain/remuneraciones/value_objects.py:EscalaSalarial.mensual": (
         "consulta de la categoría en la escala"
     ),
 }
