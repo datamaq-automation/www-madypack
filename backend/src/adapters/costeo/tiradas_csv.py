@@ -13,7 +13,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from domain.costeo.produccion.tiradas import InformeDeCalidad, RegistroTirada
+from domain.costeo.value_objects import InformeDeCalidad, RegistroTirada
 
 ENCABEZADOS = (
     "periodo",

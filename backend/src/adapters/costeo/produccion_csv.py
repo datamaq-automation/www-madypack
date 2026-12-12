@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from domain.costeo.capacidad.produccion_historica import ProduccionMensual
+from domain.costeo.value_objects import ProduccionMensual
 
 VARIABLE = "PRODUCCION_HISTORICA_RUTA"
 

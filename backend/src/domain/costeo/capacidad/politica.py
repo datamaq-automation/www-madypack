@@ -14,8 +14,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from domain.costeo.capacidad.capacidad_normal import CapacidadNormal
-from domain.costeo.capacidad.produccion_historica import ProduccionMensual
+from domain.costeo.value_objects import CapacidadNormal, ProduccionMensual
 
 
 class PoliticaDeCapacidadNormal(Protocol):
