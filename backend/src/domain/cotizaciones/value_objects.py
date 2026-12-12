@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -94,3 +95,12 @@ class ValorEstimado:
     def __post_init__(self) -> None:
         if self.monto < 0:
             raise ValueError(f"el monto no puede ser negativo: {self.monto}")
+
+
+PATRON_TOKEN = re.compile(r"^[A-Za-z0-9_-]{8,128}$")
+
+
+@dataclass(frozen=True, slots=True)
+class Widget:
+    url: str
+    token: str

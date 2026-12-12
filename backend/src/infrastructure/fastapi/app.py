@@ -38,7 +38,7 @@ from application.cotizaciones.puertos import (
     VerificadorHumano,
 )
 from application.cotizaciones.registrar_cotizacion import Politica, RegistrarCotizacion
-from domain.cotizaciones.widget import configuracion_publica, widget_del_sitio
+from domain.cotizaciones.services import configuracion_publica, widget_del_sitio
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.asistente import router_asistente
 from infrastructure.fastapi.constructor_precios import SinConfiguracion

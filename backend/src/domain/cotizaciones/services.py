@@ -9,8 +9,10 @@ from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from domain.cotizaciones.value_objects import (
+    PATRON_TOKEN,
     PLAZO_DATOS_MESES,
     PLAZO_IP,
+    Widget,
 )
 
 
@@ -53,3 +55,21 @@ def redondear_a_centena(monto: Decimal) -> Decimal:
 def es_precio_utilizable(precio: Decimal) -> bool:
     """R11: un precio unitario se muestra solo si es finito, positivo y con como mucho centavos."""
     return precio.is_finite() and precio > 0 and precio == precio.quantize(Decimal("0.01"))
+
+
+def widget_del_sitio(asistido: bool, url: str, token: str) -> tuple[Widget | None, str | None]:
+    """El widget a montar, o (None, motivo) si no se monta. En modo directo: (None, None)."""
+    if not asistido:
+        return None, None
+    if not url:
+        return None, "CHATWOOT_URL está vacío: el widget no se monta"
+    if not token:
+        return None, "CHATWOOT_TOKEN está vacío: el widget no se monta"
+    if not PATRON_TOKEN.match(token):
+        return None, "CHATWOOT_TOKEN tiene caracteres no válidos: el widget no se monta"
+    return Widget(url=url.rstrip("/"), token=token), None
+
+
+def configuracion_publica(widget: Widget | None) -> dict[str, object]:
+    """Lo que devuelve /api/configuracion: solo la URL del widget, nunca el token."""
+    return {"widget": None if widget is None else {"url": widget.url}}
