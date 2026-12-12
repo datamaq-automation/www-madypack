@@ -13,7 +13,7 @@ from adapters.costeo.importador_produccion_sql import (
     importar,
 )
 from adapters.costeo.migraciones import aplicar_migraciones
-from domain.costeo.produccion.tiradas import RegistroTirada
+from domain.costeo.value_objects import RegistroTirada
 
 CARPETA = Path(__file__).resolve().parents[4] / "src" / "adapters" / "costeo" / "migraciones_sql"
 

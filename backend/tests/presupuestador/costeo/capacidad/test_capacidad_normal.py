@@ -14,13 +14,12 @@ from adapters.costeo.produccion_csv import (
     ProduccionInvalida,
     ruta_desde_entorno,
 )
-from domain.costeo.capacidad.capacidad_normal import CapacidadNormal
 from domain.costeo.capacidad.politica import (
     VIGENTE,
     PromedioMovil,
     version_capacidad,
 )
-from domain.costeo.capacidad.produccion_historica import ProduccionMensual
+from domain.costeo.value_objects import CapacidadNormal, ProduccionMensual
 
 HOY = date(2026, 11, 29)  # el mes en curso (2026-11) no cuenta: se usan los 12 completos anteriores
 

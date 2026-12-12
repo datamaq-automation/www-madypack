@@ -1,15 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Costo por variante de bolsa: manijas e impresión son costos distintos.
-
-La variante paga lo que lleva: manijas (C) suma el de manijas; impresión (I) suma el de impresión.
-Lo que no lleva vale cero. Si lleva un elemento sin costo cargado, el total es None (pendiente).
-"""
+"""Servicios del costeo: papel, pegamento, mano de obra, sistemas de costo, rutas y vigencias."""
 
 from __future__ import annotations
 
 from decimal import Decimal
 
-CERO = Decimal("0")
+from domain.costeo.value_objects import (
+    CERO,
+)
 
 
 def costo_de_variante(
