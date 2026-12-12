@@ -22,7 +22,7 @@ from domain.asistente.services import MARCADOR_MEDIDA, Lexico, medida_del_catalo
 from domain.asistente.value_objects import NEGADOS, Termino, TextoNormalizado
 
 _COLOR: Final = raiz("color")
-_UNIDADES: Final = frozenset({"u", "un", "unidad", "unidades", "uds"})
+_UNIDADES_DE_CANTIDAD: Final = frozenset({"u", "un", "unidad", "unidades", "uds"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +77,7 @@ class _Analizador:
             self._i += 1
             self._poner("colores", valor)
             return
-        if siguiente in _UNIDADES:
+        if siguiente in _UNIDADES_DE_CANTIDAD:
             self._i += 1
         if valor > 0:
             self._poner("cantidad", valor)
