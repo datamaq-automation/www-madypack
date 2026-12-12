@@ -20,7 +20,7 @@ Un release cualquiera suele traer muchos PR: tratarlo como release grande y leer
 5. **Correo.** Confirmar en solo lectura (nombres, sin imprimir valores) que `MAIL_DESTINO` y `MAIL_RESPUESTAS` son
    `contacto@madypack.com.ar` (`docs/destinos-correo-por-entorno.md`) y que `MAIL_CONFIRMACION` sigue en `false` (#111).
 6. **Variables nuevas del release.** Todas opcionales con defecto seguro; comprobar que **no** estén cargadas por error:
-   `MADY_CTA_ASISTIDO` / `CTA_ASISTIDO` (deben valer lo mismo y activarse juntas; `false` = modo directo, el sitio actual; los nombres viejos `MADY_CTA_FILTRO`/`CTA_FILTRO` funcionan con aviso: renombrarlos), `ASISTENTE_HABILITADO`,
+   `ES_WHATSAPP` (en `instalar.env` y en el backend, deben valer lo mismo y activarse juntas; `true` = WhatsApp directo, el sitio actual; `false` = Chatwoot; los nombres viejos `MADY_CTA_FILTRO`/`CTA_FILTRO` funcionan con aviso: renombrarlos), `ASISTENTE_HABILITADO`,
    `MAIL_WHATSAPP_CONSULTAS`, y las de Turnstile, Xubio y reseñas (`docs/activacion-turnstile.md`). Mirar las plantillas
    `deploy/*.ejemplo` por variables nuevas (`cuerpo-release.sh` las lista).
 7. **Respaldo.** Una copia reciente de la base de cotizaciones, con fecha, y que el timer de respaldo corre
@@ -60,4 +60,4 @@ Un release cualquiera suele traer muchos PR: tratarlo como release grande y leer
   anterior sigue en `releases/`), y repetir los pasos 13 y 14.
 - Esquema: los cambios son aditivos (columnas con `DEFAULT` y tablas nuevas con `CREATE TABLE IF NOT EXISTS`); el código
   anterior los ignora, así que no hace falta restaurar la base. Si hiciera falta, se usa el respaldo del paso 7, con OK del dueño.
-- Modo `true` del CTA o R2: volver `MADY_CTA_ASISTIDO`/`CTA_ASISTIDO` a `false` y reinstalar; R2: desactivar el timer y borrar `r2.env`.
+- Modo `true` del CTA o R2: volver `ES_WHATSAPP` a `true` (WhatsApp directo) en ambos lados y reinstalar; R2: desactivar el timer y borrar `r2.env`.
