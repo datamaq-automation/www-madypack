@@ -13,7 +13,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from domain.costeo.valores.vigencia import RepositorioDeValores
+from domain.costeo.repositories import RepositorioDeValores
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 
 

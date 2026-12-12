@@ -14,7 +14,8 @@ from collections.abc import Callable
 from datetime import date, datetime
 from typing import Any
 
-from domain.costeo.valores.vigencia import ValorVigente, validar_cambio
+from domain.costeo.services import validar_cambio
+from domain.costeo.value_objects import ValorVigente
 
 TABLA = "valores_costeo"
 _FORMATO_MARCA = "%Y-%m-%d %H:%M:%S"

@@ -10,7 +10,7 @@ from application.costeo.ruta_de_combinacion import (
     nombre_ruta_por_defecto,
 )
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Combinacion, Medida
-from domain.costeo.valores.vigencia import RepositorioDeValores
+from domain.costeo.repositories import RepositorioDeValores
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 
 AHORA = datetime(2026, 11, 29, 12)

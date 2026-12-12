@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from enum import Enum
 
@@ -74,6 +74,13 @@ SOLAPA = "solapa"
 FONDO = "fondo"
 
 
+@dataclass(frozen=True, slots=True)
+class CapacidadDeRuta:
+    bolsas_por_mes: Decimal
+    cuello_de_botella: str  # nombre de la etapa que limita el ritmo
+    versiones: tuple[str, ...]  # versiones de la capacidad de cada etapa, para trazabilidad
+
+
 class TipoEtapa(Enum):
     PROPIA = "propia"
     EXTERNA = "externa"
@@ -132,6 +139,19 @@ class InformeDeCalidad:
 
     def meses_cubiertos(self, registros: list[RegistroTirada]) -> int:
         return len({r.periodo for r in registros})
+
+
+@dataclass(frozen=True, slots=True)
+class ValorVigente:
+    clave: str
+    contenido: str  # número o texto, como texto: el dominio lo interpreta
+    desde: date
+    hasta: date | None  # None = vigente hoy
+    registrado_por: str
+    registrado_en: datetime
+
+    def vigente_en(self, fecha: date) -> bool:
+        return self.desde <= fecha and (self.hasta is None or fecha < self.hasta)
 
 
 CERO = Decimal("0")

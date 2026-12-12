@@ -3,12 +3,13 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
 
 from domain.costeo.value_objects import (
     ProduccionMensual,
+    ValorVigente,
 )
 
 
@@ -108,4 +109,26 @@ class ParametrosDeCombinacion(Protocol):
 
     def costo_logo_por_bolsa(self) -> Decimal | None:
         """Costo variable de imprimir el logo por bolsa; None si todavía no está cargado."""
+        ...
+
+
+class RepositorioDeValores(Protocol):
+    def vigente(self, clave: str, fecha: date) -> ValorVigente | None:
+        """El valor vigente de la clave en esa fecha, o None si no hay (pendiente)."""
+        ...
+
+    def registrar(
+        self,
+        clave: str,
+        contenido: str,
+        desde: date,
+        registrado_por: str,
+        registrado_en: datetime,
+    ) -> ValorVigente:
+        """Guarda un valor nuevo y cierra el anterior. Lanza ValorNoAplicable si viola la
+        vigencia."""
+        ...
+
+    def historial(self, clave: str) -> list[ValorVigente]:
+        """Todos los valores de la clave, del más viejo al más nuevo. Nunca se borran."""
         ...
