@@ -14,7 +14,8 @@ from domain.catalogo.value_objects import (
     Combinacion,
     Medida,
 )
-from domain.cotizaciones.valor import LineaPedido, ValorEstimado, redondear_a_centena
+from domain.cotizaciones.services import redondear_a_centena
+from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 
 
 def _combinacion() -> Combinacion:

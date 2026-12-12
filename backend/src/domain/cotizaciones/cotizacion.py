@@ -19,7 +19,7 @@ from domain.catalogo.value_objects import (
     Combinacion,
     Medida,
 )
-from domain.cotizaciones.valor import LineaPedido
+from domain.cotizaciones.value_objects import LineaPedido
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _LARGO_EMAIL = 160
