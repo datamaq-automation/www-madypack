@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.cotizaciones.redirecciones import (
+from domain.cotizaciones.value_objects import (
     EXTENSIONES_410,
     PAGINAS_PROPIAS,
     PENDIENTES,

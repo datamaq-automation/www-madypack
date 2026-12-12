@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from domain.cotizaciones.redirecciones import (
+from domain.cotizaciones.value_objects import (
     EXTENSIONES_410,
     PREFIJOS_410,
     REDIRECCIONES_301,
