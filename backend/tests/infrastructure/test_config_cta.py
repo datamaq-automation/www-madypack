@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from cotizaciones.infrastructure.config import Ajustes
+from infrastructure.settings.config import Ajustes
 
 VARIABLES = ("IS_CTA_ASISTIDO", "CTA_ASISTIDO", "CTA_FILTRO", "MAIL_WHATSAPP_CONSULTAS")
 

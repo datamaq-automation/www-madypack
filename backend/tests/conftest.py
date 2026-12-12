@@ -16,7 +16,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from cotizaciones.infrastructure import config
+from infrastructure.settings import config
 from tests.estricto import pytest_runtest_makereport as pytest_runtest_makereport
 
 

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.infrastructure.config import RAIZ_REPO
+from infrastructure.settings.config import RAIZ_REPO
 from tests.adapters.test_sqlite import _registro
 from tools import informe_evidencia as ie
 

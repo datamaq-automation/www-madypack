@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-import cotizaciones.infrastructure.reenviar_pendientes as cli
-from cotizaciones.infrastructure.config import Ajustes
+import infrastructure.operacion.reenviar_pendientes as cli
+from infrastructure.settings.config import Ajustes
 from tests.infrastructure.test_reenviar_cli import _ajustes, _pendiente, _smtp
 
 

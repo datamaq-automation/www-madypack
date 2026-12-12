@@ -18,16 +18,16 @@ import pytest
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.modelos import Registro
-from cotizaciones.infrastructure.config import RAIZ_REPO
-from cotizaciones.infrastructure.exportar_cotizaciones import (
+from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
+from domain.cotizaciones.exportes import dia_de_ayer
+from infrastructure.operacion.exportar_cotizaciones import (
     DIRECTORIO_SALIDA_POR_DEFECTO,
     exportar,
     main,
     nombre_del_dia,
     resolver_directorio,
 )
-from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
-from domain.cotizaciones.exportes import dia_de_ayer
+from infrastructure.settings.config import RAIZ_REPO
 
 DIA = date(2026, 10, 22)
 OTRO_DIA = date(2026, 10, 23)
@@ -470,7 +470,7 @@ def test_el_modulo_corre_como_script(base: Path, tmp_path: Path) -> None:
         [
             sys.executable,
             "-m",
-            "cotizaciones.infrastructure.exportar_cotizaciones",
+            "infrastructure.operacion.exportar_cotizaciones",
             "--fecha",
             "2026-10-22",
         ],

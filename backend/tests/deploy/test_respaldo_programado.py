@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-import cotizaciones.infrastructure.respaldar_base as cli
+import infrastructure.operacion.respaldar_base as cli
 
 from .test_produccion_ejemplos import INSTALAR_ENV_PRODUCCION
 
@@ -58,7 +58,7 @@ def test_el_servicio_usa_el_venv_y_el_release_actual_de_produccion() -> None:
     raiz = _raiz_de_releases()
     comando = _exec_start()
     assert comando[0] == f"{raiz}/venv/bin/python"
-    assert comando[1:3] == ["-m", "cotizaciones.infrastructure.respaldar_base"]
+    assert comando[1:3] == ["-m", "infrastructure.operacion.respaldar_base"]
     claves = _claves(SERVICIO)
     assert claves["WorkingDirectory"] == [f"{raiz}/current/backend"]
     assert claves["Environment"] == [

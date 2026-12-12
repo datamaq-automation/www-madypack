@@ -16,7 +16,7 @@ from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.modelos import Mensaje
 from application.cotizaciones.reenviar_pendientes import ReenviarPendientes
 from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
-from cotizaciones.infrastructure.reloj import RelojSistema
+from infrastructure.operacion.reloj import RelojSistema
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
 
 

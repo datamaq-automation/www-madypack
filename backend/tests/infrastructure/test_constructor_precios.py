@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from cotizaciones.infrastructure import constructor_precios as cp
-from cotizaciones.infrastructure.constructor_precios import ConstructorInvalido
+from infrastructure.fastapi import constructor_precios as cp
+from infrastructure.fastapi.constructor_precios import ConstructorInvalido
 
 
 def test_vacia_significa_sin_precios() -> None:

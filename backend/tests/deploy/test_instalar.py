@@ -112,12 +112,11 @@ PAGINA_FICTICIA = (
 )
 
 _CODIGO_GENERADOR = (
-    "backend/src/cotizaciones/__init__.py",
     "backend/src/domain/cotizaciones/__init__.py",
     "backend/src/domain/cotizaciones/indexacion.py",
-    "backend/src/cotizaciones/infrastructure/__init__.py",
-    "backend/src/cotizaciones/infrastructure/indexacion.py",
-    "backend/src/cotizaciones/infrastructure/csp_importmap.py",
+    "backend/src/infrastructure/operacion/__init__.py",
+    "backend/src/infrastructure/operacion/indexacion.py",
+    "backend/src/infrastructure/operacion/csp_importmap.py",
 )
 
 

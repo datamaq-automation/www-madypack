@@ -6,9 +6,9 @@ import re
 import shutil
 from pathlib import Path
 
-from cotizaciones.infrastructure.config import RAIZ_REPO
-from cotizaciones.infrastructure.indexacion import generar
 from domain.cotizaciones.indexacion import RUTAS_PUBLICAS
+from infrastructure.operacion.indexacion import generar
+from infrastructure.settings.config import RAIZ_REPO
 
 PAGINA = RAIZ_REPO / "frontend" / "404.html"
 

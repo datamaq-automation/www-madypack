@@ -59,6 +59,13 @@ def _canonico(modulo: str) -> str:
     if partes[:2] == ["application", "cotizaciones"]:
         # Aplicación de cotizaciones (#586, fase 5b): se compara como `cotizaciones.application`.
         return ".".join(["cotizaciones", "application", *partes[2:]])
+    if (
+        partes[:2] == ["infrastructure", "fastapi"]
+        or partes[:2] == ["infrastructure", "settings"]
+        or partes[:2] == ["infrastructure", "operacion"]
+    ):
+        # Infraestructura de cotizaciones (#586, fase 5d): fastapi, settings y operacion.
+        return ".".join(["cotizaciones", "infrastructure", *partes[2:]])
     if partes[:2] == ["adapters", "cotizaciones"]:
         # Adaptadores de cotizaciones (#586, fase 5c): se compara como `cotizaciones.adapters`.
         return ".".join(["cotizaciones", "adapters", *partes[2:]])
@@ -84,10 +91,12 @@ def _rutas_del_paquete(paquete: str) -> list[Path]:
     contextos dentro de application/ y adapters/ (domain/ se revisa aparte)."""
     if paquete == "cotizaciones":
         return [
-            SRC / "cotizaciones",
             SRC / "domain" / "cotizaciones",
             SRC / "application" / "cotizaciones",
             SRC / "adapters" / "cotizaciones",
+            SRC / "infrastructure" / "fastapi",
+            SRC / "infrastructure" / "settings",
+            SRC / "infrastructure" / "operacion",
         ]
     if paquete == "presupuestador":
         return [
@@ -192,7 +201,7 @@ def test_la_regla_detecta_las_infracciones() -> None:
 # Excepción explícita y acotada (decisión técnica, 23/11/2026; movida a infrastructure en #586,
 # fase 3): la raíz de composición es `infrastructure.composicion`, la única que importa
 # `presupuestador`. Nada importa la raíz de forma estática: se carga por nombre desde
-# PRECIOS_CONSTRUCTOR (cotizaciones/infrastructure/constructor_precios.py), validada al arrancar.
+# PRECIOS_CONSTRUCTOR (infrastructure/fastapi/constructor_precios.py), validada al arrancar.
 RAIZ_DE_COMPOSICION = "infrastructure.composicion"
 
 

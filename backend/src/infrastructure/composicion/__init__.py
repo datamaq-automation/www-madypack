@@ -11,5 +11,5 @@ necesita la app (hoy: la fuente de precios) y se las pasa a `crear_app` como par
                     ├── costeador_yaml   -> presupuestador (YAML de costos, fuera del repo)
                     └── xubio, tabla_propia: reservadas (no implementadas)
                     ▼
-    cotizaciones.infrastructure.app.crear_app(ajustes, fuente_precios=...)
+    infrastructure.fastapi.app.crear_app(ajustes, fuente_precios=...)
 """

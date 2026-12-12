@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.infrastructure import purga
+from infrastructure.operacion import purga
 from tests.adapters.test_sqlite import _registro
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)

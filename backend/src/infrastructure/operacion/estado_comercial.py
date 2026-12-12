@@ -2,8 +2,8 @@
 """Seguimiento comercial de las cotizaciones (ISO 9001 8.2 y 9.1.2).
 
 Uso:
-  python -m cotizaciones.infrastructure.estado_comercial listar [--email DIRECCION] [--db RUTA]
-  python -m cotizaciones.infrastructure.estado_comercial marcar --id N --estado ESTADO [--simular]
+  python -m infrastructure.operacion.estado_comercial listar [--email DIRECCION] [--db RUTA]
+  python -m infrastructure.operacion.estado_comercial marcar --id N --estado ESTADO [--simular]
                                                         [--db RUTA] [--ahora ISO]
 
 Estados: nueva, contactada, cotizada, ganada, perdida. Toda cotización nace «nueva».
@@ -27,8 +27,8 @@ from pathlib import Path
 from typing import get_args
 
 from application.cotizaciones.modelos import ESTADOS_COMERCIALES, EstadoComercial
-from cotizaciones.infrastructure.config import cargar_ajustes
-from cotizaciones.infrastructure.reloj import RelojSistema
+from infrastructure.operacion.reloj import RelojSistema
+from infrastructure.settings.config import cargar_ajustes
 
 
 class ErrorDeEstado(Exception):

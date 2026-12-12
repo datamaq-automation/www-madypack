@@ -18,7 +18,6 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.infrastructure.config import RAIZ_REPO
 from domain.cotizaciones.redirecciones import (
     EXTENSIONES_410,
     PREFIJOS_410,
@@ -26,6 +25,7 @@ from domain.cotizaciones.redirecciones import (
     RUTAS_410,
     Redireccion,
 )
+from infrastructure.settings.config import RAIZ_REPO
 
 EJEMPLO = RAIZ_REPO / "deploy" / "redirecciones-apache.conf.ejemplo"
 FRONTEND = RAIZ_REPO / "frontend"

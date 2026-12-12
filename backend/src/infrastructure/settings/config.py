@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# backend/src/cotizaciones/infrastructure/config.py -> raíz del repo
+# backend/src/infrastructure/settings/config.py -> raíz del repo
 RAIZ_REPO = Path(__file__).resolve().parents[4]
 RUTA_BACKEND = RAIZ_REPO / "backend"
 
