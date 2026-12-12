@@ -30,7 +30,6 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
-from domain.cotizaciones.canales import canal_de
 from domain.cotizaciones.exportes import (
     HORAS_SIN_RESPONDER_POR_DEFECTO,
     ZONA_NEGOCIO,
@@ -40,6 +39,7 @@ from domain.cotizaciones.exportes import (
     dia_de_ayer,
     dia_de_negocio,
 )
+from domain.cotizaciones.services import canal_de
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.settings.config import RAIZ_REPO, cargar_ajustes
 

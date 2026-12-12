@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Final
 
-from domain.cotizaciones.canales import CANALES
+from domain.cotizaciones.value_objects import CANALES
 
 VERSION_ESQUEMA: Final = 9
 
