@@ -28,7 +28,8 @@ from application.precios.valores_de_lista import (
     claves_de_lista,
     validar_contenido,
 )
-from domain.costeo.valores.vigencia import RepositorioDeValores, validar_cambio
+from domain.costeo.repositories import RepositorioDeValores
+from domain.costeo.services import validar_cambio
 
 
 def _validar_piso_y_techo(

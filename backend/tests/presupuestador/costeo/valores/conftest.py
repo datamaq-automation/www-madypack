@@ -12,7 +12,7 @@ from adapters.costeo.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
 from adapters.costeo.repositorio_valores_sql import RepositorioDeValoresSQL
-from domain.costeo.valores.vigencia import RepositorioDeValores
+from domain.costeo.repositories import RepositorioDeValores
 
 CARPETA_MIGRACIONES = Path(adaptadores.__file__).parent / "migraciones_sql"
 

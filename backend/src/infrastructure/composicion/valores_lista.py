@@ -18,7 +18,7 @@ from application.precios.valores_de_lista import (
     FuenteDeValores,
     ValoresDeLista,
 )
-from domain.costeo.valores.vigencia import RepositorioDeValores
+from domain.costeo.repositories import RepositorioDeValores
 from infrastructure.composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen
 
 

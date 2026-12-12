@@ -4,10 +4,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from domain.catalogo.services import ancho_de_bobina_cm, cutoff_cm
 from domain.catalogo.value_objects import FormatoBolsa
+from domain.costeo.exceptions import (
+    ValorNoAplicable,
+)
 from domain.costeo.repositories import (
     ParametrosDeCosteo,
     ParametrosDeManoDeObra,
@@ -20,7 +24,10 @@ from domain.costeo.value_objects import (
     CERO,
     FONDO,
     SOLAPA,
+    CapacidadDeRuta,
+    CapacidadNormal,
     Ruta,
+    ValorVigente,
 )
 
 
@@ -138,6 +145,27 @@ def costo_pegamento(
     return total
 
 
+def capacidad_de_ruta(
+    ruta: Ruta, capacidades: Mapping[str, CapacidadNormal | None]
+) -> CapacidadDeRuta | None:
+    """Capacidad de la ruta = la menor de sus etapas. None si falta alguna."""
+    mas_lenta: tuple[str, CapacidadNormal] | None = None
+    versiones: list[str] = []
+    for etapa in ruta.etapas:
+        cap = capacidades.get(etapa.nombre)
+        if cap is None:
+            return None
+        versiones.append(cap.version)
+        if mas_lenta is None or cap.bolsas_por_mes < mas_lenta[1].bolsas_por_mes:
+            mas_lenta = (etapa.nombre, cap)
+    assert mas_lenta is not None  # una ruta tiene al menos una etapa
+    return CapacidadDeRuta(
+        bolsas_por_mes=mas_lenta[1].bolsas_por_mes,
+        cuello_de_botella=mas_lenta[0],
+        versiones=tuple(versiones),
+    )
+
+
 def costo_de_ruta(ruta: Ruta, costos_por_etapa: Mapping[str, Decimal | None]) -> Decimal | None:
     """Suma el costo por bolsa de las etapas. Si falta alguno, devuelve None (pendiente)."""
     total = Decimal(0)
@@ -147,6 +175,28 @@ def costo_de_ruta(ruta: Ruta, costos_por_etapa: Mapping[str, Decimal | None]) ->
             return None
         total += costo
     return total
+
+
+def validar_cambio(ultimo: ValorVigente | None, desde: date) -> None:
+    """Un cambio nuevo no puede empezar antes ni el mismo día que el último valor de la clave."""
+    if ultimo is not None and desde <= ultimo.desde:
+        raise ValorNoAplicable(
+            f"el valor de {ultimo.clave} ya empezó el {ultimo.desde.isoformat()}: "
+            "un cambio nuevo tiene que empezar después"
+        )
+
+
+def cerrar_vigente(ultimo: ValorVigente, desde: date) -> ValorVigente:
+    """El valor anterior queda vigente hasta el día en que empieza el nuevo. Devuelve la copia
+    cerrada."""
+    return ValorVigente(
+        clave=ultimo.clave,
+        contenido=ultimo.contenido,
+        desde=ultimo.desde,
+        hasta=desde,
+        registrado_por=ultimo.registrado_por,
+        registrado_en=ultimo.registrado_en,
+    )
 
 
 def costo_de_variante(

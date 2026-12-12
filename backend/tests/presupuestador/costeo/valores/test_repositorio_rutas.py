@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 
 from adapters.costeo.repositorio_rutas import RepositorioDeRutas
-from domain.costeo.valores.vigencia import RepositorioDeValores
+from domain.costeo.repositories import RepositorioDeValores
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 
 AHORA = datetime(2026, 11, 29, 12)
