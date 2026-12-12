@@ -29,7 +29,7 @@ testpaths = ["tests"]
 addopts = "-p no:cacheprovider"
 
 [tool.coverage.run]
-source = ["cotizaciones"]
+source = ["src/cotizaciones", "src/domain/cotizaciones", "src/application/cotizaciones", "src/adapters/cotizaciones"]
 branch = true
 
 [tool.coverage.report]
