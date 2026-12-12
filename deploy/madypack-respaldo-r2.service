@@ -30,7 +30,7 @@ Environment=EXPORT_COTIZACIONES_GRUPO=madypack-exportes
 SupplementaryGroups=madypack-exportes
 # R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID y R2_SECRET_ACCESS_KEY (secretos: no se copian a ningún otro lado).
 EnvironmentFile=-/etc/madypack/r2.env
-ExecStart=/opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.subir_respaldo_r2
+ExecStart=/opt/apache/madypack/venv/bin/python -m infrastructure.operacion.subir_respaldo_r2
 NoNewPrivileges=true
 PrivateDevices=true
 MemoryMax=256M

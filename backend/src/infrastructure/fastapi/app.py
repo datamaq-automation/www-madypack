@@ -38,13 +38,13 @@ from application.cotizaciones.puertos import (
     VerificadorHumano,
 )
 from application.cotizaciones.registrar_cotizacion import Politica, RegistrarCotizacion
-from cotizaciones.infrastructure import constructor_precios
-from cotizaciones.infrastructure.asistente import router_asistente
-from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
-from cotizaciones.infrastructure.constructor_precios import SinConfiguracion
-from cotizaciones.infrastructure.reloj import RelojSistema
-from cotizaciones.infrastructure.version import commit_desplegado
 from domain.cotizaciones.widget import configuracion_publica, widget_del_sitio
+from infrastructure.fastapi import constructor_precios
+from infrastructure.fastapi.asistente import router_asistente
+from infrastructure.fastapi.constructor_precios import SinConfiguracion
+from infrastructure.operacion.reloj import RelojSistema
+from infrastructure.operacion.version import commit_desplegado
+from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
 
 log = logging.getLogger("cotizaciones")
 

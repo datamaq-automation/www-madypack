@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Supresión de los datos de una persona a pedido (Ley 25.326, derecho de supresión).
 
-Uso: python -m cotizaciones.infrastructure.suprimir --email DIRECCION [--simular] [--db RUTA]
+Uso: python -m infrastructure.operacion.suprimir --email DIRECCION [--simular] [--db RUTA]
      [--ahora ISO]
 
 Qué hace:
@@ -25,9 +25,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from cotizaciones.infrastructure.config import cargar_ajustes
-from cotizaciones.infrastructure.reloj import RelojSistema
-from cotizaciones.infrastructure.respaldar_base import DESTINO_POR_DEFECTO
+from infrastructure.operacion.reloj import RelojSistema
+from infrastructure.operacion.respaldar_base import DESTINO_POR_DEFECTO
+from infrastructure.settings.config import cargar_ajustes
 
 _TABLA_CONSTANCIA = (
     "CREATE TABLE IF NOT EXISTS supresiones ("

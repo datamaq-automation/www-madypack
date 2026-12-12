@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Comando del export diario agregado de cotizaciones: fecha, total y estado. Sin datos personales.
 
-Uso: python -m cotizaciones.infrastructure.exportar_cotizaciones [--fecha AAAA-MM-DD]
+Uso: python -m infrastructure.operacion.exportar_cotizaciones [--fecha AAAA-MM-DD]
 
 Escribe un archivo por día de negocio: <directorio>/AAAA-MM-DD.json, para tener historial.
 
@@ -30,8 +30,6 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
-from cotizaciones.infrastructure.config import RAIZ_REPO, cargar_ajustes
-from cotizaciones.infrastructure.reloj import RelojSistema
 from domain.cotizaciones.canales import canal_de
 from domain.cotizaciones.exportes import (
     HORAS_SIN_RESPONDER_POR_DEFECTO,
@@ -42,6 +40,8 @@ from domain.cotizaciones.exportes import (
     dia_de_ayer,
     dia_de_negocio,
 )
+from infrastructure.operacion.reloj import RelojSistema
+from infrastructure.settings.config import RAIZ_REPO, cargar_ajustes
 
 DIRECTORIO_SALIDA_POR_DEFECTO = RAIZ_REPO / "datos" / "exportes"
 

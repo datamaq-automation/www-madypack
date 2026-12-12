@@ -85,7 +85,7 @@ def entorno(tmp_path: Path) -> Iterator[dict[str, object]]:
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "cotizaciones.infrastructure.app:crear_app_desde_entorno",
+                "infrastructure.fastapi.app:crear_app_desde_entorno",
                 "--factory",
                 "--host",
                 "127.0.0.1",

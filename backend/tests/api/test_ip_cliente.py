@@ -14,9 +14,9 @@ from adapters.cotizaciones.api.ip_cliente import (
     ip_del_cliente,
     parsear_redes,
 )
-from cotizaciones.infrastructure.app import crear_app
-from cotizaciones.infrastructure.config import Ajustes
 from domain.catalogo.opciones import MEDIDAS
+from infrastructure.fastapi.app import crear_app
+from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
 
 CONFIANZA = parsear_redes("127.0.0.1,::1,10.0.0.0/8")

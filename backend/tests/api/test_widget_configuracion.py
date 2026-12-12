@@ -11,8 +11,8 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from cotizaciones.infrastructure.app import crear_app
-from cotizaciones.infrastructure.config import Ajustes
+from infrastructure.fastapi.app import crear_app
+from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
 
 URL = "https://chat.ejemplo.test"

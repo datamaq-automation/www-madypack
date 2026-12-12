@@ -11,7 +11,7 @@ en el release para la cabecera `script-src`. El hash es un valor de cabecera, no
 página.
 
 Uso (lo llama `deploy/instalar.sh`):
-    python -m cotizaciones.infrastructure.csp_importmap <carpeta_frontend> <salida.txt>
+    python -m infrastructure.operacion.csp_importmap <carpeta_frontend> <salida.txt>
 La salida tiene una línea por HTML con importmap: `<archivo>` TAB `sha256-<base64>`. Sin importmap,
 no escribe.
 """

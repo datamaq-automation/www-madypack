@@ -10,7 +10,7 @@
   `retencion_hasta` vencido se borran. Una base sin esas tablas (anterior al asistente) no cuenta.
 
 Funciones puras de acceso a la base, sin reloj ni argumentos de línea de comando. Las usa el comando
-`cotizaciones.infrastructure.retencion`.
+`infrastructure.operacion.retencion`.
 """
 
 from __future__ import annotations

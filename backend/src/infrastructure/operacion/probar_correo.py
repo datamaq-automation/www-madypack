@@ -15,8 +15,8 @@ from datetime import UTC, datetime
 
 from application.cotizaciones.modelos import Mensaje
 from application.cotizaciones.puertos import Correo, ErrorDeEnvio
-from cotizaciones.infrastructure.app import construir_correo
-from cotizaciones.infrastructure.config import Ajustes, cargar_ajustes
+from infrastructure.fastapi.app import construir_correo
+from infrastructure.settings.config import Ajustes, cargar_ajustes
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 

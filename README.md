@@ -86,7 +86,7 @@ los reenvía:
 - Es seguro ejecutarlo dos veces o en paralelo: cada envío se reclama antes de salir, así que no se manda dos veces.
 - La salida muestra solo conteos. Los logs solo tienen ids, nunca datos personales.
 - Código de salida: 0 ok, 1 hubo fallos (quedan pendientes para la próxima corrida), 2 uso incorrecto.
-- En Windows: `backend\.venv\Scripts\python -m cotizaciones.infrastructure.reenviar_pendientes --confirmar`
+- En Windows: `backend\.venv\Scripts\python -m infrastructure.operacion.reenviar_pendientes --confirmar`
   (desde `backend/`, con `PYTHONPATH=src`). `run.ps1` todavía no tiene el subcomando.
 
 ## Respaldar la base

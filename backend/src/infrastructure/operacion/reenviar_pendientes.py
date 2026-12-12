@@ -17,9 +17,9 @@ from collections.abc import Callable, Sequence
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.puertos import Correo
 from application.cotizaciones.reenviar_pendientes import ReenviarPendientes, Resumen
-from cotizaciones.infrastructure.app import construir_correo
-from cotizaciones.infrastructure.config import Ajustes, cargar_ajustes
-from cotizaciones.infrastructure.reloj import RelojSistema
+from infrastructure.fastapi.app import construir_correo
+from infrastructure.operacion.reloj import RelojSistema
+from infrastructure.settings.config import Ajustes, cargar_ajustes
 
 
 def ejecutar_reenvio(

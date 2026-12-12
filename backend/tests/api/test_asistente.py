@@ -134,7 +134,7 @@ class _Turnstile:
 def test_turnstile_al_crear_la_conversacion(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, veredicto: Any, codigo: int
 ) -> None:
-    from cotizaciones.infrastructure import app as modulo_app
+    from infrastructure.fastapi import app as modulo_app
 
     monkeypatch.setattr(modulo_app, "construir_verificador", lambda _a: _Turnstile(veredicto))
     cliente = _con_asistente(tmp_path)

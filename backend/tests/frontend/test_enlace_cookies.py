@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from cotizaciones.infrastructure.config import RAIZ_REPO
+from infrastructure.settings.config import RAIZ_REPO
 
 PORTADA = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
 GENERICOS = {"más información", "ver más", "leer más", "click aquí", "acá", "aquí"}

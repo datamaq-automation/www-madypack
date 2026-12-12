@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic.fields import FieldInfo
 
-from cotizaciones.infrastructure.config import Ajustes
+from infrastructure.settings.config import Ajustes
 
 DEPLOY = Path(__file__).resolve().parents[3] / "deploy"
 # Variables de Ajustes que no se fijan en el entorno de staging (tienen valor por defecto o las
@@ -60,7 +60,7 @@ def test_unidad_arranca_uvicorn_en_loopback_con_dos_workers() -> None:
     lineas = (DEPLOY / "staging-madypack.service").read_text(encoding="utf-8").splitlines()
     exec_start = next(linea for linea in lineas if linea.startswith("ExecStart="))
     assert "--factory" in exec_start
-    assert "cotizaciones.infrastructure.app:crear_app_desde_entorno" in exec_start
+    assert "infrastructure.fastapi.app:crear_app_desde_entorno" in exec_start
     assert "--host 127.0.0.1" in exec_start
     assert "--port 8002" in exec_start
     assert "--workers 2" in exec_start

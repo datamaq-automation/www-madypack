@@ -11,9 +11,9 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from adapters.cotizaciones.api.endurecimiento import MAX_CAMPOS
-from cotizaciones.infrastructure.app import crear_app
-from cotizaciones.infrastructure.config import Ajustes
 from domain.catalogo.opciones import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
+from infrastructure.fastapi.app import crear_app
+from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
 
 RAIZ_REPO = Path(__file__).resolve().parents[3]
