@@ -6,11 +6,11 @@ from decimal import Decimal
 
 import pytest
 
-from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from catalogo.valores import Combinacion, Medida
 from cotizaciones.application.estimar_valor import EstimarValorConversion
 from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.valores import Combinacion, Medida
 from tests.application.fakes import (
     PreciosFalsos,
     RelojFijo,

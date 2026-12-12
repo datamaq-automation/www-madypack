@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from catalogo.valores import todas_las_combinaciones
 from cotizaciones.adapters.precios.correspondencia import (
     RUTA_POR_DEFECTO,
     CorrespondenciaInvalida,
     cargar_correspondencia,
 )
+from domain.catalogo.valores import todas_las_combinaciones
 
 
 def test_el_archivo_versionado_asigna_un_codigo_unico_a_cada_una_de_las_80() -> None:

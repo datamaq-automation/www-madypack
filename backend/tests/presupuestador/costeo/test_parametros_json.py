@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from catalogo.formato import FormatoBolsa
+from domain.catalogo.formato import FormatoBolsa
 from domain.costeo.costeador import Costeador
 from presupuestador.costeo.adapters.parametros_json import ParametrosJson
 

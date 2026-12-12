@@ -7,9 +7,9 @@ from decimal import Decimal
 
 import pytest
 
-from catalogo.valores import Cantidad, Combinacion, Medida
 from cotizaciones.infrastructure.cotizador_asistente import CotizadorConFuentePrecios
 from domain.asistente.gramatica import Slots
+from domain.catalogo.valores import Cantidad, Combinacion, Medida
 from tests.application.fakes import PreciosFalsos
 
 COMBINACION = Combinacion(

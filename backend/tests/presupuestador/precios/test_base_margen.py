@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 import yaml
 
-from catalogo.valores import Cantidad, Combinacion, Medida
+from domain.catalogo.valores import Cantidad, Combinacion, Medida
 from presupuestador.composicion import precios_desde_archivo
 from presupuestador.precios.adapters.parametros_precios import ParametrosDePrecios
 from presupuestador.precios.application.precios_costo_mas_margen import PreciosCostoMasMargen

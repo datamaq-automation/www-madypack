@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
+from domain.catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
 
 RAIZ = Path(__file__).resolve().parents[3]
 INDEX = (RAIZ / "frontend" / "index.html").read_text(encoding="utf-8")

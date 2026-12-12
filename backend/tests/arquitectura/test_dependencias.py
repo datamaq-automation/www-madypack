@@ -50,6 +50,9 @@ CAPAS_PERMITIDAS = {
 def _canonico(modulo: str) -> str:
     """`domain.<contexto>.x` es el dominio de `presupuestador.<contexto>`: se compara como tal."""
     partes = modulo.split(".")
+    if partes[:2] == ["domain", "catalogo"]:
+        # Núcleo compartido (#586, M1): domain/catalogo es el mismo `catalogo` de la regla.
+        return ".".join(partes[1:])
     if partes[0] == "domain" and len(partes) >= 2:
         return ".".join(["presupuestador", partes[1], "dominio", *partes[2:]])
     return modulo
@@ -105,7 +108,7 @@ def _violaciones(paquete: str) -> list[str]:
 
 
 def test_catalogo_solo_importa_biblioteca_estandar_y_a_si_mismo() -> None:
-    assert _violaciones("catalogo") == []
+    assert _violaciones("domain/catalogo") == []
 
 
 def test_presupuestador_respeta_las_capas_y_los_contextos() -> None:

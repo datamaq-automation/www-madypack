@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from catalogo.formato import FormatoBolsa, cutoff_cm
+from domain.catalogo.formato import FormatoBolsa, cutoff_cm
 from domain.costeo.parametros import ParametrosDePegamento
 
 SOLAPA = "solapa"

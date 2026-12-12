@@ -5,7 +5,7 @@ from itertools import product
 
 import pytest
 
-from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.precios.correspondencia_sku import (
     GRAMAJE_POR_DEFECTO,
     MODELO_POR_MEDIDA,

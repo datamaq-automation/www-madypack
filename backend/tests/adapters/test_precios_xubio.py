@@ -10,7 +10,6 @@ from typing import Any
 
 import pytest
 
-from catalogo.valores import Cantidad, todas_las_combinaciones
 from cotizaciones.adapters.precios.correspondencia import Correspondencia
 from cotizaciones.adapters.precios.precios_xubio import (
     ClienteXubioHttp,
@@ -18,6 +17,7 @@ from cotizaciones.adapters.precios.precios_xubio import (
     PreciosXubio,
 )
 from cotizaciones.application.puertos import FuentePrecios
+from domain.catalogo.valores import Cantidad, todas_las_combinaciones
 
 A, B = list(todas_las_combinaciones())[:2]
 LISTA = {

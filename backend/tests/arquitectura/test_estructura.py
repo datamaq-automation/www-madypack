@@ -68,7 +68,7 @@ def _infracciones_de_dominio(src: Path) -> list[str]:
             raiz, *resto = modulo.split(".")
             if raiz in sys.stdlib_module_names or raiz == "catalogo":
                 continue
-            if raiz == "domain" and resto[:1] == [contexto]:
+            if raiz == "domain" and resto[:1] in ([contexto], ["catalogo"]):
                 continue
             fallas.append(f"{archivo.relative_to(src)} importa {modulo}")
     return fallas

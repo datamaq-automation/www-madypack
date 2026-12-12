@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from catalogo.formato import (
+from domain.catalogo.formato import (
     ANCHOS_MM,
     FormatoBolsa,
     ancho_de_bobina_cm,
