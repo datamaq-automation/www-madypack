@@ -135,7 +135,7 @@ Ninguno supera 400 líneas. Si el PR 2 se pasa, se parte en 2a (registro) y 2b (
 ## 9. Qué tiene que pasar primero con el repo
 
 Antes de implementar el PR 1:
-1. `backend/src/cotizaciones/domain/cotizacion.py` está vacío en el worktree. El índice tiene la
+1. `backend/src/domain/cotizaciones/cotizacion.py` está vacío en el worktree. El índice tiene la
    versión completa (blob `f03a00d`, 5411 bytes). Restaurarlo con `git checkout -- <ruta>` es
    lo que lo devuelve, pero **no debe hacerse mientras la otra sesión (`2117bbc4`) tenga cambios
    en curso en el árbol** (~235 cambios). Lo decide el dueño.

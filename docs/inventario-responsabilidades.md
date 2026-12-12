@@ -39,12 +39,12 @@ mantenimiento. No cambia ningún valor de precio, margen ni tarifa. Rollback: re
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
-| `cotizaciones/domain/cotizacion.py` | Validación del formulario | No guarda | No aplica | propio | 191 |
-| `cotizaciones/application/registrar_cotizacion.py` | Caso de uso: antispam, límite por IP, verificación, guardado y envío | SQLite (cotizaciones) | Cliente y presupuesto van a Xubio al aceptar | propio (captura); copia a Xubio, ver sección 2 | 354 |
-| `cotizaciones/adapters/persistencia/sqlite.py`, `esquema.py`, `utiles.py` | Repositorio de cotizaciones | SQLite | — | propio | 326 + 87 + 213 |
-| `cotizaciones/adapters/api/*` | Rutas HTTP, endurecimiento, IP del cliente | No guarda | — | propio | 198 + 137 + 83 |
-| `cotizaciones/adapters/verificacion/turnstile.py`, `adapters/resenas/google_places.py` | Verificación humana y reseñas | Externo | — | propio | 81 + 159 |
-| `cotizaciones/infrastructure/*` (app, config, respaldo, purga, export, estado comercial, verificación de respaldo) | Operación del servicio | Archivos de respaldo y export | — | propio (operación) | ~2 654 en total |
+| `domain/cotizaciones/cotizacion.py` | Validación del formulario | No guarda | No aplica | propio | 191 |
+| `application/cotizaciones/registrar_cotizacion.py` | Caso de uso: antispam, límite por IP, verificación, guardado y envío | SQLite (cotizaciones) | Cliente y presupuesto van a Xubio al aceptar | propio (captura); copia a Xubio, ver sección 2 | 354 |
+| `adapters/cotizaciones/persistencia/sqlite.py`, `esquema.py`, `utiles.py` | Repositorio de cotizaciones | SQLite | — | propio | 326 + 87 + 213 |
+| `adapters/cotizaciones/api/*` | Rutas HTTP, endurecimiento, IP del cliente | No guarda | — | propio | 198 + 137 + 83 |
+| `adapters/cotizaciones/verificacion/turnstile.py`, `adapters/resenas/google_places.py` | Verificación humana y reseñas | Externo | — | propio | 81 + 159 |
+| `infrastructure/fastapi/`, `infrastructure/settings/` y `infrastructure/operacion/*` (app, config, respaldo, purga, export, estado comercial, verificación de respaldo) | Operación del servicio | Archivos de respaldo y export | — | propio (operación) | ~2 654 en total |
 | `backend/tools/informe_evidencia.py`, `backend/tools/datos_sinteticos.py` | Informe de evidencia y datos de prueba: herramientas bajo demanda, fuera del producto (#382) | Sin datos reales | — | propio (herramienta; 6.3 opción B, hecho) | 226 + 210 |
 | `frontend/` | Sitio público estático | Ninguno | — | propio | 72 archivos |
 
@@ -52,10 +52,10 @@ mantenimiento. No cambia ningún valor de precio, margen ni tarifa. Rollback: re
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
-| `cotizaciones/domain/bandeja_salida.py` | Encola y reintenta envíos a Xubio (idempotente) | Memoria / SQLite | Xubio recibe el presupuesto | consumo de Xubio por puerto | 126 |
-| `cotizaciones/application/puertos.py` | Puertos: repositorio, correo, reloj, fuente de precios | — | — | propio (contrato) | 122 |
-| `cotizaciones/adapters/xubio/clientes_presupuestos_memoria.py` | `ClientesPort` y `PresupuestosPort` en memoria | Memoria | Clientes y presupuestos son de Xubio | consumo de Xubio por puerto (sin cablear) | 47 |
-| `cotizaciones/adapters/precios/cliente_xubio_oficial.py`, `precios_xubio.py` | Lee listas de precios de Xubio | Ninguno propio | Listas de precios de Xubio | consumo de Xubio por puerto | 87 + 120 |
+| `domain/cotizaciones/bandeja_salida.py` | Encola y reintenta envíos a Xubio (idempotente) | Memoria / SQLite | Xubio recibe el presupuesto | consumo de Xubio por puerto | 126 |
+| `application/cotizaciones/puertos.py` | Puertos: repositorio, correo, reloj, fuente de precios | — | — | propio (contrato) | 122 |
+| `adapters/cotizaciones/xubio/clientes_presupuestos_memoria.py` | `ClientesPort` y `PresupuestosPort` en memoria | Memoria | Clientes y presupuestos son de Xubio | consumo de Xubio por puerto (sin cablear) | 47 |
+| `adapters/cotizaciones/precios/cliente_xubio_oficial.py`, `precios_xubio.py` | Lee listas de precios de Xubio | Ninguno propio | Listas de precios de Xubio | consumo de Xubio por puerto | 87 + 120 |
 | `presupuestador/costeo/adapters/gastos_xubio.py` | Traduce asientos contables de Xubio a renglones de gasto | Ninguno propio | Asientos contables: sí (lectura) | consumo de Xubio por puerto (cliente HTTP pendiente de endpoint, #149) | 135 |
 
 ## 3. Costeo (costos, márgenes, capacidad, rutas, producción)

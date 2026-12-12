@@ -7,7 +7,7 @@ Decisión del dueño (23/11/2026, opción A) y decisión técnica posterior: la 
 ## Diagrama
 
 ```
- uvicorn ──► cotizaciones.infrastructure.app:crear_app_desde_entorno
+ uvicorn ──► infrastructure.fastapi.app:crear_app_desde_entorno
                  │
                  │  lee PRECIOS_CONSTRUCTOR (por defecto vacía)
                  │  carga "infrastructure.composicion.precios:construir" con importlib
@@ -51,11 +51,11 @@ Sin `PRECIOS_CONSTRUCTOR`, la app arranca con `SinConfiguracion` (SinPrecios). A
 Nunca muestra costos, márgenes ni parámetros. Si hubo respaldo, agrega `"solicitada": "costeador_yaml"`.
 
 ## Cómo agregar una fuente nueva
-1. Implementar el puerto `FuentePrecios` (`cotizaciones/application/puertos.py`): un atributo `origen` y `precio_unitario(combinacion, cantidad) -> Decimal | None`. Devolver `None` cuando no haya precio; nunca inventar.
+1. Implementar el puerto `FuentePrecios` (`application/cotizaciones/puertos.py`): un atributo `origen` y `precio_unitario(combinacion, cantidad) -> Decimal | None`. Devolver `None` cuando no haya precio; nunca inventar.
 2. Escribir una fábrica `def _mi_fuente(entorno) -> FuentePrecios` en `infrastructure/composicion/fuentes_precios.py` y registrarla en `REGISTRO` con su nombre. Si el constructor falla con `ParametrosInvalidos`, `ValueError` u `OSError`, la composición cae a `sin_precios` y lo registra.
 3. Si el nombre todavía no está implementado, dejarlo en `RESERVADAS` con el motivo: elegirlo impide arrancar con un mensaje claro.
 4. Tests en `backend/tests/composicion/` con datos ficticios en `tmp_path`. Nada real entra al repo (`tests/test_parametros_no_versionados.py`).
-5. Si la fuente necesita dependencias nuevas, van en `presupuestador` o en `cotizaciones/adapters`, nunca en `cotizaciones/domain`.
+5. Si la fuente necesita dependencias nuevas, van en `presupuestador` o en `adapters/cotizaciones`, nunca en `domain/cotizaciones`.
 
 ## Reglas de arquitectura (`backend/tests/arquitectura/test_dependencias.py`)
 - `cotizaciones` no importa estáticamente ni `infrastructure.composicion` ni `presupuestador`. Esto lo verifica `test_cotizaciones_no_importa_estaticamente_ni_composicion_ni_presupuestador`.

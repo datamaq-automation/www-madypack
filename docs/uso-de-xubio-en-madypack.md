@@ -69,7 +69,7 @@ consulta no se pierda si Xubio no responde, y en qué etapas se migra. No cambia
 | Stock | No se guarda | — | No |
 | Costeo, sistemas de costo, capacidad, margen, remuneraciones | Cálculo interno | `presupuestador/`, `remuneraciones/` | No (Xubio no los tiene) |
 | Gastos por cuenta y centro | Lectura de asientos (en curso) | GastosPort | Lectura, no duplica |
-| Respaldo y retención | Respaldo de la base; purga a los 12 meses; IP 90 días | `cotizaciones/infrastructure` | Desaparece con el destino |
+| Respaldo y retención | Respaldo de la base; purga a los 12 meses; IP 90 días | `infrastructure/operacion` | Desaparece con el destino |
 
 ## 2. Duplicación real frente a captura legítima
 
