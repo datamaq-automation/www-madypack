@@ -15,7 +15,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from catalogo.valores import Combinacion
+from domain.catalogo.valores import Combinacion
 from domain.costeo.produccion.rutas import Ruta, costo_de_ruta
 
 CON_MANIJA = "Con manija"

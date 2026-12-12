@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from catalogo.valores import Combinacion, Medida, todas_las_combinaciones
+from domain.catalogo.valores import Combinacion, Medida, todas_las_combinaciones
 from domain.costeo.costeador import Costeador
 from presupuestador.costeo.adapters.parametros_combinacion_json import (
     ParametrosDeCombinacionJson,

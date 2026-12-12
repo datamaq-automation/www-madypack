@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from catalogo.opciones import (
+from domain.catalogo.opciones import (
     CANTIDAD_MAXIMA,
     LOGOS,
     MANIJAS,

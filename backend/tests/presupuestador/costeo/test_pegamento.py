@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from catalogo.formato import FormatoBolsa
+from domain.catalogo.formato import FormatoBolsa
 from domain.costeo.pegamento import (
     FONDO,
     SOLAPA,

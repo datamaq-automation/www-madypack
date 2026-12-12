@@ -13,9 +13,9 @@ import logging
 from decimal import Decimal
 from typing import Protocol
 
-from catalogo.valores import Cantidad, Combinacion, Medida
 from cotizaciones.application.puertos import FuentePrecios
 from cotizaciones.domain.valor import es_precio_utilizable, redondear_a_centena
+from domain.catalogo.valores import Cantidad, Combinacion, Medida
 
 log = logging.getLogger("asistente")
 

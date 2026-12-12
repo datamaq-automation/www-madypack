@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from catalogo.valores import Cantidad, Combinacion
+from domain.catalogo.valores import Cantidad, Combinacion
 
 
 @dataclass(frozen=True, slots=True)

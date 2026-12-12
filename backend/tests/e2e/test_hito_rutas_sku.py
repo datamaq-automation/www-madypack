@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 
-from catalogo.valores import Combinacion, Medida
+from domain.catalogo.valores import Combinacion, Medida
 from domain.costeo.produccion.rutas import Etapa, Ruta, TipoEtapa
 from domain.costeo.variantes.costo_por_variante import costo_de_variante
 from domain.precios.correspondencia_sku import sku_de_combinacion

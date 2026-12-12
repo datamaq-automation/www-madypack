@@ -10,10 +10,10 @@ from typing import Any
 
 import pytest
 
-from catalogo.valores import Cantidad, todas_las_combinaciones
 from composicion import fuentes_precios as fp
 from cotizaciones.adapters.precios.correspondencia import cargar_correspondencia
 from cotizaciones.adapters.precios.precios_xubio import ErrorListaPrecios, PreciosXubio
+from domain.catalogo.valores import Cantidad, todas_las_combinaciones
 
 TOKEN = "tok-secreto-de-prueba-0123456789"
 URL_LOOPBACK = "http://127.0.0.1:8201"

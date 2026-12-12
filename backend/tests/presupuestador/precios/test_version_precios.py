@@ -4,7 +4,7 @@
 from datetime import date
 from decimal import Decimal
 
-from catalogo.valores import Cantidad, todas_las_combinaciones
+from domain.catalogo.valores import Cantidad, todas_las_combinaciones
 from presupuestador.composicion import version_de
 from presupuestador.precios.application.precios_costo_mas_margen import PreciosCostoMasMargen
 

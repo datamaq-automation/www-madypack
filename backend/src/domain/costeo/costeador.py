@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from catalogo.formato import FormatoBolsa, ancho_de_bobina_cm, motivos_de_rechazo
+from domain.catalogo.formato import FormatoBolsa, ancho_de_bobina_cm, motivos_de_rechazo
 from domain.costeo.mano_de_obra import (
     mano_de_obra_fija_absorbida,
     mano_de_obra_variable,
