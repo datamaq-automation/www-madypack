@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any, Final
@@ -133,6 +133,59 @@ MEDIOS_PAGO_GOOGLE: Final = frozenset({"cpc", "ppc", "paid", "paidsearch", "paid
 MEDIOS_PAGO: Final = MEDIOS_PAGO_GOOGLE | frozenset({"paid_social", "display"})
 
 FUENTES_DIRECTAS: Final = frozenset({"", "directo", "(direct)"})
+
+VERSION_ESQUEMA: Final = 9
+
+# Canal de entrada (v8, SPEC 20). Mismos valores que `application.modelos.CANALES_ENTRADA`; se
+# repiten acá porque `domain/` no importa de `application/`. Siempre aparecen, aunque valgan 0.
+CANALES_ENTRADA: Final[tuple[str, ...]] = ("formulario", "correo", "asistente")
+
+# Seguimiento comercial (v7, ISO 9001). Mismos estados que `application.modelos`; se repiten acá
+# porque `domain/` no importa de `application/`. Siempre aparecen en el archivo, aunque valgan 0.
+ESTADOS_COMERCIALES: Final[tuple[str, ...]] = (
+    "nueva",
+    "contactada",
+    "cotizada",
+    "ganada",
+    "perdida",
+)
+
+HORAS_SIN_RESPONDER_POR_DEFECTO: Final = 24
+
+# Motivos de rechazo de un envío (v4; `minimo` desde v5, `verificacion*` desde v6). Siempre
+# aparecen en el archivo, aunque valgan 0.
+# Sin datos personales: solo cuántos, por día y motivo.
+MOTIVOS_RECHAZO: Final[tuple[str, ...]] = (
+    "honeypot",
+    "rapido",
+    "limite",
+    "minimo",
+    "verificacion",
+    "verificacion_no_disponible",
+)
+
+# Estados del mail (estado_mail). Siempre aparecen en el archivo, aunque su conteo sea 0.
+ESTADOS_MAIL: Final[tuple[str, ...]] = ("pendiente", "enviado")
+
+# Día de negocio: Argentina, sin horario de verano desde 2009.
+ZONA_NEGOCIO: Final = timezone(timedelta(hours=-3))
+
+Fila = tuple[str, str] | tuple[str, str, Decimal | None]
+
+# (canal de atribución, papel, manija, medida, unidades) de una línea de bolsa del día (v9).
+LineaDeBolsa = tuple[str, str, str, str, int]
+
+DIMENSIONES_BOLSA: Final[tuple[str, ...]] = ("papel", "manija", "medida")
+
+
+@dataclass(frozen=True, slots=True)
+class Seguimiento:
+    """Lo que el export necesita del seguimiento de una cotización. Sin datos personales."""
+
+    estado: str
+    creada_en: datetime
+    primera_respuesta_en: datetime | None = None
+
 
 CENTAVO = Decimal("0.01")
 
