@@ -6,9 +6,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from decimal import ROUND_HALF_UP, Decimal
 
-from domain.catalogo.services import cutoff_cm
+from domain.catalogo.services import ancho_de_bobina_cm, cutoff_cm
 from domain.catalogo.value_objects import FormatoBolsa
 from domain.costeo.repositories import (
+    ParametrosDeCosteo,
+    ParametrosDeManoDeObra,
     ParametrosDePegamento,
 )
 from domain.costeo.value_objects import (
@@ -33,6 +35,81 @@ def financieros_por_bolsa(
     if bolsas_por_mes <= 0:
         raise ValueError("la capacidad normal debe ser positiva")
     return (importe_mensual / bolsas_por_mes).quantize(CENTAVO, rounding=ROUND_HALF_UP)
+
+
+def bolsas_buenas_por_hora(
+    maquina: str, bolsas: int, produccion: ParametrosDeManoDeObra, calidad: ParametrosDeCosteo
+) -> Decimal:
+    tasa = (
+        produccion.velocidad_ideal_por_hora(maquina)
+        * produccion.disponibilidad(maquina)
+        * produccion.performance(maquina)
+        * calidad.calidad(bolsas)
+    )
+    if tasa <= 0:
+        raise ValueError(f"la máquina {maquina!r} no produce bolsas buenas por hora")
+    return tasa
+
+
+def _por_bolsa(
+    costo_hora: Decimal,
+    maquina: str,
+    bolsas: int,
+    produccion: ParametrosDeManoDeObra,
+    calidad: ParametrosDeCosteo,
+) -> Decimal:
+    if bolsas <= 0:
+        raise ValueError(f"la tirada debe tener bolsas: {bolsas}")
+    tasa = bolsas_buenas_por_hora(maquina, bolsas, produccion, calidad)
+    preparacion = produccion.horas_de_preparacion(maquina) / bolsas
+    return costo_hora * (preparacion + 1 / tasa)
+
+
+def mano_de_obra_variable(
+    maquina: str, bolsas: int, produccion: ParametrosDeManoDeObra, calidad: ParametrosDeCosteo
+) -> Decimal:
+    """Mano de obra variable por bolsa buena: entra al costo marginal."""
+    return _por_bolsa(produccion.costo_hora_variable(maquina), maquina, bolsas, produccion, calidad)
+
+
+def mano_de_obra_fija_absorbida(
+    maquina: str, bolsas: int, produccion: ParametrosDeManoDeObra, calidad: ParametrosDeCosteo
+) -> Decimal:
+    """Mano de obra fija absorbida por bolsa buena: costo estándar, solo informativo."""
+    return _por_bolsa(produccion.costo_hora_fijo(maquina), maquina, bolsas, produccion, calidad)
+
+
+def superficie_cm2(formato: FormatoBolsa, ancho_bobina_cm: Decimal) -> Decimal:
+    """Superficie de papel de una bolsa: ancho de bobina por cutoff."""
+    return ancho_bobina_cm * cutoff_cm(formato)
+
+
+def peso_teorico_g(formato: FormatoBolsa, ancho_bobina_cm: Decimal) -> Decimal:
+    """Peso de papel de una bolsa sin merma: superficie por gramaje."""
+    return superficie_cm2(formato, ancho_bobina_cm) / _CM2_POR_M2 * formato.gramaje
+
+
+def papel_comprado_g(formato: FormatoBolsa, ancho_bobina_cm: Decimal, calidad: Decimal) -> Decimal:
+    """Papel a comprar por bolsa buena: peso teórico dividido por Q."""
+    if not 0 < calidad <= 1:
+        raise ValueError(f"calidad fuera de (0, 1]: {calidad}")
+    return peso_teorico_g(formato, ancho_bobina_cm) / calidad
+
+
+def costo_papel(
+    formato: FormatoBolsa,
+    parametros: ParametrosDeCosteo,
+    bolsas: int,
+    ancho_bobina_cm: Decimal | None = None,
+) -> Decimal:
+    """Costo del papel por bolsa buena de una tirada de `bolsas` (define Q).
+
+    Sin ancho de bobina explícito usa la solapa por defecto.
+    """
+    if ancho_bobina_cm is None:
+        ancho_bobina_cm = ancho_de_bobina_cm(formato, parametros.solapa_cm())
+    gramos = papel_comprado_g(formato, ancho_bobina_cm, parametros.calidad(bolsas))
+    return gramos / _G_POR_KG * parametros.precio_del_kilo_de_papel(formato.color)
 
 
 def superficie_encolada_cm2(formato: FormatoBolsa, aplicacion: str, solapa_cm: Decimal) -> Decimal:

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.costeo.mano_de_obra import (
+from domain.costeo.services import (
     bolsas_buenas_por_hora,
     mano_de_obra_fija_absorbida,
     mano_de_obra_variable,
