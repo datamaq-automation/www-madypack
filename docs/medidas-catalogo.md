@@ -2,7 +2,7 @@
 
 Estado (29/11/2026). El ancho real de cada medida está en la tabla `_ANCHO_REAL_MM`
 (`backend/src/presupuestador/costeo/application/costo_de_combinacion.py`). El texto público de la medida es el del
-catálogo (`backend/src/catalogo/opciones.py`).
+catálogo (`backend/src/domain/catalogo/value_objects.py`).
 
 | Medida (texto público) | Ancho real | Peso por bolsa, papel kraft 100 g | Estado del dato |
 |---|---|---|---|

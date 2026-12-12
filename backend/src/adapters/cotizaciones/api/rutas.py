@@ -23,7 +23,7 @@ from application.cotizaciones.modelos import CanalEntrada, Resultado
 from application.cotizaciones.presentacion import PRESENTACION_VIGENTE
 from application.cotizaciones.puertos import FuenteResenas
 from application.cotizaciones.registrar_cotizacion import Entrada, RegistrarCotizacion
-from domain.catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.cotizaciones.impuestos import DesgloseIva
 from domain.cotizaciones.resenas import Resenas
 

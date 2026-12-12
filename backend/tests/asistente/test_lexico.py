@@ -18,7 +18,7 @@ from domain.asistente.lexico import (
 )
 from domain.asistente.medidas import MedidaEscrita
 from domain.asistente.normalizacion import normalizar
-from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES, TEXTOS_ANTERIORES
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, TEXTOS_ANTERIORES
 
 LEXICO = Lexico()
 

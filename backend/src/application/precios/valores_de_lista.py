@@ -21,7 +21,7 @@ from decimal import Decimal, InvalidOperation
 from itertools import product
 from typing import Protocol
 
-from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.precios.correspondencia_sku import gramaje_de_combinacion
 
 PREFIJO = "lista"

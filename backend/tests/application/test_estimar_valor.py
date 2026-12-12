@@ -8,8 +8,8 @@ import pytest
 
 from application.cotizaciones.estimar_valor import CanalSinEstrategia, EstimarValorConversion
 from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.catalogo.valores import Cantidad, Combinacion, Medida
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.cotizaciones.valor import LineaPedido
 from tests.application.fakes import PreciosFalsos
 

@@ -9,8 +9,8 @@ from application.costeo.ruta_de_combinacion import (
     costo_de_bolsa_por_ruta,
     nombre_ruta_por_defecto,
 )
-from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.catalogo.valores import Combinacion, Medida
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.costeo.produccion.rutas import Etapa, Ruta, TipoEtapa
 from domain.costeo.valores.vigencia import RepositorioDeValores
 

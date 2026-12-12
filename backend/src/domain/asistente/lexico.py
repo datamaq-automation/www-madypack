@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Léxico del dominio (SPEC 20): palabras del cliente a valores del catálogo.
 
-Los valores salen de `catalogo.opciones` (fuente de verdad única). Las formas son las palabras
+Los valores salen de `catalogo.value_objects` (fuente de verdad única). Las formas son las palabras
 que usa la gente para pedirlos. La búsqueda es por raíz (`morfologia.raiz`), así que alcanza con
 una forma por palabra. Si una palabra no aparece, se corrige un error de tipeo contra el léxico:
 distancia de edición 1 (2 en palabras de más de 7 letras), con la misma última letra y solo si
@@ -17,7 +17,7 @@ from typing import Final
 
 from domain.asistente.medidas import PATRON_MEDIDA, MedidaEscrita, leer_medida
 from domain.asistente.morfologia import raiz
-from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES, TEXTOS_ANTERIORES
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, TEXTOS_ANTERIORES
 
 CATEGORIAS: Final = ("producto", "material", "papel", "manija", "logo", "negacion")
 

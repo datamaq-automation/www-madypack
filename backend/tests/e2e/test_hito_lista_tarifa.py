@@ -13,7 +13,7 @@ from typing import Any, cast
 
 from adapters.cotizaciones.api.ip_cliente import IpConfig
 from adapters.cotizaciones.api.rutas import crear_router
-from domain.catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.precios.correspondencia_sku import gramaje_de_combinacion
 from domain.precios.intercambio import DatosDeLista, construir_lista_intercambio
 from domain.precios.pedido_minimo import TarifaDosPartes

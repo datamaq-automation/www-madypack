@@ -81,7 +81,7 @@ mantenimiento. No cambia ningún valor de precio, margen ni tarifa. Rollback: re
 | `presupuestador/precios/dominio/correspondencia_sku.py`, `gramaje_fijado.py`, `skus_stock.py`, `sku.py` | Código SKU propio, gramaje y tabla de stock | Código en el repo (datos de producto, no de stock) | `ProductoVentaBean.codigo` es la fuente del código | **partido** (ver 6.4): el código se lee de Xubio; los atributos técnicos quedan propios | 47 + 60 + 37 + 54 |
 | `presupuestador/precios/dominio/intercambio.py`, `precios/aplicacion/lista_intercambio.py`, `composicion/lista_intercambio.py` | Genera la lista de precios v2 que se carga en Xubio | Archivo de salida | La lista de precios es de Xubio | **duplicado, migrar a Xubio** | 132 + 66 + 78 |
 | `composicion/costo_sku.py`, `composicion/fuentes_precios.py` | Costo y precio por SKU; fuentes de precios | Ninguno | — | propio (el costo de insumos sale de parámetros provisorios) | 124 + 167 |
-| `catalogo/opciones.py`, `catalogo/formato.py` | Medidas, papeles, manijas y logos del sitio | Código | Xubio tiene código, nombre, unidad, categoría, IVA y estado | partido (6.4): atributos técnicos propios; código y nombre de Xubio | 37 + 79 |
+| `domain/catalogo/value_objects.py`, `catalogo/formato.py` | Medidas, papeles, manijas y logos del sitio | Código | Xubio tiene código, nombre, unidad, categoría, IVA y estado | partido (6.4): atributos técnicos propios; código y nombre de Xubio | 37 + 79 |
 
 ## 5. Remuneraciones
 
