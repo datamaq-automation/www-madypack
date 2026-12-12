@@ -11,7 +11,7 @@ from application.cotizaciones.modelos import Mensaje
 from application.cotizaciones.puertos import Correo, ErrorDeEnvio
 from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
 from domain.catalogo.value_objects import MEDIDAS
-from domain.cotizaciones.atribucion import Atribucion
+from domain.cotizaciones.value_objects import Atribucion
 from tests.application.fakes import (
     CorreoEnMemoria,
     RelojFijo,

@@ -14,6 +14,45 @@ from domain.catalogo.value_objects import (
     Combinacion,
 )
 
+LARGO_FUENTE: Final = 100
+
+LARGO_MEDIO: Final = 100
+
+LARGO_CAMPANA: Final = 200
+
+LARGO_PAGINA: Final = 300
+
+LARGO_GCLID: Final = 200
+
+# Caracteres de control fuera; el resto se guarda tal cual.
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+# Google Ads usa solo letras, números, guion y guion bajo en el gclid.
+_GCLID_VALIDO = re.compile(r"[^A-Za-z0-9_-]")
+
+FUENTE_DIRECTA: Final = "directo"
+
+_GOOGLE = re.compile(r"google\.[a-z]{2,3}(\.[a-z]{2})?")
+
+_BUSCADORES_REFERRER: Final = {
+    "bing.com": "bing",
+    "duckduckgo.com": "duckduckgo",
+    "yahoo.com": "yahoo",
+    "ecosia.org": "ecosia",
+}
+
+_REDES_REFERRER: Final = {"facebook.com": "facebook", "instagram.com": "instagram"}
+
+
+@dataclass(frozen=True, slots=True)
+class Atribucion:
+    fuente: str = ""
+    medio: str = ""
+    campana: str = ""
+    pagina_entrada: str = ""
+    gclid: str = ""
+
+
 CANALES: Final[tuple[str, ...]] = ("google_ads", "meta", "ia", "organico", "directo", "otro")
 
 META_FUENTES: Final = frozenset(
