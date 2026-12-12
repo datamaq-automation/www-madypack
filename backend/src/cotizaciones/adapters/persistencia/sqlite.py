@@ -24,8 +24,8 @@ from cotizaciones.adapters.persistencia.utiles import (
 from cotizaciones.application.modelos import (
     Registro,
 )
-from cotizaciones.domain.exportes import dia_de_negocio
-from cotizaciones.domain.retencion import PLAZO_DATOS_MESES, vencimientos
+from domain.cotizaciones.exportes import dia_de_negocio
+from domain.cotizaciones.retencion import PLAZO_DATOS_MESES, vencimientos
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS cotizaciones (

@@ -8,7 +8,7 @@ from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
 from cotizaciones.application.modelos import Mensaje, Registro
-from cotizaciones.domain.cotizacion import Cotizacion
+from domain.cotizaciones.cotizacion import Cotizacion
 
 ZONA_LOCAL = ZoneInfo("America/Argentina/Buenos_Aires")
 DIRECCION = "Ruta Panamericana km 36.7, Garín, Buenos Aires"

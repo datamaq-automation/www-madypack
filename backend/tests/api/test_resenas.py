@@ -11,9 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cotizaciones.adapters.resenas.google_places import ResenasGooglePlaces, SinResenas
-from cotizaciones.domain.resenas import Resena, Resenas
 from cotizaciones.infrastructure.app import construir_fuente_resenas, crear_app
 from cotizaciones.infrastructure.config import Ajustes
+from domain.cotizaciones.resenas import Resena, Resenas
 from tests.application.fakes import RelojFijo
 
 VACIA: dict[str, Any] = {"promedio": None, "total": 0, "url": "", "resenas": []}

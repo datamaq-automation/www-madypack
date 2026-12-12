@@ -40,15 +40,15 @@ from cotizaciones.application.puertos import (
     RepositorioCotizaciones,
     VerificadorHumano,
 )
-from cotizaciones.domain.atribucion import atribucion_desde
-from cotizaciones.domain.cotizacion import (
+from domain.cotizaciones.atribucion import atribucion_desde
+from domain.cotizaciones.cotizacion import (
     Cotizacion,
     ErroresDeValidacion,
     validar_consulta,
     validar_cotizacion,
 )
-from cotizaciones.domain.impuestos import DesgloseIva
-from cotizaciones.domain.limite_ip import clave_de_limite
+from domain.cotizaciones.impuestos import DesgloseIva
+from domain.cotizaciones.limite_ip import clave_de_limite
 
 log = logging.getLogger("cotizaciones")
 

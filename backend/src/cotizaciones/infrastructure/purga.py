@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from cotizaciones.domain.retencion import PLAZO_IP, vencimientos
+from domain.cotizaciones.retencion import PLAZO_IP, vencimientos
 
 
 @dataclass(frozen=True, slots=True)

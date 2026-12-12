@@ -17,7 +17,7 @@ from cotizaciones.adapters.resenas.google_places import (
     ResenasGooglePlaces,
     SinResenas,
 )
-from cotizaciones.domain.resenas import Resenas
+from domain.cotizaciones.resenas import Resenas
 
 CLAVE = "clave-secreta-de-prueba"
 LUGAR = "ChIJ-lugar-ficticio_123"

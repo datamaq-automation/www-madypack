@@ -14,9 +14,9 @@ import pytest
 
 from adapters.asistente.sqlite import RepositorioConversacionesSQLite
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.domain.retencion import sumar_meses
 from cotizaciones.infrastructure import purga, retencion
 from domain.asistente.dialogo import Conversacion
+from domain.cotizaciones.retencion import sumar_meses
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)
 VIEJA = AHORA - timedelta(days=400)

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from cotizaciones.domain.indexacion import (
+from domain.cotizaciones.indexacion import (
     BOTS_BLOQUEADOS,
     BOTS_PERMITIDOS,
     robots_txt,

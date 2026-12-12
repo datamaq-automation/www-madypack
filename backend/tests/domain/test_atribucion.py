@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from cotizaciones.domain.atribucion import (
+from domain.cotizaciones.atribucion import (
     LARGO_CAMPANA,
     LARGO_GCLID,
     LARGO_PAGINA,
@@ -11,7 +11,7 @@ from cotizaciones.domain.atribucion import (
     atribucion_desde,
     normalizar_referrer,
 )
-from cotizaciones.domain.canales import canal_de
+from domain.cotizaciones.canales import canal_de
 
 
 def test_visita_con_campana_de_google_ads_guarda_los_cinco_campos() -> None:

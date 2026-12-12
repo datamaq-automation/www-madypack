@@ -7,8 +7,8 @@ from typing import cast
 
 import pytest
 
-from cotizaciones.domain.canales import CANALES
-from cotizaciones.domain.exportes import (
+from domain.cotizaciones.canales import CANALES
+from domain.cotizaciones.exportes import (
     ESTADOS_MAIL,
     VERSION_ESQUEMA,
     Seguimiento,

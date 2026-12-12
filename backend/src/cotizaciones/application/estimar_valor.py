@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from cotizaciones.application.puertos import EstrategiaValor, FuentePrecios
-from cotizaciones.domain.valor import LineaPedido, ValorEstimado
+from domain.cotizaciones.valor import LineaPedido, ValorEstimado
 
 
 class CanalSinEstrategia(LookupError):

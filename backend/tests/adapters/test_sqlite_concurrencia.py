@@ -12,7 +12,7 @@ import pytest
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.adapters.persistencia.utiles import _con_reintento_si_bloqueada
 from cotizaciones.application.modelos import Registro
-from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
+from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
 

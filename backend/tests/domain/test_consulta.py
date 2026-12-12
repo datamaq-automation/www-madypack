@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from cotizaciones.domain.cotizacion import (
+from domain.cotizaciones.cotizacion import (
     LARGO_MENSAJE_CONSULTA,
     ErroresDeValidacion,
     validar_consulta,

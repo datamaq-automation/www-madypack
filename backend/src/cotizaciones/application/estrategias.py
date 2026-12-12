@@ -8,8 +8,8 @@ from collections.abc import Sequence
 from decimal import Decimal
 
 from cotizaciones.application.puertos import FuentePrecios
-from cotizaciones.domain.valor import LineaPedido, ValorEstimado, redondear_a_centena
 from domain.catalogo.valores import Combinacion
+from domain.cotizaciones.valor import LineaPedido, ValorEstimado, redondear_a_centena
 
 log = logging.getLogger(__name__)
 

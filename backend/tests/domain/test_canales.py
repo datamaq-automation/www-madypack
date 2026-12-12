@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.domain.canales import CANALES, canal_de
+from domain.cotizaciones.canales import CANALES, canal_de
 
 EJEMPLOS = Path(__file__).resolve().parents[3] / "docs" / "canales-ejemplos.json"
 

@@ -38,13 +38,13 @@ from cotizaciones.application.puertos import (
     VerificadorHumano,
 )
 from cotizaciones.application.registrar_cotizacion import Politica, RegistrarCotizacion
-from cotizaciones.domain.widget import configuracion_publica, widget_del_sitio
 from cotizaciones.infrastructure import constructor_precios
 from cotizaciones.infrastructure.asistente import router_asistente
 from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
 from cotizaciones.infrastructure.constructor_precios import SinConfiguracion
 from cotizaciones.infrastructure.reloj import RelojSistema
 from cotizaciones.infrastructure.version import commit_desplegado
+from domain.cotizaciones.widget import configuracion_publica, widget_del_sitio
 
 log = logging.getLogger("cotizaciones")
 

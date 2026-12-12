@@ -18,8 +18,6 @@ import pytest
 
 from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
 from cotizaciones.application.modelos import Registro
-from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
-from cotizaciones.domain.exportes import dia_de_ayer
 from cotizaciones.infrastructure.config import RAIZ_REPO
 from cotizaciones.infrastructure.exportar_cotizaciones import (
     DIRECTORIO_SALIDA_POR_DEFECTO,
@@ -28,6 +26,8 @@ from cotizaciones.infrastructure.exportar_cotizaciones import (
     nombre_del_dia,
     resolver_directorio,
 )
+from domain.cotizaciones.cotizacion import Cotizacion, LineaBolsa
+from domain.cotizaciones.exportes import dia_de_ayer
 
 DIA = date(2026, 10, 22)
 OTRO_DIA = date(2026, 10, 23)
@@ -339,7 +339,7 @@ def test_fecha_y_ayer_juntos_son_error_de_uso(
 
 def test_el_export_cuenta_cada_cotizacion_en_su_canal(tmp_path: Path) -> None:
     """Pipeline completo: la fila guardada con su origen aparece en el canal que le corresponde."""
-    from cotizaciones.domain.atribucion import Atribucion
+    from domain.cotizaciones.atribucion import Atribucion
 
     ruta = tmp_path / "canales.db"
     repo = RepositorioSQLite(ruta)

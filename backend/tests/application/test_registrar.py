@@ -10,8 +10,8 @@ import pytest
 from cotizaciones.application.modelos import Mensaje
 from cotizaciones.application.puertos import Correo, ErrorDeEnvio
 from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
-from cotizaciones.domain.atribucion import Atribucion
 from domain.catalogo.opciones import MEDIDAS
+from domain.cotizaciones.atribucion import Atribucion
 from tests.application.fakes import (
     CorreoEnMemoria,
     RelojFijo,

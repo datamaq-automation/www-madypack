@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from cotizaciones.domain.bandeja_salida import (
+from domain.cotizaciones.bandeja_salida import (
     Entrada,
     a_enviar,
     confirmar,

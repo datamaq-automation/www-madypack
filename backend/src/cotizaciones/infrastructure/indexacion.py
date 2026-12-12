@@ -14,7 +14,7 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from cotizaciones.domain.indexacion import (
+from domain.cotizaciones.indexacion import (
     HEADER_NOINDEX,
     META_INDEX,
     META_NOINDEX,

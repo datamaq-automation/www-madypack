@@ -11,7 +11,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Protocol
 
-from cotizaciones.domain.impuestos import DesgloseIva
+from domain.cotizaciones.impuestos import DesgloseIva
 
 
 class PresentacionDePrecio(Protocol):

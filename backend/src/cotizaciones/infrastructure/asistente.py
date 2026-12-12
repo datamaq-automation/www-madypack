@@ -25,10 +25,10 @@ from cotizaciones.application.puertos import (
     VerificadorHumano,
 )
 from cotizaciones.application.registrar_cotizacion import VENTANA_LIMITE
-from cotizaciones.domain.limite_ip import clave_de_limite
-from cotizaciones.domain.retencion import PLAZO_ASISTENTE_MESES, sumar_meses
 from cotizaciones.infrastructure.config import Ajustes
 from cotizaciones.infrastructure.cotizador_asistente import CotizadorConFuentePrecios
+from domain.cotizaciones.limite_ip import clave_de_limite
+from domain.cotizaciones.retencion import PLAZO_ASISTENTE_MESES, sumar_meses
 
 log = logging.getLogger("asistente")
 CLAVE_ASISTENTE = "|asistente"
