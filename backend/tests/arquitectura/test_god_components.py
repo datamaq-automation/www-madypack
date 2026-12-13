@@ -79,7 +79,6 @@ ARCHIVO_COTIZACIONES_CON_XFAIL = "archivo src/domain/cotizaciones/services.py"
 # excepción de validación y LineaBolsa/Cotizacion (458 líneas). Plan de partición en el issue #641.
 ARCHIVO_COTIZACIONES_VO_CON_XFAIL = "archivo src/domain/cotizaciones/value_objects.py"
 EXCEPCIONES_DE_TAMANO = {
-    ARCHIVO_COSTEO_CON_XFAIL,
     ARCHIVO_COTIZACIONES_CON_XFAIL,
     ARCHIVO_COTIZACIONES_VO_CON_XFAIL,
 }
@@ -95,10 +94,6 @@ def test_services_del_asistente_respeta_el_umbral_de_lineas() -> None:
     assert ARCHIVO_CON_XFAIL not in _violaciones()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="domain/costeo/services.py supera 400 líneas (reorganización #586; plan en #620)",
-)
 def test_services_del_costeo_respeta_el_umbral_de_lineas() -> None:
     assert ARCHIVO_COSTEO_CON_XFAIL not in _violaciones()
 
