@@ -17,7 +17,7 @@ from adapters.asistente.api import crear_router_asistente
 from adapters.asistente.faq_yaml import cargar_faq, cargar_textos
 from adapters.asistente.sqlite import RepositorioConversacionesSQLite
 from adapters.cotizaciones.api.ip_cliente import IpConfig, ip_del_cliente
-from application.asistente.conversar import Conversar
+from application.asistente.use_cases.conversar import Conversar
 from application.cotizaciones.puertos import (
     FuentePrecios,
     Reloj,
