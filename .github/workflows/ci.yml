@@ -20,8 +20,7 @@ concurrency:
 jobs:
   ci:
     name: ruff, mypy y pytest
-    # En pull_request (incluidos forks públicos) corre en ubuntu-latest para no exponer el runner local.
-    runs-on: ${{ github.event_name == 'push' && fromJSON('["self-hosted", "ci-local"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       # actions/checkout v4.2.2
@@ -44,6 +43,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "20"
+          cache: "npm"
       - name: Dependencias de lint (npm ci)
         run: npm ci --ignore-scripts
       # CI_ESTRICTO=1: ESLint y htmlhint no se omiten; si falta algo del lint, el job falla en vez de
@@ -57,8 +57,7 @@ jobs:
   # No rompe el build por ahora (continue-on-error) y ningún otro job depende de él.
   auditoria-dependencias:
     name: pip-audit (informativo)
-    # En pull_request (incluidos forks públicos) corre en ubuntu-latest para no exponer el runner local.
-    runs-on: ${{ github.event_name == 'push' && fromJSON('["self-hosted", "ci-local"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
@@ -93,8 +92,7 @@ jobs:
   # exige que este job esté en verde antes de un merge. --redact evita imprimir los valores en el log.
   escaneo-secretos:
     name: gitleaks
-    # En pull_request (incluidos forks públicos) corre en ubuntu-latest para no exponer el runner local.
-    runs-on: ${{ github.event_name == 'push' && fromJSON('["self-hosted", "ci-local"]') || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
