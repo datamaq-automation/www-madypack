@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Caracterización del JavaScript en línea de index.html (Issue #76, PR 1 del plan de migración).
 
 No prueba comportamiento del navegador: fija los datos que hoy están duplicados entre el script

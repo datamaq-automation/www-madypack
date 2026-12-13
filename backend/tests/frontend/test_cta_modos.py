@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Portada según el filtro del CTA (#474): con false es la de antes; con true trae lo nuevo.
 
 El HTML se resuelve con el mismo programa awk que usa deploy/instalar.sh (se extrae del script),

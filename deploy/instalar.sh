@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # instalar.sh: despliegue atómico de un release de madypack-backend (BORRADOR, ver deploy/LEEME.md).
 #
 # Lo llama deploy/wrapper-ssh.sh por sudo, con un único argumento: el commit. El wrapper ya valida

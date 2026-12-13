@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Medición del frontend final: GA4 y píxel de Meta, detrás del aviso de cookies.
 
 Los IDs no están en index.html: viven en assets/js/medicion-config.js con marcadores que instalar.sh

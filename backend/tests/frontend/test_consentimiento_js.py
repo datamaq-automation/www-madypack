@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Consentimiento y medición del frontend, ejecutados con Node (si está instalado).
 
 - Funciones puras de assets/js/medicion/consentimiento.js: se copian a una carpeta temporal con

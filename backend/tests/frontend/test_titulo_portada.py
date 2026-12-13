@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """<title> de la portada: marca, producto y propuesta de valor, coherente con h1 y og:title."""
 
 from __future__ import annotations

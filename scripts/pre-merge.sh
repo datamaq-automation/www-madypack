@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Verificación previa al merge de un PR a develop (issue #493, épica mady#14); lee los checks de GitHub Actions del PR.
 # Clona el repo limpio, trae la cabeza del PR, la fusiona con la base (como lo haría el merge),
 # corre scripts/ci.sh en modo estricto (CI_ESTRICTO=1: no omite shellcheck ni eslint), mide las líneas

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Validación mínima de HTML y CSS del frontend, sin dependencias nuevas (#421).
 
 Opción elegida: chequeo con `html.parser` de la stdlib. Cubre lo que más se rompe sin que nadie

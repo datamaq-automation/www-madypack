@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Transfiere todos los issues (abiertos y cerrados) de ORIGEN a DESTINO, antes de borrar ORIGEN (#514, D).
 # Primero clona las etiquetas de ORIGEN en DESTINO (sin eso, un issue transferido pierde las que no
 # existan allá). Los PR no se transfieren (GitHub no lo permite): quedan en el export de respaldo.sh.

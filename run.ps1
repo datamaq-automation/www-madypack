@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 ﻿<#
 Backend de www-madypack en Windows (equivalente de run.sh). SIN VERIFICAR EN EJECUCIÓN: no hay
 PowerShell 7 (pwsh) en la PC de desarrollo; se revisó a mano para PowerShell 5.1.
