@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from application.precios.lista_intercambio import generar_lista, precios_por_codigo
+from application.precios.use_cases.lista_intercambio import generar_lista, precios_por_codigo
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Combinacion, Medida
 from domain.precios.intercambio import DatosDeLista, ListaInvalida
 
