@@ -69,9 +69,12 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          python3.12 -m pip install --disable-pip-version-check pip-audit==2.10.1
+          # uv crea un venv propio: el Python del runner es "externally-managed" (PEP 668) y pip no
+          # instala ahí. El venv vive en el directorio temporal del runner.
+          uv venv --python 3.12 "$RUNNER_TEMP/pip-audit"
+          uv pip install --python "$RUNNER_TEMP/pip-audit/bin/python" pip-audit==2.10.1
           # Los pins ya traen hashes: no se resuelven ni se instalan dependencias para auditar.
-          pip-audit --requirement backend/requirements.txt --no-deps --disable-pip
+          "$RUNNER_TEMP/pip-audit/bin/pip-audit" --requirement backend/requirements.txt --no-deps --disable-pip
 
   # Busca secretos en el historial con gitleaks (binario fijado por versión y SHA256, sin la acción de
   # gitleaks, que pide licencia en organizaciones). Bloqueante: un secreto filtrado frena el CI.
