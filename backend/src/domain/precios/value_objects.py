@@ -1,16 +1,21 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Objetos de valor del dominio de precios: lectura de Xubio, SKU propio y lista de SKU de stock.
+"""Objetos de valor del dominio de precios: lectura de Xubio, SKU propio, lista de SKU de stock,
+gramaje fijado y variable de competencia.
 
-Movido desde productos.py, stock.py, sku.py y skus_stock.py (#586); sin cambios de comportamiento.
+Movido desde productos.py, stock.py, sku.py, skus_stock.py, gramaje_fijado.py y
+variable_competencia.py (#586); sin cambios de comportamiento.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 
 from domain.precios.exceptions import SkuInvalido
+from domain.precios.referencias import Clave, ReferenciaDeMercado
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,3 +100,79 @@ SKUS_STOCK: tuple[str, ...] = (
     "301241M100SML",
     "301643M100SML",
 )
+
+
+GRAMAJE_FIJADO: dict[tuple[str, str, str, str], int] = {
+    ("Kraft marrón", "12,5 x 8 x 19 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft marrón", "12,5 x 8 x 19 cm", "Con manija", "Con logo"): 100,
+    ("Kraft marrón", "12,5 x 8 x 26 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft marrón", "12,5 x 8 x 26 cm", "Con manija", "Con logo"): 100,
+    ("Kraft marrón", "12,5 x 8 x 41 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft marrón", "12,5 x 8 x 41 cm", "Con manija", "Con logo"): 100,
+    ("Kraft marrón", "16 x 10 x 24 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft marrón", "22 x 10 x 30 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft marrón", "22 x 10 x 30 cm", "Con manija", "Con logo"): 100,
+    ("Kraft marrón", "22 x 10 x 41 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft marrón", "26 x 12 x 36 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft marrón", "26 x 12 x 36 cm", "Con manija", "Con logo"): 100,
+    ("Kraft marrón", "28 x 16 x 38 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft marrón", "28 x 16 x 38 cm", "Con manija", "Con logo"): 100,
+    ("Kraft marrón", "30 x 12 x 32 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft marrón", "30 x 12 x 32 cm", "Con manija", "Con logo"): 100,
+    ("Kraft marrón", "30 x 12 x 41 cm", "Con manija", "Con logo"): 100,
+    ("Kraft marrón", "12,5 x 8 x 19 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft marrón", "12,5 x 8 x 26 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft marrón", "12,5 x 8 x 41 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft marrón", "16 x 10 x 24 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft marrón", "16 x 10 x 24 cm", "Sin manija", "Con logo"): 100,
+    ("Kraft marrón", "22 x 10 x 30 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft marrón", "22 x 10 x 30 cm", "Sin manija", "Con logo"): 100,
+    ("Kraft marrón", "22 x 10 x 41 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft marrón", "26 x 12 x 36 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft marrón", "26 x 12 x 36 cm", "Sin manija", "Con logo"): 100,
+    ("Kraft marrón", "30 x 12 x 32 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft blanco", "12,5 x 8 x 19 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft blanco", "12,5 x 8 x 26 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft blanco", "12,5 x 8 x 41 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft blanco", "16 x 10 x 24 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft blanco", "22 x 10 x 30 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft blanco", "22 x 10 x 30 cm", "Con manija", "Con logo"): 100,
+    ("Kraft blanco", "22 x 10 x 41 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft blanco", "26 x 12 x 36 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft blanco", "26 x 12 x 36 cm", "Con manija", "Con logo"): 100,
+    ("Kraft blanco", "30 x 12 x 32 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft blanco", "30 x 12 x 41 cm", "Con manija", "Sin logo"): 100,
+    ("Kraft blanco", "12,5 x 8 x 26 cm", "Sin manija", "Sin logo"): 80,
+    ("Kraft blanco", "12,5 x 8 x 41 cm", "Sin manija", "Sin logo"): 80,
+    ("Kraft blanco", "22 x 10 x 30 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft blanco", "22 x 10 x 30 cm", "Sin manija", "Con logo"): 100,
+    ("Kraft blanco", "22 x 10 x 41 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft blanco", "26 x 12 x 36 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft blanco", "26 x 12 x 36 cm", "Sin manija", "Con logo"): 100,
+    ("Kraft blanco", "28 x 16 x 38 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft blanco", "30 x 12 x 32 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft blanco", "30 x 12 x 41 cm", "Sin manija", "Sin logo"): 100,
+    ("Kraft blanco", "30 x 12 x 41 cm", "Sin manija", "Con logo"): 100,
+    ("Kraft marrón", "12,5 x 8 x 40 cm", "Sin manija", "Sin logo"): 100,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class VariableCompetencia:
+    clave: Clave
+    referencias: ReferenciaDeMercado
+    fecha: date
+
+    @property
+    def nombre(self) -> str:
+        return "competencia"
+
+    @property
+    def necesita(self) -> frozenset[str]:
+        return frozenset({"precio_propio"})
+
+    def ajuste(self, datos: Mapping[str, Decimal]) -> Decimal | None:
+        banda = self.referencias.banda(self.clave, self.fecha)
+        if banda is None:
+            return None
+        raise NotImplementedError("la fórmula de ajuste por competencia la fija el dueño")
