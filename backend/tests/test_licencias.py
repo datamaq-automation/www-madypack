@@ -74,20 +74,22 @@ def test_archivo_license_y_metadatos_pyproject() -> None:
     datos = tomllib.loads(pyproject.read_text(encoding="utf-8"))
     assert datos["project"]["license"] == "AGPL-3.0-or-later"
 
+    ofl = RAIZ / "frontend" / "assets" / "fonts" / "inter-OFL-1.1.txt"
+    assert ofl.is_file(), "Falta licencias/inter-OFL-1.1.txt junto a la fuente Inter (#684)"
+
 
 def test_archivos_de_codigo_tienen_cabecera_spdx() -> None:
-    """Verifica que todo el código propio fuera de frontend/ tenga cabecera SPDX (#681, #683).
-
-    Nota: frontend/assets/js y frontend/assets/css se incorporarán al gate al completar #684.
-    """
+    """Verifica que todo el código propio (backend, scripts, deploy y frontend) tenga SPDX."""
     directorios = [
         RAIZ / "backend" / "src",
         RAIZ / "backend" / "tests",
         RAIZ / "backend" / "tools",
         RAIZ / "scripts",
         RAIZ / "deploy",
+        RAIZ / "frontend" / "assets" / "js",
+        RAIZ / "frontend" / "assets" / "css",
     ]
-    extensiones = {".py", ".sh", ".ps1"}
+    extensiones = {".py", ".sh", ".ps1", ".js", ".css"}
 
     candidatos: list[Path] = [
         RAIZ / "run.sh",

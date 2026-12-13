@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Configuración del formulario de cotización y del filtro del CTA.
  * No se edita a mano: instalar.sh reemplaza los marcadores con valores de instalar.env (distinto en
  * staging y en producción):

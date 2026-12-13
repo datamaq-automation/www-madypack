@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Widget de Chatwoot (épica #580). Solo se monta si el backend expone un widget (modo asistido con
 // URL y token) y el token tiene formato válido. En modo directo, no hace nada.
 // Diseño y reglas: docs/widget-chatwoot/DISENO.md y docs/widget-chatwoot/montaje.js.

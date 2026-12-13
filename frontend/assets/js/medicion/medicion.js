@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Medición (GA4, píxel de Meta, Google Ads y Google Tag Manager) con consentimiento previo.
  * Lee la configuración de window.MP_MEDICION (assets/js/medicion-config.js).
  * Publica window.mpTrack(nombre, datos) mientras el formulario siga en index.html.

@@ -17,9 +17,8 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[3]
 INDEX = RAIZ / "frontend" / "index.html"
-# SHA-256 de la portada «original». Cambió por el fix de #631 (generate_lead solo con cotización
-# guardada); ver test_conversion_cotizacion.py.
-HUELLA_ORIGINAL = "f2c6d5d322f88b51153a630ea94f0d6b142991dd7a2f557286942897313936d3"
+# SHA-256 de la portada «original». Actualizado por enlace «Código fuente» AGPL §13 (#684).
+HUELLA_ORIGINAL = "1c06551585aea4c23b695322ba2f49d69638d3dcc544889e5559afc0c8aeb60a"
 INSTALAR = RAIZ / "deploy" / "instalar.sh"
 
 pytestmark = pytest.mark.skipif(shutil.which("awk") is None, reason="awk no está instalado")
