@@ -46,6 +46,8 @@ jobs:
           cache: "npm"
       - name: Dependencias de lint (npm ci)
         run: npm ci --ignore-scripts
+      - name: Instalar age (pruebas de respaldo cifrado en CI_ESTRICTO)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends age
       # CI_ESTRICTO=1: ESLint y htmlhint no se omiten; si falta algo del lint, el job falla en vez de
       # imprimir «omitido» (mismo criterio que scripts/pre-merge.sh).
       - name: CI local (ruff, mypy, pytest, eslint, htmlhint)
