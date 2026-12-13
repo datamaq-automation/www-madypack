@@ -31,13 +31,25 @@ jobs:
           persist-credentials: false
       # astral-sh/setup-uv v10.4.2
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: true
       # Python 3.12 lo instala el propio workflow con uv (no depende de la instalación del runner).
       - name: Python 3.12 con uv
         run: |
           set -euo pipefail
           uv python install 3.12
           echo "$(dirname "$(uv python find 3.12)")" >> "$GITHUB_PATH"
-      - name: CI local (ruff, mypy, pytest)
+      # actions/setup-node v4.4.0 (Node 20, mínimo de package.json)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "20"
+      - name: Dependencias de lint (npm ci)
+        run: npm ci --ignore-scripts
+      # CI_ESTRICTO=1: ESLint y htmlhint no se omiten; si falta algo del lint, el job falla en vez de
+      # imprimir «omitido» (mismo criterio que scripts/pre-merge.sh).
+      - name: CI local (ruff, mypy, pytest, eslint, htmlhint)
+        env:
+          CI_ESTRICTO: "1"
         run: ./scripts/ci.sh
 
   # Informativo: lista dependencias de ejecución con vulnerabilidades conocidas (base OSV/PyPI).
@@ -55,6 +67,8 @@ jobs:
           persist-credentials: false
       # astral-sh/setup-uv v10.4.2
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: true
       # Python 3.12 lo instala el propio workflow con uv (no depende de la instalación del runner).
       - name: Python 3.12 con uv
         run: |
@@ -65,15 +79,18 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          python3.12 -m pip install --disable-pip-version-check pip-audit==2.10.1
+          # uv crea un venv propio: el Python del runner es "externally-managed" (PEP 668) y pip no
+          # instala ahí. El venv vive en el directorio temporal del runner.
+          uv venv --python 3.12 "$RUNNER_TEMP/pip-audit"
+          uv pip install --python "$RUNNER_TEMP/pip-audit/bin/python" pip-audit==2.10.1
           # Los pins ya traen hashes: no se resuelven ni se instalan dependencias para auditar.
-          pip-audit --requirement backend/requirements.txt --no-deps --disable-pip
+          "$RUNNER_TEMP/pip-audit/bin/pip-audit" --requirement backend/requirements.txt --no-deps --disable-pip
 
-  # Informativo: busca secretos en el historial con gitleaks (binario fijado por versión y SHA256, sin
-  # la acción de gitleaks, que pide licencia en organizaciones). No rompe el build por ahora
-  # (continue-on-error) y ningún otro job depende de él. --redact evita imprimir los valores en el log.
+  # Bloqueante: busca secretos en el historial con gitleaks (binario fijado por versión y SHA256, sin la
+  # acción de gitleaks, que pide licencia en organizaciones). Un hallazgo falla el job; scripts/pre-merge.sh
+  # exige que este job esté en verde antes de un merge. --redact evita imprimir los valores en el log.
   escaneo-secretos:
-    name: gitleaks (informativo)
+    name: gitleaks
     runs-on: [self-hosted, ci-local]
     timeout-minutes: 10
     permissions:
@@ -85,7 +102,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: gitleaks sobre el historial del repo
-        continue-on-error: true
         env:
           GITLEAKS_VERSION: "8.30.1"
           GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
@@ -142,6 +158,9 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/develop' &&
       vars.STAGING_DEPLOY_HABILITADO == 'true'
+    concurrency:
+      group: deploy-staging-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
