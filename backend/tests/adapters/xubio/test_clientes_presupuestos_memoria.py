@@ -5,12 +5,12 @@ from decimal import Decimal
 
 import pytest
 
-from cotizaciones.adapters.xubio.clientes_presupuestos_memoria import (
+from adapters.cotizaciones.xubio.clientes_presupuestos_memoria import (
     ClientesEnMemoria,
     ConflictoDePresupuesto,
     PresupuestosEnMemoria,
 )
-from cotizaciones.application.clientes_presupuestos import (
+from application.cotizaciones.clientes_presupuestos import (
     Cliente,
     LineaDePresupuesto,
     Presupuesto,

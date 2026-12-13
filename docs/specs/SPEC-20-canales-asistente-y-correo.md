@@ -1,5 +1,7 @@
 # SPEC 20: canales «Cotizá online» (asistente por reglas) y «Escribinos» (correo)
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](../margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Estado: **SPEC técnica, en implementación por etapas.** Requisitos: `mady/docs/specs/20-canales-asistente-y-correo.md`
 (decisiones del dueño del 05/12/2026). Este documento dice **cómo** se implementa en `www-madypack`; ante una
 contradicción con los requisitos, valen los requisitos y se corrige este archivo.
@@ -8,7 +10,7 @@ contradicción con los requisitos, valen los requisitos y se corrige este archiv
 
 | # | Decisión | Motivo |
 |---|---|---|
-| T1 | La columna nueva se llama **`canal_entrada`**, no `canal`. | `canal` ya existe como regla de atribución (`cotizaciones/domain/canales.py`: `google_ads`, `meta`, `ia`…). Son dos ejes distintos: por dónde entró la consulta y de qué campaña vino. |
+| T1 | La columna nueva se llama **`canal_entrada`**, no `canal`. | `canal` ya existe como regla de atribución (`domain/cotizaciones/canales.py`: `google_ads`, `meta`, `ia`…). Son dos ejes distintos: por dónde entró la consulta y de qué campaña vino. |
 | T2 | Valores de `canal_entrada`: `formulario`, `correo`, `asistente`. Default `formulario`, así las filas viejas quedan bien clasificadas sin migrar datos. | El formulario actual es el único canal que existía. |
 | T3 | Los clics a WhatsApp **no** van a la tabla `cotizaciones`. Se cuentan en una tabla agregada `clics_whatsapp` (día, canal de atribución, cantidad), sin IP ni datos personales. | Un clic no es una consulta. M1 y M2 necesitan el conteo, no a la persona. |
 | T4 | «Escribinos» usa un endpoint hermano **`POST /api/consultas`**, que reusa el mismo pipeline de protecciones que `POST /api/cotizaciones`: sec-fetch-site, Turnstile, honeypot, tiempo mínimo, límite por IP, idempotencia, verificación de correo (SPEC 16) y bandeja de salida. Se guarda en `cotizaciones` con `canal_entrada = 'correo'` y los campos de producto vacíos. | Una sola tabla para medir y para la retención (SPEC 14). No hace falta otro esquema de purga. |
@@ -54,15 +56,15 @@ contradicción con los requisitos, valen los requisitos y se corrige este archiv
 |---|---|---|
 | `normalizacion.py` | Minúsculas, sin tildes, espacios; números en letras («quinientas» → 500, «mil», «dos mil quinientas»); medidas («30x40», «30 x 40 cm», «30 por 40») → `Medida(ancho, alto[, fuelle])`. | Tabla de casos. |
 | `morfologia.py` | Stemmer liviano para español (plurales, diminutivos -ita/-ito, género), con reglas propias. | «bolsas», «bolsita» y «bolsa» → mismo término. |
-| `lexico.py` | Léxico del catálogo más los sinónimos del YAML. Corrección de tipeo con Damerau-Levenshtein ≤ 1 (≤ 2 para palabras de más de 7 letras), solo contra el léxico. | «craft» → kraft; «retorsida» → retorcida. |
-| `gramatica.py` | Gramática chica independiente del contexto, con un parser recursivo descendente sobre tokens etiquetados: `PEDIDO → CANT? PRODUCTO ATRIB*`, `ATRIB → PAPEL | MEDIDA | MANIJA | IMPRESION | COLORES`. Produce los *slots*. | Corpus. |
-| `intencion.py` | Modelo booleano de palabras clave: cotizar, pedido mínimo, plazos, envíos, materiales, persona, otro. Puerto `ClasificadorDeIntencion`; esta es la implementación `PorReglas`. | Corpus. |
+| `services.py` (léxico; términos en `value_objects.py`) | Léxico del catálogo más los sinónimos del YAML. Corrección de tipeo con Damerau-Levenshtein ≤ 1 (≤ 2 para palabras de más de 7 letras), solo contra el léxico. | «craft» → kraft; «retorsida» → retorcida. |
+| `services.py` (gramática; `Slots` en `value_objects.py`) | Gramática chica independiente del contexto, con un parser recursivo descendente sobre tokens etiquetados: `PEDIDO → CANT? PRODUCTO ATRIB*`, `ATRIB → PAPEL | MEDIDA | MANIJA | IMPRESION | COLORES`. Produce los *slots*. | Corpus. |
+| `services.py` (intención) | Modelo booleano de palabras clave: cotizar, pedido mínimo, plazos, envíos, materiales, persona, otro. Puerto `ClasificadorDeIntencion`; esta es la implementación `PorReglas`. | Corpus. |
 
 Corpus de regresión: `backend/tests/asistente/corpus/*.yaml`, con frases sintéticas y su resultado esperado (*slots*,
 intención, o «derivar»). Solo hay datos sintéticos: sirve también para la práctica profesionalizante.
 
 ## 4. Etapa 3: diálogo, precio y API
-- `dialogo.py`: máquina de estados explícita `SALUDO → PEDIDO → CONFIRMACION → PRECIO → CONTACTO → CIERRE`, más
+- `services.py` (diálogo; `Conversacion` y `Paso` en `entities.py`, `Respuesta` en `value_objects.py`): máquina de estados explícita `SALUDO → PEDIDO → CONFIRMACION → PRECIO → CONTACTO → CIERRE`, más
   `DERIVADA`. Pide solo los *slots* que faltan. Después de 2 intentos fallidos en un estado, ofrece opciones en botones; si
   vuelve a fallar, deriva.
 - El precio sale del puerto `CotizadorDePedido`, con los *slots* validados contra el catálogo. Por debajo del pedido
@@ -79,7 +81,7 @@ intención, o «derivar»). Solo hay datos sintéticos: sirve también para la p
   plantillas fijas, de las preguntas frecuentes aprobadas y del motor.
 
 ## 5. Etapa 4: preguntas frecuentes y widget
-- `faq.py`: TF-IDF con similitud coseno, propio (stdlib), sobre preguntas normalizadas y con stemming. Umbral en el
+- `services.py` (FAQ; `PreguntaFrecuente` y `Coincidencia` en `value_objects.py`): TF-IDF con similitud coseno, propio (stdlib), sobre preguntas normalizadas y con stemming. Umbral en el
   YAML; por debajo del umbral, repregunta o deriva. El YAML arranca **vacío** en el repo: el contenido es texto público
   y lo aprueba el dueño.
 - Widget: JS propio en `frontend/assets/js/asistente/`, sin scripts de terceros, compatible con la CSP vigente. Se prueba

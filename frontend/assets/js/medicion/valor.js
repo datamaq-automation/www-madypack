@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Valor de la conversión del formulario (SPEC 09). Funciones puras, sin DOM: se prueban con Node.
  * El servidor responde en el POST: id_transaccion (id de la cotización) y valor_estimado
  * (ARS sin IVA, entero, o null si no hay precio). Sin valor, el evento sale sin value ni currency. */

@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.infrastructure import exportar_cotizaciones, respaldar_base
-from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes
+from infrastructure.operacion import exportar_cotizaciones, respaldar_base
+from infrastructure.settings.config import RAIZ_REPO, Ajustes
 
 VHOST = RAIZ_REPO / "deploy" / "vhost-staging.conf.ejemplo"
 STAGING_ENV = RAIZ_REPO / "deploy" / "staging.env.ejemplo"

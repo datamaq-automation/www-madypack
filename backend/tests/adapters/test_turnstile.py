@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from cotizaciones.adapters.verificacion.turnstile import MAX_TOKEN, VerificadorTurnstile
+from adapters.cotizaciones.verificacion.turnstile import MAX_TOKEN, VerificadorTurnstile
 
 SECRETO = "secreto-de-prueba-que-no-debe-verse"
 TOKEN = "token-ficticio-0123456789"

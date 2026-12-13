@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # instalar.sh: despliegue atómico de un release de madypack-backend (BORRADOR, ver deploy/LEEME.md).
 #
 # Lo llama deploy/wrapper-ssh.sh por sudo, con un único argumento: el commit. El wrapper ya valida
@@ -114,12 +115,6 @@ fi
 if [ -n "${MADY_GOOGLE_ADS:-}" ] && ! [[ "$MADY_GOOGLE_ADS" =~ ^AW-[0-9]+$ ]]; then
   die "MADY_GOOGLE_ADS debe tener formato AW-[0-9]+"
 fi
-if [ -n "${MADY_ADS_CONVERSION:-}" ] && ! [[ "$MADY_ADS_CONVERSION" =~ ^[A-Za-z0-9_-]+$ ]]; then
-  die "MADY_ADS_CONVERSION debe tener formato [A-Za-z0-9_-]+"
-fi
-if [ -n "${MADY_ADS_CONVERSION_FORMULARIO:-}" ] && ! [[ "$MADY_ADS_CONVERSION_FORMULARIO" =~ ^[A-Za-z0-9_-]+$ ]]; then
-  die "MADY_ADS_CONVERSION_FORMULARIO debe tener formato [A-Za-z0-9_-]+"
-fi
 if [ -n "${MADY_CLARITY:-}" ] && ! [[ "$MADY_CLARITY" =~ ^[a-z0-9]+$ ]]; then
   die "MADY_CLARITY debe tener formato [a-z0-9]+"
 fi
@@ -129,25 +124,26 @@ fi
 if [ -n "${MADY_GTM:-}" ] && ! [[ "$MADY_GTM" =~ ^GTM-[A-Z0-9]+$ ]]; then
   die "MADY_GTM debe tener formato GTM-[A-Z0-9]+"
 fi
-# Modo del CTA del sitio (épica #474; nombres del dueño, 06/12/2026), MADY_CTA_ASISTIDO booleano: false
-# (por defecto, modo «directo»: el sitio actual con WhatsApp como canal principal) o true (modo
-# «asistido»: Escribinos y asistente como canales; el WhatsApp tras el filtro). Vacío o ausente = false.
-# Solo «true» o «false» en minúsculas: otro valor aborta la instalación.
-# MADY_CTA_FILTRO, el nombre viejo, se acepta mientras se migran los instalar.env: si falta el nuevo se
-# usa con un aviso; si están los dos con valores distintos, la instalación aborta.
-for variable_cta in MADY_CTA_ASISTIDO MADY_CTA_FILTRO; do
-  if [ -n "${!variable_cta:-}" ] && ! [[ "${!variable_cta}" =~ ^(true|false)$ ]]; then
-    die "$variable_cta debe ser true o false"
+# Modo del CTA del sitio (épica #474; nombre del dueño, 12/12/2026): ES_WHATSAPP, booleano. true (por
+# defecto) = el CTA va a WhatsApp directo; false = el CTA va a Chatwoot (chat widget, modo «asistido»).
+# Vacío o ausente = true. Solo «true» o «false» en minúsculas: otro valor aborta la instalación.
+# Los nombres viejos (MADY_CTA_ASISTIDO y MADY_CTA_FILTRO) NO se traducen: si están, la instalación aborta,
+# porque traducirlos invertiría el valor sin que nadie lo note.
+for variable_vieja in MADY_CTA_ASISTIDO MADY_CTA_FILTRO; do
+  if [ -n "${!variable_vieja+x}" ]; then
+    die "$variable_vieja es el nombre viejo del modo del CTA: renombrala a ES_WHATSAPP (true = WhatsApp directo, false = Chatwoot)"
   fi
 done
-if [ -n "${MADY_CTA_FILTRO:-}" ]; then
-  if [ -n "${MADY_CTA_ASISTIDO:-}" ] && [ "$MADY_CTA_ASISTIDO" != "$MADY_CTA_FILTRO" ]; then
-    die "MADY_CTA_ASISTIDO y MADY_CTA_FILTRO (nombre viejo) tienen valores distintos: dejá solo MADY_CTA_ASISTIDO"
-  fi
-  echo "instalar: aviso: MADY_CTA_FILTRO es el nombre viejo de MADY_CTA_ASISTIDO; renombrala en instalar.env" >&2
-  MADY_CTA_ASISTIDO="${MADY_CTA_ASISTIDO:-$MADY_CTA_FILTRO}"
+if [ -n "${ES_WHATSAPP:-}" ] && ! [[ "$ES_WHATSAPP" =~ ^(true|false)$ ]]; then
+  die "ES_WHATSAPP debe ser true o false"
 fi
-MADY_CTA_ASISTIDO="${MADY_CTA_ASISTIDO:-false}"
+ES_WHATSAPP="${ES_WHATSAPP:-true}"
+# El frontend recibe «asistido» (true = Chatwoot): es el inverso de ES_WHATSAPP.
+if [ "$ES_WHATSAPP" = "true" ]; then cta_asistido="false"; else cta_asistido="true"; fi
+# Token del sitio de Chatwoot (widget, épica #580): solo se usa con Chatwoot (ES_WHATSAPP=false). Formato del token de Chatwoot.
+if [ "$cta_asistido" = "true" ] && [ -n "${MADY_CHATWOOT_TOKEN:-}" ] && ! [[ "$MADY_CHATWOOT_TOKEN" =~ ^[A-Za-z0-9_-]{8,128}$ ]]; then
+  die "MADY_CHATWOOT_TOKEN debe tener formato [A-Za-z0-9_-]{8,128}"
+fi
 # Clave PÚBLICA (site key) del widget de Cloudflare Turnstile. Opcional. Claves reales 0x…; las de
 # prueba de Cloudflare empiezan con 1x, 2x o 3x. La clave secreta NO va acá: vive en el backend.
 if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && ! [[ "$MADY_TURNSTILE_SITEKEY" =~ ^[0-3]x[A-Za-z0-9_-]{10,}$ ]]; then
@@ -293,12 +289,12 @@ commit_consola="${commit:-dev}"
 
 # Bloques por modo del CTA (épica #474): en el HTML, las líneas entre «<!-- mp-cta:directo -->» o
 # «<!-- mp-cta:asistido -->» (o «/* mp-cta:asistido */» dentro de un <script>) y «<!-- /mp-cta -->» solo
-# quedan si coinciden con MADY_CTA_ASISTIDO (false = «directo», true = «asistido»); las líneas marcadoras
+# quedan si coinciden con el modo del CTA (directo = ES_WHATSAPP=true; asistido = Chatwoot); las líneas marcadoras
 # se quitan siempre. Así, en modo «directo» el HTML servido es el de siempre, sin rastro del modo
 # «asistido». Los nombres viejos de los marcadores («original» = directo, «filtro» = asistido) se aceptan
 # mientras se migra el HTML. Un bloque sin cerrar, anidado o con otro nombre aborta la instalación.
 cta_modo="directo"
-if [ "$MADY_CTA_ASISTIDO" = "true" ]; then cta_modo="asistido"; fi
+if [ "$cta_asistido" = "true" ]; then cta_modo="asistido"; fi
 resolver_bloques_cta() {
   local archivo="$1" salida
   salida="$(mktemp "${archivo}.XXXXXX")"
@@ -349,7 +345,7 @@ done < <(find "$tmp" -type f -name "*.html" -print0)
 # --- Indexación: robots.txt, sitemap.xml y noindex según INDEXABLE (de instalar.env; sin valor, false)
 # Corre sobre la copia nueva, antes de promover el release: si falla, no se activa nada.
 export INDEXABLE="${INDEXABLE:-false}"
-PYTHONPATH="$tmp/backend/src" "$MADY_PYTHON" -m cotizaciones.infrastructure.indexacion "$tmp/frontend" \
+PYTHONPATH="$tmp/backend/src" "$MADY_PYTHON" -m infrastructure.operacion.indexacion "$tmp/frontend" \
   || die "no se pudo generar la indexación (robots.txt, sitemap.xml y noindex)"
 
 # Versiona en los HTML del release la referencia "<nombre>?v=<version_estaticos>" con el hash de 12 caracteres
@@ -372,8 +368,6 @@ if [ -f "$cfg_medicion" ]; then
   sed -i \
     -e "s/__GA4__/${MADY_GA4:-}/g" \
     -e "s/__GOOGLE_ADS__/${MADY_GOOGLE_ADS:-}/g" \
-    -e "s/__ADS_CONVERSION__/${MADY_ADS_CONVERSION:-}/g" \
-    -e "s/__ADS_CONVERSION_FORMULARIO__/${MADY_ADS_CONVERSION_FORMULARIO:-}/g" \
     -e "s/__CLARITY__/${MADY_CLARITY:-}/g" \
     -e "s/__META_PIXEL__/${MADY_META_PIXEL:-}/g" \
     -e "s/__GTM__/${MADY_GTM:-}/g" \
@@ -388,11 +382,16 @@ if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && [ -f "$cfg_formulario" ]; then
   sed -i "s/__TURNSTILE_SITEKEY__/${MADY_TURNSTILE_SITEKEY}/g" "$cfg_formulario" \
     || die "no se pudo configurar Turnstile en $cfg_formulario"
 fi
-# --- Modo del CTA: el comodín siempre se reemplaza (sin MADY_CTA_ASISTIDO, por «false»). Se aceptan el
+# --- Modo del CTA: el comodín siempre se reemplaza (con ES_WHATSAPP ausente, por «directo»). Se aceptan el
 # nombre nuevo (__CTA_ASISTIDO__) y el viejo (__CTA_FILTRO__) mientras se migra el JS. Sin el archivo, no hace nada.
 if [ -f "$cfg_formulario" ]; then
-  sed -i -e "s/__CTA_ASISTIDO__/${MADY_CTA_ASISTIDO}/g" -e "s/__CTA_FILTRO__/${MADY_CTA_ASISTIDO}/g" "$cfg_formulario" \
+  sed -i -e "s/__CTA_ASISTIDO__/${cta_asistido}/g" -e "s/__CTA_FILTRO__/${cta_asistido}/g" "$cfg_formulario" \
     || die "no se pudo configurar el modo del CTA en $cfg_formulario"
+  # Token del widget de Chatwoot (épica #580): solo se publica en modo asistido; en directo, vacío.
+  token_chatwoot=""
+  if [ "$cta_asistido" = "true" ]; then token_chatwoot="${MADY_CHATWOOT_TOKEN:-}"; fi
+  sed -i "s/__CHATWOOT_TOKEN__/${token_chatwoot}/g" "$cfg_formulario" \
+    || die "no se pudo configurar el token del widget en $cfg_formulario"
 fi
 # Verificación posterior: nada del modo del CTA puede quedar sin resolver en lo que se va a publicar.
 if grep -rlE '__CTA_(ASISTIDO|FILTRO)__' "$tmp/frontend" >/dev/null 2>&1; then
@@ -405,10 +404,10 @@ fi
 versionar_por_contenido "$cfg_formulario" "formulario-config.js"
 # --- Hash CSP del importmap: después de TODOS los reemplazos de HTML (el importmap lleva la versión y cambia
 # con cada release). El archivo queda en el release; DevOps lo usa en la cabecera script-src (sin 'unsafe-inline').
-# Lo calcula cotizaciones.infrastructure.csp_importmap sobre el texto exacto del bloque. Sin importmap, no escribe.
+# Lo calcula infrastructure.operacion.csp_importmap sobre el texto exacto del bloque. Sin importmap, no escribe.
 csp_salida="$tmp/csp-importmap.txt"
 rm -f -- "$csp_salida"
-PYTHONPATH="$tmp/backend/src" "$MADY_PYTHON" -m cotizaciones.infrastructure.csp_importmap "$tmp/frontend" "$csp_salida" \
+PYTHONPATH="$tmp/backend/src" "$MADY_PYTHON" -m infrastructure.operacion.csp_importmap "$tmp/frontend" "$csp_salida" \
   || die "no se pudo calcular el hash CSP del importmap"
 destino="$RELEASES/$commit"
 if [ -d "$destino" ] && diff -rq "$tmp" "$destino" >/dev/null 2>&1; then

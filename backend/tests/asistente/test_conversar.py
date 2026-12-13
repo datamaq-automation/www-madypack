@@ -6,9 +6,11 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal
 
-from asistente.application.conversar import Conversar
-from domain.asistente.dialogo import Conversacion
-from domain.asistente.gramatica import Slots
+import pytest
+
+from application.asistente.use_cases.conversar import Conversar
+from domain.asistente.entities import Conversacion
+from domain.asistente.value_objects import Slots
 from tests.application.fakes import RelojFijo
 
 COMPLETO = "2000 bolsas blancas 22x30 con manija sin logo"
@@ -72,6 +74,18 @@ def test_al_confirmar_pide_el_precio_al_motor_y_lo_muestra() -> None:
     )
     assert cotizador.pedidos[0].medida == "22 x 10 x 30 cm"
     assert repo.conversaciones[id_].precio == Decimal("98765.40")
+
+
+@pytest.mark.parametrize("precio", [Decimal("0"), Decimal("-1"), Decimal("NaN")])
+def test_un_precio_no_utilizable_del_motor_deriva_y_no_se_muestra(precio: Decimal) -> None:
+    # R11: el diálogo nunca muestra un precio nulo, negativo o no numérico.
+    caso, repo, _ = _caso(precio=precio)
+    id_ = caso.iniciar().id
+    caso.mensaje(id_, COMPLETO)
+    turno = caso.mensaje(id_, "si")
+    assert turno is not None
+    assert turno.respuesta.clave == "derivar_sin_precio"
+    assert repo.conversaciones[id_].precio is None
 
 
 def test_sin_precio_deriva() -> None:

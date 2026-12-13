@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from cotizaciones.adapters.correo.smtp import CorreoSMTP
-from cotizaciones.infrastructure.config import Ajustes
-from cotizaciones.infrastructure.probar_correo import ejecutar_prueba, mensaje_de_prueba
+from adapters.cotizaciones.correo.smtp import CorreoSMTP
+from infrastructure.operacion.probar_correo import ejecutar_prueba, mensaje_de_prueba
+from infrastructure.settings.config import Ajustes
 from tests.adapters.test_correo_smtp import ConexionFalsa
 from tests.application.fakes import CorreoEnMemoria
 

@@ -132,7 +132,7 @@ que se instale (opción A), más los dos hashes ya listados.
 ## Hash del importmap por release (implementado, 29/11/2026)
 
 `deploy/instalar.sh` calcula, después de todos los reemplazos de HTML, el hash `sha256-…` del importmap de cada página
-que lo tenga (`cotizaciones.infrastructure.csp_importmap`) y lo deja en `csp-importmap.txt` dentro del release.
+que lo tenga (`infrastructure.operacion.csp_importmap`) y lo deja en `csp-importmap.txt` dentro del release.
 La consola del despliegue lo imprime. **DevOps** lo agrega a `script-src` de la cabecera CSP: el cambio de la
 cabecera en el vhost es de servidor y lo aplica el dueño con OK, no el instalador.
 

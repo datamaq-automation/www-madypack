@@ -7,7 +7,8 @@ from decimal import Decimal
 
 import pytest
 
-from domain.asistente.medidas import PATRON_MEDIDA, MedidaEscrita, leer_medida
+from domain.asistente.services import PATRON_MEDIDA, leer_medida
+from domain.asistente.value_objects import MedidaEscrita
 
 
 def _medidas(texto: str) -> list[str]:

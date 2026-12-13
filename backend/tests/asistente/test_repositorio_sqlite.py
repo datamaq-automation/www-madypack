@@ -8,9 +8,9 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from asistente.adapters.sqlite import RepositorioConversacionesSQLite
-from domain.asistente.dialogo import Conversacion
-from domain.asistente.gramatica import Slots
+from adapters.asistente.sqlite import RepositorioConversacionesSQLite
+from domain.asistente.entities import Conversacion
+from domain.asistente.value_objects import Slots
 
 MOMENTO = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
 PLAZO = timedelta(days=365)

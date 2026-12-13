@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """frontend/404.html: página de error propia, para el ErrorDocument (lo planifica DevOps)."""
 
 from __future__ import annotations
@@ -6,9 +7,9 @@ import re
 import shutil
 from pathlib import Path
 
-from cotizaciones.domain.indexacion import RUTAS_PUBLICAS
-from cotizaciones.infrastructure.config import RAIZ_REPO
-from cotizaciones.infrastructure.indexacion import generar
+from domain.cotizaciones.value_objects import RUTAS_PUBLICAS
+from infrastructure.operacion.indexacion import generar
+from infrastructure.settings.config import RAIZ_REPO
 
 PAGINA = RAIZ_REPO / "frontend" / "404.html"
 

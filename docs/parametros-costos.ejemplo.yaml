@@ -33,7 +33,7 @@ catalogo:
   costo_logo_por_bolsa: PENDIENTE       # $ por bolsa (null o PENDIENTE: las bolsas con logo quedan sin precio)
 
 precios:
-  margen: PENDIENTE                     # fracción sobre el costo variable (0.30 = 30 %)
+  margen: PENDIENTE                     # fracción sobre el costo completo (0.30 = 30 %)
   cantidad_de_referencia: PENDIENTE     # unidades de la tirada con la que se calcula el precio unitario (mínimo 1000)
 
 # Valores de la lista v2 (#289), opcional. Respaldo de la base de valores con vigencia: una clave

@@ -7,9 +7,8 @@ from typing import Any
 
 import pytest
 
-from domain.costeo.costos_fijos.fuente_de_gastos import RenglonDeGasto
-from domain.costeo.costos_fijos.grupos import CentroDeCosto
-from presupuestador.costeo.adapters.gastos_xubio import AsientoInvalido, traducir_asiento
+from adapters.costeo.gastos_xubio import AsientoInvalido, traducir_asiento
+from domain.costeo.value_objects import CentroDeCosto, RenglonDeGasto
 
 FIXTURE = {
     "externalId": "sint-001",

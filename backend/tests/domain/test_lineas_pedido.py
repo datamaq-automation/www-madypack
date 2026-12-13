@@ -3,9 +3,16 @@
 
 import pytest
 
-from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from catalogo.valores import Cantidad, Combinacion, Medida
-from cotizaciones.domain.cotizacion import Cotizacion, LineaBolsa
+from domain.catalogo.value_objects import (
+    LOGOS,
+    MANIJAS,
+    MEDIDAS,
+    PAPELES,
+    Cantidad,
+    Combinacion,
+    Medida,
+)
+from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 
 
 def _cotizacion(*bolsas: LineaBolsa) -> Cotizacion:

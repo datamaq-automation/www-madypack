@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Consentimiento y medición del frontend, ejecutados con Node (si está instalado).
 
 - Funciones puras de assets/js/medicion/consentimiento.js: se copian a una carpeta temporal con
@@ -27,8 +28,6 @@ CONFIG_PRUEBA = {
     "ga4": "G-ZTLJP9L1W3",
     "metaPixel": "323105700566871",
     "googleAds": "AW-18011221976",
-    "googleAdsConversion": "etiqueta-whatsapp",
-    "googleAdsConversionFormulario": "etiqueta-formulario",
     "gtm": "GTM-WGDHKRW8",
     "dominios": ["madypack.com.ar", "www.madypack.com.ar"],
 }
@@ -148,7 +147,6 @@ def test_config_valida_descarta_ids_con_formato_incorrecto(tmp_path: Path) -> No
                 "ga4": "UA-123",
                 "metaPixel": "12ab",
                 "googleAds": "105-433-9343",
-                "googleAdsConversion": "con espacios",
                 "gtm": "gtm-minusculas",
                 "dominios": ["madypack.com.ar"],
             },
@@ -162,7 +160,6 @@ def test_config_valida_descarta_ids_con_formato_incorrecto(tmp_path: Path) -> No
     assert cfg["ga4"] == ""
     assert cfg["pixel"] == ""
     assert cfg["ads"] == ""
-    assert cfg["adsConversion"] is None
     assert cfg["gtm"] == ""
 
 
@@ -175,10 +172,6 @@ def test_config_valida_conserva_ids_correctos_y_etiquetas(tmp_path: Path) -> Non
     assert cfg["ga4"] == "G-ZTLJP9L1W3"
     assert cfg["pixel"] == "323105700566871"
     assert cfg["ads"] == "AW-18011221976"
-    assert cfg["adsConversion"] == {
-        "whatsapp": "etiqueta-whatsapp",
-        "formulario": "etiqueta-formulario",
-    }
     assert cfg["gtm"] == "GTM-WGDHKRW8"
 
 
@@ -188,7 +181,6 @@ def test_sin_google_ads_no_hay_conversiones(tmp_path: Path) -> None:
         tmp_path, {"config": cfg, "guardados": [], "botones": [], "debe": [], "busqueda": ""}
     )
     assert salida["config"]["ads"] == ""
-    assert salida["config"]["adsConversion"] is None
 
 
 def test_decision_guardada(tmp_path: Path) -> None:
@@ -306,7 +298,8 @@ def test_con_consentimiento_se_cargan_las_etiquetas(tmp_path: Path) -> None:
     resultado = _ejecutar_medicion(tmp_path, valor="si")
     fuentes = " ".join(resultado["scripts"])
     assert "googletagmanager.com/gtm.js?id=GTM-WGDHKRW8" in fuentes
-    assert "googletagmanager.com/gtag/js?id=G-ZTLJP9L1W3" in fuentes
+    # GA4 y Ads ya no se cargan desde el sitio: GTM las dispara desde el contenedor.
+    assert "googletagmanager.com/gtag/js?id=G-ZTLJP9L1W3" not in fuentes
     assert resultado["gtag"] == "function"
     assert resultado["dataLayer"] == "object"
 

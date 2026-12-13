@@ -62,7 +62,7 @@ El script verifica el SHA256 antes de enviar. Muestra solo la salida del instala
 
 ```bash
 cd /opt/apache/staging-madypack/current/backend
-PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m cotizaciones.infrastructure.respaldar_base \
+PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m infrastructure.operacion.respaldar_base \
   --destino /var/lib/madypack-staging/respaldos
 ```
 
@@ -73,19 +73,17 @@ readlink /opt/apache/staging-madypack/current        # debe apuntar a releases/<
 systemctl status staging-madypack.service             # active (running)
 ```
 
-Verificar la salud por HTTPS con el Basic Auth del sitio. La credencial se pasa por variable de entorno y no se
-imprime: se lee sin eco y se usa de inmediato.
+Verificar la salud por HTTPS. Staging no tiene Basic Auth (verificado por DevOps el 11/12/2026): `/api/salud` responde
+200 sin credenciales, tanto por loopback como por Cloudflare.
 
 ```bash
-read -rs -p "Basic Auth (usuario:clave): " STAGING_BASIC_AUTH; echo
-curl -fsS -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/api/salud | grep -o '"commit":"[0-9a-f]*"'
-unset STAGING_BASIC_AUTH
+curl -fsS https://staging.madypack.com.ar/api/salud | grep -o '"commit":"[0-9a-f]*"'
 ```
 
-El `commit` que devuelve debe ser el del paquete enviado. Además, con el mismo Basic Auth, un GET a `/api/cotizaciones` debe responder desde el backend con `303`:
+El `commit` que devuelve debe ser el del paquete enviado. Además, un GET a `/api/cotizaciones` debe responder desde el backend con `303`:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -u "$STAGING_BASIC_AUTH" https://staging.madypack.com.ar/api/cotizaciones
+curl -s -o /dev/null -w '%{http_code}\n' https://staging.madypack.com.ar/api/cotizaciones
 ```
 
 **Rollback (si algo sale mal).** Activa un release que ya está en `releases/` (el instalador conserva los últimos
@@ -98,6 +96,60 @@ sudo /usr/local/sbin/madypack-staging-install --revertir <COMMIT_ANTERIOR>
 Sale con 0 si el release anterior quedó activo y responde con su commit en `/api/salud`; con 1 si no hay ese
 release o el chequeo falló (revisar el servicio a mano). Requiere que la copia instalada en `/usr/local/sbin`
 sea la versión con `--revertir` (copiar otra vez `deploy/instalar.sh` si hace falta).
+
+### Checklist de la prueba de rollback en staging
+
+**Estado: pendiente de ejecución, con OK previo del dueño.** La corre el dueño como root, con la hoja de DevOps. Esto no
+se corrió. Es una prueba en el servidor de staging (reinicio de `staging-madypack.service`); no se hace en producción ni desde el agente de la
+orquestación. Las pruebas con dobles de `systemctl` y `/api/salud` están en `backend/tests/deploy/test_instalar.py`
+(`test_revertir_*`) y no reemplazan esta prueba real.
+
+Antes de empezar (la ruta `/opt/apache/staging-madypack` es la de `MADY_RAIZ` en el ejemplo del instalador; DevOps la confirma):
+
+1. Confirmar que hay dos releases presentes: `ls /opt/apache/staging-madypack/releases` (el de `current` y uno anterior).
+   Si no hay un release anterior, no se hace la prueba: primero se instala uno con `develop` como paso normal.
+2. Anotar el release activo: `readlink /opt/apache/staging-madypack/current` y el commit que responde
+   `curl -4 -s https://staging.madypack.com.ar/api/salud`.
+3. Tener a mano el commit anterior (el que está en `releases/`), y el OK del dueño en la terminal de DevOps.
+
+Pasos (comandos exactos, como root, sin sudo):
+
+```bash
+/usr/local/sbin/madypack-staging-install --revertir <COMMIT_ANTERIOR>
+echo "exit=$?"
+curl -4 -s https://staging.madypack.com.ar/api/salud
+readlink /opt/apache/staging-madypack/current
+```
+
+Criterio de salida:
+
+- `exit=0` del instalador.
+- `/api/salud` responde `estado` ok y `commit` igual a `<COMMIT_ANTERIOR>`.
+- `current` apunta a `releases/<COMMIT_ANTERIOR>`.
+- Después, reinstalar el release más nuevo para dejar staging como estaba, y verificar de nuevo `/api/salud` con el
+  commit nuevo. Opción 1 (si el árbol de `<COMMIT_NUEVO>` sigue en `releases/`, sin volver a copiar el paquete):
+  `/usr/local/sbin/madypack-staging-install --revertir <COMMIT_NUEVO>`. Opción 2 (flujo normal, exige el paquete en el
+  buzón de `incoming`): `madypack-staging-install <COMMIT_NUEVO>`.
+
+Si `exit=1` o `/api/salud` no responde el commit esperado: no seguir, revisar `systemctl status staging-madypack.service`
+y avisar a la orquestación con el registro.
+
+Plantilla de registro (completar y pegar en el issue de la prueba):
+
+```text
+Fecha (dd/mm/aaaa):
+Ejecutó (dueño como root, hoja de DevOps):
+OK del dueño (fecha y dónde):
+Commit de origen (COMMIT_NUEVO):
+Commit de rollback (COMMIT_ANTERIOR):
+exit de --revertir:
+/api/salud antes (commit):
+/api/salud después del rollback (commit y estado):
+current apunta a:
+Reinstalación del commit nuevo (exit y /api/salud):
+Resultado (OK / FALLA / PARCIAL):
+Observaciones:
+```
 
 ## Vhost de staging
 
@@ -149,6 +201,8 @@ El job `desplegar-staging` de `.github/workflows/ci.yml` corre solo si se cumple
 cargadas** (las cargó la orquestadora el 22/10/2026; los valores no van al repo ni a este documento):
 
 - Variable del repo `STAGING_DEPLOY_HABILITADO` = `true`. Sin ella el job queda `skipped`.
+  Historial: el 12/12/2026 quedó en `false` mientras se mergeaba el renombre `ES_WHATSAPP` (cada merge a `develop`
+  habría desplegado a staging) y se volvió a `true` con OK del dueño para el despliegue de prueba de esa fecha.
 - Secretos del repo, cargados:
   - `STAGING_SSH_KEY`: llave privada ed25519 dedicada a la cuenta `deploy-madypack-staging`. La privada original se
     destruyó después de cargarla; la pública está en `authorized_keys` del servidor, con la línea de `command=`.
@@ -336,7 +390,7 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
 Después de cada despliegue a producción (solo lectura, sin valores de secretos):
 
 1. En la salida del despliegue, buscar la línea `indexación generada: INDEXABLE=<valor> en …` (la imprime
-   `cotizaciones.infrastructure.indexacion`). En producción tiene que decir `true` (`deploy/instalar.env.produccion.ejemplo`).
+   `infrastructure.operacion.indexacion`). En producción tiene que decir `true` (`deploy/instalar.env.produccion.ejemplo`).
    `false` o ausencia de la línea es un fallo: el instalador toma `false` si la variable falta.
 2. `curl -4 -s https://madypack.com.ar/robots.txt`: sin `Disallow: /` bajo `User-agent: *`. Solo puede haber bloqueos por bot.
 3. `curl -4 -s -o /dev/null -w "%{http_code}\n" https://madypack.com.ar/sitemap.xml`: 200.
@@ -435,7 +489,7 @@ ls -l /var/lib/madypack/respaldos                    # el archivo nuevo, permiso
 Si la unidad no está instalada, no se corre a mano: se instala primero con el OK del dueño.
 
 **Qué hace.** Una vez por día, a las 03:30 (hora del servidor), `madypack-respaldo.service` corre
-`cotizaciones.infrastructure.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados`: copia consistente de la base
+`infrastructure.operacion.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados`: copia consistente de la base
 (API de backup de SQLite, con `integrity_check`), permisos 600, y deja los **14 más recientes**. Decisiones:
 - **Carpeta fuera de los releases.** La carpeta por defecto del programa queda dentro del release y el instalador la borra al
   podar releases viejos.
@@ -500,7 +554,7 @@ install -o madypack -g madypack -m 600 "$R" "$B"
 systemctl start madypack.service
 curl -s http://127.0.0.1:8001/api/salud
 ```
-Después hay que revisar si quedaron mails pendientes: el comando `cotizaciones.infrastructure.reenviar_pendientes` sin `--confirmar`
+Después hay que revisar si quedaron mails pendientes: el comando `infrastructure.operacion.reenviar_pendientes` sin `--confirmar`
 solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`, root:root 0600). Con ese archivo en 0600 se corre con `systemd-run --quiet --pipe --wait --collect -p User=madypack -p Group=madypack -p EnvironmentFile=/etc/madypack/produccion.env /opt/apache/madypack/venv/bin/python -m …` (igual que la prueba en seco del export; confirmado por DevOps). No cargar el archivo con `. archivo` en un shell: lo ejecuta como código. La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
 
 **Si se perdieron la base y los respaldos de este servidor y solo queda la copia cifrada** (la de `vps-datamaq`): en la PC del dueño se descifra con la clave privada, se verifica con el mismo comando del paso 1 y se copia al servidor como `$R`; después se sigue desde el paso 2. Descifrado probado en local (cifra, descifra y la base queda íntegra); no se probó en el servidor.
@@ -844,7 +898,7 @@ systemd-run --quiet --pipe --wait --collect -p User=madypack -p Group=madypack \
   -p SupplementaryGroups=madypack-exportes -p EnvironmentFile=/etc/madypack/produccion.env \
   -p Environment=EXPORT_COTIZACIONES_RUTA=/var/tmp/export-prueba \
   -p Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src \
-  /opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.exportar_cotizaciones --ayer
+  /opt/apache/madypack/venv/bin/python -m infrastructure.operacion.exportar_cotizaciones --ayer
 ls -l /var/tmp/export-prueba && cat /var/tmp/export-prueba/*.json
 rm -r /var/tmp/export-prueba
 ```
@@ -901,7 +955,7 @@ systemctl daemon-reload
 
 ### Copia en Cloudflare R2 (decisión del dueño, 05/12/2026; falta aplicar)
 La copia **ya cifrada con age** se sube a un bucket de R2 (`madypack-respaldos`, bloqueo de 14 días y ciclo de vida de 15 días, configurados en el panel de Cloudflare, no en el código). Procedimiento completo y pasos del dueño: `docs/procedimiento-respaldo-r2.md` (repo `mady`).
-- **Código:** `backend/src/cotizaciones/infrastructure/subir_respaldo_r2.py`, solo biblioteca estándar (firma SigV4 con `hmac` y `hashlib`, `urllib`): **no agrega dependencias** al servidor ni a `requirements`.
+- **Código:** `backend/src/infrastructure/operacion/subir_respaldo_r2.py`, solo biblioteca estándar (firma SigV4 con `hmac` y `hashlib`, `urllib`): **no agrega dependencias** al servidor ni a `requirements`.
 - **Unidades (borrador):** `deploy/madypack-respaldo-r2.service` (oneshot, usuario `madypack`) y `deploy/madypack-respaldo-r2.timer` (04:00, después del respaldo de las 03:30).
 - **Credenciales:** `/etc/madypack/r2.env` (600, root) con `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`; la unidad lo lee con `EnvironmentFile=-` (el guion lo hace opcional). **Sin ese archivo está apagado**: sale con 0 y no toca el respaldo local.
 - **Qué sube y qué no:** solo los `madypack-*.db.age`. Nunca la base en claro ni el `.sha256`. Nunca borra ni sobrescribe: `HEAD` primero (si existe, no se toca; con otro tamaño es un error) y `PUT` con `If-None-Match: *`.
@@ -909,16 +963,16 @@ La copia **ya cifrada con age** se sube a un bucket de R2 (`madypack-respaldos`,
 - **Carpeta de origen:** `R2_ORIGEN`, por defecto `/var/lib/respaldo-externo/madypack` (madypack:respaldo-externo 2750, confirmada por DevOps).
 - **Rollback:** `systemctl disable --now madypack-respaldo-r2.timer` y borrar `/etc/madypack/r2.env`; para cortar el acceso, revocar el token en el panel.
 
-### Modo del CTA: `MADY_CTA_ASISTIDO` y `CTA_ASISTIDO` deben valer lo mismo (épica #474)
-Nombres del dueño (06/12/2026): «directo» = `false`, «asistido» = `true`. Los nombres viejos `MADY_CTA_FILTRO` y `CTA_FILTRO` se aceptan como alias con un aviso; si conviven con valores distintos, el instalador aborta y el backend no arranca (`docs/cta-modo.md`).
+### Modo del CTA: `ES_WHATSAPP` debe valer lo mismo en `instalar.env` y en el backend (épica #474)
+Nombre del dueño (12/12/2026): `ES_WHATSAPP`, `true` = WhatsApp directo (por defecto), `false` = Chatwoot (chat widget). Los nombres viejos (`MADY_CTA_ASISTIDO`, `MADY_CTA_FILTRO`, `IS_CTA_ASISTIDO`, `CTA_ASISTIDO`, `CTA_FILTRO`) no se traducen: si están, la instalación o el arranque fallan y nombran `ES_WHATSAPP`.
 Son **dos variables en dos lugares** y las dos son booleanas (`true` o `false` en minúsculas; vacía o ausente = `false`):
 
 | Variable | Dónde | Qué decide | Cómo se aplica |
 |---|---|---|---|
-| `MADY_CTA_ASISTIDO` | `instalar.env` | qué HTML y JS se publican (bloques `mp-cta:*`, `formulario-config.js`) | **reinstalar** el release; si Cloudflare cachea el JS, purgar `formulario-config.js` |
-| `CTA_ASISTIDO` | entorno del backend (`produccion.env`) | si existe `POST /api/consultas` («Escribinos») y la entrega del WhatsApp por correo | **reiniciar** el servicio |
+| `ES_WHATSAPP` | `instalar.env` | qué HTML y JS se publican (bloques `mp-cta:*`, `formulario-config.js`) | **reinstalar** el release; si Cloudflare cachea el JS, purgar `formulario-config.js` |
+| `ES_WHATSAPP` | entorno del backend (`produccion.env`) | si existe `POST /api/consultas` («Escribinos») y la entrega del WhatsApp por correo | **reiniciar** el servicio |
 
-**Se activan juntas y en este orden:** primero `CTA_ASISTIDO=true` y reiniciar (la ruta existe, nadie la usa todavía), después `MADY_CTA_ASISTIDO=true` y reinstalar. Para apagar, al revés. **Si difieren:** con `MADY_CTA_ASISTIDO=true` y `CTA_ASISTIDO=false` el formulario «Escribinos» se ve pero `/api/consultas` responde 404 (el visitante no puede enviar); con `MADY_CTA_ASISTIDO=false` y `CTA_ASISTIDO=true` la ruta existe sin ninguna página que la use (superficie sin usar, no un fallo visible).
+**Se activan juntas y en este orden:** primero `ES_WHATSAPP=false` y reiniciar (la ruta existe, nadie la usa todavía), después `ES_WHATSAPP=false` y reinstalar. Para apagar, al revés. **Si difieren:** con `ES_WHATSAPP=false` y `ES_WHATSAPP=true` el formulario «Escribinos» se ve pero `/api/consultas` responde 404 (el visitante no puede enviar); con `ES_WHATSAPP=true` y `ES_WHATSAPP=false` la ruta existe sin ninguna página que la use (superficie sin usar, no un fallo visible).
 
-**Qué verifica el instalador** (nada de esto depende del backend): `MADY_CTA_ASISTIDO` debe ser `true` o `false`; cualquier línea con `mp-cta` que no sea un marcador válido (en una línea propia, `<!-- mp-cta:original -->`, `<!-- mp-cta:filtro -->` o `<!-- /mp-cta -->`, o su forma `/* … */` dentro de un `<script>`) aborta con el archivo y la línea; al terminar no puede quedar `__CTA_FILTRO__` ni un marcador `mp-cta` sin resolver en lo que se publica. Si algo falla, no se activa ningún release.
+**Qué verifica el instalador** (nada de esto depende del backend): `ES_WHATSAPP` debe ser `true` o `false`; cualquier línea con `mp-cta` que no sea un marcador válido (en una línea propia, `<!-- mp-cta:original -->`, `<!-- mp-cta:filtro -->` o `<!-- /mp-cta -->`, o su forma `/* … */` dentro de un `<script>`) aborta con el archivo y la línea; al terminar no puede quedar `__CTA_FILTRO__` ni un marcador `mp-cta` sin resolver en lo que se publica. Si algo falla, no se activa ningún release.
 **Chequeo automático de la coincidencia:** el instalador no lee el entorno del backend (es otro archivo, y puede tener secretos), así que no puede comparar. La comparación se hace desde afuera, solo con lecturas: la página publica `ctaFiltro` en `formulario-config.js` y la ruta del backend responde 405 (existe) o 404 (no existe) a un `GET /api/consultas`. Ver `docs/cta-modo.md`.

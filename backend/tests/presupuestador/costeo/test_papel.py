@@ -5,13 +5,8 @@ from decimal import Decimal
 
 import pytest
 
-from catalogo.formato import FormatoBolsa
-from domain.costeo.papel import (
-    costo_papel,
-    papel_comprado_g,
-    peso_teorico_g,
-    superficie_cm2,
-)
+from domain.catalogo.value_objects import FormatoBolsa
+from domain.costeo.services import costo_papel, papel_comprado_g, peso_teorico_g, superficie_cm2
 
 
 class ParametrosFalsos:

@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-import cotizaciones.infrastructure.respaldar_base as cli
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
-from cotizaciones.infrastructure.respaldar_base import (
+import infrastructure.operacion.respaldar_base as cli
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
+from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from infrastructure.operacion.respaldar_base import (
     ErrorDeCifrado,
     cifrar,
     conservar_ultimos,
@@ -646,7 +646,7 @@ def test_solo_cifrado_necesita_la_clave_y_sin_el_flag_todo_sigue_igual(
 
 @_SIN_AGE
 def test_lo_que_deja_solo_cifrado_se_restaura_con_verificar_respaldo(tmp_path: Path) -> None:
-    from cotizaciones.infrastructure.verificar_respaldo import verificar
+    from infrastructure.operacion.verificar_respaldo import verificar
 
     identidad, destinatarios = _clave_de_prueba(tmp_path)
     origen = tmp_path / "origen.db"

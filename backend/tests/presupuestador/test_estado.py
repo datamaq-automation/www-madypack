@@ -3,8 +3,8 @@
 
 import pytest
 
-from domain.presupuestos.errores import TransicionInvalida
-from domain.presupuestos.estado import EstadoPresupuesto as E
+from domain.presupuestos.exceptions import TransicionInvalida
+from domain.presupuestos.value_objects import EstadoPresupuesto as E
 
 PERMITIDAS = [
     (E.PENDIENTE, E.APROBADO),

@@ -8,8 +8,8 @@ from typing import cast
 
 import pytest
 
-from cotizaciones.domain.canales import CANALES
-from cotizaciones.domain.exportes import CANALES_ENTRADA, construir_export
+from domain.cotizaciones.services import construir_export
+from domain.cotizaciones.value_objects import CANALES, CANALES_ENTRADA
 
 DIA = date(2026, 10, 22)
 FILAS = [("enviado", "directo"), ("pendiente", "meta"), ("enviado", "directo")]

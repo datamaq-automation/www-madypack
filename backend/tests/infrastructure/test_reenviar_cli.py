@@ -4,11 +4,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from cotizaciones.adapters.correo.smtp import CorreoSMTP
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
-from cotizaciones.infrastructure.config import Ajustes
-from cotizaciones.infrastructure.reenviar_pendientes import ejecutar_reenvio
+from adapters.cotizaciones.correo.smtp import CorreoSMTP
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
+from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from infrastructure.operacion.reenviar_pendientes import ejecutar_reenvio
+from infrastructure.settings.config import Ajustes
 from tests.adapters.test_correo_smtp import ConexionFalsa
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
 

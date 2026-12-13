@@ -112,12 +112,16 @@ PAGINA_FICTICIA = (
 )
 
 _CODIGO_GENERADOR = (
-    "backend/src/cotizaciones/__init__.py",
-    "backend/src/cotizaciones/domain/__init__.py",
-    "backend/src/cotizaciones/domain/indexacion.py",
-    "backend/src/cotizaciones/infrastructure/__init__.py",
-    "backend/src/cotizaciones/infrastructure/indexacion.py",
-    "backend/src/cotizaciones/infrastructure/csp_importmap.py",
+    "backend/src/domain/cotizaciones/__init__.py",
+    "backend/src/domain/__init__.py",
+    "backend/src/domain/catalogo/__init__.py",
+    "backend/src/domain/catalogo/value_objects.py",
+    "backend/src/domain/cotizaciones/value_objects.py",
+    "backend/src/domain/cotizaciones/services.py",
+    "backend/src/domain/cotizaciones/exceptions.py",
+    "backend/src/infrastructure/operacion/__init__.py",
+    "backend/src/infrastructure/operacion/indexacion.py",
+    "backend/src/infrastructure/operacion/csp_importmap.py",
 )
 
 
@@ -127,8 +131,6 @@ CONFIG_MEDICION_FICTICIA = (
     b"window.MEDICION = {\n"
     b"  ga4: '__GA4__',\n"
     b"  googleAds: '__GOOGLE_ADS__',\n"
-    b"  googleAdsConversion: '__ADS_CONVERSION__',\n"
-    b"  googleAdsConversionFormulario: '__ADS_CONVERSION_FORMULARIO__',\n"
     b"  clarity: '__CLARITY__',\n"
     b"  metaPixel: '__META_PIXEL__',\n"
     b"  gtm: '__GTM__',\n"
@@ -578,6 +580,62 @@ def test_revertir_sin_release_presente_falla_sin_tocar_current(
     assert _activo(entorno) == A
 
 
+def test_revertir_a_release_podado_falla_sin_tocar_current(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    # Con MADY_CONSERVAR=1 la poda borra A al instalar B: revertir a A ya no tiene release presente.
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl, MADY_CONSERVAR="1").returncode == 0
+    _paquete(entorno, B)
+    assert _instalar(entorno, B, systemctl, MADY_CONSERVAR="1").returncode == 0
+    assert not (entorno.raiz / "releases" / A).exists()
+    log_antes = entorno.log.read_text()
+    resultado = _revertir(entorno, A, systemctl, MADY_CONSERVAR="1")
+    assert resultado.returncode == 1, resultado.stderr
+    assert f"no hay release {A}" in resultado.stderr
+    assert "reversión" not in resultado.stdout
+    assert _activo(entorno) == B
+    assert entorno.servido.read_text() == B
+    # Falla antes de tocar el enlace: no hay reinicio nuevo.
+    assert entorno.log.read_text() == log_antes
+
+
+@pytest.mark.parametrize(
+    "commit_invalido",
+    [
+        "",
+        "a" * 39,
+        "a" * 41,
+        "A" * 40,
+        "g" * 40,
+        "../" + "a" * 37,
+        "a" * 40 + "\n",
+    ],
+    ids=[
+        "vacio",
+        "39-caracteres",
+        "41-caracteres",
+        "mayusculas",
+        "no-hexadecimal",
+        "ruta",
+        "salto-de-linea",
+    ],
+)
+def test_revertir_con_sha_invalido_falla_con_uso_sin_tocar_nada(
+    entorno: Entorno, systemctl: Path, commit_invalido: str
+) -> None:
+    _paquete(entorno, A)
+    assert _instalar(entorno, A, systemctl).returncode == 0
+    log_antes = entorno.log.read_text()
+    resultado = _revertir(entorno, commit_invalido, systemctl)
+    assert resultado.returncode == 2, resultado.stderr
+    assert "uso:" in resultado.stderr
+    assert "no hay release" not in resultado.stderr
+    assert _activo(entorno) == A
+    assert entorno.servido.read_text() == A
+    assert entorno.log.read_text() == log_antes
+
+
 def test_revertir_con_chequeo_fallido_sale_con_1(entorno: Entorno, systemctl: Path) -> None:
     _paquete(entorno, A)
     assert _instalar(entorno, A, systemctl).returncode == 0
@@ -770,15 +828,11 @@ def test_sin_variables_medicion_config_queda_con_valores_vacios(
     )
     assert "ga4: ''," in cfg
     assert "googleAds: ''," in cfg
-    assert "googleAdsConversion: ''," in cfg
-    assert "googleAdsConversionFormulario: ''," in cfg
     assert "clarity: ''," in cfg
     assert "metaPixel: ''," in cfg
     assert "gtm: ''" in cfg
     assert "__GA4__" not in cfg
     assert "__GOOGLE_ADS__" not in cfg
-    assert "__ADS_CONVERSION__" not in cfg
-    assert "__ADS_CONVERSION_FORMULARIO__" not in cfg
     assert "__CLARITY__" not in cfg
     assert "__META_PIXEL__" not in cfg
     assert "__GTM__" not in cfg
@@ -794,8 +848,6 @@ def test_con_variables_validas_quedan_los_valores_en_medicion_config(
         systemctl,
         MADY_GA4="G-12345ABCDE",
         MADY_GOOGLE_ADS="AW-987654321",
-        MADY_ADS_CONVERSION="Conv_Etiqueta-1",
-        MADY_ADS_CONVERSION_FORMULARIO="Conv_Form_9",
         MADY_CLARITY="testclarity99",
         MADY_META_PIXEL="1122334455",
         MADY_GTM="GTM-WGDHKRW8",
@@ -806,8 +858,6 @@ def test_con_variables_validas_quedan_los_valores_en_medicion_config(
     )
     assert "ga4: 'G-12345ABCDE'," in cfg
     assert "googleAds: 'AW-987654321'," in cfg
-    assert "googleAdsConversion: 'Conv_Etiqueta-1'," in cfg
-    assert "googleAdsConversionFormulario: 'Conv_Form_9'," in cfg
     assert "clarity: 'testclarity99'," in cfg
     assert "metaPixel: '1122334455'," in cfg
     assert "gtm: 'GTM-WGDHKRW8'" in cfg
@@ -820,8 +870,6 @@ def test_con_variables_validas_quedan_los_valores_en_medicion_config(
         ("MADY_GA4", "G-invalido_minusculas"),
         ("MADY_GOOGLE_ADS", "AW-ABCDEF"),
         ("MADY_GOOGLE_ADS", "123456789"),
-        ("MADY_ADS_CONVERSION", "conv etiqueta espaciada"),
-        ("MADY_ADS_CONVERSION_FORMULARIO", "form invalido space"),
         ("MADY_CLARITY", "CLARITYMAYUS"),
         ("MADY_META_PIXEL", "pixel_no_numerico"),
         ("MADY_GTM", "gtm-minusculas"),
@@ -1127,25 +1175,26 @@ def test_formulario_config_sigue_versionado_junto_a_medicion(
     assert "__VERSION__" not in html
 
 
-# --- Filtro del CTA (#474): MADY_CTA_FILTRO (true|false) reemplaza __CTA_FILTRO__ ---
+# --- Marcador __CTA_FILTRO__ (#474): recibe el inverso de ES_WHATSAPP (false = Chatwoot) ---
 CONFIG_CON_FILTRO = (
-    b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
+    b"window.MP_FORMULARIO = {\n"
+    b"  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
     b"  ctaFiltro: '__CTA_FILTRO__'\n};\n"
 )
 
 
-@pytest.mark.parametrize("valor", ["true", "false"])
-def test_cta_filtro_valido_reemplaza_el_marcador(
-    entorno: Entorno, systemctl: Path, valor: str
+@pytest.mark.parametrize(("valor", "esperado"), [("true", "false"), ("false", "true")])
+def test_cta_filtro_reemplaza_el_marcador_con_el_valor_invertido(
+    entorno: Entorno, systemctl: Path, valor: str, esperado: str
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_FILTRO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_FILTRO=valor)
+    resultado = _instalar(entorno, A, systemctl, ES_WHATSAPP=valor)
     assert resultado.returncode == 0, resultado.stderr
     cfg = _formulario(entorno)
-    assert f"ctaFiltro: '{valor}'" in cfg and "__CTA_FILTRO__" not in cfg
+    assert f"ctaFiltro: '{esperado}'" in cfg and "__CTA_FILTRO__" not in cfg
 
 
-@pytest.mark.parametrize("extra", [{}, {"MADY_CTA_FILTRO": ""}])
+@pytest.mark.parametrize("extra", [{}, {"ES_WHATSAPP": ""}])
 def test_sin_cta_filtro_o_vacio_queda_false(
     entorno: Entorno, systemctl: Path, extra: dict[str, str]
 ) -> None:
@@ -1162,13 +1211,14 @@ def test_cta_filtro_invalido_aborta_sin_activar_nada(
     entorno: Entorno, systemctl: Path, valor: str
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_FILTRO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_FILTRO=valor)
+    resultado = _instalar(entorno, A, systemctl, ES_WHATSAPP=valor)
     assert resultado.returncode == 1
-    assert "MADY_CTA_FILTRO debe ser true o false" in resultado.stderr
+    assert "ES_WHATSAPP debe ser true o false" in resultado.stderr
     assert _activo(entorno) is None
 
 
-# --- Renombre (dueño, 06/12/2026): MADY_CTA_ASISTIDO; MADY_CTA_FILTRO, alias con aviso ---
+# --- Renombre (dueño, 12/12/2026): ES_WHATSAPP (true = WhatsApp directo, false = Chatwoot).
+# Los nombres viejos (MADY_CTA_ASISTIDO, MADY_CTA_FILTRO) no se traducen: abortan. ---
 CONFIG_CON_ASISTIDO = (
     b"window.MP_FORMULARIO = {\n  turnstileSitekey: '__TURNSTILE_SITEKEY__',\n"
     b"  ctaAsistido: '__CTA_ASISTIDO__'\n};\n"
@@ -1176,58 +1226,49 @@ CONFIG_CON_ASISTIDO = (
 
 
 @pytest.mark.parametrize("config", [CONFIG_CON_ASISTIDO, CONFIG_CON_FILTRO])
-@pytest.mark.parametrize("valor", ["true", "false"])
-def test_cta_asistido_reemplaza_el_comodin_nuevo_y_el_viejo_sin_aviso(
-    entorno: Entorno, systemctl: Path, valor: str, config: bytes
+@pytest.mark.parametrize(("valor", "cta_asistido"), [("true", "false"), ("false", "true")])
+def test_es_whatsapp_invierte_el_valor_que_recibe_el_frontend(
+    entorno: Entorno, systemctl: Path, valor: str, cta_asistido: str, config: bytes
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: config})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=valor)
+    resultado = _instalar(entorno, A, systemctl, ES_WHATSAPP=valor)
     assert resultado.returncode == 0, resultado.stderr
     cfg = _formulario(entorno)
-    assert f"'{valor}'" in cfg and "__CTA_" not in cfg
+    assert f"'{cta_asistido}'" in cfg and "__CTA_" not in cfg
     assert "nombre viejo" not in resultado.stderr
 
 
-@pytest.mark.parametrize("valor", ["true", "false"])
-def test_el_nombre_viejo_solo_se_usa_con_aviso(
-    entorno: Entorno, systemctl: Path, valor: str
+def test_es_whatsapp_ausente_instala_como_whatsapp_directo(
+    entorno: Entorno, systemctl: Path
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_FILTRO=valor)
+    resultado = _instalar(entorno, A, systemctl)
     assert resultado.returncode == 0, resultado.stderr
-    assert f"ctaAsistido: '{valor}'" in _formulario(entorno)
-    assert "MADY_CTA_FILTRO es el nombre viejo de MADY_CTA_ASISTIDO" in resultado.stderr
+    assert "ctaAsistido: 'false'" in _formulario(entorno)
 
 
-@pytest.mark.parametrize("valor", ["true", "false"])
-def test_los_dos_nombres_con_el_mismo_valor_instalan(
-    entorno: Entorno, systemctl: Path, valor: str
+@pytest.mark.parametrize("variable", ["MADY_CTA_ASISTIDO", "MADY_CTA_FILTRO"])
+@pytest.mark.parametrize("valor", ["true", "false", ""])
+def test_el_nombre_viejo_aborta_sin_activar_nada(
+    entorno: Entorno, systemctl: Path, variable: str, valor: str
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=valor, MADY_CTA_FILTRO=valor)
-    assert resultado.returncode == 0, resultado.stderr
-    assert f"ctaAsistido: '{valor}'" in _formulario(entorno)
-
-
-@pytest.mark.parametrize(("nuevo", "viejo"), [("true", "false"), ("false", "true")])
-def test_los_dos_nombres_con_valores_distintos_abortan_sin_activar_nada(
-    entorno: Entorno, systemctl: Path, nuevo: str, viejo: str
-) -> None:
-    _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=nuevo, MADY_CTA_FILTRO=viejo)
+    resultado = _instalar(entorno, A, systemctl, **{variable: valor})
     assert resultado.returncode == 1
-    assert "tienen valores distintos" in resultado.stderr
+    assert f"{variable} es el nombre viejo del modo del CTA: renombrala a ES_WHATSAPP" in (
+        resultado.stderr
+    )
     assert _activo(entorno) is None
 
 
-@pytest.mark.parametrize("valor", ["True", "1", "asistido", "true;x"])
-def test_cta_asistido_invalido_aborta_sin_activar_nada(
+@pytest.mark.parametrize("valor", ["True", "1", "whatsapp", "true;x"])
+def test_es_whatsapp_invalido_aborta_sin_activar_nada(
     entorno: Entorno, systemctl: Path, valor: str
 ) -> None:
     _paquete(entorno, A, extra={_RUTA_FORMULARIO: CONFIG_CON_ASISTIDO})
-    resultado = _instalar(entorno, A, systemctl, MADY_CTA_ASISTIDO=valor)
+    resultado = _instalar(entorno, A, systemctl, ES_WHATSAPP=valor)
     assert resultado.returncode == 1
-    assert "MADY_CTA_ASISTIDO debe ser true o false" in resultado.stderr
+    assert "ES_WHATSAPP debe ser true o false" in resultado.stderr
     assert _activo(entorno) is None
 
 
@@ -1247,9 +1288,8 @@ ASISTIDO = (b"solo asistido", b"viejo asistido")
     ("variables", "quedan", "salen"),
     [
         ({}, DIRECTO, ASISTIDO),
-        ({"MADY_CTA_ASISTIDO": "false"}, DIRECTO, ASISTIDO),
-        ({"MADY_CTA_ASISTIDO": "true"}, ASISTIDO, DIRECTO),
-        ({"MADY_CTA_FILTRO": "true"}, ASISTIDO, DIRECTO),
+        ({"ES_WHATSAPP": "true"}, DIRECTO, ASISTIDO),
+        ({"ES_WHATSAPP": "false"}, ASISTIDO, DIRECTO),
     ],
 )
 def test_marcadores_nuevos_y_viejos_resuelven_al_mismo_modo(
@@ -1267,7 +1307,7 @@ def test_marcadores_nuevos_y_viejos_resuelven_al_mismo_modo(
     assert b"mp-cta" not in html
 
 
-# --- Bloques del CTA (#474): queda solo el bloque del valor de MADY_CTA_FILTRO; sin marcas ---
+# --- Bloques del CTA (#474): queda solo el bloque del modo de ES_WHATSAPP; sin marcas ---
 ROBOTS = b'<meta name="robots" content="index, follow">\n'
 HTML_CON_BLOQUES = (
     b"<h1>base</h1>\n"
@@ -1285,15 +1325,15 @@ def _index_instalado(e: Entorno) -> bytes:
     ("modo", "quedan", "salen"),
     [
         (None, b"solo original", b"solo filtro"),
-        ("false", b"solo original", b"solo filtro"),
-        ("true", b"solo filtro", b"solo original"),
+        ("true", b"solo original", b"solo filtro"),
+        ("false", b"solo filtro", b"solo original"),
     ],
 )
 def test_bloques_cta_dejan_solo_el_del_modo(
     entorno: Entorno, systemctl: Path, modo: str | None, quedan: bytes, salen: bytes
 ) -> None:
     _paquete(entorno, A, extra={"frontend/index.html": HTML_CON_BLOQUES})
-    extra = {} if modo is None else {"MADY_CTA_FILTRO": modo}
+    extra = {} if modo is None else {"ES_WHATSAPP": modo}
     resultado = _instalar(entorno, A, systemctl, INDEXABLE="true", **extra)
     assert resultado.returncode == 0, resultado.stderr
     html = _index_instalado(entorno)
@@ -1381,7 +1421,5 @@ def test_bloques_cta_tambien_con_marcas_de_comentario_js(entorno: Entorno, syste
         b"/* mp-cta:filtro */\nvar a = 2;\n/* /mp-cta */\n</script>\n" + ROBOTS
     )
     _paquete(entorno, A, extra={"frontend/index.html": js})
-    assert (
-        _instalar(entorno, A, systemctl, INDEXABLE="true", MADY_CTA_FILTRO="true").returncode == 0
-    )
+    assert _instalar(entorno, A, systemctl, INDEXABLE="true", ES_WHATSAPP="false").returncode == 0
     assert _index_instalado(entorno) == b"<script>\nvar a = 2;\n</script>\n" + ROBOTS

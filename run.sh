@@ -29,7 +29,7 @@ if [ "${1:-}" = "respaldar-base" ]; then
   preparar_env
   cd "$RAIZ/backend"
   export PYTHONPATH="$RAIZ/backend/src"
-  exec "$RAIZ/backend/.venv/bin/python" -m cotizaciones.infrastructure.respaldar_base "$@"
+  exec "$RAIZ/backend/.venv/bin/python" -m infrastructure.operacion.respaldar_base "$@"
 fi
 
 if [ "${1:-}" = "reenviar-pendientes" ]; then
@@ -39,7 +39,7 @@ if [ "${1:-}" = "reenviar-pendientes" ]; then
   preparar_env
   cd "$RAIZ/backend"
   export PYTHONPATH="$RAIZ/backend/src"
-  exec "$RAIZ/backend/.venv/bin/python" -m cotizaciones.infrastructure.reenviar_pendientes "$@"
+  exec "$RAIZ/backend/.venv/bin/python" -m infrastructure.operacion.reenviar_pendientes "$@"
 fi
 
 if [ "${1:-}" = "probar-correo" ]; then
@@ -49,7 +49,7 @@ if [ "${1:-}" = "probar-correo" ]; then
   preparar_env
   cd "$RAIZ/backend"
   export PYTHONPATH="$RAIZ/backend/src"
-  exec "$RAIZ/backend/.venv/bin/python" -m cotizaciones.infrastructure.probar_correo "$@"
+  exec "$RAIZ/backend/.venv/bin/python" -m infrastructure.operacion.probar_correo "$@"
 fi
 
 modo="dev"
@@ -87,7 +87,7 @@ cd "$RAIZ/backend"
 export PYTHONPATH="$RAIZ/backend/src"
 
 echo "== backend en http://127.0.0.1:$puerto  (modo $modo)"
-argumentos=(-m uvicorn cotizaciones.infrastructure.app:crear_app_desde_entorno
+argumentos=(-m uvicorn infrastructure.fastapi.app:crear_app_desde_entorno
   --factory --host 127.0.0.1 --port "$puerto")
 if [ "$modo" = "dev" ]; then
   argumentos+=(--reload --reload-dir "$RAIZ/backend/src")

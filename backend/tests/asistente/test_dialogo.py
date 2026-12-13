@@ -7,19 +7,18 @@ from decimal import Decimal
 
 import pytest
 
-from catalogo.opciones import MEDIDAS, PAPELES
-from domain.asistente.dialogo import (
-    ESTADOS,
-    Conversacion,
-    Paso,
+from domain.asistente.entities import Conversacion, Paso
+from domain.asistente.services import (
+    Lexico,
+    clasificar,
     con_precio,
     contacto_recibido,
+    extraer,
+    normalizar,
     responder,
 )
-from domain.asistente.gramatica import extraer
-from domain.asistente.intencion import clasificar
-from domain.asistente.lexico import Lexico
-from domain.asistente.normalizacion import normalizar
+from domain.asistente.value_objects import ESTADOS
+from domain.catalogo.value_objects import MEDIDAS, PAPELES
 
 LEXICO = Lexico()
 COMPLETO = "2000 bolsas blancas 22x30 con manija sin logo"

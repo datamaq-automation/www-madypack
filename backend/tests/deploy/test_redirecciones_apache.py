@@ -18,14 +18,14 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.domain.redirecciones import (
+from domain.cotizaciones.value_objects import (
     EXTENSIONES_410,
     PREFIJOS_410,
     REDIRECCIONES_301,
     RUTAS_410,
     Redireccion,
 )
-from cotizaciones.infrastructure.config import RAIZ_REPO
+from infrastructure.settings.config import RAIZ_REPO
 
 EJEMPLO = RAIZ_REPO / "deploy" / "redirecciones-apache.conf.ejemplo"
 FRONTEND = RAIZ_REPO / "frontend"
@@ -152,6 +152,13 @@ def test_cada_redireccion_con_ancla_tiene_su_gemela_que_conserva_la_consulta() -
         assert posicion < indice, (
             f"la gemela de {patron} tiene que ir antes que la regla sin consulta"
         )
+
+
+def test_el_icono_pwa_512_legacy_redirige_al_icono_del_front() -> None:
+    """Regla de producción que el ejemplo no tenía: el manifiesto viejo pide el PNG de 512 px."""
+    assert _resolver("/web-app-manifest-512x512.png") == (301, "/icon-512.png")
+    assert _resolver("/icon-512.png") == (200, None)
+    assert _resolver("/web-app-manifest-192x192.png") == (200, None)
 
 
 def test_un_nombre_que_solo_contiene_php_no_se_confunde_con_la_extension() -> None:

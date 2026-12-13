@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from cotizaciones.infrastructure.config import RAIZ_REPO, Ajustes, cargar_ajustes
+from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
 
 
 def _ajustes(monkeypatch: pytest.MonkeyPatch, **entorno: str) -> Ajustes:

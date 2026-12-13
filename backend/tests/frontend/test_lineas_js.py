@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Líneas del pedido (assets/js/cotizacion/lineas.js) con un DOM simulado mínimo, ejecutadas con Node.
 
 El módulo y dominio.js se copian a una carpeta temporal, con un package.json de tipo module, y se

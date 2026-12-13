@@ -11,11 +11,11 @@ from typing import Any
 
 import pytest
 
-from cotizaciones.adapters.precios.cliente_xubio_oficial import (
+from adapters.cotizaciones.precios.cliente_xubio_oficial import (
     ClienteXubioOficialHttp,
     traducir_lista_precio_bean,
 )
-from cotizaciones.adapters.precios.precios_xubio import ErrorListaPrecios
+from adapters.cotizaciones.precios.precios_xubio import ErrorListaPrecios
 
 TOKEN = "token-ficticio-no-real"
 BEAN = {

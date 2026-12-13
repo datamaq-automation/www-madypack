@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Compara el frontend servido (modo MADY_CTA_FILTRO=false) de HEAD contra una referencia de git
 # (etiqueta, rama o hash, p. ej. origin/main): la salida sirve para el cuerpo del PR develop → main
 # («frontend sin cambios: verificado»). Solo lee: exporta la referencia a un directorio temporal.

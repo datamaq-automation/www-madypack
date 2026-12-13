@@ -12,11 +12,11 @@ from typing import Any
 
 import pytest
 
-from cotizaciones.application.estimar_valor import EstimarValorConversion
-from cotizaciones.application.registrar_cotizacion import RegistrarCotizacion
-from cotizaciones.infrastructure import app as composicion
-from cotizaciones.infrastructure.app import crear_app
-from cotizaciones.infrastructure.config import Ajustes
+from application.cotizaciones.estimar_valor import EstimarValorConversion
+from application.cotizaciones.registrar_cotizacion import RegistrarCotizacion
+from infrastructure.fastapi import app as composicion
+from infrastructure.fastapi.app import crear_app
+from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo, RepositorioEnMemoria
 
 

@@ -69,6 +69,14 @@ if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/eslint" ]; t
 else
   omitir_paso eslint "falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)" || exit 1
 fi
+# HTML: htmlhint sobre lo que se publica en cada modo del CTA (#240, ítem 2). Bloquea: lo resuelve
+# tools.lint_html_modos con el mismo awk de instalar.sh, así que no ve los dos modos mezclados.
+echo "== htmlhint (HTML de las páginas públicas, modos original y filtro)"
+if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/htmlhint" ]; then
+  (cd "$RAIZ/backend" && "$PY" -m tools.lint_html_modos)
+else
+  omitir_paso htmlhint "falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)" || exit 1
+fi
 echo "== peso de la portada (informe, sin topes ni falla; #247)"
 (cd "$RAIZ/backend" && "$PY" -m tools.peso_portada)
 echo "== CI local OK"

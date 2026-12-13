@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Asistente «Cotizá online» (SPEC 20), filtro del CTA activo (MADY_CTA_FILTRO=true, épica #474). Solo se enlaza desde
    el bloque del modo «filtro» de index.html; con false no se carga. Apagado hasta que el dueño lo encienda.
    Con el filtro activo no hay botón flotante de WhatsApp: el botón del asistente va en la esquina. */

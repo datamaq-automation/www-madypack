@@ -60,7 +60,9 @@ def test_arma_el_paquete_y_el_informe_con_los_hashes_correctos(tmp_path: Path) -
 def test_el_hash_de_la_portada_original_es_de_64_hex(tmp_path: Path) -> None:
     assert _preparar(tmp_path).returncode == 0
     linea = next(
-        x for x in (tmp_path / "INFORME.md").read_text().splitlines() if "modo directo" in x
+        x
+        for x in (tmp_path / "INFORME.md").read_text().splitlines()
+        if "**Portada en modo directo" in x
     )
     assert len(linea.split("`")[1]) == 64
 

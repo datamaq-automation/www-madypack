@@ -158,6 +158,10 @@
 <script src="assets/js/formulario-config.js?v=__VERSION__"></script>
 <script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
 <!-- mp-cta:filtro -->
+<!-- Widget de Chatwoot (épica #580): solo en modo asistido; en directo no se publica nada de esto. -->
+<script type="module" src="assets/js/widget/arranque.js?v=__VERSION__"></script>
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
 <script type="module" src="assets/js/asistente/asistente.js?v=__VERSION__"></script>
 <!-- /mp-cta -->
 
@@ -797,7 +801,7 @@
 <!-- ============================== FOOTER ============================== -->
 <footer class="mp-footer">
   <p>© 2026 MADYPACK · Cooperativa de trabajo · Garín, Buenos Aires</p>
-  <p class="mp-footer__links"><a href="politica-de-privacidad.html">Política de privacidad</a><span class="js-consent-open-wrap" hidden> · <button class="mp-footer__btn js-consent-open" type="button">Configurar cookies</button></span></p>
+  <p class="mp-footer__links"><a href="politica-de-privacidad.html">Política de privacidad</a> · <a href="https://github.com/datamaq-automation/www-madypack" target="_blank" rel="noopener">Código fuente</a><span class="js-consent-open-wrap" hidden> · <button class="mp-footer__btn js-consent-open" type="button">Configurar cookies</button></span></p>
 </footer>
 
 <!-- mp-cta:original -->
@@ -1134,6 +1138,8 @@ import { mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo } from "/assets
         var unidades = 0, tipos = lineas.todas().length;
         lineas.todas().forEach(function (l) { unidades += parseInt(lineas.cantidad(l).value, 10) || 0; });
         showSuccess();
+        /* generate_lead solo si el servidor guardó la cotización: los descartes silenciosos (robots, honeypot, envío rápido) responden ok con id_transaccion null. */
+        if (data.id_transaccion === null || data.id_transaccion === undefined) { mpDebug('descarte', { motivo: 'sin cotización guardada' }); return; }
         mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web', id_transaccion: data.id_transaccion, valor_estimado: data.valor_estimado, form_name: 'cotizacion', cantidad_items: tipos, tiene_precio: data.valor_estimado !== null && data.valor_estimado !== undefined });
       })
       .catch(function () { mpDebug('red', { motivo: 'sin respuesta o respuesta inválida' }); mpTrack('generate_lead_error', { form_name: 'cotizacion', motivo: 'error_de_red' }); showFailure(); })

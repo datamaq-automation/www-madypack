@@ -6,11 +6,18 @@ from decimal import Decimal
 
 import pytest
 
-from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from catalogo.valores import Cantidad, Combinacion, Medida
-from cotizaciones.application.estimar_valor import CanalSinEstrategia, EstimarValorConversion
-from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from cotizaciones.domain.valor import LineaPedido
+from application.cotizaciones.estimar_valor import CanalSinEstrategia, EstimarValorConversion
+from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
+from domain.catalogo.value_objects import (
+    LOGOS,
+    MANIJAS,
+    MEDIDAS,
+    PAPELES,
+    Cantidad,
+    Combinacion,
+    Medida,
+)
+from domain.cotizaciones.value_objects import LineaPedido
 from tests.application.fakes import PreciosFalsos
 
 

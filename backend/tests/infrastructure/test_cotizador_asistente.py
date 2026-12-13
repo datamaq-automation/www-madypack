@@ -5,9 +5,11 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from catalogo.valores import Cantidad, Combinacion, Medida
-from cotizaciones.infrastructure.cotizador_asistente import CotizadorConFuentePrecios
-from domain.asistente.gramatica import Slots
+import pytest
+
+from domain.asistente.value_objects import Slots
+from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
+from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
 from tests.application.fakes import PreciosFalsos
 
 COMBINACION = Combinacion(
@@ -23,7 +25,7 @@ COMPLETOS = Slots(
 
 
 def test_calcula_el_total_redondeado_con_la_fuente_del_sitio() -> None:
-    precios = PreciosFalsos({COMBINACION: Decimal("61.237")})
+    precios = PreciosFalsos({COMBINACION: Decimal("61.24")})
     assert CotizadorConFuentePrecios(precios).precio(COMPLETOS) == Decimal(122500)
     assert precios.consultas == [(COMBINACION, 2000)]
 
@@ -59,3 +61,12 @@ def test_un_valor_fuera_del_catalogo_da_none() -> None:
         logo="Sin logo",
     )
     assert CotizadorConFuentePrecios(PreciosFalsos({})).precio(raros) is None
+
+
+@pytest.mark.parametrize(
+    "unitario", [Decimal("0"), Decimal("-61.24"), Decimal("NaN"), Decimal("61.237")]
+)
+def test_un_precio_unitario_no_utilizable_da_none(unitario: Decimal) -> None:
+    # R11: sin centavos, negativo, cero o no finito, el asistente no muestra precio.
+    precios = PreciosFalsos({COMBINACION: unitario})
+    assert CotizadorConFuentePrecios(precios).precio(COMPLETOS) is None

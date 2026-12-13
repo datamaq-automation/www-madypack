@@ -1,6 +1,8 @@
 # Precios por xubio-api (fuente `xubio`): qué hay, qué falta, qué carga el dueño
 
-Estado: **exploración** (23/11/2026). No cambia código ni servidor. Fuentes leídas: `xubio-api` (README, `docs/SIMULACION-PRECIOS.md`, `src/application/xubio/dtos/listas_precio.py`, `src/infrastructure/fastapi/app.py`, `scripts/sembrar_simulacion.py`, `datos_simulados/lista_precios.json`) y, en este repo, `backend/src/cotizaciones/adapters/precios/`.
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
+Estado: **exploración** (23/11/2026). No cambia código ni servidor. Fuentes leídas: `xubio-api` (README, `docs/SIMULACION-PRECIOS.md`, `src/application/xubio/dtos/listas_precio.py`, `src/infrastructure/fastapi/app.py`, `scripts/sembrar_simulacion.py`, `datos_simulados/lista_precios.json`) y, en este repo, `backend/src/adapters/cotizaciones/precios/`.
 
 Decisión del dueño (23/11/2026): la fuente de precios es **costos más margen** (decidido el 14/11), y se comunica con `xubio-api` en modo copia. La copia sirve la lista generada con el contrato de Xubio y www-madypack la consume con `PreciosXubio`.
 

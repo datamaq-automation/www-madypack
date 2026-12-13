@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Portada según el filtro del CTA (#474): con false es la de antes; con true trae lo nuevo.
 
 El HTML se resuelve con el mismo programa awk que usa deploy/instalar.sh (se extrae del script),
@@ -16,9 +17,8 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[3]
 INDEX = RAIZ / "frontend" / "index.html"
-# SHA-256 de la portada de develop del 06/12/2026 (antes del filtro del CTA). Si cambiás a propósito
-# la portada «original», actualizá este valor en el mismo PR y dejá escrito el motivo.
-HUELLA_ORIGINAL = "b81def317789bcb891b6d29ecf89e2721f747d191975e0b7b62fb9f9c8435283"
+# SHA-256 de la portada «original». Actualizado por enlace «Código fuente» AGPL §13 (#684).
+HUELLA_ORIGINAL = "1c06551585aea4c23b695322ba2f49d69638d3dcc544889e5559afc0c8aeb60a"
 INSTALAR = RAIZ / "deploy" / "instalar.sh"
 
 pytestmark = pytest.mark.skipif(shutil.which("awk") is None, reason="awk no está instalado")

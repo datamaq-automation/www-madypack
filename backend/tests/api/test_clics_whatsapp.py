@@ -8,8 +8,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.application.clics_whatsapp import ContarClicWhatsapp
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
+from application.cotizaciones.clics_whatsapp import ContarClicWhatsapp
 from tests.api.test_rutas import _cliente
 from tests.application.fakes import RelojFijo
 

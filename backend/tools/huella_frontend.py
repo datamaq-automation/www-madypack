@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Huella del frontend servido en modo `MADY_CTA_FILTRO=false` (lo que ve el público).
 
 Garantía: de release a release, mientras se trabaja solo en backend, el frontend no cambia. Se

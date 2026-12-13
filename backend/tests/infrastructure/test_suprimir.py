@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.infrastructure import suprimir
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
+from infrastructure.operacion import suprimir
 from tests.adapters.test_sqlite import _registro
 
 AHORA = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)

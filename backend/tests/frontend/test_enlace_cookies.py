@@ -1,10 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Aviso de cookies: el enlace a la política tiene texto descriptivo (accesibilidad y SEO)."""
 
 from __future__ import annotations
 
 import re
 
-from cotizaciones.infrastructure.config import RAIZ_REPO
+from infrastructure.settings.config import RAIZ_REPO
 
 PORTADA = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
 GENERICOS = {"más información", "ver más", "leer más", "click aquí", "acá", "aquí"}

@@ -2,7 +2,7 @@
 """Tabla de SKU de stock: 28 códigos válidos en v2. Datos de prueba, no reales."""
 
 from domain.precios.intercambio import codigo_valido
-from domain.precios.skus_stock import SKUS_STOCK
+from domain.precios.value_objects import SKUS_STOCK
 
 
 def test_la_tabla_tiene_28_skus_unicos_y_validos_en_v2() -> None:

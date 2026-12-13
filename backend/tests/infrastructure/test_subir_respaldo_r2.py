@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.infrastructure import subir_respaldo_r2 as r2
+from infrastructure.operacion import subir_respaldo_r2 as r2
 
 AHORA = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
 CRED = r2.Credenciales(

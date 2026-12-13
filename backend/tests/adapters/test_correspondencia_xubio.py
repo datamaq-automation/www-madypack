@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from catalogo.valores import todas_las_combinaciones
-from cotizaciones.adapters.precios.correspondencia import (
+from adapters.cotizaciones.precios.correspondencia import (
     RUTA_POR_DEFECTO,
     CorrespondenciaInvalida,
     cargar_correspondencia,
 )
+from domain.catalogo.services import todas_las_combinaciones
 
 
 def test_el_archivo_versionado_asigna_un_codigo_unico_a_cada_una_de_las_80() -> None:
@@ -84,7 +84,7 @@ def test_codigo_repetido(tmp_path: Path) -> None:
 
 
 def test_el_sku_de_cada_combinacion_es_el_de_la_funcion_de_skus() -> None:
-    from domain.precios.correspondencia_sku import sku_de_combinacion
+    from domain.precios.services import sku_de_combinacion
 
     corr = cargar_correspondencia()
     for combinacion in todas_las_combinaciones():

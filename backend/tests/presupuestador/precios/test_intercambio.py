@@ -7,12 +7,8 @@ from decimal import Decimal
 
 import pytest
 
-from domain.precios.intercambio import (
-    DatosDeLista,
-    ListaInvalida,
-    construir_lista_intercambio,
-    hash_de_precios,
-)
+from domain.precios.exceptions import ListaInvalida
+from domain.precios.intercambio import DatosDeLista, construir_lista_intercambio, hash_de_precios
 
 LISTA = DatosDeLista(
     lista_precio_id=9101,

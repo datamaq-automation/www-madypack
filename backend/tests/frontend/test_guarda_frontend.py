@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Guarda: el frontend servido con MADY_CTA_FILTRO=false no cambia sin que se vea en el diff.
 
 La línea base `tests/frontend_baseline.json` guarda un SHA-256 por archivo de `frontend/` (HTML

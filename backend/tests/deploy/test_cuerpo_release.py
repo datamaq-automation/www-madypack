@@ -27,7 +27,7 @@ def test_el_borrador_tiene_las_siete_secciones_y_las_marcas_a_completar() -> Non
 
 def test_lista_los_pr_agrupados_por_tema_y_calcula_la_portada() -> None:
     texto = _correr("HEAD~40", "HEAD").stdout
-    assert "Portada en modo directo (MADY_CTA_ASISTIDO=false)" in texto
+    assert "Portada en modo directo (ES_WHATSAPP=true)" in texto
     assert "- #" in texto and "**" in texto
 
 

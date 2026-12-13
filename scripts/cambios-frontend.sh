@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Lista lo que un PR cambia de lo que ve el público y de su guarda, entre la base y HEAD, con las
 # líneas agregadas y borradas de cada archivo:
 #   - todo frontend/, en los dos modos del CTA (incluidos los archivos exclusivos del modo filtro);

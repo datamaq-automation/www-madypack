@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cotizaciones.infrastructure.version import DESCONOCIDA, commit_desplegado
+from infrastructure.operacion.version import DESCONOCIDA, commit_desplegado
 
 HASH = "0123456789abcdef0123456789abcdef01234567"
 

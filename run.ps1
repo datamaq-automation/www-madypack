@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 ﻿<#
 Backend de www-madypack en Windows (equivalente de run.sh). SIN VERIFICAR EN EJECUCIÓN: no hay
 PowerShell 7 (pwsh) en la PC de desarrollo; se revisó a mano para PowerShell 5.1.
@@ -108,9 +109,9 @@ $env:PYTHONPATH = $Src
 # Subcomandos de mantenimiento: mismos argumentos que en run.sh.
 if ($Comando -in @('reenviar-pendientes', 'probar-correo', 'respaldar-base')) {
     $modulo = switch ($Comando) {
-        'reenviar-pendientes' { 'cotizaciones.infrastructure.reenviar_pendientes' }
-        'probar-correo'       { 'cotizaciones.infrastructure.probar_correo' }
-        'respaldar-base'      { 'cotizaciones.infrastructure.respaldar_base' }
+        'reenviar-pendientes' { 'infrastructure.operacion.reenviar_pendientes' }
+        'probar-correo'       { 'infrastructure.operacion.probar_correo' }
+        'respaldar-base'      { 'infrastructure.operacion.respaldar_base' }
     }
     $argumentos = @('-m', $modulo)
     switch ($Comando) {
@@ -140,7 +141,7 @@ $modo = if ($Comando -eq 'prod') { 'prod' } else { 'dev' }
 $env:ENTORNO = $modo
 
 $argumentos = @(
-    '-m', 'uvicorn', 'cotizaciones.infrastructure.app:crear_app_desde_entorno',
+    '-m', 'uvicorn', 'infrastructure.fastapi.app:crear_app_desde_entorno',
     '--factory', '--host', '127.0.0.1', '--port', [string]$Puerto
 )
 if ($modo -eq 'dev') {

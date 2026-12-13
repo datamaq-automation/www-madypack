@@ -6,16 +6,17 @@ from typing import Any
 
 import pytest
 
-from catalogo.valores import Combinacion, Medida, todas_las_combinaciones
-from domain.costeo.costeador import Costeador
-from presupuestador.costeo.adapters.parametros_combinacion_json import (
+from adapters.costeo.parametros_combinacion_json import (
     ParametrosDeCombinacionJson,
 )
-from presupuestador.costeo.adapters.parametros_json import ParametrosJson
-from presupuestador.costeo.application.costo_de_combinacion import (
+from adapters.costeo.parametros_json import ParametrosJson
+from application.costeo.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,
 )
+from domain.catalogo.services import todas_las_combinaciones
+from domain.catalogo.value_objects import Combinacion, Medida
+from domain.costeo.services import Costeador
 
 DATOS: dict[str, Any] = {
     "solapa_cm": "3",

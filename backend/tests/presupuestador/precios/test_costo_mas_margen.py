@@ -8,10 +8,11 @@ from typing import Any
 import pytest
 import yaml
 
-from catalogo.valores import Cantidad, Combinacion, todas_las_combinaciones
-from domain.precios.politica import precio_con_margen
-from presupuestador.precios.adapters.parametros_precios import ParametrosDePrecios
-from presupuestador.precios.application.precios_costo_mas_margen import PreciosCostoMasMargen
+from adapters.precios.parametros_precios import ParametrosDePrecios
+from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
+from domain.catalogo.services import todas_las_combinaciones
+from domain.catalogo.value_objects import Cantidad, Combinacion
+from domain.precios.services import precio_con_margen
 
 from ..costeo.test_costo_de_combinacion import DATOS
 
@@ -70,6 +71,14 @@ def test_costo_o_margen_invalidos_se_rechazan(costo: str, margen: str) -> None:
         precio_con_margen(Decimal(costo), Decimal(margen))
 
 
+@pytest.mark.parametrize(("costo", "margen"), [("0.001", "0"), ("0.004", "0.1")])
+def test_un_precio_que_redondea_a_cero_no_se_muestra(costo: str, margen: str) -> None:
+    # R11: el motor no entrega un precio de 0,00 ni por debajo del costo: sin precio.
+    c = next(iter(todas_las_combinaciones()))
+    fuente = PreciosCostoMasMargen(CostosFijos(Decimal(costo)), Decimal(margen), 1000)
+    assert fuente.precio_unitario(c, Cantidad(1000)) is None
+
+
 def test_la_fuente_usa_la_cantidad_de_la_linea_y_none_si_no_hay_costo() -> None:
     c = next(iter(todas_las_combinaciones()))
     assert PreciosCostoMasMargen(CostosFijos(Decimal(10)), Decimal("0.5"), 1000).precio_unitario(
@@ -99,3 +108,21 @@ def test_los_parametros_de_precios_invalidos_se_rechazan_sin_repetir_el_valor(
         ParametrosDePrecios.desde_mapa({"precios": precios})
     assert "PENDIENTE" not in str(error.value) or "margen" in str(error.value)
     assert "11" not in str(error.value) and "999" not in str(error.value)
+
+
+class CostosConBase:
+    """Costo variable y completo distintos: el test sabe cuál usó la fuente."""
+
+    def costo_variable(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
+        return Decimal("10")
+
+    def costo_completo(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
+        return Decimal("20")
+
+
+def test_la_base_por_defecto_del_margen_es_el_costo_completo() -> None:
+    combinacion = next(iter(todas_las_combinaciones()))
+    fuente = PreciosCostoMasMargen(CostosConBase(), Decimal("0.5"), 1000)
+    assert fuente.precio_unitario(combinacion, Cantidad(1000)) == Decimal("30.00")
+    variable = PreciosCostoMasMargen(CostosConBase(), Decimal("0.5"), 1000, base_margen="variable")
+    assert variable.precio_unitario(combinacion, Cantidad(1000)) == Decimal("15.00")

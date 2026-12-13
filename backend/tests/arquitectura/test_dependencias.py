@@ -23,7 +23,7 @@ SRC = Path(__file__).resolve().parents[2] / "src"
 
 def _imports(paquete: str) -> Iterator[tuple[str, str]]:
     """Pares (módulo que importa, módulo importado) de todo el paquete."""
-    for archivo in sorted((SRC / paquete).rglob("*.py")):
+    for archivo in sorted(p for raiz in _rutas_del_paquete(paquete) for p in raiz.rglob("*.py")):
         partes = list(archivo.relative_to(SRC).with_suffix("").parts)
         if partes[-1] == "__init__":
             partes.pop()
@@ -50,9 +50,62 @@ CAPAS_PERMITIDAS = {
 def _canonico(modulo: str) -> str:
     """`domain.<contexto>.x` es el dominio de `presupuestador.<contexto>`: se compara como tal."""
     partes = modulo.split(".")
+    if partes[:2] == ["domain", "catalogo"]:
+        # Núcleo compartido (#586, M1): domain/catalogo es el mismo `catalogo` de la regla.
+        return ".".join(partes[1:])
+    if partes[:2] == ["domain", "cotizaciones"]:
+        # Dominio de cotizaciones (#586, fase 5a): es el contexto `cotizaciones` de la regla.
+        return ".".join(["cotizaciones", *partes[2:]])
+    if partes[:2] == ["application", "cotizaciones"]:
+        # Aplicación de cotizaciones (#586, fase 5b): se compara como `cotizaciones.application`.
+        return ".".join(["cotizaciones", "application", *partes[2:]])
+    if (
+        partes[:2] == ["infrastructure", "fastapi"]
+        or partes[:2] == ["infrastructure", "settings"]
+        or partes[:2] == ["infrastructure", "operacion"]
+    ):
+        # Infraestructura de cotizaciones (#586, fase 5d): fastapi, settings y operacion.
+        return ".".join(["cotizaciones", "infrastructure", *partes[2:]])
+    if partes[:2] == ["adapters", "cotizaciones"]:
+        # Adaptadores de cotizaciones (#586, fase 5c): se compara como `cotizaciones.adapters`.
+        return ".".join(["cotizaciones", "adapters", *partes[2:]])
     if partes[0] == "domain" and len(partes) >= 2:
         return ".".join(["presupuestador", partes[1], "dominio", *partes[2:]])
+    # Capas por contexto del presupuestador (#586, fase 4d): application/adapters/<ctx>.
+    if (
+        partes[0] in CAPAS_DEL_PRESUPUESTADOR
+        and len(partes) >= 2
+        and partes[1] in CONTEXTOS_PRESUPUESTADOR
+    ):
+        capa = SINONIMOS_DE_CAPA[partes[0]]
+        return ".".join(["presupuestador", partes[1], capa, *partes[2:]])
     return modulo
+
+
+CONTEXTOS_PRESUPUESTADOR = ("costeo", "precios", "presupuestos", "integracion_xubio")
+CAPAS_DEL_PRESUPUESTADOR = ("application", "adapters")
+
+
+def _rutas_del_paquete(paquete: str) -> list[Path]:
+    """Carpetas de src que forman un paquete. El presupuestador ya no es una carpeta: son sus
+    contextos dentro de application/ y adapters/ (domain/ se revisa aparte)."""
+    if paquete == "cotizaciones":
+        return [
+            SRC / "domain" / "cotizaciones",
+            SRC / "application" / "cotizaciones",
+            SRC / "adapters" / "cotizaciones",
+            SRC / "infrastructure" / "fastapi",
+            SRC / "infrastructure" / "settings",
+            SRC / "infrastructure" / "operacion",
+        ]
+    if paquete == "presupuestador":
+        return [
+            SRC / capa / contexto
+            for capa in CAPAS_DEL_PRESUPUESTADOR
+            for contexto in CONTEXTOS_PRESUPUESTADOR
+            if (SRC / capa / contexto).is_dir()
+        ]
+    return [SRC / paquete]
 
 
 def infraccion(origen: str, destino: str) -> str | None:
@@ -105,7 +158,7 @@ def _violaciones(paquete: str) -> list[str]:
 
 
 def test_catalogo_solo_importa_biblioteca_estandar_y_a_si_mismo() -> None:
-    assert _violaciones("catalogo") == []
+    assert _violaciones("domain/catalogo") == []
 
 
 def test_presupuestador_respeta_las_capas_y_los_contextos() -> None:
@@ -121,9 +174,9 @@ def test_cotizaciones_y_presupuestador_no_se_importan() -> None:
 
 
 def test_la_regla_detecta_las_infracciones_del_dominio_por_contexto() -> None:
-    assert infraccion("domain.precios.margen", "domain.costeo.papel") is not None
+    assert infraccion("domain.precios.margen", "domain.costeo.services") is not None
     assert infraccion("domain.precios.margen", "cotizaciones.application.x") is not None
-    assert infraccion("domain.precios.margen", "domain.precios.sku") is None
+    assert infraccion("domain.precios.margen", "domain.precios.value_objects") is None
 
 
 def test_la_regla_detecta_las_infracciones() -> None:
@@ -134,22 +187,30 @@ def test_la_regla_detecta_las_infracciones() -> None:
         is not None
     )
     assert infraccion("presupuestador.costeo.adapters.m", "domain.precios") is not None
-    assert infraccion("cotizaciones.domain.m", "presupuestador.costeo.dominio") is not None
-    assert infraccion("presupuestador.costeo.dominio.m", "cotizaciones.domain") is not None
-    assert infraccion("catalogo.valores", "dataclasses") is None
-    assert infraccion("catalogo.valores", "fastapi") is not None
-    assert infraccion("presupuestador.costeo.dominio.m", "catalogo.valores") is None
+    assert infraccion("cotizaciones.m", "presupuestador.costeo.dominio") is not None
+    assert infraccion("presupuestador.costeo.dominio.m", "cotizaciones.m") is not None
+    assert infraccion("catalogo.value_objects", "dataclasses") is None
+    assert infraccion("catalogo.value_objects", "fastapi") is not None
+    assert infraccion("presupuestador.costeo.dominio.m", "catalogo.value_objects") is None
     assert (
         infraccion("presupuestador.costeo.application.m", "presupuestador.costeo.dominio.m") is None
     )
     assert infraccion("presupuestador.costeo.adapters.m", "fastapi") is None
 
 
-# Excepción explícita y acotada (decisión técnica, 23/11/2026): la raíz de composición es el
-# paquete `composicion`, el único que importa `presupuestador`. Ningún otro paquete de src lo
-# importa, y nada importa `composicion` de forma estática: la raíz se carga por nombre desde
-# PRECIOS_CONSTRUCTOR (cotizaciones/infrastructure/constructor_precios.py), validada al arrancar.
-RAIZ_DE_COMPOSICION = "composicion"
+# Excepción explícita y acotada (decisión técnica, 23/11/2026; movida a infrastructure en #586,
+# fase 3): la raíz de composición es `infrastructure.composicion`, la única que importa
+# `presupuestador`. Nada importa la raíz de forma estática: se carga por nombre desde
+# PRECIOS_CONSTRUCTOR (infrastructure/fastapi/constructor_precios.py), validada al arrancar.
+RAIZ_DE_COMPOSICION = "infrastructure.composicion"
+
+
+def _es_raiz(modulo: str) -> bool:
+    return modulo == RAIZ_DE_COMPOSICION or modulo.startswith(RAIZ_DE_COMPOSICION + ".")
+
+
+def _origen_logico(origen: str) -> str:
+    return "raiz" if _es_raiz(origen) else origen.split(".")[0]
 
 
 def _paquetes_de_src() -> list[str]:
@@ -160,26 +221,26 @@ def test_cotizaciones_no_importa_estaticamente_ni_composicion_ni_presupuestador(
     prohibidos = [
         f"{origen} importa {destino}"
         for origen, destino in _imports("cotizaciones")
-        if destino.split(".")[0] in {RAIZ_DE_COMPOSICION, "presupuestador"}
+        if _es_raiz(destino) or destino.split(".")[0] == "presupuestador"
     ]
     assert prohibidos == []
 
 
 def test_solo_la_raiz_de_composicion_importa_presupuestador() -> None:
     importadores = {
-        origen.split(".")[0]
+        _origen_logico(origen)
         for paquete in _paquetes_de_src()
         for origen, destino in _imports(paquete)
         if destino.split(".")[0] == "presupuestador"
     }
-    assert importadores <= {"presupuestador", RAIZ_DE_COMPOSICION}
+    assert importadores <= {"presupuestador", "raiz"}
 
 
 def test_nada_importa_composicion_de_forma_estatica() -> None:
     importadores = {
-        origen.split(".")[0]
+        _origen_logico(origen)
         for paquete in _paquetes_de_src()
         for origen, destino in _imports(paquete)
-        if destino.split(".")[0] == RAIZ_DE_COMPOSICION
+        if _es_raiz(destino)
     }
-    assert importadores <= {RAIZ_DE_COMPOSICION}
+    assert importadores <= {"raiz"}

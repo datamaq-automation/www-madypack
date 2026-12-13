@@ -86,25 +86,25 @@ def test_la_herencia_no_supera_la_profundidad_maxima() -> None:
 # Las consultas a un diccionario de un adaptador o de un valor son la API del puerto; los
 # ajustes de margen delegan en el ajuste lineal compartido. Un intermediario nuevo falla.
 EXCEPCIONES_NOMBRADAS: dict[str, str] = {
-    "cotizaciones/adapters/bandeja/memoria.py:BandejaDeSalidaEnMemoria.obtener": (
+    "adapters/cotizaciones/bandeja/memoria.py:BandejaDeSalidaEnMemoria.obtener": (
         "consulta por clave del puerto de la bandeja"
     ),
-    "cotizaciones/adapters/precios/correspondencia.py:Correspondencia.codigo": (
+    "adapters/cotizaciones/precios/correspondencia.py:Correspondencia.codigo": (
         "consulta del índice de correspondencia"
     ),
-    "cotizaciones/adapters/precios/correspondencia.py:Correspondencia.producto_id": (
+    "adapters/cotizaciones/precios/correspondencia.py:Correspondencia.producto_id": (
         "consulta del índice de correspondencia"
     ),
-    "cotizaciones/adapters/precios/correspondencia.py:Correspondencia.sku": (
+    "adapters/cotizaciones/precios/correspondencia.py:Correspondencia.sku": (
         "consulta del índice de correspondencia por SKU"
     ),
-    "cotizaciones/adapters/xubio/clientes_presupuestos_memoria.py:ClientesEnMemoria.buscar": (
+    "adapters/cotizaciones/xubio/clientes_presupuestos_memoria.py:ClientesEnMemoria.buscar": (
         "consulta por identificación del puerto de clientes"
     ),
-    "presupuestador/precios/adapters/valores_lista.py:ValoresEnMemoria.contenido": (
+    "adapters/precios/valores_lista.py:ValoresEnMemoria.contenido": (
         "consulta por clave del puerto de valores de la lista"
     ),
-    "presupuestador/costeo/adapters/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
+    "adapters/costeo/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
         "traduce la ruta a clave y contenido del repositorio de valores"
     ),
     "domain/precios/margen.py:UtilizacionPlanta.ajuste": (
@@ -116,7 +116,7 @@ EXCEPCIONES_NOMBRADAS: dict[str, str] = {
     "domain/precios/margen.py:VariacionCostoPapel.ajuste": (
         "variable de margen: delega en el ajuste lineal compartido"
     ),
-    "domain/remuneraciones/escala.py:EscalaSalarial.mensual": (
+    "domain/remuneraciones/value_objects.py:EscalaSalarial.mensual": (
         "consulta de la categoría en la escala"
     ),
 }

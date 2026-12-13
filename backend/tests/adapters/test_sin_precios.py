@@ -1,10 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Fuente de precios por defecto: siempre sin precio, así el valor queda null."""
 
-from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from catalogo.valores import Cantidad, Combinacion, Medida
-from cotizaciones.adapters.precios.sin_precios import SinPrecios
-from cotizaciones.application.puertos import FuentePrecios
+from adapters.cotizaciones.precios.sin_precios import SinPrecios
+from application.cotizaciones.puertos import FuentePrecios
+from domain.catalogo.value_objects import (
+    LOGOS,
+    MANIJAS,
+    MEDIDAS,
+    PAPELES,
+    Cantidad,
+    Combinacion,
+    Medida,
+)
 
 
 def test_sin_precios_no_devuelve_precio_para_ninguna_combinacion() -> None:

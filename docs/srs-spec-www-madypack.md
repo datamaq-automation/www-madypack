@@ -1,5 +1,7 @@
 # SRS-SPECS: www-madypack — Single Source of Truth (SSOT) y especificación
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Estado: borrador (29/11/2026). Plantilla: `datamaq-automation/spec/backend/srs-spec-backend-fastapi.md` (piloto:
 xubio-replica). Este documento es la especificación del repo; **no repite reglas** que viven en otro doc: las
 referencia. Las reglas de operación de la orquestación viven en `mady/CLAUDE.md` y `AGENTS.md`.
@@ -92,14 +94,14 @@ pydantic-settings, SQLite en pruebas, PyMySQL en producción (ver `AGENTS.md`).
 
 - Datos del cliente en la cotización: nombre, empresa, correo, celular y comentarios, con consentimiento. Su
   tratamiento completo está en `docs/uso-de-xubio-en-madypack.md` (sección 5); aquí no se repite.
-- Retención local: 12 meses para lo que quede en la base del sitio (`backend/src/cotizaciones/domain/retencion.py`).
-- Hash de IP: 90 días; vencido el plazo la columna se vacía (`backend/src/cotizaciones/domain/retencion.py`).
+- Retención local: 12 meses para lo que quede en la base del sitio (`backend/src/domain/cotizaciones/retencion.py`).
+- Hash de IP: 90 días; vencido el plazo la columna se vacía (`backend/src/domain/cotizaciones/retencion.py`).
 - Lo que vive en Xubio se rige por la retención de Xubio y se informa al titular.
 - Costos, márgenes y versiones internas: **nunca** salen por un endpoint público (FR-04).
 
 ## 7. Puertos hacia Xubio y bandeja de salida
 
-- Salida: encolar idempotente por clave externa (`backend/src/cotizaciones/domain/bandeja_salida.py`). Reintentos
+- Salida: encolar idempotente por clave externa (`backend/src/domain/cotizaciones/bandeja_salida.py`). Reintentos
   con espera exponencial: 60 s × 2^n, tope de 6 h. Tras 8 intentos fallidos, la entrada pasa a fallida con alerta.
 - Confirmar una entrada purga su cuerpo: no queda copia de datos del cliente en la bandeja.
 - Puertos `ClientesPort` y `PresupuestosPort` con adaptadores en memoria (#322). Sin cablear a la cotización

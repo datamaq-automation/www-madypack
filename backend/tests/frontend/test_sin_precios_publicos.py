@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Garantía (decisión del dueño, 29/11/2026): el sitio no muestra precios, solo cotización.
 
 Revisa lo que el sitio publica como texto: HTML, sitemap, robots, manifest y JSON-LD.

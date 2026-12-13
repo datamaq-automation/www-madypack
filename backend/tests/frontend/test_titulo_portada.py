@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """<title> de la portada: marca, producto y propuesta de valor, coherente con h1 y og:title."""
 
 from __future__ import annotations
@@ -5,7 +6,7 @@ from __future__ import annotations
 import html
 import re
 
-from cotizaciones.infrastructure.config import RAIZ_REPO
+from infrastructure.settings.config import RAIZ_REPO
 
 PORTADA = (RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8")
 

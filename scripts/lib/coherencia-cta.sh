@@ -5,10 +5,10 @@
 #
 # coherencia_cta <texto de formulario-config.js> <código HTTP de GET /api/consultas>
 # Imprime una línea «tipo<TAB>mensaje», con tipo ok, falla o info:
-#   - el frontend publica ctaAsistido: 'true'|'false' (MADY_CTA_ASISTIDO, se aplica reinstalando); un
+#   - el frontend publica ctaAsistido: 'true'|'false' (es el inverso de ES_WHATSAPP, se aplica reinstalando); un
 #     release anterior al renombre publica ctaFiltro, que se lee igual;
-#   - el backend responde 405 a GET /api/consultas si la ruta existe (CTA_ASISTIDO=true) y 404 si no
-#     (false); GET no escribe nada. Si difieren, el visitante ve «Escribinos» sin ruta (front true,
+#   - el backend responde 405 a GET /api/consultas si la ruta existe (ES_WHATSAPP=false, Chatwoot) y 404
+#     si no (ES_WHATSAPP=true); GET no escribe nada. Si difieren, el visitante ve «Escribinos» sin ruta (front true,
 #     backend false) o queda una ruta sin uso (front false, backend true).
 #   - sin ninguna de las dos claves (release anterior al CTA) no se compara: info.
 coherencia_cta() {
@@ -32,7 +32,7 @@ coherencia_cta() {
     *) printf 'falla\tGET /api/consultas dio %s (se esperaba 405 en modo asistido o 404 en modo directo)\n' "${codigo:-sin respuesta}"; return 0 ;;
   esac
   if [ "$front" = "$back" ]; then
-    printf 'ok\tmodo del CTA coherente (MADY_CTA_ASISTIDO=%s, CTA_ASISTIDO=%s)\n' "$front" "$back"
+    printf 'ok\tmodo del CTA coherente (ES_WHATSAPP=%s, ctaAsistido=%s)\n' "$([ "$front" = true ] && echo false || echo true)" "$front"
   else
     printf 'falla\tmodo del CTA incoherente: la página dice %s y el backend dice %s (activarlas juntas; deploy/LEEME.md)\n' "$front" "$back"
   fi

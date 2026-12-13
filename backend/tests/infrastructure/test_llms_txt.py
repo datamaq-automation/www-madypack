@@ -10,9 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.domain.indexacion import BASE_PUBLICA, llms_txt
-from cotizaciones.infrastructure.config import RAIZ_REPO
-from cotizaciones.infrastructure.indexacion import generar
+from domain.cotizaciones.services import llms_txt
+from domain.cotizaciones.value_objects import BASE_PUBLICA
+from infrastructure.operacion.indexacion import generar
+from infrastructure.settings.config import RAIZ_REPO
 
 PORTADA = html.unescape((RAIZ_REPO / "frontend" / "index.html").read_text(encoding="utf-8"))
 

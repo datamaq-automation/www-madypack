@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Depuración controlada. Escribe en la consola solo si la página tiene ?probar-medicion=1 o si
  * localStorage tiene mp-debug=1. En uso normal no hace nada. Prefijo fijo: [madypack].
  *

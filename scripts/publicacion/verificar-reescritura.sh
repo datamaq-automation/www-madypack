@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Verifica el historial reescrito por reescribir.sh antes de subirlo (#514, opción D). Solo lee.
 #   1. gitleaks sobre todo NUEVO (git --redact, allowlist de .gitleaks.toml). Sin gitleaks falla, salvo --sin-gitleaks.
 #   2. Ningún literal de REGLAS/reemplazos.txt (las líneas regex: se saltean) en el historial de NUEVO.
@@ -91,6 +92,8 @@ for rama in main develop; do
     echo "  inesperado: $d"; inesperadas=$((inesperadas + 1))
   done <<<"$distintas"
   if [ "$inesperadas" -eq 0 ]; then ok "árbol de $rama igual al original salvo lo borrado y redactado"; else mal "$inesperadas diferencias inesperadas en $rama"; fi
+  rutas_home="$(grep -rnE '/home/[A-Za-z0-9._-]+/' "$tmp/nuevo-$rama" --exclude="vhost-produccion.conf.ejemplo" || true)"
+  if [ -z "$rutas_home" ]; then ok "sin rutas /home/ personales en el árbol de $rama"; else mal "rutas /home/ personales encontradas en $rama"; fi
   # El CI corre en un clon normal de NUEVO (no en el archivo): trae origin/main y origin/develop como un
   # clon de verdad. Las dependencias de node se instalan en ese clon temporal (se borra al salir).
   ci_dir="$tmp/clon-$rama"

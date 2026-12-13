@@ -11,10 +11,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from catalogo.opciones import MEDIDAS
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.infrastructure.app import crear_app
-from cotizaciones.infrastructure.config import Ajustes
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
+from domain.catalogo.value_objects import MEDIDAS
+from infrastructure.fastapi.app import crear_app
+from infrastructure.settings.config import Ajustes
 from tests.application.fakes import CorreoEnMemoria, RelojFijo
 
 FORMULARIO: dict[str, str] = {

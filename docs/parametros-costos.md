@@ -1,5 +1,7 @@
 # Parámetros de costos y márgenes (archivo YAML fuera del repo)
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 > **Provisorio:** los precios de insumos (papel por kilo, pegamento) se reemplazan por la lectura de compras de
 > Xubio. Hasta entonces, un valor faltante es «pendiente», nunca cero. Ver `docs/inventario-responsabilidades.md`.
 
@@ -38,9 +40,9 @@ Ver el ejemplo. Secciones: `solapa_cm`, `ancho_maximo_de_bobina_cm`, `precio_del
 Los costos de manija y logo pueden quedar `null`/`PENDIENTE` mientras no se midan: esas combinaciones quedan sin precio.
 
 ## Precios por costo + margen
-- **Pendiente de confirmación del dueño:** que el margen se aplique sobre el **costo variable** (opción B, recomendación
-  técnica). Está implementado así; si el dueño prefiere otra base (costo estándar), cambia la política.
-- **Fórmula:** precio = costo variable × (1 + margen), sin IVA, en pesos con centavos. El costo variable es papel + pegamento
+- **Base del margen:** **costo completo** (decisión del dueño, 23/11/2026; vigente desde 30/11). El costo variable
+  queda como dato informativo (piso de contribución).
+- **Fórmula:** precio = costo completo × (1 + margen), sin IVA, en pesos con centavos. El costo variable es papel + pegamento
   + mano de obra variable + manija + logo (SPEC 11). `precios.margen` es una fracción (0.30 = 30 %).
 - **Fuente:** `PreciosCostoMasMargen` implementa el puerto `FuentePrecios`. Con una cotización usa la cantidad real de la
   línea; con la lista fija usa `precios.cantidad_de_referencia`.

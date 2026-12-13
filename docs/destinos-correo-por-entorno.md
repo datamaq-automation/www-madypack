@@ -20,8 +20,8 @@ Documento de requisito y de estado. No cambia código ni configuración.
 ## Cómo se configura (backend FastAPI)
 
 - Variable: `MAIL_DESTINO`, junto con `MAIL_HABILITADO`, `MAIL_REMITENTE`, `MAIL_RESPUESTAS` y las `SMTP_*`.
-- Se lee en `backend/src/cotizaciones/infrastructure/config.py` (campo `mail_destino` de `Ajustes`) y se pasa a la
-  política de envío desde `backend/src/cotizaciones/infrastructure/app.py`.
+- Se lee en `backend/src/infrastructure/settings/config.py` (campo `mail_destino` de `Ajustes`) y se pasa a la
+  política de envío desde `backend/src/infrastructure/fastapi/app.py`.
 - El valor real vive en el archivo de entorno de cada servicio, nunca en el repo: `/etc/madypack/produccion.env` en
   producción y `/etc/madypack-staging/staging.env` en staging.
 - Probar el SMTP sin cotización de por medio: `probar-correo --destino <casilla>` (envía un mail con datos ficticios, solo

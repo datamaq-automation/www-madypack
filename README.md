@@ -86,7 +86,7 @@ los reenvía:
 - Es seguro ejecutarlo dos veces o en paralelo: cada envío se reclama antes de salir, así que no se manda dos veces.
 - La salida muestra solo conteos. Los logs solo tienen ids, nunca datos personales.
 - Código de salida: 0 ok, 1 hubo fallos (quedan pendientes para la próxima corrida), 2 uso incorrecto.
-- En Windows: `backend\.venv\Scripts\python -m cotizaciones.infrastructure.reenviar_pendientes --confirmar`
+- En Windows: `backend\.venv\Scripts\python -m infrastructure.operacion.reenviar_pendientes --confirmar`
   (desde `backend/`, con `PYTHONPATH=src`). `run.ps1` todavía no tiene el subcomando.
 
 ## Respaldar la base
@@ -153,6 +153,9 @@ El código es software libre bajo la **GNU Affero General Public License v3.0 o 
 (`AGPL-3.0-or-later`); el texto está en `LICENSE`. Copyright (C) 2026 Madygraf y colaboradores.
 Las marcas («MadyPack», logos), las fotos, el catálogo y las marcas de terceros **no** están
 cubiertos por la licencia: ver `NOTICE` y `licencias/LEEME.md`.
+
+El gate local (`./scripts/ci.sh`, vía `backend/tests/test_licencias.py`) verifica las cabeceras
+`SPDX-License-Identifier: AGPL-3.0-or-later` y la compatibilidad de licencias de las dependencias.
 
 ## Cómo contribuir (DCO)
 

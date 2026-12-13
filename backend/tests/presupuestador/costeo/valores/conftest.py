@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-import presupuestador.costeo.adapters as adaptadores
-from domain.costeo.valores.vigencia import RepositorioDeValores
-from presupuestador.costeo.adapters.migraciones import aplicar_migraciones
-from presupuestador.costeo.adapters.repositorio_valores_memoria import (
+import adapters.costeo as adaptadores
+from adapters.costeo.migraciones import aplicar_migraciones
+from adapters.costeo.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from presupuestador.costeo.adapters.repositorio_valores_sql import RepositorioDeValoresSQL
+from adapters.costeo.repositorio_valores_sql import RepositorioDeValoresSQL
+from domain.costeo.repositories import RepositorioDeValores
 
 CARPETA_MIGRACIONES = Path(adaptadores.__file__).parent / "migraciones_sql"
 

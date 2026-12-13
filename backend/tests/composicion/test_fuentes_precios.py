@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from composicion import fuentes_precios as fp
-from cotizaciones.adapters.precios.sin_precios import SinPrecios
-from presupuestador.precios.application.precios_costo_mas_margen import PreciosCostoMasMargen
+from adapters.cotizaciones.precios.sin_precios import SinPrecios
+from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
+from infrastructure.composicion import fuentes_precios as fp
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
 CLAVES_DEL_RESUMEN = {"fuente", "combinaciones_con_valor", "combinaciones"}

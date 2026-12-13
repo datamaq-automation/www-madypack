@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Commits directos en la primera línea de una rama (develop o main): los que no son el merge de un PR.
 # Hasta que el repo sea público los colaboradores tienen escritura y GitHub no protege ramas en un repo
 # privado de cuenta personal (dueño, 07/12/2026, opción C): un push directo no pasa por pre-merge.sh.

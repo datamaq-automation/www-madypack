@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Caracterización del JavaScript en línea de index.html (Issue #76, PR 1 del plan de migración).
 
 No prueba comportamiento del navegador: fija los datos que hoy están duplicados entre el script
@@ -10,7 +11,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from catalogo.opciones import CANTIDAD_MINIMA, LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import (
+    CANTIDAD_MINIMA,
+    LOGOS,
+    MANIJAS,
+    MAX_BOLSAS,
+    MEDIDAS,
+    PAPELES,
+)
 
 RAIZ = Path(__file__).resolve().parents[3]
 INDEX = (RAIZ / "frontend" / "index.html").read_text(encoding="utf-8")

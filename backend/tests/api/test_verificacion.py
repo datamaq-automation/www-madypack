@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from cotizaciones.adapters.verificacion.turnstile import VerificadorTurnstile
-from cotizaciones.infrastructure.app import construir_verificador, crear_app
-from cotizaciones.infrastructure.config import Ajustes
+from adapters.cotizaciones.verificacion.turnstile import VerificadorTurnstile
+from infrastructure.fastapi.app import construir_verificador, crear_app
+from infrastructure.settings.config import Ajustes
 from tests.api.test_rutas import JSON, _ajustes, _cliente, _envio, _filas
 
 
@@ -27,7 +27,7 @@ class _Falso:
 
 def _con_verificador(monkeypatch: pytest.MonkeyPatch, veredicto: str) -> _Falso:
     falso = _Falso(veredicto)
-    monkeypatch.setattr("cotizaciones.infrastructure.app.construir_verificador", lambda a: falso)
+    monkeypatch.setattr("infrastructure.fastapi.app.construir_verificador", lambda a: falso)
     return falso
 
 

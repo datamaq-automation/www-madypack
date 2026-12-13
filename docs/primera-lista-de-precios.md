@@ -1,12 +1,14 @@
 # Primera lista de precios («Lista 2026-12»): camino crítico y lista parcial
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Estado (29/11/2026). Documento de planificación: no contiene valores reales ni costos de la empresa. Muestra qué
 insumo hace falta para generar la lista, de dónde sale, quién lo aporta y qué pasa si falta. La lista la **genera el
 sistema de costos**: no se carga a mano ni desde el histórico (decisión del dueño, 29/11).
 
 ## Cómo se genera hoy (verificado en el código)
 
-- `backend/src/composicion/lista_intercambio.py` genera la lista de intercambio v2 para xubio-api: un precio por SKU
+- `backend/src/infrastructure/infrastructure/infrastructure/composicion/lista_intercambio.py` genera la lista de intercambio v2 para xubio-api: un precio por SKU
   de las 88 combinaciones del catálogo. El generador anterior (`presupuestador/generar_lista_precios.py`, por código
   `BOLSA-NNN`) se retiró.
 - Una combinación sin costo cargado queda con `estado: PENDIENTE` y `precio: null`. **Esa es la lista parcial que ya
@@ -18,7 +20,7 @@ sistema de costos**: no se carga a mano ni desde el histórico (decisión del du
 
 ## Valores de la lista v2 (claves)
 
-`python -m composicion.lista_intercambio` lee los valores vigentes en `--vigencia-desde` de la base de valores con
+`python -m infrastructure.composicion.lista_intercambio` lee los valores vigentes en `--vigencia-desde` de la base de valores con
 vigencia (`--valores-mysql`, configuración `MADY_MYSQL_*`) y, para la clave que no esté ahí, de la sección
 `valores_lista` del YAML de parámetros (`--valores-yaml`). Sin valor, el SKU queda `PENDIENTE`, nunca en cero.
 
@@ -39,7 +41,7 @@ se reconstruye el conjunto y se comprueba que la huella coincide (ISO 9001). Sin
 
 ## Cómo carga el dueño los valores
 
-La herramienta `composicion.registrar_valor_lista` da de alta un valor por vez en la base de valores con vigencia.
+La herramienta `infrastructure.composicion.registrar_valor_lista` da de alta un valor por vez en la base de valores con vigencia.
 Se corre donde está configurada la base (`MADY_MYSQL_*`, o `MADY_MYSQL_OPCIONES` con un archivo 0600). La carga en
 la base de producción la hacen el dueño y DevOps, con el plan y el OK del dueño.
 
@@ -50,7 +52,7 @@ la base de producción la hacen el dueño y DevOps, con el plan y el OK del due�
    ```bash
    cd backend
    read -rs VALOR   # tipear el valor y Enter
-   printf '%s\n' "$VALOR" | .venv/bin/python -m composicion.registrar_valor_lista \
+   printf '%s\n' "$VALOR" | .venv/bin/python -m infrastructure.composicion.registrar_valor_lista \
        --clave "lista/manijas" --desde 2026-12-01 --por "Nombre Apellido"
    ```
 
@@ -59,7 +61,7 @@ la base de producción la hacen el dueño y DevOps, con el plan y el OK del due�
 4. Para el margen se cargan las tres claves (`lista/margen`, `lista/margen_piso`, `lista/margen_techo`), cada una
    entre 0 y 0,30 (0 % a 30 %). El piso no puede quedar por encima del techo.
 5. Generar la lista en seco con `--valores-mysql` y revisar los pendientes:
-   `python -m composicion.lista_intercambio ... --valores-mysql --simulado`.
+   `python -m infrastructure.composicion.lista_intercambio ... --valores-mysql --simulado`.
 
 Qué rechaza (sale con código 1 y no escribe): una clave que la lista no usa, un valor que no es número o es negativo,
 un margen fuera de 0 a 0,30, un piso por encima del techo y una fecha que cambia el pasado. Sin configuración de la
@@ -109,7 +111,7 @@ Nada de eso produce un precio por sí solo: el precio necesita costo, margen y c
    completo. Es el bloque que más tiempo lleva.
 4. **Capacidad normal**: cargar la producción mensual de 2026 para cerrar la ventana de 12 meses.
 5. **Margen y F**: decisiones del dueño. Sin margen no hay precio.
-6. **Generar la lista**: `generar_lista_precios` (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py) con el YAML de la versión y la fecha de la lista. Cada bolsa queda
+6. **Generar la lista**: `generar_lista_precios` (retirado: el generador legacy se borró; la lista v2 sale de infrastructure/infrastructure/composicion/lista_intercambio.py) con el YAML de la versión y la fecha de la lista. Cada bolsa queda
    `CARGADO` o `PENDIENTE`.
 
 ## Modo lista parcial

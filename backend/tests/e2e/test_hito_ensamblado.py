@@ -10,15 +10,17 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from domain.costeo.capacidad.capacidad_normal import CapacidadNormal
-from domain.costeo.capacidad.politica import PromedioMovil
-from domain.costeo.capacidad.produccion_historica import ProduccionMensual
-from domain.costeo.sistemas.sistemas import (
+from domain.costeo.services import (
     SISTEMA_VIGENTE,
     VARIABLE_RESULTANTE,
-    Alcance,
-    ElementosDelCosto,
+    PromedioMovil,
     elementos_del_alcance,
+)
+from domain.costeo.value_objects import (
+    Alcance,
+    CapacidadNormal,
+    ElementosDelCosto,
+    ProduccionMensual,
 )
 
 HOY = date(2026, 12, 1)

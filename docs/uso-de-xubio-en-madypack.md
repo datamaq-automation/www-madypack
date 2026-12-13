@@ -1,5 +1,7 @@
 # Uso de Xubio en madypack: diseño del destino «Xubio única fuente de verdad»
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Estado: **diseño para revisión** (29/11/2026). Decisión del dueño: Xubio es la única fuente de verdad de todo lo que
 pueda guardar; no se duplica. Este documento define qué sale de www-madypack, qué queda, cómo se garantiza que una
 consulta no se pierda si Xubio no responde, y en qué etapas se migra. No cambia código. Lo que depende de xubio-api
@@ -67,7 +69,7 @@ consulta no se pierda si Xubio no responde, y en qué etapas se migra. No cambia
 | Stock | No se guarda | — | No |
 | Costeo, sistemas de costo, capacidad, margen, remuneraciones | Cálculo interno | `presupuestador/`, `remuneraciones/` | No (Xubio no los tiene) |
 | Gastos por cuenta y centro | Lectura de asientos (en curso) | GastosPort | Lectura, no duplica |
-| Respaldo y retención | Respaldo de la base; purga a los 12 meses; IP 90 días | `cotizaciones/infrastructure` | Desaparece con el destino |
+| Respaldo y retención | Respaldo de la base; purga a los 12 meses; IP 90 días | `infrastructure/operacion` | Desaparece con el destino |
 
 ## 2. Duplicación real frente a captura legítima
 

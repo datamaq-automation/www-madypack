@@ -5,9 +5,17 @@ from decimal import Decimal
 
 import pytest
 
-from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from catalogo.valores import Cantidad, Combinacion, Medida
-from cotizaciones.domain.valor import LineaPedido, ValorEstimado, redondear_a_centena
+from domain.catalogo.value_objects import (
+    LOGOS,
+    MANIJAS,
+    MEDIDAS,
+    PAPELES,
+    Cantidad,
+    Combinacion,
+    Medida,
+)
+from domain.cotizaciones.services import redondear_a_centena
+from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 
 
 def _combinacion() -> Combinacion:

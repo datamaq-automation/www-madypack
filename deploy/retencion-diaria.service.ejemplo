@@ -14,4 +14,4 @@ ProtectSystem=full
 PrivateTmp=yes
 WorkingDirectory=/opt/apache/madypack/current/backend
 Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src
-ExecStart=/opt/apache/madypack/venv/bin/python -m cotizaciones.infrastructure.retencion --simular --exportes /var/lib/madypack-exportes --respaldos /var/lib/madypack/respaldos
+ExecStart=/opt/apache/madypack/venv/bin/python -m infrastructure.operacion.retencion --simular --exportes /var/lib/madypack-exportes --respaldos /var/lib/madypack/respaldos

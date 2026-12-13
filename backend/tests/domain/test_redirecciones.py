@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from cotizaciones.domain.redirecciones import (
+from domain.cotizaciones.value_objects import (
     EXTENSIONES_410,
     PAGINAS_PROPIAS,
     PENDIENTES,
@@ -12,7 +12,7 @@ from cotizaciones.domain.redirecciones import (
     RUTAS_410,
     Redireccion,
 )
-from cotizaciones.infrastructure.config import RAIZ_REPO
+from infrastructure.settings.config import RAIZ_REPO
 
 FRONTEND = RAIZ_REPO / "frontend"
 INDEX = (FRONTEND / "index.html").read_text(encoding="utf-8")

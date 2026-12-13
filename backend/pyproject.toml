@@ -1,7 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 [project]
 name = "cotizaciones"
 version = "0.1.0"
 description = "Backend del formulario de cotización de MadyPack"
+license = "AGPL-3.0-or-later"
 requires-python = ">=3.12"
 
 [tool.ruff]
@@ -29,7 +31,7 @@ testpaths = ["tests"]
 addopts = "-p no:cacheprovider"
 
 [tool.coverage.run]
-source = ["cotizaciones"]
+source = ["src/infrastructure/fastapi", "src/infrastructure/settings", "src/infrastructure/operacion", "src/domain/cotizaciones", "src/application/cotizaciones", "src/adapters/cotizaciones"]
 branch = true
 
 [tool.coverage.report]

@@ -10,10 +10,7 @@ from typing import Any
 import pytest
 import yaml
 
-from domain.asistente.gramatica import extraer
-from domain.asistente.intencion import clasificar
-from domain.asistente.lexico import Lexico
-from domain.asistente.normalizacion import normalizar
+from domain.asistente.services import Lexico, clasificar, extraer, normalizar
 
 CASOS: list[dict[str, Any]] = yaml.safe_load(
     (Path(__file__).parent / "corpus" / "frases.yaml").read_text(encoding="utf-8")
@@ -33,6 +30,6 @@ def test_cada_frase_da_su_intencion_y_sus_slots(caso: dict[str, Any]) -> None:
 
 
 def test_el_corpus_cubre_todas_las_intenciones() -> None:
-    from domain.asistente.intencion import INTENCIONES
+    from domain.asistente.services import INTENCIONES
 
     assert {c["intencion"] for c in CASOS} == set(INTENCIONES)

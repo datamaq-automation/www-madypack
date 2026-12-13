@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Líneas del pedido: una por cada tipo de bolsa. Agregar, quitar, renumerar y leer las cantidades.
  * El DOM llega por parámetro: este módulo no busca nada en el documento. Las reglas del pedido
  * (total, mínimo, máximo) siguen en dominio.js. */

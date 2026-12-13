@@ -1,6 +1,8 @@
 # Activar el precio por costo + margen (SPEC 09, 11 y 12)
 
-Estado: **cableado implementado** (raíz `composicion`, cargada por `PRECIOS_CONSTRUCTOR`). Sin activar en el servidor. Ver `docs/composicion.md`.
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
+Estado: **cableado implementado** (raíz `infrastructure.composicion`, cargada por `PRECIOS_CONSTRUCTOR`). Sin activar en el servidor. Ver `docs/composicion.md`.
 
 ## Qué hace el código
 - Si la variable de entorno `PARAMETROS_COSTOS_RUTA` apunta a un YAML válido, el valor estimado sale del costeo: **costo variable + margen**, en ARS **sin IVA** (por construcción: el costo no lleva IVA y el margen se aplica sobre él).
@@ -8,7 +10,7 @@ Estado: **cableado implementado** (raíz `composicion`, cargada por `PRECIOS_CON
 - Una combinación sin costo cargado (manija, logo, formato fuera de máquina) **no recibe precio**. Nunca se inventa un valor.
 - Xubio (`xubio-api`) queda postergado. Si `PARAMETROS_COSTOS_RUTA` está definida, tiene prioridad.
 
-Activación: `PRECIOS_CONSTRUCTOR=composicion.precios:construir` y `MADYPACK_FUENTE_PRECIOS=costeador_yaml` más `PARAMETROS_COSTOS_RUTA`. Las tres son variables de entorno del servicio.
+Activación: `PRECIOS_CONSTRUCTOR=infrastructure.composicion.precios:construir` y `MADYPACK_FUENTE_PRECIOS=costeador_yaml` más `PARAMETROS_COSTOS_RUTA`. Las tres son variables de entorno del servicio.
 
 ## Qué tiene que cargar el dueño (fuera del repo)
 Partir de `docs/parametros-costos.ejemplo.yaml`, copiarlo a un archivo real con permisos `0600` y reemplazar cada `PENDIENTE`. Lo que falta, sin valores:
@@ -22,7 +24,7 @@ Partir de `docs/parametros-costos.ejemplo.yaml`, copiarlo a un archivo real con 
 | `maquinas` | Por máquina: costo hora variable y fijo, velocidad ideal, disponibilidad A, performance P, horas de preparación. |
 | `pegamento` | Cobertura (g/m²) y precio del kilo, de solapa y de fondo. |
 | `catalogo` | Gramaje por papel, máquina que fabrica, costo de manija y de logo por bolsa. |
-| `precios` | Margen (fracción sobre el costo variable) y cantidad de referencia (mínimo 1.000). |
+| `precios` | Margen (fracción sobre el costo completo) y cantidad de referencia (mínimo 1.000). |
 
 Detalle y unidades: `docs/parametros-costos.md`.
 
@@ -36,5 +38,5 @@ Detalle y unidades: `docs/parametros-costos.md`.
 - Las pruebas usan datos ficticios escritos en un directorio temporal.
 
 ## Pendientes del dueño
-- Confirmar si el margen se aplica sobre el costo variable (opción B, implementada) o sobre el costo estándar.
+- Base del margen: costo completo (decisión del dueño, 23/11/2026; vigente desde #545). Sin pendiente.
 - D-09-3 (IVA en la lista de Xubio) **no aplica** a este camino, porque el costeo ya sale sin IVA. Sigue vigente solo si se reactiva Xubio.

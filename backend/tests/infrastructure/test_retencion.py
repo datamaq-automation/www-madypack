@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.infrastructure import retencion
-from cotizaciones.infrastructure.retencion import restar_meses
+from infrastructure.operacion import retencion
+from infrastructure.operacion.retencion import restar_meses
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)
 PLAZO = 12
@@ -68,7 +68,7 @@ def test_main_usa_el_plazo_del_entorno(
     capsys: pytest.CaptureFixture[str],
     plazo: int,
 ) -> None:
-    from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
+    from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 
     ruta = tmp_path / "madypack.db"
     RepositorioSQLite(ruta)

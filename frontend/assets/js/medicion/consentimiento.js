@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Decisiones de consentimiento y de medición. Funciones puras: sin DOM, sin red, sin globales.
  * medicion.js las usa para decidir qué cargar; las pruebas en Node las ejecutan directamente. */
 
@@ -7,25 +8,17 @@ const FORMATO_GA4 = /^G-[A-Z0-9]+$/i;
 const FORMATO_PIXEL = /^\d{6,20}$/;
 const FORMATO_ADS = /^AW-\d+$/;
 const FORMATO_GTM = /^GTM-[A-Z0-9]+$/;
-const FORMATO_ETIQUETA = /^[A-Za-z0-9_-]+$/;
 
 const valorSi = (formato, valor) => (formato.test(valor || '') ? valor : '');
 
 /* Normaliza window.MP_MEDICION: cada ID que no tiene el formato esperado queda vacío y no se usa. */
 export function configValida(cfg) {
   const c = cfg || {};
-  const ads = valorSi(FORMATO_ADS, c.googleAds);
-  const etiqueta = (valor) => valorSi(FORMATO_ETIQUETA, valor);
   return {
     ga4: valorSi(FORMATO_GA4, c.ga4),
     pixel: valorSi(FORMATO_PIXEL, c.metaPixel),
-    ads: ads,
-    adsConversion: ads
-      ? { whatsapp: etiqueta(c.googleAdsConversion), formulario: etiqueta(c.googleAdsConversionFormulario) }
-      : null,
+    ads: valorSi(FORMATO_ADS, c.googleAds),
     gtm: valorSi(FORMATO_GTM, c.gtm),
-    /* false: el sitio no envía directo a GA4, Meta ni Ads (lo hace GTM desde el dataLayer). Por defecto, envía. */
-    envioDirecto: c.envioDirecto !== false,
     dominios: c.dominios || [],
   };
 }

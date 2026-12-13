@@ -1,5 +1,7 @@
 # Inventario de responsabilidades de www-madypack
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Estado: 30/11/2026. Sin datos reales: qué hace cada parte, dónde guarda sus datos y cómo se clasifica.
 Regla vigente: **Xubio es la única fuente de verdad y no se duplica**.
 
@@ -26,16 +28,23 @@ Según `docs/COBERTURA-XUBIO-COSTOS.md` (xubio-replica, PR #244, rama develop):
 Congelamiento vigente: no se agregan funciones nuevas sobre compras, proveedores, clientes, productos, listas, stock,
 facturación o costos de insumos hasta que el dueño levante la postergación del acceso a Xubio real.
 
+Paso 5 del plan (sección 7), congelado: rutas, capacidad, margen y su política, tarifa de dos partes y competencia
+(`backend/src/domain/costeo/services.py` (capacidad y rutas), `backend/src/domain/costeo/value_objects.py` (rutas y tiradas),
+`backend/src/presupuestador/costeo/adapters/repositorio_rutas.py`, `backend/src/presupuestador/costeo/application/ruta_de_combinacion.py`,
+`backend/src/domain/precios/indicadores.py`, `backend/src/domain/precios/margen.py`, `backend/src/domain/precios/pedido_minimo.py`,
+`backend/src/domain/precios/variable_competencia.py`). No se agregan funciones nuevas: solo correcciones de errores y
+mantenimiento. No cambia ningún valor de precio, margen ni tarifa. Rollback: revertir este cambio de documentación.
+
 ## 1. Cotizaciones (sitio público y formulario)
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
-| `cotizaciones/domain/cotizacion.py` | Validación del formulario | No guarda | No aplica | propio | 191 |
-| `cotizaciones/application/registrar_cotizacion.py` | Caso de uso: antispam, límite por IP, verificación, guardado y envío | SQLite (cotizaciones) | Cliente y presupuesto van a Xubio al aceptar | propio (captura); copia a Xubio, ver sección 2 | 354 |
-| `cotizaciones/adapters/persistencia/sqlite.py`, `esquema.py`, `utiles.py` | Repositorio de cotizaciones | SQLite | — | propio | 326 + 87 + 213 |
-| `cotizaciones/adapters/api/*` | Rutas HTTP, endurecimiento, IP del cliente | No guarda | — | propio | 198 + 137 + 83 |
-| `cotizaciones/adapters/verificacion/turnstile.py`, `adapters/resenas/google_places.py` | Verificación humana y reseñas | Externo | — | propio | 81 + 159 |
-| `cotizaciones/infrastructure/*` (app, config, respaldo, purga, export, estado comercial, verificación de respaldo) | Operación del servicio | Archivos de respaldo y export | — | propio (operación) | ~2 654 en total |
+| `domain/cotizaciones/cotizacion.py` | Validación del formulario | No guarda | No aplica | propio | 191 |
+| `application/cotizaciones/registrar_cotizacion.py` | Caso de uso: antispam, límite por IP, verificación, guardado y envío | SQLite (cotizaciones) | Cliente y presupuesto van a Xubio al aceptar | propio (captura); copia a Xubio, ver sección 2 | 354 |
+| `adapters/cotizaciones/persistencia/sqlite.py`, `esquema.py`, `utiles.py` | Repositorio de cotizaciones | SQLite | — | propio | 326 + 87 + 213 |
+| `adapters/cotizaciones/api/*` | Rutas HTTP, endurecimiento, IP del cliente | No guarda | — | propio | 198 + 137 + 83 |
+| `adapters/cotizaciones/verificacion/turnstile.py`, `adapters/resenas/google_places.py` | Verificación humana y reseñas | Externo | — | propio | 81 + 159 |
+| `infrastructure/fastapi/`, `infrastructure/settings/` y `infrastructure/operacion/*` (app, config, respaldo, purga, export, estado comercial, verificación de respaldo) | Operación del servicio | Archivos de respaldo y export | — | propio (operación) | ~2 654 en total |
 | `backend/tools/informe_evidencia.py`, `backend/tools/datos_sinteticos.py` | Informe de evidencia y datos de prueba: herramientas bajo demanda, fuera del producto (#382) | Sin datos reales | — | propio (herramienta; 6.3 opción B, hecho) | 226 + 210 |
 | `frontend/` | Sitio público estático | Ninguno | — | propio | 72 archivos |
 
@@ -43,10 +52,10 @@ facturación o costos de insumos hasta que el dueño levante la postergación de
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
-| `cotizaciones/domain/bandeja_salida.py` | Encola y reintenta envíos a Xubio (idempotente) | Memoria / SQLite | Xubio recibe el presupuesto | consumo de Xubio por puerto | 126 |
-| `cotizaciones/application/puertos.py` | Puertos: repositorio, correo, reloj, fuente de precios | — | — | propio (contrato) | 122 |
-| `cotizaciones/adapters/xubio/clientes_presupuestos_memoria.py` | `ClientesPort` y `PresupuestosPort` en memoria | Memoria | Clientes y presupuestos son de Xubio | consumo de Xubio por puerto (sin cablear) | 47 |
-| `cotizaciones/adapters/precios/cliente_xubio_oficial.py`, `precios_xubio.py` | Lee listas de precios de Xubio | Ninguno propio | Listas de precios de Xubio | consumo de Xubio por puerto | 87 + 120 |
+| `domain/cotizaciones/bandeja_salida.py` | Encola y reintenta envíos a Xubio (idempotente) | Memoria / SQLite | Xubio recibe el presupuesto | consumo de Xubio por puerto | 126 |
+| `application/cotizaciones/puertos.py` | Puertos: repositorio, correo, reloj, fuente de precios | — | — | propio (contrato) | 122 |
+| `adapters/cotizaciones/xubio/clientes_presupuestos_memoria.py` | `ClientesPort` y `PresupuestosPort` en memoria | Memoria | Clientes y presupuestos son de Xubio | consumo de Xubio por puerto (sin cablear) | 47 |
+| `adapters/cotizaciones/precios/cliente_xubio_oficial.py`, `precios_xubio.py` | Lee listas de precios de Xubio | Ninguno propio | Listas de precios de Xubio | consumo de Xubio por puerto | 87 + 120 |
 | `presupuestador/costeo/adapters/gastos_xubio.py` | Traduce asientos contables de Xubio a renglones de gasto | Ninguno propio | Asientos contables: sí (lectura) | consumo de Xubio por puerto (cliente HTTP pendiente de endpoint, #149) | 135 |
 
 ## 3. Costeo (costos, márgenes, capacidad, rutas, producción)
@@ -67,18 +76,18 @@ facturación o costos de insumos hasta que el dueño levante la postergación de
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
 | `presupuestador/precios/dominio/indicadores.py` | Margen de contribución y de ganancia | Ninguno | — | propio, Xubio no lo tiene | 70 |
-| `presupuestador/precios/dominio/margen.py`, `pedido_minimo.py`, `variable_competencia.py` | Políticas de margen, pedido mínimo y competencia | Valores con vigencia | — | propio | 141 + 132 + 35 |
+| `backend/src/domain/precios/margen.py`, `backend/src/domain/precios/pedido_minimo.py`, `backend/src/domain/precios/variable_competencia.py` | Políticas de margen, pedido mínimo y competencia | Valores con vigencia | — | propio | 141 + 132 + 35 |
 | `presupuestador/precios/dominio/referencias.py` | Bandas de referencia de competidores | Observaciones (manual o externas) | — | propio (la lista de competidores la fija el dueño) | 90 |
 | `presupuestador/precios/dominio/correspondencia_sku.py`, `gramaje_fijado.py`, `skus_stock.py`, `sku.py` | Código SKU propio, gramaje y tabla de stock | Código en el repo (datos de producto, no de stock) | `ProductoVentaBean.codigo` es la fuente del código | **partido** (ver 6.4): el código se lee de Xubio; los atributos técnicos quedan propios | 47 + 60 + 37 + 54 |
 | `presupuestador/precios/dominio/intercambio.py`, `precios/aplicacion/lista_intercambio.py`, `composicion/lista_intercambio.py` | Genera la lista de precios v2 que se carga en Xubio | Archivo de salida | La lista de precios es de Xubio | **duplicado, migrar a Xubio** | 132 + 66 + 78 |
 | `composicion/costo_sku.py`, `composicion/fuentes_precios.py` | Costo y precio por SKU; fuentes de precios | Ninguno | — | propio (el costo de insumos sale de parámetros provisorios) | 124 + 167 |
-| `catalogo/opciones.py`, `catalogo/formato.py` | Medidas, papeles, manijas y logos del sitio | Código | Xubio tiene código, nombre, unidad, categoría, IVA y estado | partido (6.4): atributos técnicos propios; código y nombre de Xubio | 37 + 79 |
+| `domain/catalogo/value_objects.py`, `domain/catalogo/services.py` | Medidas, papeles, manijas y logos del sitio | Código | Xubio tiene código, nombre, unidad, categoría, IVA y estado | partido (6.4): atributos técnicos propios; código y nombre de Xubio | 37 + 79 |
 
 ## 5. Remuneraciones
 
 | Módulo | Qué hace | Dato y dónde | Xubio | Clasificación | Líneas |
 |---|---|---|---|---|---|
-| `domain/remuneraciones/escala.py`, `politicas.py` | Escala salarial y políticas de costo laboral | Valores (a cargar) | Xubio no tiene nómina ni sueldos | propio (6.2) | 66 + 105 |
+| `domain/remuneraciones/value_objects.py`, `repositories.py`, `services.py` | Escala salarial y políticas de costo laboral | Valores (a cargar) | Xubio no tiene nómina ni sueldos | propio (6.2) | 66 + 105 |
 
 ## 6. Dudosos: opciones y recomendación
 

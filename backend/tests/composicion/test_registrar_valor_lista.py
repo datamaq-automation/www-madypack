@@ -7,16 +7,14 @@ from datetime import date, datetime
 
 import pytest
 
-from composicion.costo_sku import MARGEN_MAXIMO
-from composicion.registrar_valor_lista import main
-from presupuestador.costeo.adapters.repositorio_valores_memoria import (
+from adapters.costeo.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from presupuestador.costeo.adapters.repositorio_valores_sql import (
+from adapters.costeo.repositorio_valores_sql import (
     RepositorioDeValoresSQL,
     esquema_valores,
 )
-from presupuestador.precios.application.valores_de_lista import (
+from application.precios.use_cases.valores_de_lista import (
     CLAVE_MANIJAS,
     CLAVE_MARGEN,
     CLAVE_MARGEN_PISO,
@@ -26,6 +24,8 @@ from presupuestador.precios.application.valores_de_lista import (
     clave_base,
     claves_de_lista,
 )
+from infrastructure.composicion.costo_sku import MARGEN_MAXIMO
+from infrastructure.composicion.registrar_valor_lista import main
 
 DESDE = "2026-12-01"
 

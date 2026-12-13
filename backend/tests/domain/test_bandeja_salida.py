@@ -5,13 +5,10 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from cotizaciones.adapters.bandeja.memoria import BandejaDeSalidaEnMemoria
-from cotizaciones.domain.bandeja_salida import (
-    INTENTOS_MAXIMOS,
-    ConflictoDeCuerpo,
-    Estado,
-    proximo_intento,
-)
+from adapters.cotizaciones.bandeja.memoria import BandejaDeSalidaEnMemoria
+from domain.cotizaciones.exceptions import ConflictoDeCuerpo
+from domain.cotizaciones.services import proximo_intento
+from domain.cotizaciones.value_objects import INTENTOS_MAXIMOS, Estado
 
 AHORA = datetime(2026, 11, 29, 12, 0)
 CUERPO = {"cliente": "ejemplo-1", "bolsas": 1000}  # ficticio

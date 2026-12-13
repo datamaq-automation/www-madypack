@@ -1,5 +1,7 @@
 # Importador de producción: planillas a MySQL (diseño)
 
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
 Estado: diseño (29/11/2026). Issue #312, épica #307. No contiene datos: los libros reales son confidenciales, no van a git
 y el ensayo se hace solo en local. Este documento no cita nombres de personas ni valores de la planilla.
 

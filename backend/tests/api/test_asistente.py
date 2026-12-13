@@ -9,7 +9,7 @@ from typing import Any, Literal
 import pytest
 from fastapi.testclient import TestClient
 
-from asistente.application.conversar import MAXIMO_MENSAJES
+from application.asistente.use_cases.conversar import MAXIMO_MENSAJES
 from tests.api.test_rutas import _ajustes, _cliente
 
 URL = "/api/asistente/conversaciones"
@@ -61,6 +61,32 @@ def test_la_respuesta_nunca_repite_el_texto_del_cliente(tmp_path: Path) -> None:
     assert "script" not in respuesta.text and "ejemplo" not in respuesta.text
 
 
+@pytest.mark.parametrize(
+    "texto",
+    ["   ", "\x00hola", "hola\x1b[31m", "\u202ehola", "ana\u200b@ejemplo.test", "hola\x07"],
+)
+def test_un_mensaje_con_caracteres_de_control_o_solo_espacios_da_422(
+    tmp_path: Path, texto: str
+) -> None:
+    # R12: el texto del cliente se valida antes de llegar a la conversación.
+    cliente = _con_asistente(tmp_path)
+    assert _decir(cliente, _iniciar(cliente), texto).status_code == 422
+
+
+def test_un_texto_con_saltos_y_tabulaciones_se_acepta(tmp_path: Path) -> None:
+    cliente = _con_asistente(tmp_path)
+    assert _decir(cliente, _iniciar(cliente), "2000 bolsas\n\tblancas").status_code == 200
+
+
+def test_una_inyeccion_sql_no_afecta_la_base(tmp_path: Path) -> None:
+    # R12: consultas parametrizadas; el texto del cliente nunca se ejecuta.
+    cliente = _con_asistente(tmp_path)
+    id_ = _iniciar(cliente)
+    ataque = "'); DROP TABLE asistente_conversaciones; --"
+    assert _decir(cliente, id_, ataque).status_code == 200
+    assert _decir(cliente, id_, "2000 bolsas blancas 22x30 con manija sin logo").status_code == 200
+
+
 def test_un_id_desconocido_da_404(tmp_path: Path) -> None:
     assert _decir(_con_asistente(tmp_path), "no-existe", "hola").status_code == 404
 
@@ -108,7 +134,7 @@ class _Turnstile:
 def test_turnstile_al_crear_la_conversacion(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, veredicto: Any, codigo: int
 ) -> None:
-    from cotizaciones.infrastructure import app as modulo_app
+    from infrastructure.fastapi import app as modulo_app
 
     monkeypatch.setattr(modulo_app, "construir_verificador", lambda _a: _Turnstile(veredicto))
     cliente = _con_asistente(tmp_path)
@@ -118,8 +144,8 @@ def test_turnstile_al_crear_la_conversacion(
 def test_el_texto_sale_de_textos_yaml_con_el_dato() -> None:
     from fastapi import FastAPI
 
-    from asistente.adapters.api import crear_router_asistente
-    from asistente.application.conversar import Conversar
+    from adapters.asistente.api import crear_router_asistente
+    from application.asistente.use_cases.conversar import Conversar
     from tests.application.fakes import RelojFijo
     from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Reglas del pedido de cotización. Funciones puras: sin DOM, sin red, sin medición.
  * Las usa el formulario (index.html hoy; formulario.js en la migración). */
 

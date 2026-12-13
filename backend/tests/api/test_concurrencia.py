@@ -10,9 +10,9 @@ from pathlib import Path
 import httpx
 from pydantic import SecretStr
 
-from cotizaciones.application.modelos import Mensaje
-from cotizaciones.infrastructure.app import crear_app
-from cotizaciones.infrastructure.config import Ajustes
+from application.cotizaciones.modelos import Mensaje
+from infrastructure.fastapi.app import crear_app
+from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
 
 JSON = {"Accept": "application/json"}

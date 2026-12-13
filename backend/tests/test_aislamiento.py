@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from cotizaciones.infrastructure import config
+from infrastructure.settings import config
 
 # Lo único que `./scripts/ci.sh` deja pasar con `env -i`. Si agregás una variable al script,
 # agregala acá: es lo que la suite puede ver. Las últimas cuatro las ponen pytest y coverage.
@@ -29,6 +29,9 @@ PERMITIDAS = frozenset(
         "PYTEST_CURRENT_TEST",
         "PYTEST_VERSION",
         "COVERAGE_RUN",
+        # Tamaño de terminal que exportan las herramientas del runner, no configuración del usuario.
+        "COLUMNS",
+        "LINES",
     }
 )
 

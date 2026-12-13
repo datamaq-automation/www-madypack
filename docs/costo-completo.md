@@ -1,13 +1,15 @@
 # Margen sobre el costo completo (decisión del dueño, 23/11/2026)
 
-Decisión del dueño, **contra la recomendación del SPEC 11**: el margen se aplica sobre el **costo completo** (costo variable + mano de obra fija absorbida por bolsa), sin IVA. Hoy el precio se calcula sobre el costo variable (opción B del SPEC). Este documento dice qué calcula el costeador, qué falta y cómo se verifica. No cambia código.
+Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+
+Decisión del dueño, **contra la recomendación del SPEC 11**: el margen se aplica sobre el **costo completo** (costo variable + mano de obra fija absorbida por bolsa), sin IVA. El precio se calcula sobre el costo completo (base vigente desde #545). Este documento dice qué calcula el costeador, qué falta y cómo se verifica. No cambia código.
 
 ## 1. Qué calcula hoy el costeador (`backend/src/presupuestador/costeo/`)
 - `costeador.py`, `Costeador.costear()` ya devuelve **los dos costos** por bolsa buena (`CostoPorBolsa`):
   - `costo_variable` = papel + pegamento + mano de obra variable.
   - `costo_estandar` = `costo_variable` + mano de obra fija absorbida. **Es el costo completo.**
-- `precios/aplicacion/precios_costo_mas_margen.py` usa **`costo_variable`** para el precio (`CostoDeCombinacion.costo_variable` en `costo_de_combinacion.py`). El costo completo existe pero no entra al precio.
-- Conclusión: el costo completo **ya se calcula**; falta el selector de la base del margen y los parámetros de la mano de obra fija (abajo).
+- `precios/application/precios_costo_mas_margen.py` elige la base con `base_margen` (`_precio`): con `completo` (default) usa `CostoDeCombinacion.costo_completo` (`costo_estandar`); con `variable` usa `costo_variable`. El selector ya existe (#545, vigente desde 30/11).
+- Conclusión: el costo completo **ya se calcula y ya define el precio**; faltan los parámetros de la mano de obra fija (abajo).
 
 ## 2. Fórmula del costo completo (la que implementa el código)
 Por bolsa buena, para una tirada de `n` bolsas en la máquina `m`:
@@ -32,7 +34,7 @@ Nombres según `docs/parametros-costos.ejemplo.yaml`. **Sin valores** en este do
 | Dotación mínima por máquina y turno | personas, $ | **No existe** | Para derivar `MO_fija` por hora |
 | Horas productivas (sin ausentismo, capacitación, limpieza) | horas por turno | **No existe** | Para derivar la hora productiva |
 | Ocupación O1 | 0 a 1 | **No existe** | Solo para reportar capacidad ociosa, no para el precio |
-| `precios.base_margen` (nuevo) | `variable` o `completo` | **No existe** | Selector de la base del margen. Default propuesto: `completo` |
+| `precios.base_margen` | `variable` o `completo` | **Existe** (#545) | Nada. Default `completo`, decisión del 23/11 |
 
 ## 4. Efecto en tiradas chicas (ejemplo con números FICTICIOS)
 Datos ficticios de prueba (no son de MadyPack): bolsa Kraft marrón 12 × 8 × 19 cm, sin manija ni logo, margen 30 %. Los valores salen del código con los datos de `tests/presupuestador/costeo/`.
@@ -57,13 +59,13 @@ Lectura: con la base completa, el precio por bolsa **sube** en tiradas chicas, p
 4. Con datos reales (los carga el dueño): repetir y revisar que ninguna combinación quede en `null` por falta de parámetros nuevos.
 
 ## 7. Estimación y propuesta (si el dueño confirma)
-- **PR 1, selector de la base del margen** (`precios.base_margen`, default `completo`, validación al cargar, tests): ~3 h.
+- **PR 1, selector de la base del margen** (`precios.base_margen`, default `completo`): **hecho** (#545).
 - **PR 2, parámetros de hora productiva** (dotación, horas productivas y ocupación O1 en el YAML, derivación de `costo_hora_fijo` por hora productiva, validación y tests): ~4 h, más el acuerdo del dueño sobre la dotación.
 - **PR 3, verificación de las 80 combinaciones** y reporte de capacidad ociosa aparte: ~2 h.
-- Total: ~9 h de repo, apilados, cada uno bajo 400 líneas. Lo del dueño: confirmar la dotación, las horas productivas y la ocupación O1, y validar el efecto en tiradas chicas con ventas.
+- Total pendiente: ~6 h de repo, apilados, cada uno bajo 400 líneas. Lo del dueño: confirmar la dotación, las horas productivas y la ocupación O1.
 
 ## 8. Qué se necesita del dueño (solo datos, nunca por chat)
 - Dotación mínima por máquina y turno, y costo total de esa dotación por mes.
 - Horas productivas por turno (sin ausentismo, capacitación ni limpieza).
 - Ocupación O1 de referencia.
-- Confirmación de la base del margen para ventas, con la tabla del punto 4.
+- Para ventas, solo presentar el efecto de la base completa en tiradas chicas (tabla del punto 4). La base ya está decidida (23/11/2026), no está pendiente de confirmación.

@@ -37,13 +37,12 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from catalogo.opciones import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from catalogo.valores import Cantidad, Combinacion
-from cotizaciones.adapters.persistencia.sqlite import RepositorioSQLite
-from cotizaciones.application.estimar_valor import EstimarValorConversion
-from cotizaciones.application.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from cotizaciones.application.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
-from cotizaciones.domain.retencion import PLAZO_DATOS_MESES
+from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
+from application.cotizaciones.estimar_valor import EstimarValorConversion
+from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
+from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Cantidad, Combinacion
+from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 
 CANTIDAD_MINIMA_SINTETICA = 1000
 PRECIO_DE_PRUEBA = 100
