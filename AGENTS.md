@@ -58,8 +58,8 @@ Lo propio de este repo:
 
 - Flujo vigente: se rige por la sección «Flujo de ramas vigente» de `CLAUDE.md` del repositorio orquestador (`mady-orquestador`).
   Cada feature sale de `develop` actualizado y su PR va contra `develop`. `main` es solo del dueño.
-- `main`: producción. Se despliega a mano desde la PC del dueño con `scripts/desplegar-produccion.sh`. El CI de GitHub
-  Actions está desactivado (22/11/2026): la verificación es `./scripts/ci.sh` local en verde, reportado en el PR.
+- `main`: producción. Se despliega a mano desde la PC del dueño con `scripts/desplegar-produccion.sh`. En el repo
+  público GitHub Actions corre en runners estándar (`ubuntu-latest`) junto con `./scripts/ci.sh` local en verde.
 - Nunca crear un workflow que despliegue desde `main` sin una decisión explícita del dueño.
 - Los scripts de despliegue (`deploy/`) son borradores para DevOps: no se ejecutan en ningún servidor desde el repo.
 
