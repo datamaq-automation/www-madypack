@@ -80,7 +80,6 @@ ARCHIVO_COTIZACIONES_CON_XFAIL = "archivo src/domain/cotizaciones/services.py"
 ARCHIVO_COTIZACIONES_VO_CON_XFAIL = "archivo src/domain/cotizaciones/value_objects.py"
 EXCEPCIONES_DE_TAMANO = {
     ARCHIVO_COTIZACIONES_CON_XFAIL,
-    ARCHIVO_COTIZACIONES_VO_CON_XFAIL,
 }
 
 
@@ -106,12 +105,6 @@ def test_services_de_cotizaciones_respeta_el_umbral_de_lineas() -> None:
     assert ARCHIVO_COTIZACIONES_CON_XFAIL not in _violaciones()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "domain/cotizaciones/value_objects.py supera 400 líneas (reorganización #586; plan en #641)"
-    ),
-)
 def test_value_objects_de_cotizaciones_respeta_el_umbral_de_lineas() -> None:
     assert ARCHIVO_COTIZACIONES_VO_CON_XFAIL not in _violaciones()
 

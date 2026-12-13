@@ -5,15 +5,36 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
-from enum import Enum
-from typing import Any, Final
+from typing import Final
 
-from domain.catalogo.value_objects import (
-    Cantidad,
-    Combinacion,
-    Medida,
+from domain.cotizaciones.entities import (
+    BASE_SEGUNDOS as BASE_SEGUNDOS,
+)
+from domain.cotizaciones.entities import (
+    INTENTOS_MAXIMOS as INTENTOS_MAXIMOS,
+)
+from domain.cotizaciones.entities import (
+    TOPE_SEGUNDOS as TOPE_SEGUNDOS,
+)
+from domain.cotizaciones.entities import (
+    Cotizacion as Cotizacion,
+)
+from domain.cotizaciones.entities import (
+    Entrada as Entrada,
+)
+from domain.cotizaciones.entities import (
+    Estado as Estado,
+)
+from domain.cotizaciones.entities import (
+    LineaBolsa as LineaBolsa,
+)
+from domain.cotizaciones.entities import (
+    LineaPedido as LineaPedido,
+)
+from domain.cotizaciones.entities import (
+    Seguimiento as Seguimiento,
 )
 
 LARGO_FUENTE: Final = 100
@@ -53,34 +74,6 @@ class Atribucion:
     campana: str = ""
     pagina_entrada: str = ""
     gclid: str = ""
-
-
-BASE_SEGUNDOS = 60
-
-TOPE_SEGUNDOS = 6 * 3600
-
-INTENTOS_MAXIMOS = 8
-
-
-class Estado(Enum):
-    PENDIENTE = "pendiente"
-    CONFIRMADO = "confirmado"
-    FALLIDO = "fallido"  # agotados los intentos: requiere atención
-
-
-@dataclass(frozen=True, slots=True)
-class Entrada:
-    clave_externa: str
-    tipo: str  # p. ej. "presupuesto" o "cliente"
-    huella: str
-    cuerpo: dict[str, Any] | None  # None una vez confirmada (se purga)
-    estado: Estado
-    intentos: int
-    proximo: datetime
-    creada_en: datetime
-    ultimo_error: str = ""  # tipo de error, sin datos
-    referencia_externa: str | None = None
-    alerta: bool = False
 
 
 CANALES: Final[tuple[str, ...]] = ("google_ads", "meta", "ia", "organico", "directo", "otro")
@@ -148,17 +141,6 @@ LARGO_TIPO_BOLSA = 120
 LARGO_CANTIDAD_APROX = 40
 
 
-@dataclass(frozen=True, slots=True)
-class LineaBolsa:
-    """Un tipo de bolsa del pedido. Las opciones son optativas; la cantidad, no."""
-
-    papel: str
-    manija: str
-    medida: str
-    logo: str
-    cantidad: int
-
-
 VERSION_ESQUEMA: Final = 9
 
 # Canal de entrada (v8, SPEC 20). Mismos valores que `application.modelos.CANALES_ENTRADA`; se
@@ -201,15 +183,6 @@ Fila = tuple[str, str] | tuple[str, str, Decimal | None]
 LineaDeBolsa = tuple[str, str, str, str, int]
 
 DIMENSIONES_BOLSA: Final[tuple[str, ...]] = ("papel", "manija", "medida")
-
-
-@dataclass(frozen=True, slots=True)
-class Seguimiento:
-    """Lo que el export necesita del seguimiento de una cotización. Sin datos personales."""
-
-    estado: str
-    creada_en: datetime
-    primera_respuesta_en: datetime | None = None
 
 
 CENTAVO = Decimal("0.01")
@@ -387,61 +360,6 @@ PLAZO_IP = timedelta(days=90)
 # Asistente «Cotizá online» (SPEC 20): conversaciones y mensajes no entendidos. Decisión del dueño
 # (06/12/2026). No depende de RETENCION_COTIZACIONES_MESES: cambiar uno no cambia el otro.
 PLAZO_ASISTENTE_MESES = 12
-
-
-@dataclass(frozen=True, slots=True)
-class LineaPedido:
-    """Una línea del pedido: qué bolsa y cuántas unidades."""
-
-    combinacion: Combinacion
-    cantidad: Cantidad
-
-
-@dataclass(frozen=True, slots=True)
-class Cotizacion:
-    nombre: str
-    empresa: str
-    email: str
-    celular: str
-    bolsas: tuple[LineaBolsa, ...]
-    comentarios: str
-    acepta_promociones: bool
-
-    @property
-    def total(self) -> int:
-        return sum(linea.cantidad for linea in self.bolsas)
-
-    def lineas_pedido(self) -> tuple[LineaPedido, ...]:
-        """Las bolsas como líneas del catálogo. Lanza ValueError si una bolsa no tiene todas sus
-        opciones: el formulario las deja optativas, y una combinación incompleta no tiene precio."""
-        return tuple(
-            LineaPedido(
-                Combinacion(linea.papel, linea.manija, Medida(linea.medida), linea.logo),
-                Cantidad(linea.cantidad),
-            )
-            for linea in self.bolsas
-        )
-
-    def contenido(self) -> dict[str, object]:
-        """Campos normalizados, en orden estable. Sirve para huellas y para plantillas."""
-        return {
-            "nombre": self.nombre,
-            "empresa": self.empresa,
-            "email": self.email,
-            "celular": self.celular,
-            "bolsas": [
-                {
-                    "papel": linea.papel,
-                    "manija": linea.manija,
-                    "medida": linea.medida,
-                    "logo": linea.logo,
-                    "cantidad": linea.cantidad,
-                }
-                for linea in self.bolsas
-            ],
-            "comentarios": self.comentarios,
-            "acepta_promociones": self.acepta_promociones,
-        }
 
 
 @dataclass(frozen=True, slots=True)
