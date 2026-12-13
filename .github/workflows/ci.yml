@@ -1,6 +1,6 @@
 # CI de www-madypack. Corre en push a main y develop, y en cualquier pull_request.
 # Permisos mínimos y acciones fijadas a un commit (el tag vigente va en el comentario).
-# No usa secretos. El despliegue a staging está comentado más abajo y no se activa.
+# No usa secretos ni despliega: todo CD (staging y producción) es estrictamente manual.
 name: CI
 
 on:
@@ -149,74 +149,3 @@ jobs:
             madypack-backend-*.tar.gz.sha256
           retention-days: 14
           if-no-files-found: error
-
-  # Despliegue a staging. APAGADO por defecto: solo corre en push a develop y si la variable del repo
-  # STAGING_DEPLOY_HABILITADO vale 'true'. Sin environment (GitHub Free no lo soporta en repos
-  # privados). Secretos del repo: STAGING_SSH_KEY, STAGING_HOST, STAGING_PORT, STAGING_HOST_KEY.
-  # Transporte: un stream por stdin al wrapper forzado (deploy/wrapper-ssh.sh). Ver deploy/LEEME.md.
-  desplegar-staging:
-    name: desplegar a staging (apagado por defecto)
-    needs: paquete
-    if: >-
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/develop' &&
-      vars.STAGING_DEPLOY_HABILITADO == 'true'
-    concurrency:
-      group: deploy-staging-${{ github.ref }}
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      # El checkout va primero: actions/checkout limpia el workspace y el paquete se baja después.
-      # Hace falta para scripts/verificar-instalador.sh (lee deploy/instalar.sh del commit). Issue #68.
-      # actions/checkout v7.0.1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      # actions/download-artifact v8.0.2
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: madypack-paquete-${{ github.sha }}
-      # Compuerta (Issue #68, opción A): el instalador de staging del servidor tiene que ser el de
-      # deploy/instalar.sh de este commit. El instalador no se copia solo; si no coincide, no se envía nada.
-      # Falla cerrada: sin la variable, o con un SHA distinto, el job se corta antes del ssh.
-      - name: Verificar que el instalador de staging es el de este commit
-        env:
-          STAGING_INSTALADOR_SHA256: ${{ vars.STAGING_INSTALADOR_SHA256 }}
-        run: |
-          set -euo pipefail
-          if [ -z "$STAGING_INSTALADOR_SHA256" ]; then
-            echo "Falta la variable del repo STAGING_INSTALADOR_SHA256 (sha256sum del instalador de staging). No se despliega." >&2
-            exit 1
-          fi
-          scripts/verificar-instalador.sh --commit "$GITHUB_SHA" --sha256 "$STAGING_INSTALADOR_SHA256"
-      - name: Preparar clave y known_hosts (archivos 600, se borran al final)
-        env:
-          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
-          STAGING_HOST_KEY: ${{ secrets.STAGING_HOST_KEY }}
-        run: |
-          set -euo pipefail
-          install -d -m 700 "$RUNNER_TEMP/ssh"
-          printf '%s\n' "$STAGING_SSH_KEY" > "$RUNNER_TEMP/ssh/id_deploy"
-          chmod 600 "$RUNNER_TEMP/ssh/id_deploy"
-          printf '%s\n' "$STAGING_HOST_KEY" > "$RUNNER_TEMP/ssh/known_hosts"
-          chmod 600 "$RUNNER_TEMP/ssh/known_hosts"
-      - name: Enviar el paquete por stdin al wrapper y desplegar
-        env:
-          STAGING_HOST: ${{ secrets.STAGING_HOST }}
-          STAGING_PORT: ${{ secrets.STAGING_PORT }}
-        run: |
-          set -euo pipefail
-          tar -cf - "madypack-backend-${GITHUB_SHA}.tar.gz" \
-              "madypack-backend-${GITHUB_SHA}.tar.gz.sha256" \
-            | ssh -p "$STAGING_PORT" -i "$RUNNER_TEMP/ssh/id_deploy" \
-                -o IdentitiesOnly=yes \
-                -o BatchMode=yes \
-                -o StrictHostKeyChecking=yes \
-                -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
-                "deploy-madypack-staging@$STAGING_HOST" "$GITHUB_SHA"
-      - name: Borrar la clave
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/ssh"

@@ -195,10 +195,11 @@ Basic Auth también para `/api/`; que los MIME, la compresión y la caché se ve
 reales (cabeceras `Content-Type`, `Content-Encoding` y `Cache-Control` de un GET a un `.webp` y a `/`); que la
 redirección del puerto 80 lleve a HTTPS; y que las cabeceras de seguridad aparezcan en las respuestas del backend.
 
-## Activar el despliegue automático a staging
+## Despliegue a staging (100 % manual)
 
-El job `desplegar-staging` de `.github/workflows/ci.yml` corre solo si se cumplen tres cosas. **Hoy están
-cargadas** (las cargó la orquestadora el 22/10/2026; los valores no van al repo ni a este documento):
+El despliegue a staging es **estrictamente manual** mediante `scripts/desplegar-staging.sh` (el antiguo job `desplegar-staging` fue retirado de `.github/workflows/ci.yml` para impedir cualquier disparo automático por `push`).
+
+*Nota histórica (octubre-diciembre 2026):* anteriormente existía un job `desplegar-staging` condicional con:
 
 - Variable del repo `STAGING_DEPLOY_HABILITADO` = `true`. Sin ella el job queda `skipped`.
   Historial: el 12/12/2026 quedó en `false` mientras se mergeaba el renombre `ES_WHATSAPP` (cada merge a `develop`
