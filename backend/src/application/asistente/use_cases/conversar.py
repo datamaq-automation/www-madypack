@@ -14,8 +14,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Final
 
-from application.asistente.puertos import CotizadorDePedido, Reloj, RepositorioConversaciones
+from application.asistente.gateways.cotizador import CotizadorDePedido
+from application.asistente.gateways.reloj import Reloj
 from domain.asistente.entities import Conversacion, Paso
+from domain.asistente.repositories import RepositorioConversaciones
 from domain.asistente.services import (
     IndiceFaq,
     Lexico,
