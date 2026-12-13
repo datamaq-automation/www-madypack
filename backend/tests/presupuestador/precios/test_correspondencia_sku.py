@@ -6,7 +6,7 @@ from itertools import product
 import pytest
 
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from domain.precios.correspondencia_sku import (
+from domain.precios.services import (
     GRAMAJE_POR_DEFECTO,
     MODELO_POR_MEDIDA,
     gramaje_de_combinacion,

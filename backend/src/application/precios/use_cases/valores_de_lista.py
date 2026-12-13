@@ -22,7 +22,7 @@ from itertools import product
 from typing import Protocol
 
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from domain.precios.correspondencia_sku import gramaje_de_combinacion
+from domain.precios.services import gramaje_de_combinacion
 
 PREFIJO = "lista"
 CLAVE_MANIJAS = f"{PREFIJO}/manijas"
