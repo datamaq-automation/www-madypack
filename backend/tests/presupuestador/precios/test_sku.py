@@ -4,7 +4,7 @@
 import pytest
 
 from domain.precios.exceptions import SkuInvalido
-from domain.precios.sku import Sku
+from domain.precios.value_objects import Sku
 
 # Los 28 códigos de la hoja STOCK, tal como los entregó xubio-api (solo códigos de producto).
 SKUS_STOCK = [

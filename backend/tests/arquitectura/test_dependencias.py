@@ -176,7 +176,7 @@ def test_cotizaciones_y_presupuestador_no_se_importan() -> None:
 def test_la_regla_detecta_las_infracciones_del_dominio_por_contexto() -> None:
     assert infraccion("domain.precios.margen", "domain.costeo.services") is not None
     assert infraccion("domain.precios.margen", "cotizaciones.application.x") is not None
-    assert infraccion("domain.precios.margen", "domain.precios.sku") is None
+    assert infraccion("domain.precios.margen", "domain.precios.value_objects") is None
 
 
 def test_la_regla_detecta_las_infracciones() -> None:

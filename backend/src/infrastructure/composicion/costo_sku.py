@@ -19,7 +19,7 @@ from domain.precios.correspondencia_sku import (
     gramaje_de_combinacion,
     sku_de_combinacion,
 )
-from domain.precios.sku import Sku
+from domain.precios.value_objects import Sku
 
 
 @dataclass(frozen=True, slots=True)
