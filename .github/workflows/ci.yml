@@ -20,7 +20,7 @@ concurrency:
 jobs:
   ci:
     name: ruff, mypy y pytest
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, ci-local]
     timeout-minutes: 15
     steps:
       # actions/checkout v4.2.2
@@ -40,7 +40,7 @@ jobs:
   # No rompe el build por ahora (continue-on-error) y ningún otro job depende de él.
   auditoria-dependencias:
     name: pip-audit (informativo)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, ci-local]
     timeout-minutes: 10
     permissions:
       contents: read
@@ -66,7 +66,7 @@ jobs:
   # (continue-on-error) y ningún otro job depende de él. --redact evita imprimir los valores en el log.
   escaneo-secretos:
     name: gitleaks (informativo)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, ci-local]
     timeout-minutes: 10
     permissions:
       contents: read
