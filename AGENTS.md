@@ -60,7 +60,7 @@ Lo propio de este repo:
   Cada feature sale de `develop` actualizado y su PR va contra `develop`. `main` es solo del dueño.
 - `main`: producción. Se despliega a mano desde la PC del dueño con `scripts/desplegar-produccion.sh`. En el repo
   público GitHub Actions corre en runners estándar (`ubuntu-latest`) junto con `./scripts/ci.sh` local en verde.
-- Nunca crear un workflow que despliegue desde `main` sin una decisión explícita del dueño.
+- Nunca crear un workflow que despliegue a staging o producción: todo CD es estrictamente manual (`scripts/desplegar-staging.sh` y `scripts/desplegar-produccion.sh`).
 - Los scripts de despliegue (`deploy/`) son borradores para DevOps: no se ejecutan en ningún servidor desde el repo.
 
 
