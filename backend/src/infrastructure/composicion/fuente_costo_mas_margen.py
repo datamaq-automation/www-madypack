@@ -18,7 +18,7 @@ from adapters.costeo.parametros_yaml import (
 )
 from adapters.precios.parametros_precios import ParametrosDePrecios
 from application.costeo.costo_de_combinacion import CostoDeCombinacion
-from application.precios.precios_costo_mas_margen import PreciosCostoMasMargen
+from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from domain.costeo.services import Costeador
 
 ORIGEN_VERSION = "costo-mas-margen"

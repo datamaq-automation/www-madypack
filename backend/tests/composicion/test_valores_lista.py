@@ -12,7 +12,7 @@ import yaml
 from adapters.costeo.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from application.precios.valores_de_lista import (
+from application.precios.use_cases.valores_de_lista import (
     CLAVE_IMPRESION,
     CLAVE_MANIJAS,
     CLAVE_MARGEN,

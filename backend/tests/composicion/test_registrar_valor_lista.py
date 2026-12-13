@@ -14,7 +14,7 @@ from adapters.costeo.repositorio_valores_sql import (
     RepositorioDeValoresSQL,
     esquema_valores,
 )
-from application.precios.valores_de_lista import (
+from application.precios.use_cases.valores_de_lista import (
     CLAVE_MANIJAS,
     CLAVE_MARGEN,
     CLAVE_MARGEN_PISO,

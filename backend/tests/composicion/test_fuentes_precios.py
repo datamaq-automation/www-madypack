@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from adapters.cotizaciones.precios.sin_precios import SinPrecios
-from application.precios.precios_costo_mas_margen import PreciosCostoMasMargen
+from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from infrastructure.composicion import fuentes_precios as fp
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
