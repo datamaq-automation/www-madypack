@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Estructura objetivo (#586): `docs/estructura-objetivo.md` es la fuente; este test la verifica.
 
 - Rutas: cada ruta de la sección «Rutas obligatorias» existe, o queda como xfail (strict) hasta que

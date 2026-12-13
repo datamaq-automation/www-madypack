@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """htmlhint por modo del CTA (#240, ítem 2): lo publicado en cada modo, bien cerrado."""
 
 from __future__ import annotations

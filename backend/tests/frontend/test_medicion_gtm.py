@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Medición y dataLayer (GTM) por caso del formulario, sin navegador.
 
 - medicion.js corre con Node sobre un DOM simulado (en una carpeta temporal, sin dependencias).

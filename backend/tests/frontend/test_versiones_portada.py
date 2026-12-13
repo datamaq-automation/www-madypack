@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """La portada versiona todo asset local de JS y CSS con ?v=__VERSION__, y los módulos que importa
 medicion.js también. Sin esto, el borde (Cloudflare) puede servir una copia vieja de la medición
 durante horas: lo vio el DevOps en producción el 09/11 (medicion-config.js con max-age=14400).

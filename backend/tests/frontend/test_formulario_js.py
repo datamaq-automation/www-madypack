@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reglas del formulario (assets/js/cotizacion/formulario.js), ejecutadas con Node (#76, PR 3).
 
 El módulo se copia a una carpeta temporal, con un package.json de tipo module,

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Reglas del pedido (assets/js/cotizacion/dominio.js), ejecutadas con Node si está instalado.
 
 El módulo es ES nativo y no tiene dependencias: se copia a una carpeta temporal como .mjs

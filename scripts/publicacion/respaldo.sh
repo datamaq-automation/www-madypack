@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Respaldo previo a la reescritura del historial y al borrado del repo en GitHub (#514, opción D).
 # Deja en DESTINO (fuera de git y de GitHub: tiene nombres de usuario y lo que se va a borrar):
 #   - espejo.git: clon espejo con TODAS las refs, incluidas refs/pull/*;
