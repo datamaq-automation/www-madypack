@@ -171,7 +171,12 @@ def test_referencia_inexistente_o_argumentos_de_mas_salen_con_2(repo: Repo) -> N
 # --- pre-merge.sh de punta a punta: origen local, gh simulado y ci.sh de prueba. ---
 
 
-def _gh_simulado(carpeta: Path, numero: int, etiquetas: list[str]) -> None:
+CHECKS_LISTOS = "pass\\\\truff, mypy y pytest\\npass\\\\tgitleaks\\n"
+
+
+def _gh_simulado(
+    carpeta: Path, numero: int, etiquetas: list[str], checks: str = CHECKS_LISTOS
+) -> None:
     tsv = f"OPEN\\tdevelop\\t$(cat {carpeta}/cabeza)\\t10\\tPR de prueba"
     nombres = "\\n".join(etiquetas)
     guion = (
@@ -179,6 +184,7 @@ def _gh_simulado(carpeta: Path, numero: int, etiquetas: list[str]) -> None:
         'case "$*" in\n'
         f'  *"pr view {numero} --json labels"*) printf "{nombres}" ;;\n'
         f'  *"pr view {numero} --json state"*) printf "{tsv}\\n" ;;\n'
+        f'  *"pr checks {numero} "*) printf "{checks}" ;;\n'
         '  *) echo "gh simulado: $*" >&2; exit 9 ;;\n'
         "esac\n"
     )
@@ -188,7 +194,7 @@ def _gh_simulado(carpeta: Path, numero: int, etiquetas: list[str]) -> None:
 
 
 def _pre_merge(
-    tmp_path: Path, cambio: str, etiquetas: list[str]
+    tmp_path: Path, cambio: str, etiquetas: list[str], checks: str = CHECKS_LISTOS
 ) -> subprocess.CompletedProcess[str]:
     home = tmp_path / "home"
     home.mkdir()
@@ -215,7 +221,7 @@ def _pre_merge(
     simulados = tmp_path / "bin"
     simulados.mkdir()
     (simulados / "cabeza").write_text(r.git("rev-parse", "HEAD").strip())
-    _gh_simulado(simulados, 7, etiquetas)
+    _gh_simulado(simulados, 7, etiquetas, checks)
     return subprocess.run(
         [str(r.ruta / "scripts" / "pre-merge.sh"), "7"],
         cwd=r.ruta,
@@ -250,6 +256,14 @@ def test_pre_merge_con_la_etiqueta_del_dueno_queda_listo(tmp_path: Path) -> None
     assert resultado.returncode == 0, resultado.stdout + resultado.stderr
     assert "Veredicto: LISTO PARA MERGEAR" in resultado.stdout
     assert "Etiqueta «frontend-autorizado» presente" in resultado.stdout
+
+
+def test_pre_merge_bloquea_con_un_check_pendiente(tmp_path: Path) -> None:
+    pendiente = "pending\\\\truff, mypy y pytest\\npass\\\\tgitleaks\\n"
+    resultado = _pre_merge(tmp_path, "backend/app.py", [], checks=pendiente)
+    assert resultado.returncode == 1
+    assert "Veredicto: NO MERGEAR" in resultado.stdout
+    assert "check 'ruff, mypy y pytest' en 'pending'" in resultado.stdout
 
 
 def test_ningun_script_pone_ni_saca_la_etiqueta() -> None:
