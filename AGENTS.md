@@ -47,7 +47,7 @@ Reglas de la arquitectura:
 
 ## Quién decide qué
 
-Se rige por la sección «Metodología de decisión y delegación» de `/home/<usuario>/proyectos_software/mady/CLAUDE.md`.
+Se rige por la sección «Metodología de decisión y delegación» de `CLAUDE.md` del repositorio orquestador (`mady-orquestador`).
 Lo propio de este repo:
 - Qué ve el público (textos del catálogo, medidas visibles, precios mostrados, `frontend/`) es del dueño, aunque el cambio sea técnicamente chico.
 - Los precios salen de la base del margen (costo completo, decisión del 23/11). El precio con o sin IVA, la alícuota y la vigencia son del dueño: no se infieren.
@@ -56,7 +56,7 @@ Lo propio de este repo:
 
 ## Ramas
 
-- Flujo vigente: se rige por la sección «Flujo de ramas vigente» de `/home/<usuario>/proyectos_software/mady/CLAUDE.md`.
+- Flujo vigente: se rige por la sección «Flujo de ramas vigente» de `CLAUDE.md` del repositorio orquestador (`mady-orquestador`).
   Cada feature sale de `develop` actualizado y su PR va contra `develop`. `main` es solo del dueño.
 - `main`: producción. Se despliega a mano desde la PC del dueño con `scripts/desplegar-produccion.sh`. El CI de GitHub
   Actions está desactivado (22/11/2026): la verificación es `./scripts/ci.sh` local en verde, reportado en el PR.
@@ -74,7 +74,7 @@ Lo propio de este repo:
 
 ## Canal de reporte
 
-Se rige por la sección «Canal de comunicación» de `/home/<usuario>/proyectos_software/mady/CLAUDE.md`: esta sesión reporta solo a la orquestadora, con `SendMessage`.
+Se rige por la sección «Canal de comunicación» de `CLAUDE.md` del repositorio orquestador (`mady-orquestador`): esta sesión reporta solo a la orquestadora, con `SendMessage`.
 - Cambios en `frontend/` que no sean de contenido requieren autorización explícita del dueño, registrada en el Issue correspondiente. No cambiar la casilla de promociones ni otros datos de `frontend/` sin aprobación.
 - Los supuestos de `docs/contrato-api.md` se marcan como "supuesto, pendiente de confirmación". Cambiarlos requiere confirmación del dueño.
 
