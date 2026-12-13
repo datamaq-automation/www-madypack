@@ -170,7 +170,7 @@ class RegistroTirada:
 class InformeDeCalidad:
     leidas: int = 0
     aceptadas: int = 0
-    rechazos: Counter[str] = field(default_factory=Counter)
+    rechazos: Counter[str] = field(default_factory=Counter[str])
 
     @property
     def rechazadas(self) -> int:
