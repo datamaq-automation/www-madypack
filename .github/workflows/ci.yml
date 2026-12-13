@@ -20,7 +20,8 @@ concurrency:
 jobs:
   ci:
     name: ruff, mypy y pytest
-    runs-on: [self-hosted, ci-local]
+    # En pull_request (incluidos forks públicos) corre en ubuntu-latest para no exponer el runner local.
+    runs-on: ${{ github.event_name == 'push' && fromJSON('["self-hosted", "ci-local"]') || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       # actions/checkout v4.2.2
@@ -56,7 +57,8 @@ jobs:
   # No rompe el build por ahora (continue-on-error) y ningún otro job depende de él.
   auditoria-dependencias:
     name: pip-audit (informativo)
-    runs-on: [self-hosted, ci-local]
+    # En pull_request (incluidos forks públicos) corre en ubuntu-latest para no exponer el runner local.
+    runs-on: ${{ github.event_name == 'push' && fromJSON('["self-hosted", "ci-local"]') || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -91,7 +93,8 @@ jobs:
   # exige que este job esté en verde antes de un merge. --redact evita imprimir los valores en el log.
   escaneo-secretos:
     name: gitleaks
-    runs-on: [self-hosted, ci-local]
+    # En pull_request (incluidos forks públicos) corre en ubuntu-latest para no exponer el runner local.
+    runs-on: ${{ github.event_name == 'push' && fromJSON('["self-hosted", "ci-local"]') || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
       contents: read
