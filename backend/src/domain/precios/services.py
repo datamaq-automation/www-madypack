@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Servicios del dominio de precios: correspondencia combinación → SKU propio y política de margen.
-La política es precio = costo base x (1 + margen), con el puerto de costos. La correspondencia es una
-tabla explícita, no derivada.
+La política es precio = costo base x (1 + margen), con el puerto de costos. La correspondencia es
+una tabla explícita, no derivada.
 
 El modelo de 6 dígitos es opaco por medida (12,5 cm no entra en dos dígitos): va en la tabla.
 Verificado contra catalogo/correspondencia_bolsas.json de xubio-api (11 medidas, sin diferencias).
