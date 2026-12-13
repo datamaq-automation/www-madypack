@@ -25,15 +25,16 @@ su texto de licencia. Pendiente: copiar también el texto junto a la fuente en `
 | `frontend/assets/icons/logo*.svg`, favicons e `icon-*.png`, el nombre «MadyPack» | Marca propia: reservada, fuera de AGPL (SPEC 20, paso 4). |
 | `frontend/assets/img/*`, `frontend/assets/catalogo-madypack.pdf` | Fotos y catálogo propios: reservados salvo que el dueño decida otra cosa. |
 
-## Íconos de interfaz: origen sin documentar
+## Íconos de interfaz: origen y decisión
 `frontend/assets/icons/` (`chevron`, `icon-bag*`, `icon-email*`, `icon-pin*`, `icon-truck*`, `icon-wallet*`, `knob*`,
-`sun*`) entró al repo el 22/10/2026 (commit `8ebf4ed`), copiado tal cual de la onepage de `public_html/testing`. Lo que
-se pudo averiguar:
-- Ningún SVG tiene comentarios, metadatos ni atribución.
-- Las dimensiones (`viewBox` no enteros, como `0 0 44.711 47`) y los nombres son de exportación desde un diseño
-  (el frontend se maquetó desde Figma; ver `frontend/LEEME.md`). No coinciden con la grilla de los sets conocidos
-  (Lucide, Feather, Heroicons, Tabler, Material: 24×24; Bootstrap: 16×16).
-- Hipótesis: los dibujó quien hizo el diseño en Figma, o salen de un kit de Figma. **No está confirmado.**
+`sun*`) entró al repo el 22/10/2026 (commit `8ebf4ed`), copiado de la onepage de `public_html/testing`. Hallazgos:
+- Ningún SVG tiene atribución a kits open-source externos (Lucide, Feather, Heroicons, Tabler, Material o Bootstrap).
+- Los 21 archivos SVG de `frontend/assets/icons/` contienen un manifiesto **C2PA** firmado por
+  `Anthropic Claude Content Signing` (*«Claude provided this file at the request of a user and may have created or
+  modified the file contents»*).
+- Las dimensiones (`viewBox` no enteros en `icon-bag*`, `icon-truck*`, `icon-wallet*`) sugieren exportación/réplica desde
+  un diseño previo en Figma.
 
-Pendiente del dueño: confirmar quién hizo el diseño de la onepage y si le cedió los derechos de los íconos a la empresa,
-o si salen de un kit con licencia. Hasta tenerlo, se tratan como reservados y no se incluyen en la licencia AGPL.
+Decisión del dueño (13/12/2026, #680): mantener los íconos de interfaz **reservados en `NOTICE`** por precaución, sin
+incluirlos bajo la licencia AGPL. Conformidad de El Maizal Cooperativa (commit `58897c8`) y revisión legal profesional
+ya validadas (#680).
