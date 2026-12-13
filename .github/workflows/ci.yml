@@ -31,6 +31,8 @@ jobs:
           persist-credentials: false
       # astral-sh/setup-uv v10.4.2
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: true
       # Python 3.12 lo instala el propio workflow con uv (no depende de la instalación del runner).
       - name: Python 3.12 con uv
         run: |
@@ -55,6 +57,8 @@ jobs:
           persist-credentials: false
       # astral-sh/setup-uv v10.4.2
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: true
       # Python 3.12 lo instala el propio workflow con uv (no depende de la instalación del runner).
       - name: Python 3.12 con uv
         run: |
@@ -69,8 +73,8 @@ jobs:
           # Los pins ya traen hashes: no se resuelven ni se instalan dependencias para auditar.
           pip-audit --requirement backend/requirements.txt --no-deps --disable-pip
 
-  # Bloqueante: busca secretos en el historial con gitleaks (binario fijado por versión y SHA256, sin
-  # la acción de gitleaks, que pide licencia en organizaciones). Un hallazgo falla el job; scripts/pre-merge.sh
+  # Bloqueante: busca secretos en el historial con gitleaks (binario fijado por versión y SHA256, sin la
+  # acción de gitleaks, que pide licencia en organizaciones). Un hallazgo falla el job; scripts/pre-merge.sh
   # exige que este job esté en verde antes de un merge. --redact evita imprimir los valores en el log.
   escaneo-secretos:
     name: gitleaks
@@ -141,6 +145,9 @@ jobs:
       github.event_name == 'push' &&
       github.ref == 'refs/heads/develop' &&
       vars.STAGING_DEPLOY_HABILITADO == 'true'
+    concurrency:
+      group: deploy-staging-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
