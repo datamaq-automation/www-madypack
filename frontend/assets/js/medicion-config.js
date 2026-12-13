@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Configuración de medición (GA4, píxel de Meta, Google Ads y Google Tag Manager; las etiquetas se disparan desde GTM).
  * No se edita a mano: instalar.sh reemplaza los marcadores (__GA4__, __META_PIXEL__, __GOOGLE_ADS__, __GTM__) al instalar cada release, con MADY_GA4,
  * MADY_META_PIXEL, MADY_GOOGLE_ADS y MADY_GTM de

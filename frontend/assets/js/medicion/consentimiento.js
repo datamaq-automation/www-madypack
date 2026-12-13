@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Decisiones de consentimiento y de medición. Funciones puras: sin DOM, sin red, sin globales.
  * medicion.js las usa para decidir qué cargar; las pruebas en Node las ejecutan directamente. */
 

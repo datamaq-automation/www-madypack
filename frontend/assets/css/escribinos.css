@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Filtro del CTA activo (MADY_CTA_FILTRO=true, épica #474): solo se enlaza desde el bloque del modo «filtro» de index.html.
    Con false este archivo no se carga. */
 .mp-escribinos { padding: 64px 0; }

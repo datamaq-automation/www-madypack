@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /* Asistente «Cotizá online» (SPEC 20, etapa 4). Sin dependencias ni scripts de terceros.
  *
  * - crearConversacion(): lógica pura, sin DOM. Habla con /api/asistente y entrega cada respuesta
