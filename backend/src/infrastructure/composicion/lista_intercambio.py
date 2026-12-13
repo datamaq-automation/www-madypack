@@ -30,7 +30,8 @@ from application.precios.use_cases.valores_de_lista import (
     version_de_valores,
 )
 from domain.costeo.repositories import RepositorioDeValores
-from domain.precios.intercambio import DatosDeLista, ListaInvalida
+from domain.precios.exceptions import ListaInvalida
+from domain.precios.intercambio import DatosDeLista
 from infrastructure.composicion.costo_sku import precios_por_sku
 from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
 

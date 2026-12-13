@@ -6,9 +6,9 @@ from decimal import Decimal
 
 import pytest
 
+from domain.precios.exceptions import ListaInvalida
 from domain.precios.intercambio import (
     DatosDeLista,
-    ListaInvalida,
     codigo_valido,
     construir_lista_intercambio,
     hash_de_precios,

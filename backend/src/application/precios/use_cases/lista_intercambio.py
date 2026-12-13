@@ -15,11 +15,11 @@ from datetime import date
 from decimal import Decimal
 
 from domain.catalogo.value_objects import Combinacion
+from domain.precios.exceptions import ListaInvalida
 from domain.precios.intercambio import (
     VERSION_ACTUAL,
     DatosDeLista,
     ListaDeIntercambio,
-    ListaInvalida,
     construir_lista_intercambio,
 )
 
