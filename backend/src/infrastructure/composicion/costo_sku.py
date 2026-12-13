@@ -15,7 +15,7 @@ from itertools import product
 
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.costeo.services import costo_de_variante
-from domain.precios.correspondencia_sku import (
+from domain.precios.services import (
     gramaje_de_combinacion,
     sku_de_combinacion,
 )
