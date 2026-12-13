@@ -86,11 +86,11 @@ jobs:
           # Los pins ya traen hashes: no se resuelven ni se instalan dependencias para auditar.
           "$RUNNER_TEMP/pip-audit/bin/pip-audit" --requirement backend/requirements.txt --no-deps --disable-pip
 
-  # Busca secretos en el historial con gitleaks (binario fijado por versión y SHA256, sin la acción de
-  # gitleaks, que pide licencia en organizaciones). Bloqueante: un secreto filtrado frena el CI.
-  # --redact evita imprimir los valores en el log.
+  # Bloqueante: busca secretos en el historial con gitleaks (binario fijado por versión y SHA256, sin la
+  # acción de gitleaks, que pide licencia en organizaciones). Un hallazgo falla el job; scripts/pre-merge.sh
+  # exige que este job esté en verde antes de un merge. --redact evita imprimir los valores en el log.
   escaneo-secretos:
-    name: gitleaks (informativo)
+    name: gitleaks
     runs-on: [self-hosted, ci-local]
     timeout-minutes: 10
     permissions:
