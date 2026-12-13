@@ -1,7 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 [project]
 name = "cotizaciones"
 version = "0.1.0"
 description = "Backend del formulario de cotización de MadyPack"
+license = "AGPL-3.0-or-later"
 requires-python = ">=3.12"
 
 [tool.ruff]
