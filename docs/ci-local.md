@@ -1,6 +1,6 @@
-# CI local sin GitHub Actions (épica mady#14, issue #493)
+# CI local y GitHub Actions (épica mady#14, issue #493)
 
-Actions está apagado (decisión del dueño, 22/11/2026). La verificación es local y reproducible.
+El CI en GitHub Actions corre en runners estándar (`ubuntu-latest`); la verificación local sigue siendo reproducible con `./scripts/ci.sh`.
 
 | Qué | Cómo | Cuándo |
 |---|---|---|
