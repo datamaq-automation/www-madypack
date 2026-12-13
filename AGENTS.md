@@ -86,3 +86,15 @@ Se rige por la sección «Canal de comunicación» de `/home/<usuario>/proyectos
 - Cada cotización guarda la versión de la lista de precios con la que se calculó (columna `version_precios`, PR #262). Un cambio que agrega una columna a la base se anota en los riesgos del PR `develop` → `main` y pide respaldo previo al despliegue: el instalador no migra ni respalda.
 - Las medidas del costeo salen de una tabla explícita (`_ANCHO_REAL_MM` en `presupuestador/costeo/application/costo_de_combinacion.py`). No se deriva nada del texto de la medida. Las bolsas «12» miden 12,5 cm de ancho. El texto público del catálogo no cambia sin decisión del dueño.
 
+
+## Merges a develop
+
+Regla del dueño (13/12/2026): los merges a `develop` son automáticos, sin pedir autorización, cuando el PR cumple todo esto:
+
+- menos de 400 líneas cambiadas;
+- `./scripts/ci.sh` local en verde, desde la raíz;
+- mergeable;
+- no toca servidor, secretos ni configuración de producción;
+- no dispara un despliegue.
+
+Lo que no cumpla esos criterios se consulta a la orquestadora. El merge a `main` es solo del dueño. Esta regla no cambia los permisos de la sesión: si el clasificador de permisos bloquea un merge, la aprobación la da el dueño en la terminal de la sesión.
