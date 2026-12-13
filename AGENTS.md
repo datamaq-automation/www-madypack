@@ -67,7 +67,8 @@ Lo propio de este repo:
 ## Reglas de trabajo
 
 - Commits atómicos: un cambio con un propósito, que pase sus tests por sí solo.
-- Mensajes en español, formato `tipo(ámbito): descripción`.
+- Mensajes en español, formato `tipo(ámbito): descripción` y firma DCO (`git commit -s`).
+- Todo archivo nuevo de código (`.py`, `.sh`, `.ps1`) debe incluir `SPDX-License-Identifier: AGPL-3.0-or-later`; `./scripts/ci.sh` (`backend/tests/test_licencias.py`) falla si falta o si se agrega una dependencia incompatible con `AGPL-3.0-or-later`.
 - Nunca subir `datos/`, `cgi-bin/`, `.env`, claves ni CSV. Ya están en `.gitignore`.
 - Push solo de ramas de feature y PRs contra `develop`, según el flujo de `mady/CLAUDE.md`. Sin remotos nuevos ni cambios en el VPS sin aprobación del dueño.
 

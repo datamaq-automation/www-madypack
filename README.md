@@ -154,6 +154,9 @@ El código es software libre bajo la **GNU Affero General Public License v3.0 o 
 Las marcas («MadyPack», logos), las fotos, el catálogo y las marcas de terceros **no** están
 cubiertos por la licencia: ver `NOTICE` y `licencias/LEEME.md`.
 
+El gate local (`./scripts/ci.sh`, vía `backend/tests/test_licencias.py`) verifica las cabeceras
+`SPDX-License-Identifier: AGPL-3.0-or-later` y la compatibilidad de licencias de las dependencias.
+
 ## Cómo contribuir (DCO)
 
 Cada colaborador conserva los derechos sobre su aporte y lo licencia bajo `AGPL-3.0-or-later`.
