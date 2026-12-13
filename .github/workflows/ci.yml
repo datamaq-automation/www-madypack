@@ -69,11 +69,11 @@ jobs:
           # Los pins ya traen hashes: no se resuelven ni se instalan dependencias para auditar.
           pip-audit --requirement backend/requirements.txt --no-deps --disable-pip
 
-  # Informativo: busca secretos en el historial con gitleaks (binario fijado por versión y SHA256, sin
-  # la acción de gitleaks, que pide licencia en organizaciones). No rompe el build por ahora
-  # (continue-on-error) y ningún otro job depende de él. --redact evita imprimir los valores en el log.
+  # Bloqueante: busca secretos en el historial con gitleaks (binario fijado por versión y SHA256, sin
+  # la acción de gitleaks, que pide licencia en organizaciones). Un hallazgo falla el job; scripts/pre-merge.sh
+  # exige que este job esté en verde antes de un merge. --redact evita imprimir los valores en el log.
   escaneo-secretos:
-    name: gitleaks (informativo)
+    name: gitleaks
     runs-on: [self-hosted, ci-local]
     timeout-minutes: 10
     permissions:
@@ -85,7 +85,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: gitleaks sobre el historial del repo
-        continue-on-error: true
         env:
           GITLEAKS_VERSION: "8.30.1"
           GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
