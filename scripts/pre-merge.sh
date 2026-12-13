@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verificación previa al merge de un PR a develop (issue #493, épica mady#14), sin GitHub Actions.
+# Verificación previa al merge de un PR a develop (issue #493, épica mady#14); lee los checks de GitHub Actions del PR.
 # Clona el repo limpio, trae la cabeza del PR, la fusiona con la base (como lo haría el merge),
 # corre scripts/ci.sh en modo estricto (CI_ESTRICTO=1: no omite shellcheck ni eslint), mide las líneas
 # cambiadas, comprueba base y estado, y bloquea un PR que toque el frontend o su guarda sin la etiqueta
@@ -79,6 +79,25 @@ if [ "$mergeable" = "si" ]; then
     frontend="Frontend: no se pudo calcular"
     fallas+=("no se pudo calcular el control del frontend")
   fi
+fi
+
+# Checks de GitHub Actions del PR (ítem d, #493): todos en «pass» o «skipping», y los dos que siempre
+# deben correr (la prueba del backend y el escaneo de secretos) en «pass». «pending» o «fail» bloquean.
+# Si gh no devuelve nada (checks sin crear, o runner caído), también bloquea.
+REQUERIDOS_CI=("ruff, mypy y pytest" "gitleaks")
+checks="$(gh pr checks "$pr" --json name,bucket --jq '.[] | "\(.bucket)\t\(.name)"' 2>/dev/null || true)"
+if [ -z "$checks" ]; then
+  fallas+=("no hay checks de GitHub Actions para el PR (o gh no los devolvió)")
+else
+  while IFS=$'\t' read -r bucket nombre_check; do
+    case "$bucket" in
+      pass|skipping) ;;
+      *) fallas+=("check '$nombre_check' en '$bucket' (debe estar en pass)") ;;
+    esac
+  done <<<"$checks"
+  for requerido in "${REQUERIDOS_CI[@]}"; do
+    grep -qxF "pass"$'\t'"$requerido" <<<"$checks" || fallas+=("falta el check '$requerido' en pass")
+  done
 fi
 
 resultado_ci="no se corrió"
