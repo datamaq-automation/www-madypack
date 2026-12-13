@@ -39,7 +39,17 @@ jobs:
           set -euo pipefail
           uv python install 3.12
           echo "$(dirname "$(uv python find 3.12)")" >> "$GITHUB_PATH"
-      - name: CI local (ruff, mypy, pytest)
+      # actions/setup-node v4.4.0 (Node 20, mínimo de package.json)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "20"
+      - name: Dependencias de lint (npm ci)
+        run: npm ci --ignore-scripts
+      # CI_ESTRICTO=1: ESLint y htmlhint no se omiten; si falta algo del lint, el job falla en vez de
+      # imprimir «omitido» (mismo criterio que scripts/pre-merge.sh).
+      - name: CI local (ruff, mypy, pytest, eslint, htmlhint)
+        env:
+          CI_ESTRICTO: "1"
         run: ./scripts/ci.sh
 
   # Informativo: lista dependencias de ejecución con vulnerabilidades conocidas (base OSV/PyPI).
