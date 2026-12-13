@@ -21,6 +21,8 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from domain.precios.exceptions import ListaInvalida
+
 FORMATO = "lista-precio-intercambio"
 VERSION_ACTUAL = 2  # desde la transición (29/11/2026): v2 con SKU; v1 queda solo como historial
 VERSIONES_VALIDAS = (2,)  # solo v2: Xubio ya no acepta v1 (BOLSA-NNN retirado)
@@ -39,10 +41,6 @@ def codigo_valido(codigo: str, version: int) -> bool:
 
 
 CENTAVO = Decimal("0.01")
-
-
-class ListaInvalida(ValueError):
-    """La lista no se puede exportar: falta un dato obligatorio o un precio o código no sirve."""
 
 
 @dataclass(frozen=True, slots=True)

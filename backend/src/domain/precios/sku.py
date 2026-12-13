@@ -17,13 +17,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from domain.precios.exceptions import SkuInvalido
+
 SUFIJOS_CONOCIDOS = frozenset({"SML", "CML", "SMI", "CMI"})
 _PATRON = re.compile(r"^(\d{6})([MB])(080|100)([A-Z]{3})$")
 PAPELES = {"M": "Kraft marrón", "B": "Kraft blanco"}
-
-
-class SkuInvalido(ValueError):
-    """El código no tiene el formato del SKU propio, o tiene un sufijo que no conocemos."""
 
 
 @dataclass(frozen=True, slots=True)
