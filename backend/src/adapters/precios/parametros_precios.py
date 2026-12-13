@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from domain.catalogo.value_objects import CANTIDAD_MINIMA
-from domain.precios.politica import BASE_POR_DEFECTO, BASES_DEL_MARGEN
+from domain.precios.services import BASE_POR_DEFECTO, BASES_DEL_MARGEN
 
 MARGEN_MAXIMO = Decimal(10)
 

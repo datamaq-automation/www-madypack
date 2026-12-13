@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad, Combinacion
-from domain.precios.politica import (
+from domain.precios.services import (
     BASE_POR_DEFECTO,
     BASES_DEL_MARGEN,
     CostoDeLaCombinacion,

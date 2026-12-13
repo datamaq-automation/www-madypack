@@ -12,7 +12,7 @@ from adapters.precios.parametros_precios import ParametrosDePrecios
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad, Combinacion
-from domain.precios.politica import precio_con_margen
+from domain.precios.services import precio_con_margen
 
 from ..costeo.test_costo_de_combinacion import DATOS
 
