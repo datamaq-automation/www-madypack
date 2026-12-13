@@ -10,7 +10,7 @@ El gramaje: el observado (51 combinaciones, GRAMAJE_FIJADO); el resto, 100 g por
 
 from __future__ import annotations
 
-from domain.precios.gramaje_fijado import GRAMAJE_FIJADO
+from domain.precios.value_objects import GRAMAJE_FIJADO
 
 GRAMAJE_POR_DEFECTO = 100  # decisión del dueño (29/11/2026), no un dato medido
 

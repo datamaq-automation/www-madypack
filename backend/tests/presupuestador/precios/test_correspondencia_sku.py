@@ -12,8 +12,7 @@ from domain.precios.correspondencia_sku import (
     gramaje_de_combinacion,
     sku_de_combinacion,
 )
-from domain.precios.gramaje_fijado import GRAMAJE_FIJADO
-from domain.precios.value_objects import Sku
+from domain.precios.value_objects import GRAMAJE_FIJADO, Sku
 
 COMBINACIONES = list(product(PAPELES, MEDIDAS, MANIJAS, LOGOS))
 
