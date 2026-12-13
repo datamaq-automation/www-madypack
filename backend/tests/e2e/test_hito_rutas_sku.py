@@ -18,7 +18,7 @@ from domain.costeo.services import costo_de_variante
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 from domain.precios.correspondencia_sku import sku_de_combinacion
 from domain.precios.intercambio import DatosDeLista, construir_lista_intercambio
-from domain.precios.sku import Sku
+from domain.precios.value_objects import Sku
 
 AHORA = datetime(2026, 11, 29, 12)
 FECHA = date(2026, 12, 1)
