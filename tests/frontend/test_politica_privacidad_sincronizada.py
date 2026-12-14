@@ -13,7 +13,8 @@ from infrastructure.operacion import generar_politica_privacidad as gen
 def test_politica_privacidad_html_esta_sincronizada() -> None:
     actual = gen.RUTA_SALIDA_POR_DEFECTO.read_text(encoding="utf-8")
     assert actual == gen.renderizar(), (
-        "public/politica-de-privacidad.html difiere de politica_privacidad.yaml / .html.j2. "
+        "public/politica-de-privacidad.html difiere de content/politica-de-privacidad.yaml / "
+        "templates/pages/politica-de-privacidad.html.j2. "
         "Regenerar con: PYTHONPATH=src .venv/bin/python -m "
         "infrastructure.operacion.generar_politica_privacidad"
     )
