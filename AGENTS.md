@@ -5,7 +5,6 @@ Guía para agentes que trabajan en este repo.
 ## Arquitectura
 
 - `public/`: onepage estática de El Maizal. HTML en `index.html`, CSS en `assets/css/`. Sin build. La medición (GA4 y Meta, con aviso de cookies) vive en `index.html`, bloque `MP_MEDICION`.
-  **No tocar** sin autorización explícita del dueño.
 - `src/`: FastAPI con capas `domain/` (reglas puras), `application/` (casos de uso y puertos),
   `adapters/` (API HTTP, SQLite, SMTP) e `infrastructure/` (configuración, composición, reloj).
   Entrypoint ASGI en `src/main.py`. Jinja2 solo para generación estática de `public/politica-de-privacidad.html` en desarrollo/CI (sin renderizado dinámico en FastAPI). Python 3.12 o superior.
@@ -76,7 +75,7 @@ Lo propio de este repo:
 ## Canal de reporte
 
 Se rige por la sección «Canal de comunicación» de `CLAUDE.md` del repositorio orquestador (`mady-orquestador`): esta sesión reporta solo a la orquestadora, con `SendMessage`.
-- Cambios en `public/` que no sean de contenido requieren autorización explícita del dueño, registrada en el Issue correspondiente. No cambiar la casilla de promociones ni otros datos de `public/` sin aprobación.
+- No cambiar la casilla de promociones ni el bloque `MP_MEDICION` sin aprobación del dueño.
 - Los supuestos de `docs/contrato-api.md` se marcan como "supuesto, pendiente de confirmación". Cambiarlos requiere confirmación del dueño.
 
 
