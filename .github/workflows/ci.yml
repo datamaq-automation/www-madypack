@@ -9,12 +9,15 @@ on:
   # Sin filtro de base: el CI corre también en PRs apilados (base feat/*). Los jobs de paquete
   # y de staging no corren en pull_request: tienen su propio `if: github.event_name == 'push'`.
   pull_request:
+  # Lo llama desplegar-staging.yml (despliegue manual). Sin entradas ni secretos.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # El evento va en el grupo: una corrida llamada desde el despliegue manual no cancela el CI del push a develop.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
