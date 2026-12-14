@@ -27,6 +27,7 @@ from pathlib import Path
 import pytest
 
 from tests.deploy.comando_forzado import adaptar_a_prueba, leer_command
+from tests.deploy.venv_doble import prepopular_venv
 
 RAIZ = Path(__file__).resolve().parents[2]
 EMPAQUETAR = RAIZ / "scripts" / "empaquetar.sh"
@@ -100,6 +101,7 @@ def entorno(tmp_path: Path):  # type: ignore[no-untyped-def]
     raiz = tmp_path / "staging"
     incoming = raiz / "incoming"
     incoming.mkdir(parents=True)
+    prepopular_venv(raiz, (RAIZ / "requirements" / "requirements.txt").read_bytes())
     servido = tmp_path / "servido.txt"
     servido.write_text("", encoding="utf-8")
     log = tmp_path / "systemctl.log"
