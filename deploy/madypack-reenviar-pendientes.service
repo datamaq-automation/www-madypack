@@ -1,0 +1,23 @@
+# BORRADOR para DevOps (no instalado todavía). Reenvía los mails de cotizaciones que quedaron pendientes (#179):
+# el envío del formulario es en segundo plano y, si falla, la fila queda "pendiente" hasta que este comando la
+# reenvía. Lo dispara madypack-reenviar-pendientes.timer cada 15 min. Ver "Reenvío de mails pendientes" en deploy/LEEME.md.
+[Unit]
+Description=MadyPack: reenvío de mails pendientes de cotizaciones
+
+[Service]
+Type=oneshot
+# Misma cuenta y mismo entorno que madypack.service: la base y el SMTP salen de /etc/madypack/produccion.env.
+User=madypack
+Group=madypack
+WorkingDirectory=/opt/apache/madypack/current
+Environment=PYTHONPATH=/opt/apache/madypack/current/src
+EnvironmentFile=/etc/madypack/produccion.env
+# Sin --confirmar solo simula. Con --confirmar envía, y solo si MAIL_HABILITADO=true.
+ExecStart=/opt/apache/madypack/venv/bin/python -m infrastructure.operacion.reenviar_pendientes --confirmar
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=full
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true

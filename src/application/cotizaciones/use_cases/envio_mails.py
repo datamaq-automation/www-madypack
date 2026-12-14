@@ -8,11 +8,12 @@ Un mail que falla deja la fila "pendiente" y se reenvía con reenviar-pendientes
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
-from application.cotizaciones.dtos import Registro
+from application.cotizaciones.dtos import Mensaje, Registro
 from application.cotizaciones.gateways import (
     Correo,
     ErrorDeEnvio,
@@ -28,6 +29,10 @@ log = logging.getLogger("cotizaciones")
 
 # Un reclamo de envío vence si el proceso que lo tomó cae: después otro puede tomarlo.
 LEASE_ENVIO = timedelta(minutes=5)
+# El aviso a MadyPack (lo que ve ventas) se intenta dos veces, en el mismo hilo, antes de dejarlo
+# pendiente. La espera se lee al construir el objeto, así las pruebas la pueden anular.
+INTENTOS_MAIL = 2
+ESPERA_REINTENTO_SEG = 2.0
 
 
 # Tope de confirmaciones al visitante por dirección de correo y por día. Las cotizaciones de más
@@ -56,6 +61,7 @@ class EnviadorDeMails:
         self._correo = correo
         self._reloj = reloj
         self._politica = politica
+        self._espera = ESPERA_REINTENTO_SEG
 
     def pendientes(self, registro: Registro) -> None:
         """Mail a MadyPack y, si salió, la confirmación al cliente. Corre en el despachador. Un
@@ -85,11 +91,15 @@ class EnviadorDeMails:
         if not self._repo.reclamar(registro.id, "mail", ahora + LEASE_ENVIO, ahora):
             return "en_curso"
         try:
-            self._correo.enviar(mensaje_madypack(registro, self._politica.destino))
+            self._enviar_con_reintento(
+                self._correo, mensaje_madypack(registro, self._politica.destino)
+            )
         except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "mail", exito=False)
             log.error(
-                "falló el envío del mail a MadyPack id=%s tipo=%s codigo=%s detalle=%s",
+                "falló el envío del mail a MadyPack tras %s intentos, queda pendiente id=%s "
+                "tipo=%s codigo=%s detalle=%s",
+                INTENTOS_MAIL,
                 registro.id,
                 exc.tipo,
                 exc.codigo,
@@ -98,6 +108,17 @@ class EnviadorDeMails:
             return "fallo"
         self._repo.terminar(registro.id, "mail", exito=True)
         return "enviado"
+
+    def _enviar_con_reintento(self, correo: Correo, mensaje: Mensaje) -> None:
+        """Hasta INTENTOS_MAIL envíos con espera entre ellos; si todos fallan, sube el error."""
+        for intento in range(1, INTENTOS_MAIL + 1):
+            try:
+                correo.enviar(mensaje)
+                return
+            except ErrorDeEnvio:
+                if intento == INTENTOS_MAIL:
+                    raise
+                time.sleep(self._espera)
 
     def _enviar_confirmacion(self, registro: Registro) -> None:
         assert registro.id is not None

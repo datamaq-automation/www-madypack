@@ -1011,3 +1011,16 @@ Son **dos variables en dos lugares** y las dos son booleanas (`true` o `false` e
 
 **Qué verifica el instalador** (nada de esto depende del backend): `ES_WHATSAPP` debe ser `true` o `false`; cualquier línea con `mp-cta` que no sea un marcador válido (en una línea propia, `<!-- mp-cta:original -->`, `<!-- mp-cta:filtro -->` o `<!-- /mp-cta -->`, o su forma `/* … */` dentro de un `<script>`) aborta con el archivo y la línea; al terminar no puede quedar `__CTA_FILTRO__` ni un marcador `mp-cta` sin resolver en lo que se publica. Si algo falla, no se activa ningún release.
 **Chequeo automático de la coincidencia:** el instalador no lee el entorno del backend (es otro archivo, y puede tener secretos), así que no puede comparar. La comparación se hace desde afuera, solo con lecturas: la página publica `ctaFiltro` en `formulario-config.js` y la ruta del backend responde 405 (existe) o 404 (no existe) a un `GET /api/consultas`. Ver `docs/cta-modo.md`.
+
+## Reenvío de mails pendientes (borrador, sin instalar)
+
+El formulario responde antes de que salga el mail (#179). Si el envío al aviso de MadyPack falla dos veces seguidas,
+la cotización queda guardada con el mail en «pendiente» y el log registra un ERROR con su id. Para reenviarlos:
+`infrastructure.operacion.reenviar_pendientes --confirmar`.
+
+Las unidades `madypack-reenviar-pendientes.service` y `madypack-reenviar-pendientes.timer` (cada 15 min) están en
+`deploy/` como **borrador**: DevOps las instala aparte, después de revisar el plan. Sin instalarlas, los pendientes se
+reenvían a mano.
+
+Al reiniciar (`systemctl restart`), el proceso espera hasta 20 s a los envíos en curso. Systemd espera 90 s antes de
+matar el grupo. Lo que no alcanza a salir queda pendiente y lo toma el reenvío.

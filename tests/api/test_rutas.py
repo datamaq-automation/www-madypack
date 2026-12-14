@@ -587,3 +587,20 @@ def test_el_rechazo_por_minimo_se_cuenta_sin_datos_personales(tmp_path: Path) ->
     _envio(cliente, {"bolsas[0][cantidad]": "5"}, headers=JSON)
     with sqlite3.connect(ajustes.ruta_base_datos) as con:
         assert con.execute("SELECT motivo, cantidad FROM rechazos").fetchall() == [("minimo", 1)]
+
+
+def test_al_apagar_la_app_se_espera_el_envio_en_curso(tmp_path: Path) -> None:
+    """#179: el shutdown de la app drena el despachador: un envío en curso no se pierde."""
+    ajustes = _ajustes(
+        tmp_path,
+        mail_habilitado=True,
+        smtp_host="smtp.ejemplo.test",
+        mail_remitente="web@ejemplo.test",
+        mail_destino="contacto@ejemplo.test",
+    )
+    correo = CorreoLento(demora=0.3)
+    app = crear_app(ajustes, reloj=RelojFijo(), correo=correo, despachador=DespachadorEnHilos())
+    with TestClient(app) as cliente:
+        assert _envio(cliente, headers=JSON).status_code == 200
+    # Al salir del bloque corre el shutdown: los dos mails ya salieron.
+    assert len(correo.enviados) == 2
