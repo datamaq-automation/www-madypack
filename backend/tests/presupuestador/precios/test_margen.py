@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.precios.margen import (
+from domain.precios.services import (
     AjusteLineal,
     MargenDinamico,
     MargenFijo,
