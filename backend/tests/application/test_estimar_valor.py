@@ -6,8 +6,11 @@ from decimal import Decimal
 
 import pytest
 
-from application.cotizaciones.estimar_valor import CanalSinEstrategia, EstimarValorConversion
 from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
+from application.cotizaciones.use_cases.estimar_valor import (
+    CanalSinEstrategia,
+    EstimarValorConversion,
+)
 from domain.catalogo.value_objects import (
     LOGOS,
     MANIJAS,

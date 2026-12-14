@@ -15,7 +15,11 @@ import pytest
 
 import infrastructure.operacion.respaldar_base as cli
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    Entrada,
+    Politica,
+    RegistrarCotizacion,
+)
 from infrastructure.operacion.respaldar_base import (
     ErrorDeCifrado,
     cifrar,

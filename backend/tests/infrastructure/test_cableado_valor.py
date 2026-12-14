@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
-from application.cotizaciones.estimar_valor import EstimarValorConversion
-from application.cotizaciones.registrar_cotizacion import RegistrarCotizacion
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
+from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacion
 from infrastructure.fastapi import app as composicion
 from infrastructure.fastapi.app import crear_app
 from infrastructure.settings.config import Ajustes

@@ -9,7 +9,7 @@ El mensaje del cliente no se repite en el correo.
 from __future__ import annotations
 
 from application.cotizaciones.mensajes import url_whatsapp
-from application.cotizaciones.registrar_cotizacion import Entrada
+from application.cotizaciones.use_cases.registrar_cotizacion import Entrada
 from tests.application.test_registrar import _caso, _politica
 
 CONSULTA = {
@@ -72,7 +72,7 @@ def test_una_consulta_invalida_no_recibe_el_whatsapp() -> None:
 
 
 def test_el_reenvio_respeta_el_interruptor_y_el_canal() -> None:
-    from application.cotizaciones.reenviar_pendientes import ReenviarPendientes
+    from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes
 
     caso, repo, correo, reloj = _caso(_politica(entrega_whatsapp_por_correo=True))
     assert correo is not None
