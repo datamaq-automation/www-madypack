@@ -1,19 +1,19 @@
 # Estructura objetivo del backend (épica #586)
 
-Documento de referencia. Lo verifica `backend/tests/arquitectura/test_estructura.py`: si cambia una ruta de aquí,
+Documento de referencia. Lo verifica `tests/arquitectura/test_estructura.py`: si cambia una ruta de aquí,
 cambia el test. El plan de migración, por contexto y con un PR por fase, está en `docs/plan-estructura-por-fases.md`.
 
 Decisión del dueño (12/12/2026): `www-madypack` adopta la estructura de la plantilla
 (`datamaq-automation/spec/backend/srs-spec-backend-fastapi.md`, sección 4.3): cuatro capas bajo `src/`, con cada
 bounded context dentro de cada capa.
 
-Estado: **implementado** (lotes 1 a 4 sobre `backend/src/`). El movimiento final a `src/` y `public/` en la raíz queda para el lote final con autorización del dueño.
+Estado: **implementado** (`src/`, `tests/`, `public/` en la raíz).
 
 ## Árbol
 
 ```
-backend/src/
-  main.py                          entrypoint ASGI (app = create_app()); hoy create_app está en cotizaciones/infrastructure/app.py
+src/
+  main.py                          entrypoint ASGI (`app = create_app()`)
   domain/                          CÍRCULO 1: dominio puro, un bounded context por carpeta
     catalogo/                      núcleo compartido (decisión M1)
     asistente/
@@ -97,6 +97,7 @@ como xfail; una que existe lo pasa.
 - `src/domain/asistente/`
 - `src/domain/cotizaciones/`
 - `src/domain/costeo/`
+- `src/main.py`
 - `src/domain/precios/`
 - `src/domain/presupuestos/`
 - `src/domain/integracion_xubio/`
@@ -120,6 +121,8 @@ como xfail; una que existe lo pasa.
 - `src/infrastructure/settings/logger.py`
 - `src/infrastructure/operacion/`
 - `src/infrastructure/composicion/`
+- `tests/`
+- `public/`
 
 ## Excepciones de nombre en domain
 

@@ -345,7 +345,7 @@ done < <(find "$tmp" -type f -name "*.html" -print0)
 # --- Indexación: robots.txt, sitemap.xml y noindex según INDEXABLE (de instalar.env; sin valor, false)
 # Corre sobre la copia nueva, antes de promover el release: si falla, no se activa nada.
 export INDEXABLE="${INDEXABLE:-false}"
-PYTHONPATH="$tmp/backend/src" "$MADY_PYTHON" -m infrastructure.operacion.indexacion "$tmp/frontend" \
+PYTHONPATH="$tmp/src" "$MADY_PYTHON" -m infrastructure.operacion.indexacion "$tmp/public" \
   || die "no se pudo generar la indexación (robots.txt, sitemap.xml y noindex)"
 
 # Versiona en los HTML del release la referencia "<nombre>?v=<version_estaticos>" con el hash de 12 caracteres
@@ -363,7 +363,7 @@ versionar_por_contenido() {
 }
 
 # --- Medición: reemplazo de marcadores por variables de entorno (vacías si no están definidas) ---
-cfg_medicion="$tmp/frontend/assets/js/medicion-config.js"
+cfg_medicion="$tmp/public/assets/js/medicion-config.js"
 if [ -f "$cfg_medicion" ]; then
   sed -i \
     -e "s/__GA4__/${MADY_GA4:-}/g" \
@@ -377,7 +377,7 @@ fi
 versionar_por_contenido "$cfg_medicion" "medicion-config.js"
 # --- Turnstile: la clave pública reemplaza el marcador, si el paquete lo trae. Sin valor, el marcador
 # queda y el frontend no carga nada de Cloudflare. Sin el archivo, no hace nada.
-cfg_formulario="$tmp/frontend/assets/js/formulario-config.js"
+cfg_formulario="$tmp/public/assets/js/formulario-config.js"
 if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && [ -f "$cfg_formulario" ]; then
   sed -i "s/__TURNSTILE_SITEKEY__/${MADY_TURNSTILE_SITEKEY}/g" "$cfg_formulario" \
     || die "no se pudo configurar Turnstile en $cfg_formulario"
@@ -394,11 +394,11 @@ if [ -f "$cfg_formulario" ]; then
     || die "no se pudo configurar el token del widget en $cfg_formulario"
 fi
 # Verificación posterior: nada del modo del CTA puede quedar sin resolver en lo que se va a publicar.
-if grep -rlE '__CTA_(ASISTIDO|FILTRO)__' "$tmp/frontend" >/dev/null 2>&1; then
-  die "quedó un comodín del modo del CTA sin reemplazar en el frontend ($(cd "$tmp" && grep -rlE '__CTA_(ASISTIDO|FILTRO)__' frontend | head -3 | tr '\n' ' '))"
+if grep -rlE '__CTA_(ASISTIDO|FILTRO)__' "$tmp/public" >/dev/null 2>&1; then
+  die "quedó un comodín del modo del CTA sin reemplazar en el frontend ($(cd "$tmp" && grep -rlE '__CTA_(ASISTIDO|FILTRO)__' public | head -3 | tr '\n' ' '))"
 fi
-if grep -rlE 'mp-cta' "$tmp/frontend" >/dev/null 2>&1; then
-  die "quedó una mención de mp-cta sin resolver en el frontend ($(cd "$tmp" && grep -rlE 'mp-cta' frontend | head -3 | tr '\n' ' '))"
+if grep -rlE 'mp-cta' "$tmp/public" >/dev/null 2>&1; then
+  die "quedó una mención de mp-cta sin resolver en el frontend ($(cd "$tmp" && grep -rlE 'mp-cta' public | head -3 | tr '\n' ' '))"
 fi
 # --- Versión de formulario-config.js: va después de Turnstile, porque la clave forma parte del contenido (#180).
 versionar_por_contenido "$cfg_formulario" "formulario-config.js"
@@ -407,7 +407,7 @@ versionar_por_contenido "$cfg_formulario" "formulario-config.js"
 # Lo calcula infrastructure.operacion.csp_importmap sobre el texto exacto del bloque. Sin importmap, no escribe.
 csp_salida="$tmp/csp-importmap.txt"
 rm -f -- "$csp_salida"
-PYTHONPATH="$tmp/backend/src" "$MADY_PYTHON" -m infrastructure.operacion.csp_importmap "$tmp/frontend" "$csp_salida" \
+PYTHONPATH="$tmp/src" "$MADY_PYTHON" -m infrastructure.operacion.csp_importmap "$tmp/public" "$csp_salida" \
   || die "no se pudo calcular el hash CSP del importmap"
 destino="$RELEASES/$commit"
 if [ -d "$destino" ] && diff -rq "$tmp" "$destino" >/dev/null 2>&1; then
@@ -442,15 +442,15 @@ if [ -f "$destino/csp-importmap.txt" ]; then
 fi
 
 # --- Venv compartido, actualizado solo si cambian los requisitos ---------------------------------
-req="$destino/backend/requirements.txt"
-[ -f "$req" ] || die "el paquete no trae backend/requirements.txt"
+req="$destino/requirements/requirements.txt"
+[ -f "$req" ] || die "el paquete no trae requirements/requirements.txt"
 if [ ! -x "$VENV/bin/python" ]; then
   echo "== creando venv"
   "$MADY_PYTHON" -m venv "$VENV"
 fi
 # pip fijado y verificado por hash antes de instalar las dependencias del release.
 "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check \
-  --only-binary=:all: --require-hashes -r "$destino/backend/requirements-pip.txt"
+  --only-binary=:all: --require-hashes -r "$destino/requirements/requirements-pip.txt"
 "$VENV/bin/python" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' \
   || die "el venv usa Python anterior a 3.12"
 huella="$(sha256sum "$req")"

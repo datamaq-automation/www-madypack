@@ -79,7 +79,7 @@ jobs:
           set -euo pipefail
           uv python install 3.12
           echo "$(dirname "$(uv python find 3.12)")" >> "$GITHUB_PATH"
-      - name: pip-audit sobre backend/requirements.txt
+      - name: pip-audit sobre requirements/requirements.txt
         continue-on-error: true
         run: |
           set -euo pipefail
@@ -88,7 +88,7 @@ jobs:
           uv venv --python 3.12 "$RUNNER_TEMP/pip-audit"
           uv pip install --python "$RUNNER_TEMP/pip-audit/bin/python" pip-audit==2.10.1
           # Los pins ya traen hashes: no se resuelven ni se instalan dependencias para auditar.
-          "$RUNNER_TEMP/pip-audit/bin/pip-audit" --requirement backend/requirements.txt --no-deps --disable-pip
+          "$RUNNER_TEMP/pip-audit/bin/pip-audit" --requirement requirements/requirements.txt --no-deps --disable-pip
 
   # Bloqueante: busca secretos en el historial con gitleaks (binario fijado por versión y SHA256, sin la
   # acción de gitleaks, que pide licencia en organizaciones). Un hallazgo falla el job; scripts/pre-merge.sh

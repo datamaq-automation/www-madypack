@@ -20,7 +20,7 @@ for argumento in "$@"; do
   esac
 done
 exigir_python
-preparar_venv "$RAIZ/backend/requirements-dev.txt"
+preparar_venv "$RAIZ/requirements/requirements-dev.txt"
 
 if command -v shellcheck >/dev/null 2>&1; then
   echo "== shellcheck"
@@ -33,9 +33,9 @@ else
   omitir_paso shellcheck "no está instalado" || exit 1
 fi
 
-PY="$RAIZ/backend/.venv/bin/python"
+PY="$RAIZ/.venv/bin/python"
 export PYTHONDONTWRITEBYTECODE=1
-cd "$RAIZ/backend"
+cd "$RAIZ"
 
 echo "== ruff check"
 "$PY" -m ruff check --no-cache .
@@ -53,9 +53,9 @@ COV_DIR="$(mktemp -d)"
 trap 'rm -rf "$COV_DIR"' EXIT
 mkdir "$COV_DIR/home"
 # La suite corre con el entorno vacío (env -i): solo PATH (para node, age, git), un HOME temporal y
-# lo mínimo de Python. Sin variables del usuario y, por backend/tests/conftest.py, sin backend/.env:
+# lo mínimo de Python. Sin variables del usuario y, por tests/conftest.py, sin .env:
 # un test que dependa de ellos falla acá igual que en un checkout limpio. Si agregás una variable,
-# sumala también a PERMITIDAS en backend/tests/test_aislamiento.py.
+# sumala también a PERMITIDAS en tests/test_aislamiento.py.
 env -i PATH="$PATH" HOME="$COV_DIR/home" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
   PYTHONDONTWRITEBYTECODE=1 MADY_CI_AISLADO=1 COVERAGE_FILE="$COV_DIR/.coverage" \
   MADY_CI_ESTRICTO="${CI_ESTRICTO:-0}" \
@@ -63,9 +63,9 @@ env -i PATH="$PATH" HOME="$COV_DIR/home" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
 COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
 echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/frontend-lint.md)"
 if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/scripts/node/node_modules/.bin/eslint" ]; then
-  (cd "$RAIZ" && scripts/node/node_modules/.bin/eslint -c scripts/node/eslint.config.mjs frontend/assets/js)
-  echo "== eslint (JS embebido en frontend/*.html, modos original y filtro)"
-  (cd "$RAIZ/backend" && "$PY" -m tools.lint_html_inline)
+  (cd "$RAIZ" && scripts/node/node_modules/.bin/eslint -c scripts/node/eslint.config.mjs public/assets/js)
+  echo "== eslint (JS embebido en public/*.html, modos original y filtro)"
+  (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$PY" -m tools.lint_html_inline)
 else
   omitir_paso eslint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/frontend-lint.md)" || exit 1
 fi
@@ -73,11 +73,11 @@ fi
 # tools.lint_html_modos con el mismo awk de instalar.sh, así que no ve los dos modos mezclados.
 echo "== htmlhint (HTML de las páginas públicas, modos original y filtro)"
 if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/scripts/node/node_modules/.bin/htmlhint" ]; then
-  (cd "$RAIZ/backend" && "$PY" -m tools.lint_html_modos)
+  (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$PY" -m tools.lint_html_modos)
 else
   omitir_paso htmlhint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/frontend-lint.md)" || exit 1
 fi
 echo "== peso de la portada (informe, sin topes ni falla; #247)"
-(cd "$RAIZ/backend" && "$PY" -m tools.peso_portada)
+(cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$PY" -m tools.peso_portada)
 echo "== CI local OK"
 # SPDX-License-Identifier: AGPL-3.0-or-later

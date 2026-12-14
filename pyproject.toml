@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[project]
+name = "cotizaciones"
+version = "0.1.0"
+description = "Backend del formulario de cotización de MadyPack"
+license = "AGPL-3.0-or-later"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts/tools"]
+exclude = [".venv", "tmp", "scripts/node"]
+cache-dir = "tmp/ruff_cache"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = ["src", "scripts"]
+files = ["src", "tests"]
+cache_dir = "tmp/mypy_cache"
+
+# PyYAML no trae tipos; se evita sumar types-PyYAML como otra dependencia.
+[[tool.mypy.overrides]]
+module = "yaml"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "scripts"]
+testpaths = ["tests"]
+cache_dir = "tmp/pytest_cache"
+
+[tool.coverage.run]
+data_file = "tmp/.coverage"
+source = ["src/infrastructure/fastapi", "src/infrastructure/settings", "src/infrastructure/operacion", "src/domain/cotizaciones", "src/application/cotizaciones", "src/adapters/cotizaciones"]
+branch = true
+
+[tool.coverage.report]
+# Umbral mínimo de cobertura (líneas y ramas) del gate: `coverage report` sale con error por debajo
+# y `./scripts/ci.sh` falla. Hoy la cobertura ronda 95 %; 93 deja margen para un cambio sin tests
+# que se note, sin frenar un ajuste chico. SOLO SUBE: bajarlo exige decisión de la orquestadora
+# (lo vigila tests/test_umbral_cobertura.py). Issue #240, ítem 3.
+fail_under = 93
+show_missing = true
+precision = 1
