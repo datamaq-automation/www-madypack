@@ -71,6 +71,19 @@ _log = logging.getLogger("cotizaciones")
 # Reintentos de inicialización si dos procesos crean/migran la base simultáneamente.
 
 
+def sqlite_disponible(ruta: Path, espera_ms: int = 2_000) -> bool:
+    """Chequeo liviano de conectividad SQLite para /api/health (#208)."""
+    try:
+        con = sqlite3.connect(ruta, timeout=espera_ms / 1000)
+        try:
+            con.execute("SELECT 1").fetchone()
+        finally:
+            con.close()
+        return True
+    except sqlite3.Error:
+        return False
+
+
 def _es_bloqueo(error: sqlite3.OperationalError) -> bool:
     texto = str(error).lower()
     return "locked" in texto or "busy" in texto

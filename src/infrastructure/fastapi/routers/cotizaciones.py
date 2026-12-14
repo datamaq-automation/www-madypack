@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, replace
 from typing import Annotated, Any
 
@@ -159,9 +159,10 @@ def crear_router(
     clics: ContarClicWhatsapp | None = None,
     configuracion: Mapping[str, object] | None = None,
     consultas: bool = False,
+    verificar_db: Callable[[], bool] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
-    _rutas_publicas(router, commit, resenas, precios, configuracion)
+    _rutas_publicas(router, commit, resenas, precios, configuracion, verificar_db)
     _rutas_de_redireccion(router, clics)
     _rutas_de_cotizacion(router, caso, ip_config, consultas)
     return router
@@ -173,12 +174,15 @@ def _rutas_publicas(
     resenas: FuenteResenas | None,
     precios: Mapping[str, object] | None,
     configuracion: Mapping[str, object] | None,
+    verificar_db: Callable[[], bool] | None = None,
 ) -> None:
     @router.api_route("/health", methods=["GET", "HEAD"])
-    def salud() -> dict[str, object]:
+    def salud() -> Response:
         # Solo lo necesario para verificar un despliegue: sin rutas ni versiones de librerías.
         # `precios`: qué fuente está activa y cuántas combinaciones tienen precio. Sin costos.
-        return {"estado": "ok", "commit": commit, "precios": dict(precios or {})}
+        if verificar_db is not None and not verificar_db():
+            return JSONResponse({"estado": "no_disponible", "commit": commit}, status_code=503)
+        return JSONResponse({"estado": "ok", "commit": commit, "precios": dict(precios or {})})
 
     @router.api_route("/configuracion", methods=["GET", "HEAD"])
     def configuracion_del_sitio() -> dict[str, object]:

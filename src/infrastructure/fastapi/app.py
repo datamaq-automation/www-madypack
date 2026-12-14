@@ -56,6 +56,7 @@ from infrastructure.operacion.version import commit_desplegado
 from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
 from infrastructure.settings.logger import configurar_logging
 from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.utiles import sqlite_disponible
 
 log = logging.getLogger("cotizaciones")
 
@@ -151,6 +152,10 @@ def _widget(ajustes: Ajustes) -> Widget | None:
     return widget
 
 
+def _verificador_db(repo: RepositorioCotizaciones) -> Callable[[], bool] | None:
+    return partial(sqlite_disponible, repo._ruta) if isinstance(repo, RepositorioSQLite) else None
+
+
 def crear_app(
     ajustes: Ajustes,
     *,
@@ -189,6 +194,7 @@ def crear_app(
             clics=ContarClicWhatsapp(repo, reloj),
             consultas=ajustes.cta_asistido,
             configuracion=configuracion_publica(widget),
+            verificar_db=_verificador_db(repo),
         )
     )
     if ajustes.asistente_habilitado:
