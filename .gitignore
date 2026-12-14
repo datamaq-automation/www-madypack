@@ -29,6 +29,10 @@ __pycache__/
 .coverage
 htmlcov/
 .mypy_cache/
+.ruff_cache/
+
+# Cachés y temporales locales de herramientas
+tmp/
 
 # Node (si el frontend lo necesita en el futuro)
 node_modules/

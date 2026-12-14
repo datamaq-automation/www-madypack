@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
+cache-dir = "../tmp/ruff_cache"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
@@ -19,6 +20,7 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 files = ["src", "tests"]
+cache_dir = "../tmp/mypy_cache"
 
 # PyYAML no trae tipos; se evita sumar types-PyYAML como otra dependencia.
 [[tool.mypy.overrides]]
@@ -28,9 +30,10 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-addopts = "-p no:cacheprovider"
+cache_dir = "../tmp/pytest_cache"
 
 [tool.coverage.run]
+data_file = "../tmp/.coverage"
 source = ["src/infrastructure/fastapi", "src/infrastructure/settings", "src/infrastructure/operacion", "src/domain/cotizaciones", "src/application/cotizaciones", "src/adapters/cotizaciones"]
 branch = true
 
