@@ -26,6 +26,7 @@ from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTur
 from application.cotizaciones.gateways import (
     ConfiguracionDePrecios,
     Correo,
+    Despachador,
     FuenteResenas,
     Reloj,
     RepositorioCotizaciones,
@@ -38,6 +39,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import Politica, Re
 from domain.cotizaciones.services import configuracion_publica, widget_del_sitio
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
+from infrastructure.fastapi.despachador import DespachadorEnHilos
 from infrastructure.fastapi.endurecimiento import LimiteCuerpo, NoGuardarEnCache
 from infrastructure.fastapi.ip_cliente import IpConfig, parsear_redes
 from infrastructure.fastapi.routers.cotizaciones import crear_router
@@ -122,6 +124,7 @@ def crear_app(
     correo: Correo | None = None,
     reloj: Reloj | None = None,
     fuente_precios: ConfiguracionDePrecios | None = None,
+    despachador: Despachador | None = None,
 ) -> FastAPI:
     """`fuente_precios` la arma la raíz de composición (`infrastructure.composicion`). Sin ella, los
     valores de las cotizaciones quedan null (SinPrecios), como en las pruebas."""
@@ -130,7 +133,7 @@ def crear_app(
     )
     fuente = fuente_precios or SinConfiguracion()
     reloj = reloj or RelojSistema()
-    caso = _caso(ajustes, repo, correo, reloj, fuente)
+    caso = _caso(ajustes, repo, correo, reloj, fuente, despachador)
     app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
     ip_config = IpConfig(
@@ -183,6 +186,7 @@ def _caso(
     correo: Correo | None,
     reloj: Reloj | None,
     fuente: ConfiguracionDePrecios | SinConfiguracion,
+    despachador: Despachador | None = None,
 ) -> RegistrarCotizacion:
     return RegistrarCotizacion(
         repositorio=repo,
@@ -194,6 +198,7 @@ def _caso(
             {CANAL_FORMULARIO: EstrategiaFormulario()}, fuente.precios
         ),
         verificador=construir_verificador(ajustes),
+        despachador=despachador,
     )
 
 
@@ -234,4 +239,5 @@ def crear_app_desde_entorno() -> FastAPI:
     # La fuente de precios la arma la raíz de composición, cargada por nombre (PRECIOS_CONSTRUCTOR).
     # Sin la variable: SinPrecios. Una configuración inválida impide arrancar.
     fuente = constructor_precios.desde_entorno(os.environ.get(constructor_precios.VARIABLE))
-    return crear_app(ajustes, fuente_precios=fuente)
+    # Los mails se envían en hilos del proceso: la respuesta no espera al SMTP (#179).
+    return crear_app(ajustes, fuente_precios=fuente, despachador=DespachadorEnHilos())

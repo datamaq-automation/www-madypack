@@ -13,7 +13,7 @@ import sqlite3
 import subprocess
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -40,6 +40,24 @@ FORMULARIO = {
     "t": "5000",
 }
 JSON = {"Accept": "application/json"}
+
+
+def _pendientes(base: Path) -> int:
+    with sqlite3.connect(base) as con:
+        return int(
+            con.execute(
+                "SELECT COUNT(*) FROM cotizaciones WHERE estado_mail <> 'enviado'"
+            ).fetchone()[0]
+        )
+
+
+def _esperar_hasta(condicion: Callable[[], bool], tope: float = 15.0) -> bool:
+    fin = time.monotonic() + tope
+    while time.monotonic() < fin:
+        if condicion():
+            return True
+        time.sleep(0.2)
+    return condicion()
 
 
 def _puerto_libre() -> int:
@@ -159,6 +177,9 @@ def test_limite_idempotencia_y_mails_entre_dos_workers(entorno: dict[str, object
 
     # Fase 3: la séptima IP-hora supera el límite de 6: 429.
     assert _enviar(url, ruta, {**FORMULARIO, "email": "sexta@ejemplo.test"}) == 429
+
+    # Los mails salen en segundo plano (#179): se espera a que lleguen, con tope, antes de contar.
+    _esperar_hasta(lambda: smtp.mensajes >= 8 and _pendientes(base) == 0)
 
     # Base: 4 cotizaciones (1 idéntica + 3 distintas), no 7.
     with sqlite3.connect(base) as con:

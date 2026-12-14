@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Protocol
@@ -77,6 +77,13 @@ class Correo(Protocol):
     def enviar(self, mensaje: Mensaje) -> None:
         """Lanza ErrorDeEnvio si no se pudo entregar al servidor de correo."""
         ...
+
+
+class Despachador(Protocol):
+    """Ejecuta un trabajo fuera del camino de la respuesta (los envíos de mail). Sin hilos: se
+    llama con el trabajo y vuelve de inmediato. Quien lo implementa decide dónde corre."""
+
+    def despachar(self, trabajo: Callable[[], None]) -> None: ...
 
 
 class Reloj(Protocol):
