@@ -6,10 +6,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
-from adapters.cotizaciones.persistencia.utiles import (
+from domain.cotizaciones.services import vencimientos
+from infrastructure.sqlite.utiles import (
     _iso_fijo,
 )
-from domain.cotizaciones.services import vencimientos
 
 
 def migrar(con: sqlite3.Connection, plazo_meses: int) -> None:

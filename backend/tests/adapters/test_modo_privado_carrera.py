@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from adapters.cotizaciones.persistencia.utiles import _modo_privado
+from infrastructure.sqlite.utiles import _modo_privado
 
 
 def test_modo_privado_tolera_que_el_shm_desaparezca_entre_exists_y_stat(

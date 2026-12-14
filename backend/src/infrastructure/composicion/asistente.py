@@ -10,7 +10,6 @@ from fastapi import APIRouter, Request
 
 from adapters.asistente.controllers.api import crear_router_asistente
 from adapters.asistente.faq_yaml import cargar_faq, cargar_textos
-from adapters.asistente.sqlite import RepositorioConversacionesSQLite
 from application.asistente.use_cases.conversar import Conversar
 from application.cotizaciones.gateways import (
     FuentePrecios,
@@ -24,6 +23,7 @@ from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
 from infrastructure.fastapi.ip_cliente import IpConfig, ip_del_cliente
 from infrastructure.settings.config import Ajustes
+from infrastructure.sqlite.asistente import RepositorioConversacionesSQLite
 
 log = logging.getLogger("asistente")
 CLAVE_ASISTENTE = "|asistente"

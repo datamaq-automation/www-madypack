@@ -10,8 +10,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final, Literal
 
-from adapters.cotizaciones.persistencia import esquema
-from adapters.cotizaciones.persistencia.utiles import (
+from application.cotizaciones.dtos import (
+    Registro,
+)
+from domain.cotizaciones.services import dia_de_negocio, vencimientos
+from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
+from infrastructure.sqlite import esquema
+from infrastructure.sqlite.utiles import (
     _a_registro,
     _bolsas_a_json,
     _con_reintento_si_bloqueada,
@@ -21,11 +26,6 @@ from adapters.cotizaciones.persistencia.utiles import (
     _iso_fijo,
     _modo_privado,
 )
-from application.cotizaciones.dtos import (
-    Registro,
-)
-from domain.cotizaciones.services import dia_de_negocio, vencimientos
-from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS cotizaciones (

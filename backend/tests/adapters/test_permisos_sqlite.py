@@ -8,7 +8,7 @@ import stat
 from datetime import UTC, datetime
 from pathlib import Path
 
-from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
+from infrastructure.sqlite.sqlite import RepositorioSQLite
 
 
 def _modo(ruta: Path) -> int:
