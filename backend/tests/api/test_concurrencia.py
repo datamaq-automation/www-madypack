@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 from pydantic import SecretStr
 
-from application.cotizaciones.modelos import Mensaje
+from application.cotizaciones.dtos import Mensaje
 from infrastructure.fastapi.app import crear_app
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo

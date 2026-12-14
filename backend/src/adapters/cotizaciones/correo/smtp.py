@@ -10,8 +10,8 @@ from collections.abc import Callable
 from email.message import EmailMessage
 from typing import Any
 
-from application.cotizaciones.modelos import Mensaje
-from application.cotizaciones.puertos import ErrorDeEnvio
+from application.cotizaciones.dtos import Mensaje
+from application.cotizaciones.gateways import ErrorDeEnvio
 
 
 class CorreoSMTP:

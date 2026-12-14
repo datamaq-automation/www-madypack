@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable, Sequence
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from application.cotizaciones.puertos import Correo
+from application.cotizaciones.gateways import Correo
 from application.cotizaciones.reenviar_pendientes import ReenviarPendientes, Resumen
 from infrastructure.fastapi.app import construir_correo
 from infrastructure.operacion.reloj import RelojSistema

@@ -30,7 +30,7 @@ from adapters.cotizaciones.verificacion.turnstile import VerificadorTurnstile
 from application.cotizaciones.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.estimar_valor import EstimarValorConversion
 from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from application.cotizaciones.puertos import (
+from application.cotizaciones.gateways import (
     ConfiguracionDePrecios,
     Correo,
     FuenteResenas,

@@ -16,7 +16,7 @@ from adapters.cotizaciones.precios.precios_xubio import (
     ErrorListaPrecios,
     PreciosXubio,
 )
-from application.cotizaciones.puertos import FuentePrecios
+from application.cotizaciones.gateways import FuentePrecios
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad
 

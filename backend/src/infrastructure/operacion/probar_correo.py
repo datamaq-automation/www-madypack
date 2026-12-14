@@ -13,8 +13,8 @@ import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from application.cotizaciones.modelos import Mensaje
-from application.cotizaciones.puertos import Correo, ErrorDeEnvio
+from application.cotizaciones.dtos import Mensaje
+from application.cotizaciones.gateways import Correo, ErrorDeEnvio
 from infrastructure.fastapi.app import construir_correo
 from infrastructure.settings.config import Ajustes, cargar_ajustes
 

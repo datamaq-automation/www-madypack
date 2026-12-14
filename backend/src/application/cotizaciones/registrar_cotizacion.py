@@ -29,17 +29,17 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 
+from application.cotizaciones.dtos import CanalEntrada, Registro, Resultado
 from application.cotizaciones.estimar_valor import EstimarValorConversion
 from application.cotizaciones.estrategias import CANAL_FORMULARIO
-from application.cotizaciones.mensajes import mensaje_al_cliente, mensaje_madypack
-from application.cotizaciones.modelos import CanalEntrada, Registro, Resultado
-from application.cotizaciones.puertos import (
+from application.cotizaciones.gateways import (
     Correo,
     ErrorDeEnvio,
     Reloj,
     RepositorioCotizaciones,
     VerificadorHumano,
 )
+from application.cotizaciones.mensajes import mensaje_al_cliente, mensaje_madypack
 from domain.cotizaciones.exceptions import ErroresDeValidacion
 from domain.cotizaciones.services import (
     atribucion_desde,

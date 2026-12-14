@@ -11,7 +11,7 @@ import pytest
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from adapters.cotizaciones.persistencia.utiles import _con_reintento_si_bloqueada
-from application.cotizaciones.modelos import Registro
+from application.cotizaciones.dtos import Registro
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)

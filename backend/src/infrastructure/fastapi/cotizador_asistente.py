@@ -13,7 +13,7 @@ import logging
 from decimal import Decimal
 from typing import Protocol
 
-from application.cotizaciones.puertos import FuentePrecios
+from application.cotizaciones.gateways import FuentePrecios
 from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
 from domain.cotizaciones.services import es_precio_utilizable, redondear_a_centena
 

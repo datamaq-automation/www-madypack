@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from application.cotizaciones.modelos import Mensaje
+from application.cotizaciones.dtos import Mensaje
 from application.cotizaciones.reenviar_pendientes import ReenviarPendientes
 from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
 from infrastructure.operacion.reloj import RelojSistema

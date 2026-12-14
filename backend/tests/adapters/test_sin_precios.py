@@ -2,7 +2,7 @@
 """Fuente de precios por defecto: siempre sin precio, así el valor queda null."""
 
 from adapters.cotizaciones.precios.sin_precios import SinPrecios
-from application.cotizaciones.puertos import FuentePrecios
+from application.cotizaciones.gateways import FuentePrecios
 from domain.catalogo.value_objects import (
     LOGOS,
     MANIJAS,

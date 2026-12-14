@@ -7,8 +7,8 @@ from datetime import timedelta
 
 import pytest
 
-from application.cotizaciones.modelos import Mensaje
-from application.cotizaciones.puertos import Correo, ErrorDeEnvio
+from application.cotizaciones.dtos import Mensaje
+from application.cotizaciones.gateways import Correo, ErrorDeEnvio
 from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
 from domain.catalogo.value_objects import MEDIDAS
 from domain.cotizaciones.value_objects import Atribucion

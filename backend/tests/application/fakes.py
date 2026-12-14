@@ -8,8 +8,8 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from application.cotizaciones.modelos import Mensaje, Registro
-from application.cotizaciones.puertos import ErrorDeEnvio
+from application.cotizaciones.dtos import Mensaje, Registro
+from application.cotizaciones.gateways import ErrorDeEnvio
 from domain.catalogo.value_objects import Cantidad, Combinacion
 
 
