@@ -3,7 +3,7 @@
 Estado: 06/12/2026 (issue #494, épica mady#14). Decisión del dueño del 14/11/2026: el despliegue a producción sigue **manual**,
 con `scripts/desplegar-produccion.sh` desde la PC del dueño; `DESPLEGAR` lo escribe solo el dueño. Sin secretos ni valores.
 Cada paso que toca el servidor lleva OK previo del dueño y lo ejecuta DevOps. Producción corre `1ea63fe` (confirmar con
-`readlink /opt/apache/madypack/current`, lectura de DevOps). Complementa `docs/RELEASE-PRODUCCION.md` y `docs/ci-local.md`.
+`readlink /opt/apache/madypack/current`, lectura de DevOps). Complementa `docs/release-produccion.md` y `docs/ci-local.md`.
 Un release cualquiera suele traer muchos PR: tratarlo como release grande y leer el cuerpo del PR `develop` → `main`.
 
 ## Preparar (sin tocar el servidor)
