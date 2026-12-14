@@ -90,6 +90,7 @@ class EnviadorDeMails:
         ahora = self._reloj.ahora()
         if not self._repo.reclamar(registro.id, "mail", ahora + LEASE_ENVIO, ahora):
             return "en_curso"
+        t0 = time.perf_counter()
         try:
             self._enviar_con_reintento(
                 self._correo, mensaje_madypack(registro, self._politica.destino)
@@ -107,6 +108,11 @@ class EnviadorDeMails:
             )
             return "fallo"
         self._repo.terminar(registro.id, "mail", exito=True)
+        log.info(
+            "mail a MadyPack enviado id=%s ms=%.1f",
+            registro.id,
+            (time.perf_counter() - t0) * 1000,
+        )
         return "enviado"
 
     def _enviar_con_reintento(self, correo: Correo, mensaje: Mensaje) -> None:
@@ -136,6 +142,7 @@ class EnviadorDeMails:
             return
         if not self._repo.reclamar(registro.id, "confirmacion", ahora + LEASE_ENVIO, ahora):
             return
+        t0 = time.perf_counter()
         try:
             self._correo.enviar(mensaje_al_cliente(registro, self._politica.respuestas))
         except ErrorDeEnvio as exc:
@@ -149,3 +156,8 @@ class EnviadorDeMails:
             )
             return
         self._repo.terminar(registro.id, "confirmacion", exito=True)
+        log.info(
+            "confirmación al cliente enviada id=%s ms=%.1f",
+            registro.id,
+            (time.perf_counter() - t0) * 1000,
+        )

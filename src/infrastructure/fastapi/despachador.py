@@ -8,6 +8,7 @@ ni servicio nuevos. Si el proceso cae con un envío en curso, la fila queda "pen
 
 from __future__ import annotations
 
+import contextvars
 import threading
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor, wait
@@ -24,7 +25,9 @@ class DespachadorEnHilos:
         self._cerrojo = threading.Lock()
 
     def despachar(self, trabajo: Callable[[], None]) -> None:
-        futuro = self._pool.submit(trabajo)
+        # Propaga ContextVars (ej. request_id) del hilo del request al hilo en segundo plano.
+        ctx = contextvars.copy_context()
+        futuro = self._pool.submit(ctx.run, trabajo)
         with self._cerrojo:
             self._pendientes.add(futuro)
         futuro.add_done_callback(self._quitar)

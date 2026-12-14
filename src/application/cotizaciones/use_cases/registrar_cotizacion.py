@@ -24,6 +24,7 @@ import hashlib
 import json
 import logging
 import math
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -142,6 +143,7 @@ class RegistrarCotizacion:
         self._envio = EnviadorDeMails(repositorio, correo, reloj, politica)
 
     def ejecutar(self, entrada: Entrada) -> Resultado:
+        inicio_total = time.perf_counter()
         p = self._politica
         ahora = self._reloj.ahora()
         ip_hash = self._hash_ip(clave_de_limite(entrada.ip))
@@ -151,16 +153,22 @@ class RegistrarCotizacion:
         if rechazo is not None:
             return rechazo
         consulta = entrada.canal_entrada == "correo"
+        t0 = time.perf_counter()
         try:
             cotizacion = _validar(entrada, p)
         except ErroresDeValidacion as exc:
             if "minimo" in exc.campos:
                 self._contar("minimo", ahora)
             return Resultado(ok=False, codigo=422, errores=tuple(exc.campos))
+        validacion_ms = (time.perf_counter() - t0) * 1000
+        t0 = time.perf_counter()
         rechazo = self._verificar_humano(entrada, ahora)
+        turnstile_ms = (time.perf_counter() - t0) * 1000
         if rechazo is not None:
             return rechazo
+        t0 = time.perf_counter()
         valor, version = (None, "") if consulta else self._estimar(cotizacion)
+        estimacion_ms = (time.perf_counter() - t0) * 1000
         # A una consulta no se le envía la confirmación de cotización: solo, con ES_WHATSAPP=false y
         # el dueño lo habilitaron, el correo con el WhatsApp (texto público: apagado por defecto).
         confirma = p.confirma_al_cliente(consulta)
@@ -178,7 +186,21 @@ class RegistrarCotizacion:
             atribucion=atribucion_desde(entrada.datos),
             canal_entrada=entrada.canal_entrada,
         )
-        return self._guardar_y_enviar(nuevo)
+        t0 = time.perf_counter()
+        resultado = self._guardar_y_enviar(nuevo)
+        guardado_ms = (time.perf_counter() - t0) * 1000
+        total_ms = (time.perf_counter() - inicio_total) * 1000
+        log.info(
+            "cotización registrada id=%s validacion_ms=%.1f turnstile_ms=%.1f "
+            "estimacion_ms=%.1f guardado_ms=%.1f total_ms=%.1f",
+            resultado.id,
+            validacion_ms,
+            turnstile_ms,
+            estimacion_ms,
+            guardado_ms,
+            total_ms,
+        )
+        return resultado
 
     def _guardar_y_enviar(self, nuevo: Registro) -> Resultado:
         registro, creada = self._repo.guardar_si_nueva(nuevo)
@@ -292,6 +314,9 @@ class RegistrarCotizacion:
             return None, ""
         try:
             valor = self._estimador.ejecutar(CANAL_FORMULARIO, cotizacion.lineas_pedido())
+        except ValueError:
+            log.info("no se pudo estimar el valor: ValueError")
+            return None, ""
         except Exception as exc:
             log.warning("no se pudo estimar el valor: %s", type(exc).__name__)
             return None, ""

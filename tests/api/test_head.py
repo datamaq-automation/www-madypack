@@ -18,8 +18,8 @@ from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
 
 RUTAS_GET = ["/api/salud", "/api/resenas", "/api/medidas", "/api/whatsapp"]
-# La fecha cambia entre requests; el resto de las cabeceras tiene que ser idéntico.
-CABECERAS_VARIABLES = {"date"}
+# La fecha y el request-id cambian entre requests; el resto de las cabeceras tiene que ser idéntico.
+CABECERAS_VARIABLES = {"date", "x-request-id"}
 
 
 def _ajustes(tmp_path: Path, **cambios: Any) -> Ajustes:
