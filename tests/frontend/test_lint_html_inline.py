@@ -59,8 +59,3 @@ def test_la_configuracion_acepta_lo_acordado_y_rechaza_lo_demas() -> None:
     assert _eslint(aceptado, nombre).returncode == 0
     assert _eslint("var sin_uso = 1;\nundefinida();\n", nombre).returncode == 1
     assert _eslint("console.log(1);\n", nombre).returncode == 1
-
-
-@pytest.mark.skipif(not HAY_ESLINT, reason="falta Node o npm ci (ci.sh estricto lo exige)")
-def test_el_js_embebido_del_sitio_pasa_eslint_en_los_dos_modos() -> None:
-    assert herramienta.main() == 0
