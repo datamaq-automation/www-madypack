@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+﻿# SPDX-License-Identifier: AGPL-3.0-or-later
 ﻿<#
 Backend de www-madypack en Windows (equivalente de run.sh). SIN VERIFICAR EN EJECUCIÓN: no hay
 PowerShell 7 (pwsh) en la PC de desarrollo; se revisó a mano para PowerShell 5.1.
@@ -31,11 +31,11 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $Raiz = Split-Path -Parent $PSCommandPath
-$Backend = Join-Path $Raiz 'backend'
-$Venv = Join-Path $Backend '.venv'
+$RequisitosDir = Join-Path $Raiz 'requirements'
+$Venv = Join-Path $Raiz '.venv'
 $VenvPy = Join-Path $Venv 'Scripts\python.exe'
-$Requisitos = Join-Path $Backend 'requirements.txt'
-$Src = Join-Path $Backend 'src'
+$Requisitos = Join-Path $RequisitosDir 'requirements.txt'
+$Src = Join-Path $Raiz 'src'
 
 function Get-PythonValido {
     # Primer lanzador con Python 3.12 o superior, o $null.
@@ -69,17 +69,17 @@ $pyArgs = @()
 if ($python.Count -gt 1) { $pyArgs = $python[1..($python.Count - 1)] }
 
 if (-not (Test-Path $VenvPy)) {
-    Write-Host '== creando backend\.venv'
+    Write-Host '== creando .venv'
     & $pyExe @pyArgs -m venv $Venv
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear backend\.venv' }
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear .venv' }
 }
 & $VenvPy -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'
 if ($LASTEXITCODE -ne 0) {
-    throw 'backend\.venv usa Python anterior a 3.12. Borrá la carpeta backend\.venv y volvé a correr el script.'
+    throw '.venv usa Python anterior a 3.12. Borrá la carpeta .venv y volvé a correr el script.'
 }
 
 # pip fijado y verificado por hash antes de instalar las dependencias (SIN VERIFICAR EN EJECUCIÓN).
-& $VenvPy -m pip install --quiet --disable-pip-version-check --only-binary=:all: --require-hashes -r (Join-Path $Backend 'requirements-pip.txt')
+& $VenvPy -m pip install --quiet --disable-pip-version-check --only-binary=:all: --require-hashes -r (Join-Path $RequisitosDir 'requirements-pip.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Falló la instalación del pip fijado' }
 
 $huella = (Get-FileHash -Algorithm SHA256 -Path $Requisitos).Hash
@@ -92,16 +92,16 @@ if ($anterior -ne $huella) {
     Set-Content -Path $marca -Value $huella -NoNewline
 }
 
-$envArchivo = Join-Path $Backend '.env'
+$envArchivo = Join-Path $Raiz '.env'
 if (-not (Test-Path $envArchivo)) {
-    Copy-Item -Path (Join-Path $Backend '.env.example') -Destination $envArchivo
+    Copy-Item -Path (Join-Path $Raiz '.env.example') -Destination $envArchivo
     # El .env guarda secretos: solo el usuario actual puede leerlo (ACL en Windows, chmod 600 en el resto).
     if ($env:OS -eq 'Windows_NT') {
         & icacls $envArchivo /inheritance:r /grant:r "$($env:USERNAME):(R,W)" | Out-Null
     } else {
         & chmod 600 $envArchivo
     }
-    Write-Host '== creado backend\.env a partir de .env.example (revisar los valores)'
+    Write-Host '== creado .env a partir de .env.example (revisar los valores)'
 }
 
 $env:PYTHONPATH = $Src
@@ -127,7 +127,7 @@ if ($Comando -in @('reenviar-pendientes', 'probar-correo', 'respaldar-base')) {
             if ($Destino -ne '') { $argumentos += @('--destino', $Destino) }
         }
     }
-    Push-Location $Backend
+    Push-Location $Raiz
     try {
         & $VenvPy @argumentos
         exit $LASTEXITCODE
@@ -141,15 +141,15 @@ $modo = if ($Comando -eq 'prod') { 'prod' } else { 'dev' }
 $env:ENTORNO = $modo
 
 $argumentos = @(
-    '-m', 'uvicorn', 'infrastructure.fastapi.app:crear_app_desde_entorno',
-    '--factory', '--host', '127.0.0.1', '--port', [string]$Puerto
+    '-m', 'uvicorn', 'main:app',
+    '--host', '127.0.0.1', '--port', [string]$Puerto
 )
 if ($modo -eq 'dev') {
     $argumentos += @('--reload', '--reload-dir', $Src)
 }
 
 Write-Host "== backend en http://127.0.0.1:$Puerto  (modo $modo)"
-Push-Location $Backend
+Push-Location $Raiz
 try {
     & $VenvPy @argumentos
     exit $LASTEXITCODE

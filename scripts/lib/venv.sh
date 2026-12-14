@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Funciones compartidas por scripts/ci.sh y run.sh. Se cargan con `source`, no se ejecutan.
-# Requiere Python 3.12 o superior. El entorno vive en backend/.venv (ignorado por git).
+# Requiere Python 3.12 o superior. El entorno vive en .venv/ (ignorado por git).
 
 buscar_python() {
   local candidato
@@ -23,26 +23,26 @@ exigir_python() {
 }
 
 # preparar_venv <archivo-de-requisitos>
-# Crea backend/.venv si falta e instala los requisitos solo si cambiaron.
+# Crea .venv/ si falta e instala los requisitos solo si cambiaron.
 preparar_venv() {
   local requisitos="$1"
-  local venv="$RAIZ/backend/.venv"
+  local venv="$RAIZ/.venv"
   local python_sistema
   python_sistema="$(buscar_python)"
 
   if [ ! -x "$venv/bin/python" ]; then
-    echo "== creando backend/.venv"
+    echo "== creando .venv"
     "$python_sistema" -m venv "$venv"
   fi
   if ! "$venv/bin/python" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'; then
-    echo "Error: backend/.venv usa una versión de Python anterior a 3.12." >&2
-    echo "Borrá la carpeta backend/.venv y volvé a correr el script." >&2
+    echo "Error: .venv usa una versión de Python anterior a 3.12." >&2
+    echo "Borrá la carpeta .venv y volvé a correr el script." >&2
     exit 1
   fi
 
   # pip fijado y verificado por hash, antes de cualquier otra instalación.
   "$venv/bin/python" -m pip install --quiet --disable-pip-version-check \
-    --only-binary=:all: --require-hashes -r "$RAIZ/backend/requirements-pip.txt"
+    --only-binary=:all: --require-hashes -r "$RAIZ/requirements/requirements-pip.txt"
 
   local huella marca
   huella="$("$python_sistema" -c 'import hashlib, sys

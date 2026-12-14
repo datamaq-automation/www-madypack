@@ -4,11 +4,11 @@ Guía para agentes que trabajan en este repo.
 
 ## Arquitectura
 
-- `frontend/`: onepage estática de El Maizal. HTML en `index.html`, CSS en `assets/css/`. Sin build. La medición (GA4 y Meta, con aviso de cookies) vive en `index.html`, bloque `MP_MEDICION`.
+- `public/`: onepage estática de El Maizal. HTML en `index.html`, CSS en `assets/css/`. Sin build. La medición (GA4 y Meta, con aviso de cookies) vive en `index.html`, bloque `MP_MEDICION`.
   **No tocar** sin autorización explícita del dueño.
-- `backend/`: FastAPI con capas `domain/` (reglas puras), `application/` (casos de uso y puertos),
+- `src/`: FastAPI con capas `domain/` (reglas puras), `application/` (casos de uso y puertos),
   `adapters/` (API HTTP, SQLite, SMTP) e `infrastructure/` (configuración, composición, reloj).
-  Sin Jinja2. Python 3.12 o superior.
+  Entrypoint ASGI en `src/main.py`. Jinja2 solo para generación estática de `public/politica-de-privacidad.html` en desarrollo/CI (sin renderizado dinámico en FastAPI). Python 3.12 o superior.
 - `docs/contrato-api.md`: contrato del formulario, decisiones del dueño y supuestos pendientes.
 - No hay PHP en el repo: el formulario es `POST /api/cotizaciones` (FastAPI). El PHP anterior quedó en el historial de git.
 
@@ -24,32 +24,33 @@ Reglas de la arquitectura:
 - Backend en producción: `./run.sh prod --puerto 8000`. Exige `SECRETO_IP`.
 - Probar el SMTP (un mail de prueba, solo con MAIL_HABILITADO=true): `./run.sh probar-correo --destino <casilla>`.
 - CI completa: `./scripts/ci.sh` (ruff check, ruff format --check, mypy estricto, pytest).
-- Solo tests: `backend/.venv/bin/python -m pytest -q` desde `backend/`.
-- **Los tests no pueden depender de tu entorno** (Issue #240). `./scripts/ci.sh` corre pytest con `env -i` (solo `PATH`, un `HOME` temporal y lo mínimo de Python) y `backend/tests/conftest.py` apunta la búsqueda de `backend/.env` a una carpeta vacía. Un test que lea el `.env` o variables como `ENTORNO` o `SECRETO_IP` del usuario falla en el gate igual que en un checkout limpio: fijá la configuración con `monkeypatch.setenv` o con `cargar_ajustes(archivo)` sobre un archivo de `tmp_path`. Si el gate necesita una variable nueva, agregala al `env -i` de `scripts/ci.sh` y a `PERMITIDAS` en `backend/tests/test_aislamiento.py`.
-- **Umbral de cobertura** (Issue #240): `./scripts/ci.sh` falla si la cobertura de líneas y ramas cae por debajo de `fail_under` en `backend/pyproject.toml` (hoy 90 %; la cobertura real ronda 94 %). El umbral **solo sube**: `backend/tests/test_umbral_cobertura.py` falla si baja del piso. Para subirlo, subí `fail_under` y `PISO` juntos en un PR propio; para bajarlo hace falta decisión de la orquestadora, con el motivo en el PR.
-- Pruebas del instalador de despliegue (`backend/tests/deploy/`): ejecutan `deploy/instalar.sh` en una carpeta temporal con dobles de systemctl y de /api/salud.
+- Solo tests: `.venv/bin/python -m pytest -q` desde la raíz.
+- **Los tests no pueden depender de tu entorno** (Issue #240). `./scripts/ci.sh` corre pytest con `env -i` (solo `PATH`, un `HOME` temporal y lo mínimo de Python) y `tests/conftest.py` apunta la búsqueda de `.env` a una carpeta vacía. Un test que lea el `.env` o variables como `ENTORNO` o `SECRETO_IP` del usuario falla en el gate igual que en un checkout limpio: fijá la configuración con `monkeypatch.setenv` o con `cargar_ajustes(archivo)` sobre un archivo de `tmp_path`. Si el gate necesita una variable nueva, agregala al `env -i` de `scripts/ci.sh` y a `PERMITIDAS` en `tests/test_aislamiento.py`.
+- **Umbral de cobertura** (Issue #240): `./scripts/ci.sh` falla si la cobertura de líneas y ramas cae por debajo de `fail_under` en `pyproject.toml` (hoy 93 %; la cobertura real ronda 95 %). El umbral **solo sube**: `tests/test_umbral_cobertura.py` falla si baja del piso. Para subirlo, subí `fail_under` y `PISO` juntos en un PR propio; para bajarlo hace falta decisión de la orquestadora, con el motivo en el PR.
+- Pruebas del instalador de despliegue (`tests/deploy/`): ejecutan `deploy/instalar.sh` en una carpeta temporal con dobles de systemctl y de /api/salud.
+- Regenerar `public/politica-de-privacidad.html` tras editar `src/infrastructure/contenido/politica_privacidad.yaml`: `PYTHONPATH=src .venv/bin/python -m infrastructure.operacion.generar_politica_privacidad`.
 - Shellcheck (si está instalado) sobre `run.sh`, `scripts/` y `deploy/instalar.sh`.
 
 ## Tests
 
-- Dominio: `backend/tests/domain/`.
-- Aplicación con dobles en memoria: `backend/tests/application/` (`fakes.py`).
-- Adaptadores (SQLite contra archivo temporal, SMTP con fábrica inyectada): `backend/tests/adapters/`.
-- API con `TestClient`: `backend/tests/api/`.
-- Configuración: `backend/tests/test_config.py`.
+- Dominio: `tests/domain/`.
+- Aplicación con dobles en memoria: `tests/application/` (`fakes.py`).
+- Adaptadores (SQLite contra archivo temporal, SMTP con fábrica inyectada): `tests/adapters/`.
+- API con `TestClient`: `tests/api/`.
+- Configuración: `tests/test_config.py`.
 - Los datos de prueba son ficticios (`ana@ejemplo.test`, nombres inventados). No usar datos reales.
 
 ## Despliegue
 
 - Transporte: el workflow envía un único stream por stdin al wrapper forzado. No hay scp ni sftp.
-- Los scripts de `deploy/` se prueban con `backend/tests/deploy/` (instalador y wrapper, en carpetas temporales).
+- Los scripts de `deploy/` se prueban con `tests/deploy/` (instalador y wrapper, en carpetas temporales).
 - Cambiar el lock de dependencias solo con `./scripts/regenerar-requisitos.sh`. Nunca editar los `.txt` a mano.
 
 ## Quién decide qué
 
 Se rige por la sección «Metodología de decisión y delegación» de `CLAUDE.md` del repositorio orquestador (`mady-orquestador`).
 Lo propio de este repo:
-- Qué ve el público (textos del catálogo, medidas visibles, precios mostrados, `frontend/`) es del dueño, aunque el cambio sea técnicamente chico.
+- Qué ve el público (textos del catálogo, medidas visibles, precios mostrados, `public/`) es del dueño, aunque el cambio sea técnicamente chico.
 - Los precios salen de la base del margen (costo completo, decisión del 23/11). El precio con o sin IVA, la alícuota y la vigencia son del dueño: no se infieren.
 - Antes de guardar un dato aquí, se verifica si Xubio lo puede contener. Este repo consume listas de precios, productos y clientes: no es fuente de verdad. Lo que Xubio no cubre (mano de obra, gastos fijos, máquina) queda en el costeador, con parámetros fuera del repo.
 
@@ -68,14 +69,14 @@ Lo propio de este repo:
 
 - Commits atómicos: un cambio con un propósito, que pase sus tests por sí solo.
 - Mensajes en español, formato `tipo(ámbito): descripción` y firma DCO (`git commit -s`).
-- Todo archivo nuevo de código (`.py`, `.sh`, `.ps1`) debe incluir `SPDX-License-Identifier: AGPL-3.0-or-later`; `./scripts/ci.sh` (`backend/tests/test_licencias.py`) falla si falta o si se agrega una dependencia incompatible con `AGPL-3.0-or-later`.
+- Todo archivo nuevo de código (`.py`, `.sh`, `.ps1`) debe incluir `SPDX-License-Identifier: AGPL-3.0-or-later`; `./scripts/ci.sh` (`tests/test_licencias.py`) falla si falta o si se agrega una dependencia incompatible con `AGPL-3.0-or-later`.
 - Nunca subir `datos/`, `cgi-bin/`, `.env`, claves ni CSV. Ya están en `.gitignore`.
 - Push solo de ramas de feature y PRs contra `develop`, según el flujo de `mady/CLAUDE.md`. Sin remotos nuevos ni cambios en el VPS sin aprobación del dueño.
 
 ## Canal de reporte
 
 Se rige por la sección «Canal de comunicación» de `CLAUDE.md` del repositorio orquestador (`mady-orquestador`): esta sesión reporta solo a la orquestadora, con `SendMessage`.
-- Cambios en `frontend/` que no sean de contenido requieren autorización explícita del dueño, registrada en el Issue correspondiente. No cambiar la casilla de promociones ni otros datos de `frontend/` sin aprobación.
+- Cambios en `public/` que no sean de contenido requieren autorización explícita del dueño, registrada en el Issue correspondiente. No cambiar la casilla de promociones ni otros datos de `public/` sin aprobación.
 - Los supuestos de `docs/contrato-api.md` se marcan como "supuesto, pendiente de confirmación". Cambiarlos requiere confirmación del dueño.
 
 

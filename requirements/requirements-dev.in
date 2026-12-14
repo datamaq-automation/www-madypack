@@ -1,0 +1,11 @@
+# Dependencias de desarrollo y pruebas. Incluye requirements.in.
+-r requirements.in
+httpx==0.28.1
+pytest==9.1.1
+ruff==0.17.1
+mypy==2.4.0
+coverage==7.16.2
+pytest-cov==7.1.0
+pytest-xdist==3.8.0
+types-PyMySQL==1.2.0.20260923
+Jinja2==3.1.6

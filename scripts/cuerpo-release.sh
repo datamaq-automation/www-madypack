@@ -44,17 +44,17 @@ echo "**Commits que no entraron por un PR (scripts/commits-directos.sh):**"
 "$AQUI/commits-directos.sh" "$base" "$cabeza" || true
 echo
 echo "### 2. Cambios públicos"
-echo "Archivos del sitio que cambian (frontend/):"
-git diff --name-only "$base" "$cabeza" -- frontend | sed 's/^/- /' | bloque
+echo "Archivos del sitio que cambian (public/):"
+git diff --name-only "$base" "$cabeza" -- public | sed 's/^/- /' | bloque
 echo
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 programa="$(git show "$cabeza:deploy/instalar.sh" 2>/dev/null \
   | sed -n "/awk -v modo=\"\$cta_modo\" '/,/^  ' \"\\\$archivo\"/p" | sed '1d;$d')"
-if [ -n "$programa" ] && git cat-file -e "$cabeza:frontend/index.html" 2>/dev/null; then
+if [ -n "$programa" ] && git cat-file -e "$cabeza:public/index.html" 2>/dev/null; then
   printf '%s\n' "$programa" > "$tmp/bloques.awk"
-  git show "$cabeza:frontend/index.html" > "$tmp/cabeza.html"
-  git show "$base:frontend/index.html" > "$tmp/base.html" 2>/dev/null || : > "$tmp/base.html"
+  git show "$cabeza:public/index.html" > "$tmp/cabeza.html"
+  git show "$base:public/index.html" > "$tmp/base.html" 2>/dev/null || : > "$tmp/base.html"
   awk -v modo=original -f "$tmp/bloques.awk" "$tmp/cabeza.html" > "$tmp/original.html"
   echo "Portada en modo directo (ES_WHATSAPP=true) contra \`$base\`: $(diff "$tmp/base.html" "$tmp/original.html" | wc -l) líneas de diferencia (0 = idéntica)."
 fi
@@ -62,15 +62,15 @@ echo "⟦A COMPLETAR: qué ve el visitante con la configuración por defecto, y 
 echo
 echo "### 3. Riesgos"
 echo "**Migraciones de base (líneas nuevas con CREATE/ALTER/DROP):**"
-agregadas 'backend/src/*.py' 'backend/src/**/*.sql' | filtrar -iE 'CREATE TABLE|ALTER TABLE|ADD COLUMN|DROP ' | codigo | bloque
+agregadas 'src/*.py' 'src/**/*.sql' | filtrar -iE 'CREATE TABLE|ALTER TABLE|ADD COLUMN|DROP ' | codigo | bloque
 echo "**Variables nuevas (plantillas):**"
-agregadas backend/.env.example 'deploy/*.ejemplo' | filtrar -E '^#? ?[A-Z][A-Z0-9_]+=' | codigo | bloque
+agregadas .env.example 'deploy/*.ejemplo' | filtrar -E '^#? ?[A-Z][A-Z0-9_]+=' | codigo | bloque
 echo "**Dependencias (requirements):**"
-agregadas 'backend/requirements*' | filtrar -vE '^\s*#|^\s*--hash|^\s*$' | codigo | bloque
+agregadas 'requirements/requirements*' | filtrar -vE '^\s*#|^\s*--hash|^\s*$' | codigo | bloque
 echo "**Unidades systemd e instalador:**"
 git diff --name-only "$base" "$cabeza" -- 'deploy/*.service' 'deploy/*.timer' deploy/instalar.sh | sed 's/^/- /' | bloque
 echo "**Rutas HTTP nuevas:**"
-agregadas 'backend/src/**/*.py' | filtrar -E '@(router|app)\.(get|post|put|delete|api_route)\(' | codigo | bloque
+agregadas 'src/**/*.py' | filtrar -E '@(router|app)\.(get|post|put|delete|api_route)\(' | codigo | bloque
 echo "⟦A COMPLETAR: riesgos de negocio, CSP, retención en modo real, cambios de servidor necesarios⟧"
 echo
 echo "### 4. Orden de despliegue y verificación"

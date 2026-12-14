@@ -27,9 +27,9 @@ esac
 problemas=0
 resumen=()
 
-echo "== pip-audit (backend/requirements.txt)"
+echo "== pip-audit (requirements/requirements.txt)"
 if command -v pip-audit >/dev/null 2>&1; then
-  if pip-audit --requirement backend/requirements.txt --no-deps --disable-pip; then
+  if pip-audit --requirement requirements/requirements.txt --no-deps --disable-pip; then
     resumen+=("pip-audit: sin vulnerabilidades conocidas")
   else
     resumen+=("pip-audit: HALLAZGOS (ver arriba)")

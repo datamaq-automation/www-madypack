@@ -4,9 +4,9 @@
 #      ./run.sh probar-correo --destino <casilla>   (manda UN mail de prueba, ver README)
 #      ./run.sh reenviar-pendientes [--confirmar] [--lote N] [--pausa S]   (ver README)
 #      ./run.sh respaldar-base [--destino CARPETA]   (copia consistente de la base, ver README)
-#   dev   recarga automática al cambiar código y sirve frontend/ (por defecto)
-#   prod  sin recarga; el frontend lo sirve Apache (ver README)
-# Funciona desde cualquier directorio. No pisa backend/.env si ya existe.
+#   dev   recarga automática al cambiar código y sirve public/ (por defecto)
+#   prod  sin recarga; el sitio público lo sirve Apache (ver README)
+# Funciona desde cualquier directorio. No pisa .env si ya existe.
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,41 +15,41 @@ cd "$RAIZ"
 source "$RAIZ/scripts/lib/venv.sh"
 
 preparar_env() {
-  if [ ! -f "$RAIZ/backend/.env" ]; then
+  if [ ! -f "$RAIZ/.env" ]; then
     # install -m 600: el .env guarda secretos y no debe quedar legible por otros usuarios (umask 022).
-    install -m 600 "$RAIZ/backend/.env.example" "$RAIZ/backend/.env"
-    echo "== creado backend/.env a partir de .env.example (revisar los valores)"
+    install -m 600 "$RAIZ/.env.example" "$RAIZ/.env"
+    echo "== creado .env a partir de .env.example (revisar los valores)"
   fi
 }
 
 if [ "${1:-}" = "respaldar-base" ]; then
   shift
   exigir_python
-  preparar_venv "$RAIZ/backend/requirements.txt"
+  preparar_venv "$RAIZ/requirements/requirements.txt"
   preparar_env
-  cd "$RAIZ/backend"
-  export PYTHONPATH="$RAIZ/backend/src"
-  exec "$RAIZ/backend/.venv/bin/python" -m infrastructure.operacion.respaldar_base "$@"
+  cd "$RAIZ"
+  export PYTHONPATH="$RAIZ/src"
+  exec "$RAIZ/.venv/bin/python" -m infrastructure.operacion.respaldar_base "$@"
 fi
 
 if [ "${1:-}" = "reenviar-pendientes" ]; then
   shift
   exigir_python
-  preparar_venv "$RAIZ/backend/requirements.txt"
+  preparar_venv "$RAIZ/requirements/requirements.txt"
   preparar_env
-  cd "$RAIZ/backend"
-  export PYTHONPATH="$RAIZ/backend/src"
-  exec "$RAIZ/backend/.venv/bin/python" -m infrastructure.operacion.reenviar_pendientes "$@"
+  cd "$RAIZ"
+  export PYTHONPATH="$RAIZ/src"
+  exec "$RAIZ/.venv/bin/python" -m infrastructure.operacion.reenviar_pendientes "$@"
 fi
 
 if [ "${1:-}" = "probar-correo" ]; then
   shift
   exigir_python
-  preparar_venv "$RAIZ/backend/requirements.txt"
+  preparar_venv "$RAIZ/requirements/requirements.txt"
   preparar_env
-  cd "$RAIZ/backend"
-  export PYTHONPATH="$RAIZ/backend/src"
-  exec "$RAIZ/backend/.venv/bin/python" -m infrastructure.operacion.probar_correo "$@"
+  cd "$RAIZ"
+  export PYTHONPATH="$RAIZ/src"
+  exec "$RAIZ/.venv/bin/python" -m infrastructure.operacion.probar_correo "$@"
 fi
 
 modo="dev"
@@ -78,19 +78,23 @@ while [ $# -gt 0 ]; do
 done
 
 exigir_python
-preparar_venv "$RAIZ/backend/requirements.txt"
+preparar_venv "$RAIZ/requirements/requirements.txt"
 
 preparar_env
 
 export ENTORNO="$modo"
-cd "$RAIZ/backend"
-export PYTHONPATH="$RAIZ/backend/src"
+cd "$RAIZ"
+export PYTHONPATH="$RAIZ/src"
 
 echo "== backend en http://127.0.0.1:$puerto  (modo $modo)"
-argumentos=(-m uvicorn infrastructure.fastapi.app:crear_app_desde_entorno
-  --factory --host 127.0.0.1 --port "$puerto")
+argumentos=(-m uvicorn main:app --host 127.0.0.1 --port "$puerto")
 if [ "$modo" = "dev" ]; then
-  argumentos+=(--reload --reload-dir "$RAIZ/backend/src")
+  # dev sirve una copia de public/ con los bloques mp-cta resueltos según ES_WHATSAPP (como el instalador).
+  # Se hace al arrancar: --reload no vigila public/, así que si cambia public/ hay que volver a correr ./run.sh dev.
+  (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$RAIZ/.venv/bin/python" -m tools.publicar_dev \
+    --origen "$RAIZ/public" --destino "$RAIZ/tmp/public-dev" --env "$RAIZ/.env") || exit 1
+  export RUTA_FRONTEND="$RAIZ/tmp/public-dev"
+  argumentos+=(--reload --reload-dir "$RAIZ/src")
 fi
-exec "$RAIZ/backend/.venv/bin/python" "${argumentos[@]}"
+exec "$RAIZ/.venv/bin/python" "${argumentos[@]}"
 # SPDX-License-Identifier: AGPL-3.0-or-later

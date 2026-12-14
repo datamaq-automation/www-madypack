@@ -54,9 +54,9 @@
     # CONSERVAR las líneas SSL del vhost real (ver arriba). Esta plantilla no las modifica.
 
     # Frontend estático desde el release activo (enlace current/, cambio atómico).
-    DocumentRoot /opt/apache/madypack/current/frontend
+    DocumentRoot /opt/apache/madypack/current/public
 
-    <Directory /opt/apache/madypack/current/frontend>
+    <Directory /opt/apache/madypack/current/public>
         Options -Indexes
         AllowOverride None
         Require all granted

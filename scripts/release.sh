@@ -59,14 +59,19 @@ trap 'rm -rf "$tmp"' EXIT
 portada="no calculado (el commit no trae bloques mp-cta)"
 if [ -n "$programa" ]; then
   printf '%s\n' "$programa" > "$tmp/bloques.awk"
-  git show "$sha:frontend/index.html" > "$tmp/index.html"
+  git show "$sha:public/index.html" > "$tmp/index.html"
   if awk -v modo=original -f "$tmp/bloques.awk" "$tmp/index.html" > "$tmp/original.html"; then
     portada="$(sha256sum "$tmp/original.html" | cut -d' ' -f1)"
   else
     portada="ERROR al resolver los bloques mp-cta"
   fi
 fi
-principal="$(git show "$base:frontend/index.html" 2>/dev/null | sha256sum | cut -d' ' -f1)"
+principal=""
+if git cat-file -e "$base:public/index.html" 2>/dev/null; then
+  principal="$(git show "$base:public/index.html" | sha256sum | cut -d' ' -f1)"
+elif git cat-file -e "$base:frontend/index.html" 2>/dev/null; then
+  principal="$(git show "$base:frontend/index.html" | sha256sum | cut -d' ' -f1)"
+fi
 
 {
   echo "# Informe del paquete · $(git log -1 --format='%h %s' "$sha")"

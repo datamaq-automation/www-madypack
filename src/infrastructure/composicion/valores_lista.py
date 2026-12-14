@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Fuente de valores de la lista v2 (#289): conecta precios con el repositorio de valores de costeo.
+
+Principal: el repositorio de valores con vigencia (MySQL, con `--valores-mysql`). Respaldo: la
+sección `valores_lista` del YAML de parámetros (`--valores-yaml`). Sin ninguna, todo queda
+pendiente. Los valores leídos se pasan a los tipos del cálculo por SKU.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+
+from adapters.costeo.gateways.parametros_yaml import leer_parametros
+from adapters.precios.gateways.valores_lista import ValoresEnMemoria, valores_desde_yaml
+from application.precios.use_cases.valores_de_lista import (
+    ConRespaldo,
+    FuenteDeValores,
+    ValoresDeLista,
+)
+from domain.costeo.repositories import RepositorioDeValores
+from infrastructure.composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen
+
+
+class ValoresDelRepositorio:
+    """FuenteDeValores sobre el repositorio de valores con vigencia (SQL o en memoria)."""
+
+    def __init__(self, repositorio: RepositorioDeValores) -> None:
+        self._repositorio = repositorio
+
+    def contenido(self, clave: str, fecha: date) -> str | None:
+        valor = self._repositorio.vigente(clave, fecha)
+        return None if valor is None else valor.contenido
+
+
+def armar_fuente(
+    repositorio: RepositorioDeValores | None, ruta_yaml: Path | None
+) -> FuenteDeValores:
+    """El repositorio manda; el YAML completa lo que falta. Sin ninguno, no hay valores."""
+    respaldo = (
+        ValoresEnMemoria() if ruta_yaml is None else valores_desde_yaml(leer_parametros(ruta_yaml))
+    )
+    if repositorio is None:
+        return respaldo
+    return ConRespaldo(ValoresDelRepositorio(repositorio), respaldo)
+
+
+def a_costos_y_margen(
+    valores: ValoresDeLista,
+) -> tuple[CostosDeBolsa, ParametrosDeMargen | None]:
+    """Pasa los valores leídos a los tipos del cálculo. El margen fuera de rango es error."""
+    costos = CostosDeBolsa(
+        base=valores.base,
+        manijas=valores.manijas,
+        impresion=valores.impresion,
+        descartables={},
+    )
+    m = valores.margen
+    margen = None if m is None else ParametrosDeMargen(margen=m.margen, piso=m.piso, techo=m.techo)
+    return costos, margen

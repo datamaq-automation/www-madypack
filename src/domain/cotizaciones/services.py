@@ -1,0 +1,381 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Servicios de cotizaciones: reglas, cálculos y funciones del dominio."""
+
+from __future__ import annotations
+
+import calendar
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal
+
+from domain.catalogo.value_objects import (
+    CANTIDAD_MAXIMA,
+    CANTIDAD_MINIMA,
+    LOGOS,
+    MANIJAS,
+    MAX_BOLSAS,
+    MEDIDAS,
+    PAPELES,
+)
+from domain.cotizaciones.entities import (
+    a_enviar as a_enviar,
+)
+from domain.cotizaciones.entities import (
+    clave_de_limite as clave_de_limite,
+)
+from domain.cotizaciones.entities import (
+    confirmar as confirmar,
+)
+from domain.cotizaciones.entities import (
+    encolar as encolar,
+)
+from domain.cotizaciones.entities import (
+    huella_del_cuerpo as huella_del_cuerpo,
+)
+from domain.cotizaciones.entities import (
+    proximo_intento as proximo_intento,
+)
+from domain.cotizaciones.entities import (
+    registrar_fallo as registrar_fallo,
+)
+from domain.cotizaciones.events import (
+    archivo_de_ruta as archivo_de_ruta,
+)
+from domain.cotizaciones.events import (
+    construir_export as construir_export,
+)
+from domain.cotizaciones.events import (
+    dia_de_ayer as dia_de_ayer,
+)
+from domain.cotizaciones.events import (
+    dia_de_negocio as dia_de_negocio,
+)
+from domain.cotizaciones.events import (
+    llms_txt as llms_txt,
+)
+from domain.cotizaciones.events import (
+    robots_txt as robots_txt,
+)
+from domain.cotizaciones.events import (
+    sitemap_xml as sitemap_xml,
+)
+from domain.cotizaciones.exceptions import (
+    ConflictoDeCuerpo as ConflictoDeCuerpo,
+)
+from domain.cotizaciones.exceptions import (
+    ErroresDeValidacion,
+)
+from domain.cotizaciones.value_objects import (
+    _BUSCADORES_REFERRER,
+    _CONTROL,
+    _EMAIL,
+    _GCLID_VALIDO,
+    _GOOGLE,
+    _LARGO_EMAIL,
+    _REDES_REFERRER,
+    BUSCADORES,
+    FUENTE_DIRECTA,
+    FUENTES_DIRECTAS,
+    GOOGLE_FUENTES,
+    IA_DOMINIOS,
+    LARGO_CAMPANA,
+    LARGO_CANTIDAD_APROX,
+    LARGO_FUENTE,
+    LARGO_GCLID,
+    LARGO_MEDIO,
+    LARGO_MENSAJE_CONSULTA,
+    LARGO_PAGINA,
+    LARGO_TIPO_BOLSA,
+    MEDIOS_PAGO,
+    MEDIOS_PAGO_GOOGLE,
+    META_FUENTES,
+    PATRON_TOKEN,
+    PLAZO_DATOS_MESES,
+    PLAZO_IP,
+    Atribucion,
+    Cotizacion,
+    LineaBolsa,
+    Widget,
+)
+
+
+def _es_o_subdominio(host: str, dominio: str) -> bool:
+    return host == dominio or host.endswith("." + dominio)
+
+
+def normalizar_referrer(host: str) -> tuple[str, str]:
+    """(fuente, medio) de un sitio de referencia crudo. Sin `www.`; buscadores conocidos como
+    medio `organic`, redes (incluye `l.`, `lm.`, `m.`) como `social` y chats de IA como `ia`.
+    Lo desconocido queda como el host y sin medio. Las fuentes salen en las listas de `canales`,
+    así el canal no cambia."""
+    limpio = _CONTROL.sub("", (host or "").strip().lower()).rstrip(".")
+    limpio = limpio.removeprefix("www.")
+    if any(_es_o_subdominio(limpio, d) for d in IA_DOMINIOS):
+        return limpio, "ia"
+    if _GOOGLE.fullmatch(limpio):
+        return "google", "organic"
+    for dominio, nombre in _BUSCADORES_REFERRER.items():
+        if _es_o_subdominio(limpio, dominio):
+            return nombre, "organic"
+    for dominio, nombre in _REDES_REFERRER.items():
+        if _es_o_subdominio(limpio, dominio):
+            return nombre, "social"
+    return limpio, ""
+
+
+def _texto(valor: str | None, largo: int) -> str:
+    limpio = _CONTROL.sub("", (valor or "").strip())
+    return limpio[:largo]
+
+
+def atribucion_desde(datos: Mapping[str, str]) -> Atribucion:
+    """Arma el origen desde los campos que manda el formulario:
+    `utm_source`, `utm_medium`, `utm_campaign`, `gclid`, `pagina_entrada` y `referrer` (solo el
+    nombre del sitio de referencia, sin ruta ni parámetros).
+
+    Fuente: `utm_source`; si no llegó, el sitio de referencia normalizado (con su medio, si no
+    llegó `utm_medium`); si tampoco, `directo`."""
+    utm_source = _texto(datos.get("utm_source"), LARGO_FUENTE)
+    referrer = _texto(datos.get("referrer"), LARGO_FUENTE)
+    medio_referrer = ""
+    if utm_source:
+        fuente = utm_source
+    elif referrer:
+        fuente, medio_referrer = normalizar_referrer(referrer)
+    else:
+        fuente = FUENTE_DIRECTA
+    gclid = _GCLID_VALIDO.sub("", (datos.get("gclid") or "").strip())[:LARGO_GCLID]
+    return Atribucion(
+        fuente=fuente,
+        medio=_texto(datos.get("utm_medium"), LARGO_MEDIO) or medio_referrer,
+        campana=_texto(datos.get("utm_campaign"), LARGO_CAMPANA),
+        pagina_entrada=_texto(datos.get("pagina_entrada"), LARGO_PAGINA),
+        gclid=gclid,
+    )
+
+
+def _normalizar(valor: str) -> str:
+    limpio = (valor or "").strip().lower().rstrip(".")
+    return "" if limpio == "(none)" else limpio
+
+
+def _es_ia(fuente: str) -> bool:
+    return any(fuente == d or fuente.endswith("." + d) for d in IA_DOMINIOS)
+
+
+def _canal_pago(f: str, m: str, gclid: str) -> str | None:
+    if (gclid or "").strip():
+        return "google_ads"
+    if f in META_FUENTES:
+        return "meta"
+    if _es_ia(f):
+        return "ia"
+    if f in GOOGLE_FUENTES and m in MEDIOS_PAGO_GOOGLE:
+        return "google_ads"
+    return None
+
+
+def _canal_no_pago(f: str, m: str) -> str:
+    if m == "organic" or (f in BUSCADORES and m not in MEDIOS_PAGO):
+        return "organico"
+    if f in FUENTES_DIRECTAS:
+        return "directo"
+    return "otro"
+
+
+def canal_de(fuente: str, medio: str, gclid: str) -> str:
+    """Canal de una cotización según su fuente, medio y clic de Google Ads."""
+    f = _normalizar(fuente)
+    m = _normalizar(medio)
+    return _canal_pago(f, m, gclid) or _canal_no_pago(f, m)
+
+
+def _linea(valor: str, maximo: int) -> str:
+    """Una sola línea, sin espacios sobrantes, recortada. Evita inyección de cabeceras."""
+    limpio = " ".join(valor.replace("\r", " ").replace("\n", " ").replace("\t", " ").split())
+    return limpio[:maximo]
+
+
+def _bloque(valor: str, maximo: int) -> str:
+    """Respeta los saltos de línea y reduce líneas vacías repetidas."""
+    texto = valor.replace("\r\n", "\n").replace("\r", "\n").strip()
+    while "\n\n\n" in texto:
+        texto = texto.replace("\n\n\n", "\n\n")
+    return texto[:maximo]
+
+
+def _cantidad(valor: str) -> int | None:
+    """Entero con los dígitos del texto. Sin dígitos devuelve None.
+
+    Un número enorme no se convierte: int() falla por encima de los 4300 dígitos y alcanza con
+    devolver algo mayor al tope para que la validación lo rechace.
+    """
+    solo_digitos = "".join(c for c in valor if c.isdecimal())
+    if not solo_digitos:
+        return None
+    if len(solo_digitos) > len(str(CANTIDAD_MAXIMA)):
+        return CANTIDAD_MAXIMA + 1
+    return int(solo_digitos)
+
+
+def _bolsas(datos: Mapping[str, str], errores: list[str]) -> tuple[LineaBolsa, ...]:
+    """Lee `bolsas[i][campo]`, con i de 0 a 9. Una línea totalmente vacía se ignora."""
+    lineas: list[LineaBolsa] = []
+    for i in range(MAX_BOLSAS):
+        campo = f"bolsas[{i}][{{}}]".format
+        papel = _linea(datos.get(campo("papel"), ""), 20)
+        manija = _linea(datos.get(campo("manija"), ""), 20)
+        medida = _linea(datos.get(campo("medida"), ""), 60)
+        logo = _linea(datos.get(campo("logo"), ""), 20)
+        cantidad = _cantidad(datos.get(campo("cantidad"), ""))
+        if cantidad is None and not (papel or manija or medida or logo):
+            continue
+
+        for nombre, valor, validos in (
+            ("papel", papel, PAPELES),
+            ("manija", manija, MANIJAS),
+            ("medida", medida, MEDIDAS),
+            ("logo", logo, LOGOS),
+        ):
+            if valor and valor not in validos:
+                errores.append(campo(nombre))
+
+        if cantidad is None or not 1 <= cantidad <= CANTIDAD_MAXIMA:
+            errores.append(campo("cantidad"))
+            continue
+        lineas.append(LineaBolsa(papel, manija, medida, logo, cantidad))
+    return tuple(lineas)
+
+
+def _validar_necesidad(datos: Mapping[str, str], errores: list[str], exigir: bool) -> str:
+    """Tipo de bolsa (texto) y cantidad aproximada (con al menos un número). Vacío si no se exige y
+    no vinieron."""
+    tipo = _linea(datos.get("tipo_bolsa", ""), LARGO_TIPO_BOLSA)
+    cantidad = _linea(datos.get("cantidad_aprox", ""), LARGO_CANTIDAD_APROX)
+    if exigir and not tipo:
+        errores.append("tipo_bolsa")
+    if (exigir or cantidad) and not any(c.isdigit() for c in cantidad):
+        errores.append("cantidad_aprox")
+    lineas = []
+    if tipo:
+        lineas.append(f"Tipo de bolsa: {tipo}")
+    if cantidad:
+        lineas.append(f"Cantidad aproximada: {cantidad}")
+    return "\n".join(lineas)
+
+
+def _validar_contacto(datos: Mapping[str, str], errores: list[str]) -> tuple[str, str, str, str]:
+    nombre = _linea(datos.get("nombre", ""), 120)
+    if not nombre:
+        errores.append("nombre")
+    empresa = _linea(datos.get("empresa", ""), 120)
+    email = _linea(datos.get("email", ""), _LARGO_EMAIL + 1)
+    if len(email) > _LARGO_EMAIL or not _EMAIL.match(email):
+        errores.append("email")
+    celular = _linea(datos.get("celular", ""), 40)
+    if celular and sum(c.isdigit() for c in celular) < 8:
+        errores.append("celular")
+    return nombre, empresa, email, celular
+
+
+def validar_consulta(datos: Mapping[str, str], *, exigir_necesidad: bool = False) -> Cotizacion:
+    """«Escribinos» (SPEC 20): los mismos datos de contacto y un mensaje obligatorio, sin bolsas.
+    Con el filtro del CTA activo (#474, criterio #480 opción A) se exige además qué necesita: tipo
+    de bolsa y cantidad aproximada, que se anteponen al mensaje. Lanza ErroresDeValidacion."""
+    errores: list[str] = []
+    nombre, empresa, email, celular = _validar_contacto(datos, errores)
+    mensaje = _bloque(datos.get("mensaje", ""), LARGO_MENSAJE_CONSULTA)
+    if not mensaje:
+        errores.append("mensaje")
+    necesidad = _validar_necesidad(datos, errores, exigir_necesidad)
+    if errores:
+        raise ErroresDeValidacion(errores)
+    if necesidad:
+        mensaje = f"{necesidad}\n\n{mensaje}"
+    return Cotizacion(
+        nombre=nombre,
+        empresa=empresa,
+        email=email,
+        celular=celular,
+        bolsas=(),
+        comentarios=mensaje,
+        acepta_promociones=datos.get("novedades", "") == "Sí",
+    )
+
+
+def _validar_pedido(bolsas: list[LineaBolsa] | tuple[LineaBolsa, ...], errores: list[str]) -> None:
+    hay_error_de_linea = any(e.startswith("bolsas[") for e in errores)
+    if not bolsas and not hay_error_de_linea:
+        errores.append("pedido")
+    elif not hay_error_de_linea and sum(linea.cantidad for linea in bolsas) < CANTIDAD_MINIMA:
+        # Regla de MadyPack, sin excepciones: el mínimo es sobre el total de las líneas.
+        errores.append("minimo")
+
+
+def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
+    """Valida y normaliza los campos del formulario. Lanza ErroresDeValidacion."""
+    errores: list[str] = []
+    nombre, empresa, email, celular = _validar_contacto(datos, errores)
+    bolsas = _bolsas(datos, errores)
+    _validar_pedido(bolsas, errores)
+    comentarios = _bloque(datos.get("mensaje", ""), 1000)
+    acepta = datos.get("novedades", "") == "Sí"
+
+    if errores:
+        raise ErroresDeValidacion(errores)
+
+    return Cotizacion(
+        nombre=nombre,
+        empresa=empresa,
+        email=email,
+        celular=celular,
+        bolsas=bolsas,
+        comentarios=comentarios,
+        acepta_promociones=acepta,
+    )
+
+
+def sumar_meses(momento: datetime, meses: int) -> datetime:
+    """`momento` más `meses` calendario (negativos, restar). Si el día no existe en el mes destino,
+    cae al último día del mes. Siempre devuelve un datetime con zona UTC."""
+    total = momento.year * 12 + (momento.month - 1) + meses
+    anio, mes_base = divmod(total, 12)
+    mes = mes_base + 1
+    dia = min(momento.day, calendar.monthrange(anio, mes)[1])
+    base = momento if momento.tzinfo is not None else momento.replace(tzinfo=UTC)
+    return base.astimezone(UTC).replace(year=anio, month=mes, day=dia)
+
+
+def vencimientos(creada_en: datetime, meses: int = PLAZO_DATOS_MESES) -> tuple[datetime, datetime]:
+    """(vence_datos, vence_ip) para una cotización creada en `creada_en`. Sin zona, se toma UTC.
+    `meses` es el plazo de los datos personales (RETENCION_COTIZACIONES_MESES)."""
+    utc = creada_en.replace(tzinfo=UTC) if creada_en.tzinfo is None else creada_en.astimezone(UTC)
+    return sumar_meses(utc, meses), utc + PLAZO_IP
+
+
+def redondear_a_centena(monto: Decimal) -> Decimal:
+    """Redondea al múltiplo de 100 más cercano; en el medio, hacia arriba."""
+    return (monto / 100).quantize(Decimal(1), rounding=ROUND_HALF_UP) * 100
+
+
+def es_precio_utilizable(precio: Decimal) -> bool:
+    """R11: un precio unitario se muestra solo si es finito, positivo y con como mucho centavos."""
+    return precio.is_finite() and precio > 0 and precio == precio.quantize(Decimal("0.01"))
+
+
+def widget_del_sitio(asistido: bool, url: str, token: str) -> tuple[Widget | None, str | None]:
+    """El widget a montar, o (None, motivo) si no se monta. En modo directo: (None, None)."""
+    if not asistido:
+        return None, None
+    if not url:
+        return None, "CHATWOOT_URL está vacío: el widget no se monta"
+    if not token:
+        return None, "CHATWOOT_TOKEN está vacío: el widget no se monta"
+    if not PATRON_TOKEN.match(token):
+        return None, "CHATWOOT_TOKEN tiene caracteres no válidos: el widget no se monta"
+    return Widget(url=url.rstrip("/"), token=token), None
+
+
+def configuracion_publica(widget: Widget | None) -> dict[str, object]:
+    """Lo que devuelve /api/configuracion: solo la URL del widget, nunca el token."""
+    return {"widget": None if widget is None else {"url": widget.url}}
