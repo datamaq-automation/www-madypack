@@ -189,10 +189,11 @@ def test_mail_deshabilitado_guarda_pendiente_y_responde_ok() -> None:
     assert registro.estado_confirmacion == "pendiente"
 
 
-def test_fallo_del_mail_responde_500_y_queda_pendiente() -> None:
+def test_fallo_del_mail_responde_200_y_queda_pendiente() -> None:
+    # #179: la respuesta no depende del SMTP. La cotización queda guardada y el mail, pendiente.
     caso, repo, correo, _ = _caso(correo=CorreoEnMemoria({"madypack"}))
     resultado = caso.ejecutar(_entrada())
-    assert resultado.codigo == 500 and not resultado.ok
+    assert resultado.ok and resultado.codigo == 200
     assert resultado.id is not None
     registro = next(iter(repo.registros.values()))
     assert registro.estado_mail == "pendiente"
@@ -240,7 +241,8 @@ def test_reintento_tras_fallo_reenvia_sin_duplicar_fila() -> None:
     reloj = RelojFijo()
     primero = CorreoEnMemoria({"madypack"})
     caso = RegistrarCotizacion(repo, primero, reloj, hash_ip_de_prueba, _politica())
-    assert caso.ejecutar(_entrada()).codigo == 500
+    assert caso.ejecutar(_entrada()).codigo == 200  # #179: la respuesta no depende del SMTP
+    assert next(iter(repo.registros.values())).estado_mail == "pendiente"
 
     segundo = CorreoEnMemoria()
     caso = RegistrarCotizacion(repo, segundo, reloj, hash_ip_de_prueba, _politica())
@@ -302,7 +304,7 @@ def test_otro_proceso_con_el_reclamo_no_manda_el_mail_otra_vez() -> None:
     """Carrera: un duplicado llega mientras otro proceso envía el mismo mail."""
     caso, repo, _, reloj = _caso(correo=CorreoEnMemoria({"madypack"}))
     primero = caso.ejecutar(_entrada())  # falla el mail: queda pendiente
-    assert primero.codigo == 500
+    assert primero.codigo == 200
     registro = next(iter(repo.registros.values()))
     assert registro.id is not None
     # Otro proceso toma el reclamo del envío pendiente.
@@ -317,7 +319,7 @@ def test_otro_proceso_con_el_reclamo_no_manda_el_mail_otra_vez() -> None:
 
 def test_reclamo_vencido_se_retoma_y_envia_una_vez() -> None:
     caso, repo, _, reloj = _caso(correo=CorreoEnMemoria({"madypack"}))
-    assert caso.ejecutar(_entrada()).codigo == 500
+    assert caso.ejecutar(_entrada()).codigo == 200
     registro = next(iter(repo.registros.values()))
     assert registro.id is not None
     ahora = reloj.ahora()

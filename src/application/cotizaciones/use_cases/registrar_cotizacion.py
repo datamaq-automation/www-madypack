@@ -10,8 +10,9 @@ Orden (igual que el formulario PHP anterior):
      `verificacion`; si el servicio no responde, se deja pasar y se cuenta aparte. Sin token
      (sin JavaScript) rige un tope por hora más bajo;
   4. guardar (idempotente por clave) -> si la clave ya existe, no se duplica;
-  5. mail a MadyPack; si falla -> 500, la cotización queda guardada como "pendiente";
-  6. confirmación al cliente (no cambia la respuesta si falla).
+  5. la respuesta sale con la cotización guardada. El mail a MadyPack y la confirmación al
+     cliente van al despachador (fuera del camino de la respuesta). Si el mail falla, la fila
+     queda "pendiente" y se reenvía con reenviar-pendientes; la respuesta no cambia.
 
 Reintentos: la misma clave (encabezado Idempotency-Key, o huella del contenido dentro de una
 ventana de tiempo) devuelve la cotización existente y reintenta solo el mail pendiente.
@@ -24,21 +25,20 @@ import json
 import logging
 import math
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Literal
 
 from application.cotizaciones.dtos import CanalEntrada, Registro, Resultado
 from application.cotizaciones.gateways import (
     Correo,
-    ErrorDeEnvio,
+    Despachador,
     Reloj,
     RepositorioCotizaciones,
     VerificadorHumano,
 )
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
-from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
+from application.cotizaciones.use_cases.envio_mails import EnviadorDeMails
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from domain.cotizaciones.exceptions import ErroresDeValidacion
 from domain.cotizaciones.services import (
@@ -51,26 +51,10 @@ from domain.cotizaciones.value_objects import Cotizacion, DesgloseIva
 
 log = logging.getLogger("cotizaciones")
 
-# Un reclamo de envío vence si el proceso que lo tomó cae: después otro puede tomarlo.
-LEASE_ENVIO = timedelta(minutes=5)
 # Sufijo de la clave del contador de intentos sin token (Turnstile): separado del contador normal.
 CLAVE_SIN_TOKEN = ":sin-token"
 # Ventana del límite de intentos por IP. Retry-After se calcula con el mismo valor.
 VENTANA_LIMITE = timedelta(hours=1)
-
-
-# Tope de confirmaciones al visitante por dirección de correo y por día. Las cotizaciones de más
-# igual se guardan y MadyPack recibe su mail; solo se omite el mail de confirmación.
-LIMITE_CONFIRMACIONES_POR_DIA = 3
-VENTANA_CONFIRMACIONES = timedelta(hours=24)
-
-
-def confirmacion_permitida(repo: RepositorioCotizaciones, email: str, ahora: datetime) -> bool:
-    """True si esa dirección todavía no alcanzó el tope de confirmaciones de las últimas 24 h.
-    Cuenta cotizaciones (incluida la actual), no mails enviados: así el tope también frena a quien
-    manda muchas cotizaciones con la misma dirección."""
-    recientes = repo.contar_cotizaciones_de(email, ahora - VENTANA_CONFIRMACIONES)
-    return recientes <= LIMITE_CONFIRMACIONES_POR_DIA
 
 
 def _segundos_hasta_liberar(primera_marca: int | None, ahora: datetime) -> int:
@@ -142,6 +126,7 @@ class RegistrarCotizacion:
         *,
         estimador: EstimarValorConversion | None = None,
         verificador: VerificadorHumano | None = None,
+        despachador: Despachador | None = None,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
@@ -152,6 +137,9 @@ class RegistrarCotizacion:
         self._estimador = estimador
         # Sin verificador (sin TURNSTILE_SECRET) no se exige el token: todo sigue como antes.
         self._verificador = verificador
+        # Sin despachador, el envío corre en la misma llamada (las pruebas y el comando de reenvío).
+        self._despachador = despachador
+        self._envio = EnviadorDeMails(repositorio, correo, reloj, politica)
 
     def ejecutar(self, entrada: Entrada) -> Resultado:
         p = self._politica
@@ -196,16 +184,16 @@ class RegistrarCotizacion:
         registro, creada = self._repo.guardar_si_nueva(nuevo)
         if not creada:
             log.info("cotización repetida id=%s, no se duplica", registro.id)
-        if registro.estado_mail != "enviado":
-            resultado_mail = self._enviar_madypack(registro)
-            if resultado_mail == "fallo":
-                return Resultado(ok=False, codigo=500, id=registro.id)
-            if resultado_mail in ("deshabilitado", "en_curso"):
-                # "en_curso": otro proceso ya lo está enviando; no se manda dos veces.
-                return self._exito(registro)
-            registro = replace(registro, estado_mail="enviado")
-        self._enviar_confirmacion(registro)
+        # La respuesta no espera al SMTP (#179): la cotización ya está guardada y el envío queda
+        # en el despachador. Si el mail falla, la fila sigue "pendiente" para reenviar-pendientes.
+        self._despachar(lambda: self._envio.pendientes(registro))
         return self._exito(registro)
+
+    def _despachar(self, trabajo: Callable[[], None]) -> None:
+        if self._despachador is None:
+            trabajo()
+        else:
+            self._despachador.despachar(trabajo)
 
     def _chequeos_previos(
         self, entrada: Entrada, ahora: datetime, ip_hash: str
@@ -310,61 +298,6 @@ class RegistrarCotizacion:
         if valor is None:
             return None, ""
         return valor.monto, valor.version
-
-    def _enviar_madypack(
-        self, registro: Registro
-    ) -> Literal["enviado", "deshabilitado", "en_curso", "fallo"]:
-        assert registro.id is not None
-        if not self._politica.mail_habilitado or self._correo is None:
-            log.warning("mail no enviado (MAIL_HABILITADO=false) id=%s", registro.id)
-            return "deshabilitado"
-        ahora = self._reloj.ahora()
-        if not self._repo.reclamar(registro.id, "mail", ahora + LEASE_ENVIO, ahora):
-            return "en_curso"
-        try:
-            self._correo.enviar(mensaje_madypack(registro, self._politica.destino))
-        except ErrorDeEnvio as exc:
-            self._repo.terminar(registro.id, "mail", exito=False)
-            log.error(
-                "falló el envío del mail a MadyPack id=%s tipo=%s codigo=%s detalle=%s",
-                registro.id,
-                exc.tipo,
-                exc.codigo,
-                exc.detalle or "-",
-            )
-            return "fallo"
-        self._repo.terminar(registro.id, "mail", exito=True)
-        return "enviado"
-
-    def _enviar_confirmacion(self, registro: Registro) -> None:
-        assert registro.id is not None
-        if registro.estado_confirmacion in ("enviada", "no_aplica"):
-            return
-        # Con MAIL_CONFIRMACION=false no se envía nada, tampoco en una repetición cuya fila ya
-        # estaba en "pendiente" (creada antes del cambio de la variable).
-        if not self._politica.confirma_al_cliente(registro.canal_entrada == "correo"):
-            return
-        if not self._politica.mail_habilitado or self._correo is None:
-            return
-        ahora = self._reloj.ahora()
-        if not confirmacion_permitida(self._repo, registro.cotizacion.email, ahora):
-            log.warning("tope de confirmaciones por dirección alcanzado id=%s", registro.id)
-            return
-        if not self._repo.reclamar(registro.id, "confirmacion", ahora + LEASE_ENVIO, ahora):
-            return
-        try:
-            self._correo.enviar(mensaje_al_cliente(registro, self._politica.respuestas))
-        except ErrorDeEnvio as exc:
-            self._repo.terminar(registro.id, "confirmacion", exito=False)
-            log.error(
-                "falló la confirmación al cliente id=%s tipo=%s codigo=%s detalle=%s",
-                registro.id,
-                exc.tipo,
-                exc.codigo,
-                exc.detalle or "-",
-            )
-            return
-        self._repo.terminar(registro.id, "confirmacion", exito=True)
 
     def _clave(self, entrada: Entrada, contenido: Mapping[str, object], ahora: datetime) -> str:
         """Clave del Idempotency-Key si vino; si no, huella del contenido dentro de una
