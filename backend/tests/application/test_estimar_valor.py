@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
+from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.use_cases.estimar_valor import (
     CanalSinEstrategia,
     EstimarValorConversion,

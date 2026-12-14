@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from application.cotizaciones.mensajes import url_whatsapp
+from application.cotizaciones.mappers.mensajes import url_whatsapp
 from infrastructure.fastapi.app import crear_app
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo

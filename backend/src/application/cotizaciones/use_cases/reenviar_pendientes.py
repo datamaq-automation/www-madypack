@@ -13,7 +13,7 @@ from datetime import timedelta
 
 from application.cotizaciones.dtos import Registro, TipoEnvio
 from application.cotizaciones.gateways import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
-from application.cotizaciones.mensajes import mensaje_al_cliente, mensaje_madypack
+from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
 from application.cotizaciones.use_cases.registrar_cotizacion import confirmacion_permitida
 
 log = logging.getLogger("cotizaciones.reenvio")

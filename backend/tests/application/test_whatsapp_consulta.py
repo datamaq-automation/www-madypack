@@ -8,7 +8,7 @@ El mensaje del cliente no se repite en el correo.
 
 from __future__ import annotations
 
-from application.cotizaciones.mensajes import url_whatsapp
+from application.cotizaciones.mappers.mensajes import url_whatsapp
 from application.cotizaciones.use_cases.registrar_cotizacion import Entrada
 from tests.application.test_registrar import _caso, _politica
 
