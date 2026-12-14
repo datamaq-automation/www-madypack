@@ -16,9 +16,6 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from adapters.cotizaciones.api.endurecimiento import LimiteCuerpo, NoGuardarEnCache
-from adapters.cotizaciones.api.ip_cliente import IpConfig, parsear_redes
-from adapters.cotizaciones.api.rutas import crear_router
 from adapters.cotizaciones.correo.smtp import CorreoSMTP
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from adapters.cotizaciones.resenas.google_places import (
@@ -42,6 +39,9 @@ from application.cotizaciones.use_cases.registrar_cotizacion import Politica, Re
 from domain.cotizaciones.services import configuracion_publica, widget_del_sitio
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
+from infrastructure.fastapi.endurecimiento import LimiteCuerpo, NoGuardarEnCache
+from infrastructure.fastapi.ip_cliente import IpConfig, parsear_redes
+from infrastructure.fastapi.routers.cotizaciones import crear_router
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.operacion.version import commit_desplegado
 from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes

@@ -15,8 +15,6 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
-from adapters.cotizaciones.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
-from adapters.cotizaciones.api.ip_cliente import IpConfig, ip_del_cliente
 from adapters.cotizaciones.view_models.presentacion import PRESENTACION_VIGENTE
 from application.cotizaciones.dtos import CanalEntrada, Resultado
 from application.cotizaciones.gateways import FuenteResenas
@@ -25,6 +23,8 @@ from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.registrar_cotizacion import Entrada, RegistrarCotizacion
 from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.cotizaciones.value_objects import DesgloseIva, Resenas
+from infrastructure.fastapi.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
+from infrastructure.fastapi.ip_cliente import IpConfig, ip_del_cliente
 
 log = logging.getLogger("cotizaciones")
 _CLAVE_IDEMPOTENCIA = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
