@@ -137,9 +137,10 @@ def test_el_mensaje_de_minimo_lleva_el_total_y_el_enlace(tmp_path: Path) -> None
 
 
 def test_index_usa_el_modulo_y_no_repite_las_reglas() -> None:
+    # Carga dinámica dentro de try (el listener de envío no depende del import): mismo módulo.
     assert (
-        "import { mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo } "
-        'from "/assets/js/cotizacion/formulario.js";' in INDEX
+        'await import("/assets/js/cotizacion/formulario.js")' in INDEX
+        and "textoMinimo, esTotalBajo } = await import" in INDEX
     )
     assert (
         '"/assets/js/cotizacion/formulario.js":"/assets/js/cotizacion/formulario.js?v=__VERSION__"'
