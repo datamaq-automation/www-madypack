@@ -42,7 +42,7 @@ echo "== ruff check"
 echo "== ruff format --check"
 "$PY" -m ruff format --check --no-cache .
 echo "== mypy"
-"$PY" -m mypy --cache-dir=/dev/null
+"$PY" -m mypy --cache-dir="${MYPY_CACHE_DIR:-/dev/null}"
 if [ "$rapido" -eq 1 ]; then
   echo "== CI local (rápido: sin pytest ni eslint) OK"
   exit 0
