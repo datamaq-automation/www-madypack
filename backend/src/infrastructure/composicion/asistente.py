@@ -9,7 +9,7 @@ from collections.abc import Callable
 from fastapi import APIRouter, Request
 
 from adapters.asistente.controllers.api import crear_router_asistente
-from adapters.asistente.faq_yaml import cargar_faq, cargar_textos
+from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
 from application.asistente.use_cases.conversar import Conversar
 from application.cotizaciones.gateways import (
     FuentePrecios,

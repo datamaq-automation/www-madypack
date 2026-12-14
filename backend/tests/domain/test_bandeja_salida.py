@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from adapters.cotizaciones.bandeja.memoria import BandejaDeSalidaEnMemoria
+from adapters.cotizaciones.gateways.bandeja.memoria import BandejaDeSalidaEnMemoria
 from domain.cotizaciones.exceptions import ConflictoDeCuerpo
 from domain.cotizaciones.services import proximo_intento
 from domain.cotizaciones.value_objects import INTENTOS_MAXIMOS, Estado

@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 import yaml
 
-from adapters.precios.parametros_precios import ParametrosDePrecios
+from adapters.precios.gateways.parametros_precios import ParametrosDePrecios
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo

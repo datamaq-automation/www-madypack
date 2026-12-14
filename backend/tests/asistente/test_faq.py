@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from adapters.asistente.faq_yaml import CONTENIDO, cargar_faq
+from adapters.asistente.gateways.faq_yaml import CONTENIDO, cargar_faq
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.services import IndiceFaq, normalizar
 from domain.asistente.value_objects import REQUERIDOS, PreguntaFrecuente, Slots

@@ -20,7 +20,7 @@ import inspect
 from collections.abc import Callable
 from typing import cast
 
-from adapters.cotizaciones.precios.sin_precios import SinPrecios
+from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
 from application.cotizaciones.gateways import ConfiguracionDePrecios
 from domain.catalogo.services import todas_las_combinaciones
 

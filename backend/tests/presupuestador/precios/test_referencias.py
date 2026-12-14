@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from adapters.precios.referencias import (
+from adapters.precios.gateways.referencias import (
     ReferenciaAutomatica,
     ReferenciaManual,
     normalizar_fila,

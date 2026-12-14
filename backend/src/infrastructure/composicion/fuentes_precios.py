@@ -28,9 +28,9 @@ from adapters.costeo.parametros_yaml import (
     ParametrosInvalidos,
     ruta_desde_entorno,
 )
-from adapters.cotizaciones.precios.correspondencia import cargar_correspondencia
-from adapters.cotizaciones.precios.precios_xubio import ClienteXubioHttp, PreciosXubio
-from adapters.cotizaciones.precios.sin_precios import SinPrecios
+from adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
+from adapters.cotizaciones.gateways.precios.precios_xubio import ClienteXubioHttp, PreciosXubio
+from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
 from application.cotizaciones.gateways import FuentePrecios
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad

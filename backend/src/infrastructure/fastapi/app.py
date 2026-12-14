@@ -16,13 +16,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from adapters.cotizaciones.correo.smtp import CorreoSMTP
-from adapters.cotizaciones.resenas.google_places import (
+from adapters.cotizaciones.gateways.correo.smtp import CorreoSMTP
+from adapters.cotizaciones.gateways.resenas.google_places import (
     ClientePlacesHttp,
     ResenasGooglePlaces,
     SinResenas,
 )
-from adapters.cotizaciones.verificacion.turnstile import VerificadorTurnstile
+from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
 from application.cotizaciones.gateways import (
     ConfiguracionDePrecios,
     Correo,

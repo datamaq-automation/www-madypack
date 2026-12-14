@@ -86,22 +86,23 @@ def test_la_herencia_no_supera_la_profundidad_maxima() -> None:
 # Las consultas a un diccionario de un adaptador o de un valor son la API del puerto; los
 # ajustes de margen delegan en el ajuste lineal compartido. Un intermediario nuevo falla.
 EXCEPCIONES_NOMBRADAS: dict[str, str] = {
-    "adapters/cotizaciones/bandeja/memoria.py:BandejaDeSalidaEnMemoria.obtener": (
+    "adapters/cotizaciones/gateways/bandeja/memoria.py:BandejaDeSalidaEnMemoria.obtener": (
         "consulta por clave del puerto de la bandeja"
     ),
-    "adapters/cotizaciones/precios/correspondencia.py:Correspondencia.codigo": (
+    "adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia.codigo": (
         "consulta del índice de correspondencia"
     ),
-    "adapters/cotizaciones/precios/correspondencia.py:Correspondencia.producto_id": (
+    "adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia.producto_id": (
         "consulta del índice de correspondencia"
     ),
-    "adapters/cotizaciones/precios/correspondencia.py:Correspondencia.sku": (
+    "adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia.sku": (
         "consulta del índice de correspondencia por SKU"
     ),
-    "adapters/cotizaciones/xubio/clientes_presupuestos_memoria.py:ClientesEnMemoria.buscar": (
-        "consulta por identificación del puerto de clientes"
-    ),
-    "adapters/precios/valores_lista.py:ValoresEnMemoria.contenido": (
+    (
+        "adapters/cotizaciones/gateways/xubio/"
+        "clientes_presupuestos_memoria.py:ClientesEnMemoria.buscar"
+    ): ("consulta por identificación del puerto de clientes"),
+    "adapters/precios/gateways/valores_lista.py:ValoresEnMemoria.contenido": (
         "consulta por clave del puerto de valores de la lista"
     ),
     "adapters/costeo/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
