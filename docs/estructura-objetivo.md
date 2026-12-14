@@ -7,8 +7,7 @@ Decisión del dueño (12/12/2026): `www-madypack` adopta la estructura de la pla
 (`datamaq-automation/spec/backend/srs-spec-backend-fastapi.md`, sección 4.3): cuatro capas bajo `src/`, con cada
 bounded context dentro de cada capa.
 
-Estado: **objetivo**, no realidad. Las rutas que aún no existen están marcadas como xfail en el test y se desmarcan
-cuando cada fase las mueve.
+Estado: **implementado** (lotes 1 a 4 sobre `backend/src/`). El movimiento final a `src/` y `public/` en la raíz queda para el lote final con autorización del dueño.
 
 ## Árbol
 
@@ -39,14 +38,15 @@ backend/src/
     presupuestos/
     integracion_xubio/
   infrastructure/                  CÍRCULO 4: frameworks y drivers
-    fastapi/                       app.py y routers (thin controllers)
-    settings/                      config.py (Settings), logger
+    fastapi/                       app.py, routers/, endurecimiento.py, ip_cliente.py
+    sqlite/                        persistencia SQLite (sqlite.py, esquema.py, asistente.py)
+    settings/                      config.py (Ajustes), logger.py
     operacion/                     comandos de respaldo, exportes, purga y correo (decisión M3)
     composicion/                   raíz de composición (decisión M2)
 ```
 
-Los nombres de las subcarpetas de cada capa se mantienen en la primera migración (`use_cases/`, `dtos/`,
-`controllers/`, etc. de la plantilla no se exigen todavía). Lo que se fija aquí son las capas y los contextos.
+Las subcarpetas `use_cases/`, `dtos/`, `mappers/`, `gateways/`, `controllers/` y `view_models/` ya están adoptadas
+y validadas por `test_estructura.py`.
 
 ## Decisiones de mapeo
 
@@ -114,7 +114,10 @@ como xfail; una que existe lo pasa.
 - `src/adapters/presupuestos/`
 - `src/adapters/integracion_xubio/`
 - `src/infrastructure/fastapi/`
+- `src/infrastructure/fastapi/routers/`
+- `src/infrastructure/sqlite/`
 - `src/infrastructure/settings/config.py`
+- `src/infrastructure/settings/logger.py`
 - `src/infrastructure/operacion/`
 - `src/infrastructure/composicion/`
 
