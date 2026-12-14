@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.precios.pedido_minimo import (
+from domain.precios.events import (
     TarifaDosPartes,
     cargo_fijo_por_pedido,
     pedido_minimo,
