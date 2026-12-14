@@ -190,3 +190,28 @@ def test_los_archivos_de_domain_usan_los_nombres_de_la_plantilla(contexto: str) 
         f"domain/{contexto} tiene archivos con nombre fuera de la plantilla; renombrarlos o "
         f"documentarlos en «{SECCION_EXCEPCIONES}» de {DOC.name}"
     )
+
+
+_SUBCARPETAS_APPLICATION = frozenset({"use_cases", "dtos", "mappers", "gateways"})
+_SUBCARPETAS_ADAPTERS = frozenset({"controllers", "presenters", "view_models", "gateways"})
+
+
+def _archivos_fuera_de_subcarpetas(capa: str, permitidas: frozenset[str]) -> list[str]:
+    base = SRC / capa
+    fuera: list[str] = []
+    for archivo in _archivos(base):
+        rel = archivo.relative_to(base).parts
+        if len(rel) == 1 and rel[0] == "__init__.py":
+            continue
+        if len(rel) >= 2 and (rel[1] == "__init__.py" or rel[1] in permitidas):
+            continue
+        fuera.append(f"{capa}/{'/'.join(rel)}")
+    return fuera
+
+
+def test_los_archivos_de_application_usan_subcarpetas_objetivo() -> None:
+    assert _archivos_fuera_de_subcarpetas("application", _SUBCARPETAS_APPLICATION) == []
+
+
+def test_los_archivos_de_adapters_usan_subcarpetas_objetivo() -> None:
+    assert _archivos_fuera_de_subcarpetas("adapters", _SUBCARPETAS_ADAPTERS) == []
