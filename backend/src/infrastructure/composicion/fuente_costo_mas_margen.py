@@ -17,7 +17,7 @@ from adapters.costeo.parametros_yaml import (
     ruta_desde_entorno,
 )
 from adapters.precios.parametros_precios import ParametrosDePrecios
-from application.costeo.costo_de_combinacion import CostoDeCombinacion
+from application.costeo.use_cases.costo_de_combinacion import CostoDeCombinacion
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from domain.costeo.services import Costeador
 
