@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from application.cotizaciones.modelos import Registro
+from application.cotizaciones.dtos import Registro
 from domain.cotizaciones.value_objects import Atribucion, Cotizacion, LineaBolsa
 
 AHORA = datetime(2026, 10, 22, 12, 0, tzinfo=UTC)

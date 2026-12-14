@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from application.cotizaciones.modelos import Registro
+from application.cotizaciones.dtos import Registro
 from tests.adapters.test_sqlite import _registro
 
 

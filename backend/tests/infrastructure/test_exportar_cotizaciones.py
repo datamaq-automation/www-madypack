@@ -17,7 +17,7 @@ from typing import cast
 import pytest
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from application.cotizaciones.modelos import Registro
+from application.cotizaciones.dtos import Registro
 from domain.cotizaciones.services import dia_de_ayer
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 from infrastructure.operacion.exportar_cotizaciones import (

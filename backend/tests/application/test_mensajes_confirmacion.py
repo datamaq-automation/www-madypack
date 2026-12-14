@@ -5,13 +5,13 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from html import escape
 
+from application.cotizaciones.dtos import Registro
 from application.cotizaciones.mensajes import (
     WHATSAPP_MENSAJE,
     mensaje_confirmacion,
     mensaje_madypack,
     url_whatsapp,
 )
-from application.cotizaciones.modelos import Registro
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)

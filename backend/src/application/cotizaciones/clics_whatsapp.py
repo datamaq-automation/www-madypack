@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from application.cotizaciones.puertos import Reloj, RepositorioCotizaciones
+from application.cotizaciones.gateways import Reloj, RepositorioCotizaciones
 from domain.cotizaciones.services import canal_de
 
 log = logging.getLogger("cotizaciones")

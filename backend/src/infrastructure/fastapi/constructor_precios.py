@@ -21,7 +21,7 @@ from collections.abc import Callable
 from typing import cast
 
 from adapters.cotizaciones.precios.sin_precios import SinPrecios
-from application.cotizaciones.puertos import ConfiguracionDePrecios
+from application.cotizaciones.gateways import ConfiguracionDePrecios
 from domain.catalogo.services import todas_las_combinaciones
 
 VARIABLE = "PRECIOS_CONSTRUCTOR"

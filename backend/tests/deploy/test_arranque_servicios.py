@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from application.cotizaciones.modelos import Registro
+from application.cotizaciones.dtos import Registro
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 from infrastructure.settings.config import RAIZ_REPO
 

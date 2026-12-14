@@ -7,7 +7,7 @@ from html import escape
 from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
-from application.cotizaciones.modelos import Mensaje, Registro
+from application.cotizaciones.dtos import Mensaje, Registro
 from domain.cotizaciones.value_objects import Cotizacion
 
 ZONA_LOCAL = ZoneInfo("America/Argentina/Buenos_Aires")

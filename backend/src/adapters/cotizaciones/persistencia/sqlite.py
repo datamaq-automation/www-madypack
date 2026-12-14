@@ -21,7 +21,7 @@ from adapters.cotizaciones.persistencia.utiles import (
     _iso_fijo,
     _modo_privado,
 )
-from application.cotizaciones.modelos import (
+from application.cotizaciones.dtos import (
     Registro,
 )
 from domain.cotizaciones.services import dia_de_negocio, vencimientos

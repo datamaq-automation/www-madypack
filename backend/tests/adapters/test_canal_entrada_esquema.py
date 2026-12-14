@@ -11,7 +11,7 @@ from typing import cast
 import pytest
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from application.cotizaciones.modelos import CANALES_ENTRADA, CanalEntrada
+from application.cotizaciones.dtos import CANALES_ENTRADA, CanalEntrada
 from tests.adapters.test_sqlite import _registro
 
 
