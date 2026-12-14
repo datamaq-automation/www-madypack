@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from adapters.cotizaciones.precios.correspondencia import Correspondencia
-from adapters.cotizaciones.precios.precios_xubio import (
+from adapters.cotizaciones.gateways.precios.correspondencia import Correspondencia
+from adapters.cotizaciones.gateways.precios.precios_xubio import (
     ClienteXubioHttp,
     ErrorListaPrecios,
     PreciosXubio,

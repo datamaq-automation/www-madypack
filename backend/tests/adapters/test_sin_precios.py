@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Fuente de precios por defecto: siempre sin precio, así el valor queda null."""
 
-from adapters.cotizaciones.precios.sin_precios import SinPrecios
+from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
 from application.cotizaciones.gateways import FuentePrecios
 from domain.catalogo.value_objects import (
     LOGOS,

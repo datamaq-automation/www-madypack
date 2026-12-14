@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from adapters.precios.productos_xubio import (
+from adapters.precios.gateways.productos_xubio import (
     ErrorProductosXubio,
     ProductosXubioHttp,
 )

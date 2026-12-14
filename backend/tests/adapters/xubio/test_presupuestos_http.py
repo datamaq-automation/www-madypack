@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from adapters.cotizaciones.xubio.clientes_http import ClienteLeido
-from adapters.cotizaciones.xubio.presupuestos_http import (
+from adapters.cotizaciones.gateways.xubio.clientes_http import ClienteLeido
+from adapters.cotizaciones.gateways.xubio.presupuestos_http import (
     ErrorPresupuestosXubio,
     LineaParaXubio,
     MaestroFaltante,

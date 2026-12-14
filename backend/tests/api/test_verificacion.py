@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from adapters.cotizaciones.verificacion.turnstile import VerificadorTurnstile
+from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
 from infrastructure.fastapi.app import construir_verificador, crear_app
 from infrastructure.settings.config import Ajustes
 from tests.api.test_rutas import JSON, _ajustes, _cliente, _envio, _filas

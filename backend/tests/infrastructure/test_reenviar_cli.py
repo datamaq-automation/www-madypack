@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from adapters.cotizaciones.correo.smtp import CorreoSMTP
+from adapters.cotizaciones.gateways.correo.smtp import CorreoSMTP
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from adapters.cotizaciones.xubio.clientes_presupuestos_memoria import (
+from adapters.cotizaciones.gateways.xubio.clientes_presupuestos_memoria import (
     ClientesEnMemoria,
     ConflictoDePresupuesto,
     PresupuestosEnMemoria,

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 import yaml
 
-from adapters.precios.parametros_precios import ParametrosDePrecios
+from adapters.precios.gateways.parametros_precios import ParametrosDePrecios
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad, Combinacion
