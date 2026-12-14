@@ -39,13 +39,14 @@ jobs:
           set -euo pipefail
           uv python install 3.12
           echo "$(dirname "$(uv python find 3.12)")" >> "$GITHUB_PATH"
-      # actions/setup-node v7.2.0 (Node 20, mínimo de package.json)
+      # actions/setup-node v7.2.0 (Node 20, mínimo de scripts/node/package.json)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "20"
           cache: "npm"
+          cache-dependency-path: scripts/node/package-lock.json
       - name: Dependencias de lint (npm ci)
-        run: npm ci --ignore-scripts
+        run: npm ci --prefix scripts/node --ignore-scripts
       - name: Instalar age (pruebas de respaldo cifrado en CI_ESTRICTO)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends age
       # CI_ESTRICTO=1: ESLint y htmlhint no se omiten; si falta algo del lint, el job falla en vez de

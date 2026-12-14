@@ -1,4 +1,2 @@
-package.json export-ignore
-package-lock.json export-ignore
-eslint.config.mjs export-ignore
+scripts/node/ export-ignore
 .gitattributes export-ignore

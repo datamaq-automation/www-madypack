@@ -57,9 +57,10 @@ def escenario(tmp_path: Path) -> tuple[Path, Path, Path]:
     _git(trabajo, tmp_path, "init", "-q", "-b", "main")
     (trabajo / "docs").mkdir()
     (trabajo / "README.md").write_text("hola\n")
+    (trabajo / "scripts" / "node").mkdir(parents=True)
     paquete = '{"name": "prueba", "version": "1.0.0", "private": true}'
-    (trabajo / "package.json").write_text(paquete + "\n")
-    (trabajo / "package-lock.json").write_text(
+    (trabajo / "scripts" / "node" / "package.json").write_text(paquete + "\n")
+    (trabajo / "scripts" / "node" / "package-lock.json").write_text(
         '{"name": "prueba", "version": "1.0.0", "lockfileVersion": 3, "requires": true, '
         '"packages": {"": {"name": "prueba", "version": "1.0.0"}}}\n'
     )
@@ -197,8 +198,8 @@ def test_instala_las_dependencias_de_node_en_cada_clon(
     codigo, salida = _verificar(espejo, nuevo, reglas, "--ci", "true")
     assert codigo == 0, salida
     assert sorted(registro.read_text().splitlines()) == [
-        "clon-develop ci --ignore-scripts --no-audit --no-fund",
-        "clon-main ci --ignore-scripts --no-audit --no-fund",
+        "clon-develop ci --prefix scripts/node --ignore-scripts --no-audit --no-fund",
+        "clon-main ci --prefix scripts/node --ignore-scripts --no-audit --no-fund",
     ]
 
 

@@ -100,8 +100,8 @@ for rama in main develop; do
   if ! git clone -q --no-local --branch "$rama" "$nuevo" "$ci_dir" 2> "$tmp/clon-$rama.log"; then
     mal "no se pudo clonar la punta nueva de $rama"; continue
   fi
-  if [ -f "$ci_dir/package-lock.json" ] \
-    && ! (cd "$ci_dir" && npm ci --ignore-scripts --no-audit --no-fund) > "$tmp/npm-$rama.log" 2>&1; then
+  if [ -f "$ci_dir/scripts/node/package-lock.json" ] \
+    && ! (cd "$ci_dir" && npm ci --prefix scripts/node --ignore-scripts --no-audit --no-fund) > "$tmp/npm-$rama.log" 2>&1; then
     mal "npm ci en la punta nueva de $rama"; tail -5 "$tmp/npm-$rama.log"; continue
   fi
   if (cd "$ci_dir" && bash -c "$ci") > "$tmp/ci-$rama.log" 2>&1; then
