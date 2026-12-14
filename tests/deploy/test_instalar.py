@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Pruebas de deploy/instalar.sh en una carpeta temporal. No toca servicios ni servidores reales:
-systemctl y /api/salud son dobles locales."""
+systemctl y /api/health son dobles locales."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def entorno(tmp_path: Path) -> Iterator[Entorno]:
 
     class Salud(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            if self.path != "/api/salud":
+            if self.path != "/api/health":
                 self.send_response(404)
                 self.end_headers()
                 return
@@ -341,7 +341,7 @@ def test_argumentos_maliciosos_salen_con_uso(
         {"MADY_SERVICIO": "../otro"},
         {"MADY_SERVICIO": "madypack-staging"},
         {"MADY_PUERTO": "abc"},
-        {"MADY_SALUD_URL": "http://ejemplo.test/api/salud"},
+        {"MADY_SALUD_URL": "http://ejemplo.test/api/health"},
         {"MADY_CONSERVAR": "0"},
         {"MADY_USAR_SUDO": "si"},
     ],

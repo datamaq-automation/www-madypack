@@ -124,7 +124,7 @@ def test_el_instalador_de_produccion_lee_la_config_de_etc_madypack() -> None:
 
 def test_el_ejemplo_trae_el_servicio_y_el_puerto_que_confirmo_devops() -> None:
     """madypack.service escucha en 127.0.0.1:8001 (ExecStart). Si el puerto del ejemplo no coincide
-    con el de la unidad, el chequeo de /api/salud del instalador nunca ve el commit nuevo."""
+    con el de la unidad, el chequeo de /api/health del instalador nunca ve el commit nuevo."""
     texto = _config()
     assert re.search(r"^MADY_SERVICIO=madypack\.service$", texto, flags=re.MULTILINE)
     assert re.search(r"^MADY_PUERTO=8001$", texto, flags=re.MULTILINE)

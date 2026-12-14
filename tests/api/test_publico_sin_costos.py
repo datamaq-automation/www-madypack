@@ -77,4 +77,4 @@ def test_la_version_se_guarda_en_la_base_pero_no_sale_al_publico(tmp_path: Path)
 
 def test_salud_no_expone_costos_ni_version(tmp_path: Path) -> None:
     cliente, _, _ = _cliente(tmp_path, fuente_precios=Configuracion())
-    _sin_prohibidas(cliente.get("/api/salud").json())
+    _sin_prohibidas(cliente.get("/api/health").json())

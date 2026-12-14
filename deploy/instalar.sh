@@ -27,7 +27,7 @@ MADY_CONSERVAR="${MADY_CONSERVAR:-5}" # releases viejos que se conservan además
 MADY_PYTHON="${MADY_PYTHON:-python3.12}"
 MADY_SYSTEMCTL="${MADY_SYSTEMCTL:-/usr/bin/systemctl}"
 MADY_USAR_SUDO="${MADY_USAR_SUDO:-1}" # 1: systemctl con "sudo -n" (regla de sudoers acotada)
-MADY_SALUD_URL="${MADY_SALUD_URL:-}"  # por defecto http://127.0.0.1:$MADY_PUERTO/api/salud
+MADY_SALUD_URL="${MADY_SALUD_URL:-}"  # por defecto http://127.0.0.1:$MADY_PUERTO/api/health
 MADY_REINTENTOS="${MADY_REINTENTOS:-15}"
 MADY_ESPERA="${MADY_ESPERA:-2}"
 
@@ -103,10 +103,10 @@ command -v sed >/dev/null 2>&1 || die "hace falta sed"
 MADY_INCOMING="${MADY_INCOMING:-$MADY_RAIZ/incoming}"
 [[ "$MADY_INCOMING" =~ ^/[A-Za-z0-9/._-]+$ ]] || die "MADY_INCOMING debe ser una ruta absoluta simple"
 if [ -z "$MADY_SALUD_URL" ]; then
-  MADY_SALUD_URL="http://127.0.0.1:$MADY_PUERTO/api/salud"
+  MADY_SALUD_URL="http://127.0.0.1:$MADY_PUERTO/api/health"
 fi
-[[ "$MADY_SALUD_URL" =~ ^http://127\.0\.0\.1:[0-9]+/api/salud$ ]] \
-  || die "MADY_SALUD_URL debe apuntar a 127.0.0.1 y a /api/salud"
+[[ "$MADY_SALUD_URL" =~ ^http://127\.0\.0\.1:[0-9]+/api/health$ ]] \
+  || die "MADY_SALUD_URL debe apuntar a 127.0.0.1 y a /api/health"
 
 # Validación de IDs de medición (opcionales; si están presentes deben cumplir su formato)
 if [ -n "${MADY_GA4:-}" ] && ! [[ "$MADY_GA4" =~ ^G-[A-Z0-9]+$ ]]; then
@@ -177,7 +177,7 @@ reiniciar() {
 }
 
 verificar_salud() {
-  # Espera a que /api/salud reporte el commit pedido (el valor ya fue validado como hexadecimal).
+  # Espera a que /api/health reporte el commit pedido (el valor ya fue validado como hexadecimal).
   local i cuerpo
   for ((i = 1; i <= MADY_REINTENTOS; i++)); do
     cuerpo="$(curl -fsS --max-time 5 "$MADY_SALUD_URL" 2>/dev/null || true)"

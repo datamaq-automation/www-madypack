@@ -19,7 +19,7 @@
 #   modo Report-Only irá como `Header always set` en este mismo bloque, nunca en el .htaccess (ver
 #   docs/verificacion-ciberdefensa.md §4).
 # - Requiere mod_ssl, mod_proxy, mod_proxy_http, mod_headers, mod_rewrite (para las redirecciones) y
-#   mod_authz_host (para `Require ip` de /api/salud);
+#   mod_authz_host (para `Require ip` de /api/health);
 #   mod_mime, mod_deflate y mod_expires son opcionales (sus bloques solo actúan si están cargados).
 #
 # CONSERVAR del vhost real (no se copian aquí; DevOps lo tiene respaldado). Del vhost actual de
@@ -107,9 +107,9 @@
     ProxyPassReverse /api/       http://127.0.0.1:8001/api/
     RequestHeader set X-Forwarded-Proto "https"
 
-    # /api/salud devuelve el commit desplegado: queda solo local (activo en el vhost instalado, según la
+    # /api/health devuelve el commit desplegado: queda solo local (activo en el vhost instalado, según la
     # comparación de DevOps del 22/11/2026). No rompe el despliegue: el instalador consulta 127.0.0.1:8001 directo.
-    <Location "/api/salud">
+    <Location "/api/health">
         Require ip 127.0.0.1 ::1
     </Location>
 

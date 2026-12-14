@@ -249,7 +249,7 @@ if [ "$codigo" -eq 0 ]; then
   echo "Producción desplegada: $commit. Verificación (solo lectura, para DevOps):"
   echo "   readlink /opt/apache/madypack/current"
   echo "   systemctl status madypack.service"
-  echo "   curl -s http://127.0.0.1:8001/api/salud"
+  echo "   curl -s http://127.0.0.1:8001/api/health"
 fi
 exit "$codigo"
 # SPDX-License-Identifier: AGPL-3.0-or-later

@@ -174,7 +174,7 @@ def _rutas_publicas(
     precios: Mapping[str, object] | None,
     configuracion: Mapping[str, object] | None,
 ) -> None:
-    @router.api_route("/salud", methods=["GET", "HEAD"])
+    @router.api_route("/health", methods=["GET", "HEAD"])
     def salud() -> dict[str, object]:
         # Solo lo necesario para verificar un despliegue: sin rutas ni versiones de librerías.
         # `precios`: qué fuente está activa y cuántas combinaciones tienen precio. Sin costos.

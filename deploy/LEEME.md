@@ -73,11 +73,11 @@ readlink /opt/apache/staging-madypack/current        # debe apuntar a releases/<
 systemctl status staging-madypack.service             # active (running)
 ```
 
-Verificar la salud por HTTPS. Staging no tiene Basic Auth (verificado por DevOps el 11/12/2026): `/api/salud` responde
+Verificar la salud por HTTPS. Staging no tiene Basic Auth (verificado por DevOps el 11/12/2026): `/api/health` responde
 200 sin credenciales, tanto por loopback como por Cloudflare.
 
 ```bash
-curl -fsS https://staging.madypack.com.ar/api/salud | grep -o '"commit":"[0-9a-f]*"'
+curl -fsS https://staging.madypack.com.ar/api/health | grep -o '"commit":"[0-9a-f]*"'
 ```
 
 El `commit` que devuelve debe ser el del paquete enviado. Además, un GET a `/api/cotizaciones` debe responder desde el backend con `303`:
@@ -93,7 +93,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://staging.madypack.com.ar/api/cot
 sudo /usr/local/sbin/madypack-staging-install --revertir <COMMIT_ANTERIOR>
 ```
 
-Sale con 0 si el release anterior quedó activo y responde con su commit en `/api/salud`; con 1 si no hay ese
+Sale con 0 si el release anterior quedó activo y responde con su commit en `/api/health`; con 1 si no hay ese
 release o el chequeo falló (revisar el servicio a mano). Requiere que la copia instalada en `/usr/local/sbin`
 sea la versión con `--revertir` (copiar otra vez `deploy/instalar.sh` si hace falta).
 
@@ -101,7 +101,7 @@ sea la versión con `--revertir` (copiar otra vez `deploy/instalar.sh` si hace f
 
 **Estado: pendiente de ejecución, con OK previo del dueño.** La corre el dueño como root, con la hoja de DevOps. Esto no
 se corrió. Es una prueba en el servidor de staging (reinicio de `staging-madypack.service`); no se hace en producción ni desde el agente de la
-orquestación. Las pruebas con dobles de `systemctl` y `/api/salud` están en `backend/tests/deploy/test_instalar.py`
+orquestación. Las pruebas con dobles de `systemctl` y `/api/health` están en `backend/tests/deploy/test_instalar.py`
 (`test_revertir_*`) y no reemplazan esta prueba real.
 
 Antes de empezar (la ruta `/opt/apache/staging-madypack` es la de `MADY_RAIZ` en el ejemplo del instalador; DevOps la confirma):
@@ -109,7 +109,7 @@ Antes de empezar (la ruta `/opt/apache/staging-madypack` es la de `MADY_RAIZ` en
 1. Confirmar que hay dos releases presentes: `ls /opt/apache/staging-madypack/releases` (el de `current` y uno anterior).
    Si no hay un release anterior, no se hace la prueba: primero se instala uno con `develop` como paso normal.
 2. Anotar el release activo: `readlink /opt/apache/staging-madypack/current` y el commit que responde
-   `curl -4 -s https://staging.madypack.com.ar/api/salud`.
+   `curl -4 -s https://staging.madypack.com.ar/api/health`.
 3. Tener a mano el commit anterior (el que está en `releases/`), y el OK del dueño en la terminal de DevOps.
 
 Pasos (comandos exactos, como root, sin sudo):
@@ -117,21 +117,21 @@ Pasos (comandos exactos, como root, sin sudo):
 ```bash
 /usr/local/sbin/madypack-staging-install --revertir <COMMIT_ANTERIOR>
 echo "exit=$?"
-curl -4 -s https://staging.madypack.com.ar/api/salud
+curl -4 -s https://staging.madypack.com.ar/api/health
 readlink /opt/apache/staging-madypack/current
 ```
 
 Criterio de salida:
 
 - `exit=0` del instalador.
-- `/api/salud` responde `estado` ok y `commit` igual a `<COMMIT_ANTERIOR>`.
+- `/api/health` responde `estado` ok y `commit` igual a `<COMMIT_ANTERIOR>`.
 - `current` apunta a `releases/<COMMIT_ANTERIOR>`.
-- Después, reinstalar el release más nuevo para dejar staging como estaba, y verificar de nuevo `/api/salud` con el
+- Después, reinstalar el release más nuevo para dejar staging como estaba, y verificar de nuevo `/api/health` con el
   commit nuevo. Opción 1 (si el árbol de `<COMMIT_NUEVO>` sigue en `releases/`, sin volver a copiar el paquete):
   `/usr/local/sbin/madypack-staging-install --revertir <COMMIT_NUEVO>`. Opción 2 (flujo normal, exige el paquete en el
   buzón de `incoming`): `madypack-staging-install <COMMIT_NUEVO>`.
 
-Si `exit=1` o `/api/salud` no responde el commit esperado: no seguir, revisar `systemctl status staging-madypack.service`
+Si `exit=1` o `/api/health` no responde el commit esperado: no seguir, revisar `systemctl status staging-madypack.service`
 y avisar a la orquestación con el registro.
 
 Plantilla de registro (completar y pegar en el issue de la prueba):
@@ -143,10 +143,10 @@ OK del dueño (fecha y dónde):
 Commit de origen (COMMIT_NUEVO):
 Commit de rollback (COMMIT_ANTERIOR):
 exit de --revertir:
-/api/salud antes (commit):
-/api/salud después del rollback (commit y estado):
+/api/health antes (commit):
+/api/health después del rollback (commit y estado):
 current apunta a:
-Reinstalación del commit nuevo (exit y /api/salud):
+Reinstalación del commit nuevo (exit y /api/health):
 Resultado (OK / FALLA / PARCIAL):
 Observaciones:
 ```
@@ -204,7 +204,7 @@ Qué hace, en orden:
 1. Job `rama`: falla si la referencia no es `refs/heads/develop`.
 2. Job `ci`: llama a `ci.yml` (ruff, mypy, pytest, eslint, htmlhint, pip-audit y gitleaks) sobre el commit de `develop`.
 3. Job `paquete`: arma `madypack-backend-<commit>.tar.gz` y su `.sha256` con `git archive` y `VERSION`, igual que en `ci.yml`.
-4. Job `desplegar`: corre en el environment `staging`. Verifica que el instalador de staging sea el de `deploy/instalar.sh` de ese commit, envía el paquete por stdin al wrapper forzado del servidor con `StrictHostKeyChecking=yes`, borra la llave y, como último paso, comprueba que `https://staging.madypack.com.ar/api/salud` contenga el commit y que `/` responda 200 (hasta 6 intentos, con 5 s de espera).
+4. Job `desplegar`: corre en el environment `staging`. Verifica que el instalador de staging sea el de `deploy/instalar.sh` de ese commit, envía el paquete por stdin al wrapper forzado del servidor con `StrictHostKeyChecking=yes`, borra la llave y, como último paso, comprueba que `https://staging.madypack.com.ar/api/health` contenga el commit y que `/` responda 200 (hasta 6 intentos, con 5 s de espera).
 
 **Aprobación del dueño.** El environment `staging` tiene como revisor al dueño. Hasta que lo apruebe, el job `desplegar` queda esperando y no tiene acceso a los secretos. El environment solo admite la rama `develop`.
 
@@ -238,7 +238,7 @@ Qué hace, en orden:
 3. Job `paquete`: arma `madypack-backend-<commit>.tar.gz` y su `.sha256`, igual que en staging.
 4. Job `desplegar`, en el environment `produccion`: verifica el instalador contra `PROD_INSTALADOR_SHA256`, comprueba la línea base del sitio con `scripts/verificar-sitio.sh --produccion`, envía el paquete por stdin al wrapper con `StrictHostKeyChecking=yes`, borra la llave y, al final, verifica el sitio hasta 6 veces con 10 s de espera. Si la verificación falla, el job termina con «desplegado; decidir rollback (madypack-install --revertir)».
 
-Nota: `/api/salud` de producción da 403 desde afuera, a propósito. El commit lo confirma la salida del instalador en el log del job.
+Nota: `/api/health` de producción da 403 desde afuera, a propósito. El commit lo confirma la salida del instalador en el log del job.
 
 **Aprobación del dueño.** El environment `produccion` tiene como revisor al dueño y solo admite `main`. Hasta que lo apruebe, el job `desplegar` queda esperando y no tiene acceso a los secretos.
 
@@ -262,7 +262,7 @@ ninguna llave de producción en GitHub (RFC #1 §7): el repo es de una cuenta pe
 completa y el plan gratuito no permite proteger `main` ni exigir aprobación. El job de Actions se evaluó y se retiró
 (vive en la historia: `9302816`, retirado en `6ca1fc0`). Estado al 05/11/2026: se desplegó cuatro veces a producción
 (`f143a07`, `829c117`, `538a626` y `ddb93e3`), el instalador terminó bien en las cuatro y DevOps verificó cada release (`current`,
-servicio activo, `/api/salud` con el commit). Ese mismo día se hizo el corte (sección siguiente): `madypack.com.ar` sirve
+servicio activo, `/api/health` con el commit). Ese mismo día se hizo el corte (sección siguiente): `madypack.com.ar` sirve
 el release activo. Antes del corte, instalar un release no cambiaba lo que ve el público; desde el corte, **cada despliegue
 de `main` cambia el sitio público**.
 
@@ -311,7 +311,7 @@ Corta en el primer problema, en este orden:
 3 el dueño no confirmó.
 
 **Qué pasa en el servidor.** El stream entra por `deploy-madypack` -> forced command (wrapper) -> `sudo` acotado -> instalador:
-verifica el SHA256, instala, reinicia **solo** `madypack.service`, espera que `/api/salud` devuelva el commit nuevo y, si
+verifica el SHA256, instala, reinicia **solo** `madypack.service`, espera que `/api/health` devuelva el commit nuevo y, si
 falla, vuelve al release anterior. Es la misma cadena que staging, con otros nombres.
 
 **Mismo script, otro nombre.** `instalar.sh` toma su configuración de `/etc/<nombre sin -install>/instalar.env`:
@@ -374,7 +374,7 @@ previo y explícito del dueño, usando `deploy/vhost-produccion.conf.ejemplo`. D
 **Estado: HECHO el 05/11/2026** (DevOps, con OK del dueño), con el release `538a626`. El vhost anterior quedó respaldado como
 `madypack.com.ar.conf.bak-corte-20261105_1158`. Verificado por DevOps y desde afuera con `curl -4`: portada 200 con las
 cabeceras de seguridad y sin `X-Robots-Tag`; `http://` -> 301 a `https://madypack.com.ar/`; `/contacto/` y `/quienes-somos/`
--> 301; `/prize` y `/wp-json/` -> 410; `robots.txt` y `sitemap.xml` 200; `/api/salud` desde afuera -> 403 y local -> 200; los
+-> 301; `/prize` y `/wp-json/` -> 410; `robots.txt` y `sitemap.xml` 200; `/api/health` desde afuera -> 403 y local -> 200; los
 atajos del panel, `/staging` y `/testing` siguen andando. Ese día se vieron tres defectos, corregidos en las plantillas de
 este repo (#58) y **aplicados en el servidor el 05/11/2026 por la tarde** (DevOps, con el release `ddb93e3`): las URL `.php`
 respondían **503** (el Apache del panel de hosting las manda a un FastCGI inactivo; ahora la regla de redirecciones les da 410), `www`
@@ -385,7 +385,7 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
 
 **Precondiciones (todas, antes de tocar el vhost).**
 1. Hay un primer despliegue sano: `readlink /opt/apache/madypack/current` apunta al commit esperado,
-   `systemctl status madypack.service` está activo y `curl -s http://127.0.0.1:8001/api/salud` devuelve ese commit.
+   `systemctl status madypack.service` está activo y `curl -s http://127.0.0.1:8001/api/health` devuelve ese commit.
 2. Contraseña SMTP cargada y prueba de envío a una casilla propia del dueño con código 0.
 3. Respaldo completo del WordPress (cuenta `<cuenta-del-hosting>`, a confirmar antes de tocar) **con restauración probada**.
 4. El archivo de redirecciones está en la ruta del `Include` (a confirmar por DevOps; por defecto
@@ -400,8 +400,8 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
    SSL, opciones de redirección). Después del corte **no se toca ese dominio desde el panel**: si pasara, se perdería la
    configuración del sitio nuevo hasta restaurarla (el WordPress ya no está para volver a mostrarse). El staging se mantiene
    igual, editado a mano. La plantilla de este repo y los respaldos del vhost permiten reponerlo.
-7. Decisiones del dueño (resueltas el 05/11/2026): `/api/salud` **solo local** (se descomenta el bloque `<Location
-   "/api/salud">` de la plantilla); campañas de Google Ads **pausadas el día del corte** y se reactivan cuando sus URL
+7. Decisiones del dueño (resueltas el 05/11/2026): `/api/health` **solo local** (se descomenta el bloque `<Location
+   "/api/health">` de la plantilla); campañas de Google Ads **pausadas el día del corte** y se reactivan cuando sus URL
    finales apunten al sitio nuevo; los IDs de GA4 y Meta **no bloquean el corte**: sin ellos la medición queda apagada (no
    se carga nada) y se activa después con un cambio en `frontend/index.html` (`MP_MEDICION`) y un despliegue (#51).
 
@@ -411,11 +411,11 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
    `<IfDefine SSL>`, `ServerAdmin`, los logs de domlogs, `RewriteOptions inherit`, los atajos del panel (`/webmail` y
    similares) y las redirecciones `/staging/` y `/testing/`. No se copian `DocumentRoot`, `SuexecUserGroup` ni
    `ScriptAlias /cgi-sys/`. En el bloque 443 el `<Directory>` lleva `Require all granted` (el ensayo en `prueba-corte` lo
-   deja restringido a localhost), y se descomenta el bloque de `/api/salud` (decisión del punto 7). Validar:
+   deja restringido a localhost), y se descomenta el bloque de `/api/health` (decisión del punto 7). Validar:
    `/opt/apache/bin/httpd -t`.
 3. Recargar con `systemctl reload httpd` (recarga elegante, sin cortar conexiones).
 4. Verificar desde afuera: portada 200 con las cabeceras de seguridad y **sin** `X-Robots-Tag`, las redirecciones del paso 5
-   de arriba, `/robots.txt` sin `Disallow: /`, `http://` -> 301 al apex, `www` -> 301 al apex, `/api/salud` -> 403 desde
+   de arriba, `/robots.txt` sin `Disallow: /`, `http://` -> 301 al apex, `www` -> 301 al apex, `/api/health` -> 403 desde
    afuera y 200 en `127.0.0.1:8001`, cualquier `.php` -> 410, y un envío real del formulario. El dueño purga la caché de
    Cloudflare en el panel y vigila los logs de 5xx unos minutos (los bots que buscan `/xmlrpc.php` o `/wp-login.php`
    daban 503 antes de la regla del `.php`; ahora dan 410).
@@ -440,13 +440,13 @@ con 0 si todo coincide, con 1 si algo falla. Cada falla dice qué ruta y qué se
 en el servidor o en las reglas, y después de cada despliegue:
 
 ```bash
-scripts/verificar-sitio.sh https://madypack.com.ar --produccion      # producción: indexable, /api/salud -> 403 desde afuera
+scripts/verificar-sitio.sh https://madypack.com.ar --produccion      # producción: indexable, /api/health -> 403 desde afuera
 scripts/verificar-sitio.sh https://staging.madypack.com.ar           # staging: debe mandar noindex
-scripts/verificar-sitio.sh https://staging.madypack.com.ar --commit <sha>   # además exige ese commit en /api/salud
+scripts/verificar-sitio.sh https://staging.madypack.com.ar --commit <sha>   # además exige ese commit en /api/health
 ```
 
-En producción el commit en servicio no se puede leer desde afuera (`/api/salud` es solo local); se ve con
-`curl -s http://127.0.0.1:8001/api/salud` en el servidor.
+En producción el commit en servicio no se puede leer desde afuera (`/api/health` es solo local); se ve con
+`curl -s http://127.0.0.1:8001/api/health` en el servidor.
 
 Espera, entre otras cosas: los 410 de WordPress y de todo `.php`, los 301 del mapa de redirecciones, que la consulta de los
 anuncios (`?gclid=`, `?utm_*`) quede antes del ancla, que `www` redirija al dominio sin `www`, que el formulario apunte a
@@ -585,9 +585,9 @@ B=/var/lib/madypack/madypack.db; T=$(date +%Y%m%d-%H%M%S)
 for s in "" -wal -shm; do [ -e "$B$s" ] && mv "$B$s" "$B.roto-$T$s"; done
 # 3. Poner el respaldo como base, del usuario madypack y 600.
 install -o madypack -g madypack -m 600 "$R" "$B"
-# 4. Arrancar y comprobar: /api/salud 200, y la misma cantidad de cotizaciones que en el paso 1.
+# 4. Arrancar y comprobar: /api/health 200, y la misma cantidad de cotizaciones que en el paso 1.
 systemctl start madypack.service
-curl -s http://127.0.0.1:8001/api/salud
+curl -s http://127.0.0.1:8001/api/health
 ```
 Después hay que revisar si quedaron mails pendientes: el comando `infrastructure.operacion.reenviar_pendientes` sin `--confirmar`
 solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`, root:root 0600). Con ese archivo en 0600 se corre con `systemd-run --quiet --pipe --wait --collect -p User=madypack -p Group=madypack -p EnvironmentFile=/etc/madypack/produccion.env /opt/apache/madypack/venv/bin/python -m …` (igual que la prueba en seco del export; confirmado por DevOps). No cargar el archivo con `. archivo` en un shell: lo ejecuta como código. La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
@@ -659,7 +659,7 @@ age -d -i ~/.config/madypack/respaldo-age.txt -o madypack-AAAAMMDD-HHMMSS.db mad
    - crea o actualiza `venv/` con `pip --only-binary=:all: --require-hashes` (solo si cambian los requisitos);
    - cambia `current` con `ln` + `mv -T` (atómico); Apache sigue el enlace sin recargar;
    - reinicia **solo** `staging-madypack.service` (root, sin sudo adicional);
-   - espera a que `http://127.0.0.1:8002/api/salud` responda con el commit nuevo;
+   - espera a que `http://127.0.0.1:8002/api/health` responda con el commit nuevo;
    - si falla, vuelve `current` al release anterior, reinicia y verifica; si también falla, sale con error;
    - si todo va bien, borra el paquete de incoming y conserva `MADY_CONSERVAR=3` releases (nunca el actual).
 
@@ -813,7 +813,7 @@ La prueba `test_conteo_es_atomico_entre_conexiones_concurrentes` usa 12 hilos co
 ```
 
 - `backend/tests/deploy/test_instalar.py` (32): `instalar.sh` real en una carpeta temporal, con un systemctl
-  doble y un /api/salud doble. Release nuevo, poda, **rollback**, SHA256 inválido, rutas `../`, enlaces,
+  doble y un /api/health doble. Release nuevo, poda, **rollback**, SHA256 inválido, rutas `../`, enlaces,
   argumentos maliciosos, configuración de otro dueño o escribible, layout de permisos del release, PATH hostil.
 - `backend/tests/deploy/test_wrapper.py` (21): `wrapper-ssh.sh` con el stream por stdin. Tar con un archivo
   extra, sin sha, nombres distintos, enlace, ruta `../`, truncado, exceso de tamaño, stream que no termina
@@ -825,7 +825,7 @@ La prueba `test_conteo_es_atomico_entre_conexiones_concurrentes` usa 12 hilos co
 
 ## Verificado en el servidor (22/10/2026, corrida 39823089152)
 
-Primer despliegue automático real, intento 3: release `5daf9b4` activo en staging, `/api/salud` responde con ese
+Primer despliegue automático real, intento 3: release `5daf9b4` activo en staging, `/api/health` responde con ese
 commit, servicio con 2 workers en 127.0.0.1:8002. Eso prueba en un servidor real:
 
 - `sshd` con `command=` y la llave real de la cuenta de despliegue (con la línea corregida de `SSH_ORIGINAL_COMMAND`).
@@ -860,7 +860,7 @@ está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/`.
   las cotizaciones quedan pendientes.
 - **Basic Auth con credencial** en `/api/`: retirado hoy (ver arriba). Hay que probarlo con
   credencial válida y con una inválida antes de dar el sitio por terminado.
-- **Rollback en el servidor real** (`instalar.sh --revertir`). Está probado con dobles de `systemctl` y `/api/salud`,
+- **Rollback en el servidor real** (`instalar.sh --revertir`). Está probado con dobles de `systemctl` y `/api/health`,
   no en el servidor.
 - **`run.ps1`**: sin PowerShell en la PC de desarrollo. Todos sus subcomandos son de revisión manual.
 - **`visudo -cf`** sobre el sudoers: se usó el archivo en el servidor; no se corrió `visudo` aquí.
