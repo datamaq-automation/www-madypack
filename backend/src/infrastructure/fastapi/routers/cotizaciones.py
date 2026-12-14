@@ -61,9 +61,29 @@ _ANCLA: dict[CanalEntrada, str] = {
 }
 
 
+def motivo_de_error(resultado: Resultado) -> str:
+    """Motivo del rechazo para el camino sin JavaScript. Solo el código de motivo, nunca datos."""
+    if resultado.codigo == 429:
+        return "limite"
+    if resultado.codigo == 500:
+        return "servidor"
+    if "minimo" in resultado.errores:
+        return "minimo"
+    if "verificacion" in resultado.errores:
+        return "verificacion"
+    if resultado.codigo == 422:
+        return "campos"
+    return ""
+
+
+def _marca_de_error(motivo: str = "") -> str:
+    return f"error={motivo}" if motivo else "error=1"
+
+
 def _respuesta_sin_js(resultado: Resultado, ancla: str = "cotizar") -> RedirectResponse:
-    """Camino sin JavaScript: vuelve a la página y muestra el mensaje (P7)."""
-    marca = "enviado=1" if resultado.ok else "error=1"
+    """Camino sin JavaScript: vuelve a la página y muestra el mensaje (P7). El motivo viaja en el
+    redirect (?error=minimo|campos|limite|verificacion|servidor) para medir por qué no se envió."""
+    marca = "enviado=1" if resultado.ok else _marca_de_error(motivo_de_error(resultado))
     return RedirectResponse(f"{_PAGINA}?{marca}#{ancla}", status_code=303)
 
 
@@ -99,7 +119,7 @@ async def _leer_formulario(request: Request) -> FormData | Response:
             raise
         if _quiere_json(request):
             return JSONResponse({"ok": False, "errores": ["campos"]}, status_code=422)
-        return RedirectResponse(f"{_PAGINA}?error=1#cotizar", status_code=303)
+        return RedirectResponse(f"{_PAGINA}?error=campos#cotizar", status_code=303)
 
 
 def _entrada(

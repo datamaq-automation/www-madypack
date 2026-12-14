@@ -11,8 +11,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from application.cotizaciones.dtos import Resultado
 from domain.catalogo.value_objects import MEDIDAS
 from infrastructure.fastapi.app import crear_app
+from infrastructure.fastapi.routers.cotizaciones import _marca_de_error, motivo_de_error
 from infrastructure.settings.config import Ajustes
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.application.fakes import CorreoEnMemoria, RelojFijo
@@ -117,7 +119,27 @@ def test_camino_sin_javascript_con_error_redirige_con_marca_de_error(tmp_path: P
         follow_redirects=False,
     )
     assert respuesta.status_code == 303
-    assert respuesta.headers["location"] == "/index.html?error=1#cotizar"
+    assert respuesta.headers["location"] == "/index.html?error=campos#cotizar"
+
+
+@pytest.mark.parametrize(
+    ("resultado", "motivo"),
+    [
+        (Resultado(ok=False, codigo=422, errores=("minimo",)), "minimo"),
+        (Resultado(ok=False, codigo=422, errores=("verificacion",)), "verificacion"),
+        (Resultado(ok=False, codigo=422, errores=("email",)), "campos"),
+        (Resultado(ok=False, codigo=429), "limite"),
+        (Resultado(ok=False, codigo=500, id=7), "servidor"),
+        (Resultado(ok=True, codigo=200, id=7), ""),
+    ],
+)
+def test_motivo_de_error_del_camino_sin_javascript(resultado: Resultado, motivo: str) -> None:
+    assert motivo_de_error(resultado) == motivo
+
+
+def test_motivo_de_error_no_lleva_datos_personales() -> None:
+    marca = _marca_de_error(motivo_de_error(Resultado(ok=False, codigo=422, errores=("email",))))
+    assert marca == "error=campos"
 
 
 def test_get_al_endpoint_redirige_a_la_pagina(tmp_path: Path) -> None:
@@ -516,7 +538,7 @@ def test_post_directo_sin_js_menor_a_mil_redirige_con_error_y_no_guarda(tmp_path
         follow_redirects=False,
     )
     assert respuesta.status_code == 303
-    assert respuesta.headers["location"] == "/index.html?error=1#cotizar"
+    assert respuesta.headers["location"] == "/index.html?error=minimo#cotizar"
     assert _filas(ajustes) == [] and correo.enviados == []
 
 
