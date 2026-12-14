@@ -64,9 +64,10 @@ def bloques_en_linea(html: str) -> Iterator[str]:
 
 
 def main() -> int:
-    eslint = RAIZ / "node_modules" / ".bin" / "eslint"
+    eslint = RAIZ / "scripts" / "node" / "node_modules" / ".bin" / "eslint"
+    config = RAIZ / "scripts" / "node" / "eslint.config.mjs"
     if shutil.which("node") is None or not eslint.exists():
-        print("lint_html_inline: falta Node 20+ o 'npm ci' en la raíz", file=sys.stderr)
+        print("lint_html_inline: falta Node 20+ o 'npm ci --prefix scripts/node'", file=sys.stderr)
         return 3
     programa = programa_awk()
     hallazgos = 0
@@ -82,7 +83,7 @@ def main() -> int:
                     revisados += 1
                     nombre = f"frontend/assets/js/_inline/{pagina.stem}-{modo}-{n}.js"
                     corrida = subprocess.run(
-                        [str(eslint), "--stdin", "--stdin-filename", nombre],
+                        [str(eslint), "-c", str(config), "--stdin", "--stdin-filename", nombre],
                         input=cuerpo,
                         capture_output=True,
                         text=True,

@@ -62,20 +62,20 @@ env -i PATH="$PATH" HOME="$COV_DIR/home" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
   "$PY" -m pytest -o cache_dir="$COV_DIR/pytest_cache" -q -n auto --cov --cov-report=
 COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
 echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/frontend-lint.md)"
-if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/eslint" ]; then
-  (cd "$RAIZ" && node_modules/.bin/eslint frontend/assets/js)
+if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/scripts/node/node_modules/.bin/eslint" ]; then
+  (cd "$RAIZ" && scripts/node/node_modules/.bin/eslint -c scripts/node/eslint.config.mjs frontend/assets/js)
   echo "== eslint (JS embebido en frontend/*.html, modos original y filtro)"
   (cd "$RAIZ/backend" && "$PY" -m tools.lint_html_inline)
 else
-  omitir_paso eslint "falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)" || exit 1
+  omitir_paso eslint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/frontend-lint.md)" || exit 1
 fi
 # HTML: htmlhint sobre lo que se publica en cada modo del CTA (#240, ítem 2). Bloquea: lo resuelve
 # tools.lint_html_modos con el mismo awk de instalar.sh, así que no ve los dos modos mezclados.
 echo "== htmlhint (HTML de las páginas públicas, modos original y filtro)"
-if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/node_modules/.bin/htmlhint" ]; then
+if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/scripts/node/node_modules/.bin/htmlhint" ]; then
   (cd "$RAIZ/backend" && "$PY" -m tools.lint_html_modos)
 else
-  omitir_paso htmlhint "falta Node 20+ o 'npm ci' en la raíz (ver docs/frontend-lint.md)" || exit 1
+  omitir_paso htmlhint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/frontend-lint.md)" || exit 1
 fi
 echo "== peso de la portada (informe, sin topes ni falla; #247)"
 (cd "$RAIZ/backend" && "$PY" -m tools.peso_portada)

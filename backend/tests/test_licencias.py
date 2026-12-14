@@ -98,6 +98,8 @@ def test_archivos_de_codigo_tienen_cabecera_spdx() -> None:
     ]
     for directorio in directorios:
         for ruta in directorio.rglob("*"):
+            if "node_modules" in ruta.parts:
+                continue
             if ruta.is_file() and ruta.suffix in extensiones:
                 candidatos.append(ruta)
 
@@ -126,7 +128,7 @@ def test_dependencias_python_compatibles_con_agpl() -> None:
 
 def test_dependencias_npm_compatibles_con_agpl() -> None:
     """Falla si alguna dependencia npm en package-lock.json tiene licencia incompatible."""
-    lock_path = RAIZ / "package-lock.json"
+    lock_path = RAIZ / "scripts" / "node" / "package-lock.json"
     datos = json.loads(lock_path.read_text(encoding="utf-8"))
     incompatibles: list[str] = []
     for ruta_pkg, info in datos.get("packages", {}).items():

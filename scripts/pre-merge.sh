@@ -80,8 +80,8 @@ fi
 
 resultado_ci="no se corrió"
 if [ "$mergeable" = "si" ]; then
-  if [ ! -d "$clon/node_modules" ] && command -v node >/dev/null 2>&1; then
-    (cd "$clon" && npm ci --ignore-scripts --silent) || fallas+=("npm ci falló en el clon")
+  if [ ! -d "$clon/scripts/node/node_modules" ] && command -v node >/dev/null 2>&1; then
+    (cd "$clon" && npm ci --prefix scripts/node --ignore-scripts --silent) || fallas+=("npm ci falló en el clon")
   fi
   if (cd "$clon" && CI_ESTRICTO=1 ./scripts/ci.sh) > "$tmp/ci.log" 2>&1; then
     resultado_ci="verde ($(grep -Eo '[0-9]+ passed' "$tmp/ci.log" | tail -1))"

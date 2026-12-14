@@ -22,14 +22,14 @@ from pathlib import Path
 
 from tools import lint_html_inline as base
 
-HTMLHINT = base.RAIZ / "node_modules" / ".bin" / "htmlhint"
+HTMLHINT = base.RAIZ / "scripts" / "node" / "node_modules" / ".bin" / "htmlhint"
 # Páginas públicas, como en ci.sh (el otro .html de frontend/ es verificación de Google).
 PAGINAS = ("index.html", "404.html", "politica-de-privacidad.html")
 
 
 def main() -> int:
     if shutil.which("node") is None or not HTMLHINT.exists():
-        print("lint_html_modos: falta Node 20+ o 'npm ci' en la raíz", file=sys.stderr)
+        print("lint_html_modos: falta Node 20+ o 'npm ci --prefix scripts/node'", file=sys.stderr)
         return 3
     programa = base.programa_awk()
     paginas = [base.FRONTEND / nombre for nombre in PAGINAS]

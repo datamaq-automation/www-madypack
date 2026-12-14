@@ -12,7 +12,9 @@ import pytest
 from tools import lint_html_inline as herramienta
 
 RAIZ = herramienta.RAIZ
-HAY_ESLINT = shutil.which("node") is not None and (RAIZ / "node_modules/.bin/eslint").exists()
+ESLINT = RAIZ / "scripts" / "node" / "node_modules" / ".bin" / "eslint"
+ESLINT_CONFIG = RAIZ / "scripts" / "node" / "eslint.config.mjs"
+HAY_ESLINT = shutil.which("node") is not None and ESLINT.exists()
 
 HTML = """<script type="application/ld+json">{"a": 1}</script>
 <script type="importmap">{"imports": {}}</script>
@@ -41,7 +43,7 @@ def test_extrae_solo_el_js_en_linea_del_modo(tmp_path: Path, modo: str, esperado
 
 def _eslint(codigo: str, nombre: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(RAIZ / "node_modules/.bin/eslint"), "--stdin", "--stdin-filename", nombre],
+        [str(ESLINT), "-c", str(ESLINT_CONFIG), "--stdin", "--stdin-filename", nombre],
         input=codigo,
         capture_output=True,
         text=True,

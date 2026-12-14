@@ -22,7 +22,8 @@ import pytest
 RAIZ_REPO = Path(__file__).resolve().parents[3]
 JS = RAIZ_REPO / "frontend" / "assets" / "js" / "medicion"
 INDEX = RAIZ_REPO / "frontend" / "index.html"
-ESLINT = RAIZ_REPO / "node_modules" / ".bin" / "eslint"
+ESLINT = RAIZ_REPO / "scripts" / "node" / "node_modules" / ".bin" / "eslint"
+ESLINT_CONFIG = RAIZ_REPO / "scripts" / "node" / "eslint.config.mjs"
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="node no está instalado")
 
@@ -198,7 +199,7 @@ def test_ningun_console_fuera_del_ayudante() -> None:
 
 
 def test_eslint_prohibe_console_fuera_del_ayudante() -> None:
-    config = (RAIZ_REPO / "eslint.config.mjs").read_text(encoding="utf-8")
+    config = ESLINT_CONFIG.read_text(encoding="utf-8")
     assert '"no-console": "error"' in config
     assert "depuracion.js" in config and '"no-console": "off"' in config
 
@@ -206,7 +207,7 @@ def test_eslint_prohibe_console_fuera_del_ayudante() -> None:
 @pytest.mark.skipif(not ESLINT.exists(), reason="eslint no está instalado (npm ci)")
 def test_eslint_pasa_sobre_el_js_del_sitio() -> None:
     resultado = subprocess.run(
-        [str(ESLINT), "frontend/assets/js"],
+        [str(ESLINT), "-c", str(ESLINT_CONFIG), "frontend/assets/js"],
         cwd=RAIZ_REPO,
         capture_output=True,
         text=True,
