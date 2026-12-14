@@ -89,6 +89,11 @@ export PYTHONPATH="$RAIZ/src"
 echo "== backend en http://127.0.0.1:$puerto  (modo $modo)"
 argumentos=(-m uvicorn main:app --host 127.0.0.1 --port "$puerto")
 if [ "$modo" = "dev" ]; then
+  # dev sirve una copia de public/ con los bloques mp-cta resueltos según ES_WHATSAPP (como el instalador).
+  # Se hace al arrancar: --reload no vigila public/, así que si cambia public/ hay que volver a correr ./run.sh dev.
+  (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$RAIZ/.venv/bin/python" -m tools.publicar_dev \
+    --origen "$RAIZ/public" --destino "$RAIZ/tmp/public-dev" --env "$RAIZ/.env") || exit 1
+  export RUTA_FRONTEND="$RAIZ/tmp/public-dev"
   argumentos+=(--reload --reload-dir "$RAIZ/src")
 fi
 exec "$RAIZ/.venv/bin/python" "${argumentos[@]}"

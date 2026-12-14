@@ -23,34 +23,14 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 
+# El programa awk de mp-cta y su resolución viven en mp_cta.py (fuente única, también para dev).
+from .mp_cta import MODOS as MODOS
+from .mp_cta import programa_awk as programa_awk
+from .mp_cta import resolver as resolver
+
 RAIZ = Path(__file__).resolve().parents[2]
 FRONTEND = RAIZ / "public"
-INSTALAR = RAIZ / "deploy" / "instalar.sh"
-MODOS = ("original", "filtro")
 _SCRIPT = re.compile(r"<script(?P<atributos>[^>]*)>(?P<cuerpo>.*?)</script>", re.S)
-
-
-def programa_awk() -> str:
-    """El programa que usa instalar.sh para resolver los bloques mp-cta (una sola fuente)."""
-    texto = INSTALAR.read_text(encoding="utf-8")
-    encontrado = re.search(r"awk -v modo=\"\$cta_modo\" '(.*?)' \"\$archivo\"", texto, re.S)
-    if encontrado is None:
-        raise RuntimeError("no se encontró el programa awk de mp-cta en deploy/instalar.sh")
-    return encontrado.group(1)
-
-
-def resolver(html: str, modo: str, programa: str, carpeta: Path) -> str:
-    entrada = carpeta / "entrada.html"
-    entrada.write_text(html, encoding="utf-8")
-    script = carpeta / "bloques.awk"
-    script.write_text(programa, encoding="utf-8")
-    salida = subprocess.run(
-        ["awk", "-v", f"modo={modo}", "-f", str(script), str(entrada)],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return salida.stdout
 
 
 def bloques_en_linea(html: str) -> Iterator[str]:
