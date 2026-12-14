@@ -103,7 +103,7 @@ def test_demasiados_campos_sin_json_redirige_con_error(cliente: TestClient) -> N
         follow_redirects=False,
     )
     assert respuesta.status_code == 303
-    assert respuesta.headers["location"] == "/index.html?error=1#cotizar"
+    assert respuesta.headers["location"] == "/index.html?error=campos#cotizar"
 
 
 def test_el_backend_no_repite_las_cabeceras_del_borde(cliente: TestClient) -> None:
