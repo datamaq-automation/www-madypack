@@ -9,13 +9,13 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from adapters.cotizaciones.api.ip_cliente import (
+from domain.catalogo.value_objects import MEDIDAS
+from infrastructure.fastapi.app import crear_app
+from infrastructure.fastapi.ip_cliente import (
     DESCONOCIDA,
     ip_del_cliente,
     parsear_redes,
 )
-from domain.catalogo.value_objects import MEDIDAS
-from infrastructure.fastapi.app import crear_app
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
 

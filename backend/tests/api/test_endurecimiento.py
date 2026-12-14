@@ -12,10 +12,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from adapters.cotizaciones.api.endurecimiento import MAX_CUERPO_BYTES
 from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacion
 from domain.catalogo.value_objects import MEDIDAS
 from infrastructure.fastapi.app import crear_app
+from infrastructure.fastapi.endurecimiento import MAX_CUERPO_BYTES
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
 

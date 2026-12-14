@@ -11,12 +11,12 @@ from decimal import Decimal
 from itertools import product
 from typing import Any, cast
 
-from adapters.cotizaciones.api.ip_cliente import IpConfig
-from adapters.cotizaciones.api.rutas import crear_router
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.precios.events import DatosDeLista, TarifaDosPartes, construir_lista_intercambio
 from domain.precios.services import gramaje_de_combinacion
 from infrastructure.composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen, precios_por_sku
+from infrastructure.fastapi.ip_cliente import IpConfig
+from infrastructure.fastapi.routers.cotizaciones import crear_router
 
 
 def test_la_lista_completa_de_88_skus_sale_simulada_y_valida() -> None:
