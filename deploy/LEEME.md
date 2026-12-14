@@ -195,31 +195,35 @@ Basic Auth también para `/api/`; que los MIME, la compresión y la caché se ve
 reales (cabeceras `Content-Type`, `Content-Encoding` y `Cache-Control` de un GET a un `.webp` y a `/`); que la
 redirección del puerto 80 lleve a HTTPS; y que las cabeceras de seguridad aparezcan en las respuestas del backend.
 
-## Despliegue a staging (100 % manual)
+## Despliegue a staging (manual desde Actions)
 
-El despliegue a staging es **estrictamente manual** mediante `scripts/desplegar-staging.sh` (el antiguo job `desplegar-staging` fue retirado de `.github/workflows/ci.yml` para impedir cualquier disparo automático por `push`).
+El despliegue a staging se dispara **a mano**: en GitHub, Actions → «desplegar a staging» → Run workflow, sobre la rama `develop`. El archivo es `.github/workflows/desplegar-staging.yml` y tiene un único disparador: `workflow_dispatch`. No hay disparo por `push` ni por `pull_request`.
 
-*Nota histórica (octubre-diciembre 2026):* anteriormente existía un job `desplegar-staging` condicional con:
+Qué hace, en orden:
 
-- Variable del repo `STAGING_DEPLOY_HABILITADO` = `true`. Sin ella el job queda `skipped`.
-  Historial: el 12/12/2026 quedó en `false` mientras se mergeaba el renombre `ES_WHATSAPP` (cada merge a `develop`
-  habría desplegado a staging) y se volvió a `true` con OK del dueño para el despliegue de prueba de esa fecha.
-- Secretos del repo, cargados:
-  - `STAGING_SSH_KEY`: llave privada ed25519 dedicada a la cuenta `deploy-madypack-staging`. La privada original se
-    destruyó después de cargarla; la pública está en `authorized_keys` del servidor, con la línea de `command=`.
+1. Job `rama`: falla si la referencia no es `refs/heads/develop`.
+2. Job `ci`: llama a `ci.yml` (ruff, mypy, pytest, eslint, htmlhint, pip-audit y gitleaks) sobre el commit de `develop`.
+3. Job `paquete`: arma `madypack-backend-<commit>.tar.gz` y su `.sha256` con `git archive` y `VERSION`, igual que en `ci.yml`.
+4. Job `desplegar`: corre en el environment `staging`. Verifica que el instalador de staging sea el de `deploy/instalar.sh` de ese commit, envía el paquete por stdin al wrapper forzado del servidor con `StrictHostKeyChecking=yes`, borra la llave y, como último paso, comprueba que `https://staging.madypack.com.ar/api/salud` contenga el commit y que `/` responda 200 (hasta 6 intentos, con 5 s de espera).
+
+**Aprobación del dueño.** El environment `staging` tiene como revisor al dueño. Hasta que lo apruebe, el job `desplegar` queda esperando y no tiene acceso a los secretos. El environment solo admite la rama `develop`.
+
+**Variable y secretos** (se cargan en GitHub, no en el repo):
+
+- Variable `STAGING_INSTALADOR_SHA256`: el `sha256sum` del instalador instalado en el servidor de staging. Tiene que coincidir con `deploy/instalar.sh` del commit. Sin la variable, o si no coincide, el job se corta antes del `ssh`.
+- Secretos del environment `staging`:
+  - `STAGING_SSH_KEY`: llave privada ed25519 de la cuenta `deploy-madypack-staging`. La pública está en `authorized_keys` del servidor, con la línea de `command=`.
   - `STAGING_HOST`: el host de staging.
   - `STAGING_PORT`: el puerto SSH del servidor.
-  - `STAGING_HOST_KEY`: la línea de `known_hosts` del host, verificada contra su huella real antes de cargarla.
-    El job usa `StrictHostKeyChecking=yes`: nunca `=no`.
-- En el servidor: el wrapper y el instalador instalados, la línea de `authorized_keys` que corresponde a esa
-  llave, y `sudoers` validado.
+  - `STAGING_HOST_KEY`: la línea de `known_hosts` del host, verificada contra su huella real antes de cargarla. El job usa `StrictHostKeyChecking=yes`: nunca `=no`.
 
-Para volver a activarlo en otro entorno: cargar los mismos nombres de variable y secretos, con valores nuevos. Si
-se rota la llave, cambiar `STAGING_SSH_KEY` y la línea de `authorized_keys` juntos.
+**Rotar la llave:** generar una llave nueva, cambiar la línea de `authorized_keys` del servidor y el secreto `STAGING_SSH_KEY` en el mismo cambio, y borrar la llave anterior. Si el secreto y la línea no coinciden, el `ssh` falla y no se despliega nada.
 
-El job solo corre en push a `develop`, después de que el paquete del commit exacto se arma. Pasa el paquete
-por stdin al wrapper, con el commit como comando SSH. La llave se escribe en un archivo 600 que se borra al
-final, y no se imprime en el log.
+**Alternativa local:** `scripts/desplegar-staging.sh` sigue existiendo para desplegar a mano desde una PC con su propia llave. No depende de GitHub Actions.
+
+**Producción no cambia.** Producción sigue con el disparador local (`scripts/desplegar-produccion.sh`, ver la sección siguiente). Ningún workflow de GitHub despliega a producción.
+
+El paquete que llega al servidor es el del commit exacto de `develop`. La llave se escribe en un archivo 600 que se borra al final, y no se imprime en el log.
 
 ## Despliegue a producción (disparador local)
 
