@@ -1022,5 +1022,7 @@ Las unidades `madypack-reenviar-pendientes.service` y `madypack-reenviar-pendien
 `deploy/` como **borrador**: DevOps las instala aparte, después de revisar el plan. Sin instalarlas, los pendientes se
 reenvían a mano.
 
+Si la salida dice «omitidos (en curso en otro proceso)», es la guarda normal: otro proceso (el respaldo o el export) ya tiene esa cotización reclamada. No es una alarma.
+
 Al reiniciar (`systemctl restart`), el proceso espera hasta 20 s a los envíos en curso. Systemd espera 90 s antes de
 matar el grupo. Lo que no alcanza a salir queda pendiente y lo toma el reenvío.

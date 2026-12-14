@@ -6,6 +6,8 @@ Description=MadyPack: reenvío de mails pendientes de cotizaciones
 
 [Service]
 Type=oneshot
+# Sin tope, un SMTP colgado dejaría la corrida abierta y el timer no relanzaría. Con 10 min, systemd la corta.
+TimeoutStartSec=10min
 # Misma cuenta y mismo entorno que madypack.service: la base y el SMTP salen de /etc/madypack/produccion.env.
 User=madypack
 Group=madypack
@@ -21,3 +23,8 @@ PrivateTmp=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
+# Los mails y la base no necesitan más: tope de memoria y prioridad baja, como madypack-respaldo-r2.
+MemoryMax=256M
+Nice=10
+# Archivos que crea (logs, base temporal) solo para el dueño, como madypack-respaldo.
+UMask=0077
