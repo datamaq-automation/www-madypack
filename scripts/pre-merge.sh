@@ -22,9 +22,11 @@ error() { echo "pre-merge: $*" >&2; exit 2; }
 
 pr=""
 base_esperada="develop"
+forzar_ci=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) [ $# -ge 2 ] || error "--base necesita una rama"; base_esperada="$2"; shift 2 ;;
+    --forzar-ci) forzar_ci=1; shift ;;
     -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     -*) error "opción desconocida '$1'" ;;
     *) [ -z "$pr" ] || error "demasiados argumentos"; pr="$1"; shift ;;
@@ -52,6 +54,7 @@ clon="$tmp/clon"
 git clone -q "$(git remote get-url origin)" "$clon"
 git -C "$clon" fetch -q origin "pull/$pr/head" || error "no pude traer la cabeza del PR $pr"
 git -C "$clon" checkout -q --detach "$cabeza"
+cabeza_tree="$(git -C "$clon" rev-parse "${cabeza}^{tree}")"
 mergeable="si"
 if ! git -C "$clon" -c user.name=pre-merge -c user.email=pre-merge@localhost \
   merge -q --no-edit "origin/$base" >/dev/null 2>&1; then
@@ -59,10 +62,9 @@ if ! git -C "$clon" -c user.name=pre-merge -c user.email=pre-merge@localhost \
   fallas+=("no se fusiona limpio con origin/$base")
 fi
 
-# Checks de GitHub Actions del PR (ítem d, #493): todos en «pass» o «skipping», y los dos que siempre
-# deben correr (la prueba del backend y el escaneo de secretos) en «pass». «pending» o «fail» bloquean.
-# Si gh no devuelve nada (checks sin crear, o runner caído), también bloquea.
-REQUERIDOS_CI=("ruff, mypy y pytest" "gitleaks")
+# Checks de GitHub Actions del PR (ítem d, #493): todos en «pass» o «skipping», y los obligatorios
+# en «pass». «pending» o «fail» bloquean. Si gh no devuelve nada, también bloquea.
+REQUERIDOS_CI=("ruff, mypy y pytest" "lint, tipos y frontend" "gitleaks")
 checks="$(gh pr checks "$pr" --json name,bucket --jq '.[] | "\(.bucket)\t\(.name)"' 2>/dev/null || true)"
 if [ -z "$checks" ]; then
   fallas+=("no hay checks de GitHub Actions para el PR (o gh no los devolvió)")
@@ -80,15 +82,28 @@ fi
 
 resultado_ci="no se corrió"
 if [ "$mergeable" = "si" ]; then
-  if [ ! -d "$clon/scripts/node/node_modules" ] && command -v node >/dev/null 2>&1; then
-    (cd "$clon" && npm ci --prefix scripts/node --ignore-scripts --silent) || fallas+=("npm ci falló en el clon")
-  fi
-  if (cd "$clon" && CI_ESTRICTO=1 ./scripts/ci.sh) > "$tmp/ci.log" 2>&1; then
-    resultado_ci="verde ($(grep -Eo '[0-9]+ passed' "$tmp/ci.log" | tail -1))"
+  merge_tree="$(git -C "$clon" rev-parse "HEAD^{tree}")"
+  if [ "$forzar_ci" -eq 0 ] && [ "$cabeza_tree" = "$merge_tree" ] && [ "${#fallas[@]}" -eq 0 ]; then
+    resultado_ci="verde (validado en GitHub Actions sobre árbol idéntico)"
   else
-    resultado_ci="ROJO (últimas líneas abajo)"
-    fallas+=("scripts/ci.sh estricto falló")
-    tail -15 "$tmp/ci.log" >&2
+    if [ -d "$RAIZ/.venv" ] && [ -f "$RAIZ/.venv/.instalado-requirements-dev.txt" ] &&
+       cmp -s "$RAIZ/requirements/requirements-dev.txt" "$clon/requirements/requirements-dev.txt" &&
+       cmp -s "$RAIZ/requirements/requirements-pip.txt" "$clon/requirements/requirements-pip.txt"; then
+      ln -s "$RAIZ/.venv" "$clon/.venv"
+    fi
+    if [ ! -d "$clon/scripts/node/node_modules" ] && [ -d "$RAIZ/scripts/node/node_modules" ] &&
+       cmp -s "$RAIZ/scripts/node/package-lock.json" "$clon/scripts/node/package-lock.json"; then
+      ln -s "$RAIZ/scripts/node/node_modules" "$clon/scripts/node/node_modules"
+    elif [ ! -d "$clon/scripts/node/node_modules" ] && command -v node >/dev/null 2>&1; then
+      (cd "$clon" && npm ci --prefix scripts/node --ignore-scripts --silent) || fallas+=("npm ci falló en el clon")
+    fi
+    if (cd "$clon" && CI_ESTRICTO=1 ./scripts/ci.sh) > "$tmp/ci.log" 2>&1; then
+      resultado_ci="verde ($(grep -Eo '[0-9]+ passed' "$tmp/ci.log" | tail -1))"
+    else
+      resultado_ci="ROJO (últimas líneas abajo)"
+      fallas+=("scripts/ci.sh estricto falló")
+      tail -15 "$tmp/ci.log" >&2
+    fi
   fi
 fi
 
