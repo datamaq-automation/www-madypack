@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import json
+import logging
 import os
 import sqlite3
 import stat
@@ -65,6 +66,7 @@ def _directorio_privado(directorio: Path) -> None:
 # Si se agotan, el error sube y la API responde 500 (el cliente puede reintentar).
 _INTENTOS_BLOQUEO: Final = 3
 _ESPERAS_BLOQUEO: Final = (0.05, 0.1)
+_log = logging.getLogger("cotizaciones")
 
 # Reintentos de inicialización si dos procesos crean/migran la base simultáneamente.
 
@@ -86,6 +88,12 @@ def _con_reintento_si_bloqueada[**P, R](metodo: Callable[P, R]) -> Callable[P, R
             except sqlite3.OperationalError as error:
                 if not _es_bloqueo(error) or intento == _INTENTOS_BLOQUEO - 1:
                     raise
+                _log.warning(
+                    "sqlite bloqueada en %s, reintento=%s/%s",
+                    metodo.__name__,
+                    intento + 1,
+                    _INTENTOS_BLOQUEO,
+                )
                 time.sleep(_ESPERAS_BLOQUEO[intento])
         raise AssertionError("inalcanzable")
 

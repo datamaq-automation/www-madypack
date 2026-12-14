@@ -44,7 +44,11 @@ from domain.cotizaciones.value_objects import Widget
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
 from infrastructure.fastapi.despachador import DespachadorEnHilos
-from infrastructure.fastapi.endurecimiento import LimiteCuerpo, NoGuardarEnCache
+from infrastructure.fastapi.endurecimiento import (
+    LimiteCuerpo,
+    NoGuardarEnCache,
+    RequestIdMiddleware,
+)
 from infrastructure.fastapi.ip_cliente import IpConfig, parsear_redes
 from infrastructure.fastapi.routers.cotizaciones import crear_router
 from infrastructure.operacion.reloj import RelojSistema
@@ -203,6 +207,7 @@ def crear_app(
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
+    app.add_middleware(RequestIdMiddleware)
     app.add_exception_handler(Exception, _error_interno)
     _montar_frontend(app, ajustes)
     return app

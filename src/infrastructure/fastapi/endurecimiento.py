@@ -20,10 +20,14 @@ Decisiones técnicas tomadas aquí:
 from __future__ import annotations
 
 import json
+import re
+import uuid
 from collections.abc import MutableMapping
 from typing import Any
 
 from starlette.types import ASGIApp, Receive, Scope, Send
+
+from infrastructure.settings.logger import REQUEST_ID
 
 MAX_CUERPO_BYTES = 64 * 1024
 MAX_CAMPOS = 60
@@ -136,3 +140,38 @@ class NoGuardarEnCache:
             await send(mensaje)
 
         await self.app(scope, receive, send_no_store)
+
+
+_RE_REQUEST_ID = re.compile(rb"^[A-Za-z0-9._-]{4,64}$")
+
+
+class RequestIdMiddleware:
+    """Asigna y propaga un `request_id` por petición HTTP (#206)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        req_id = ""
+        for clave, valor in scope.get("headers", []):
+            if clave.lower() == b"x-request-id" and _RE_REQUEST_ID.match(valor):
+                req_id = valor.decode("ascii")
+                break
+        if not req_id:
+            req_id = uuid.uuid4().hex[:12]
+        token = REQUEST_ID.set(req_id)
+
+        async def send_con_id(mensaje: Mensaje) -> None:
+            if mensaje["type"] == "http.response.start":
+                cabeceras = list(mensaje.get("headers", []))
+                cabeceras.append((b"x-request-id", req_id.encode("ascii")))
+                mensaje = {**mensaje, "headers": cabeceras}
+            await send(mensaje)
+
+        try:
+            await self.app(scope, receive, send_con_id)
+        finally:
+            REQUEST_ID.reset(token)
