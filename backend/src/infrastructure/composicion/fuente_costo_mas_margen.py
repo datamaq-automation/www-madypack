@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
 
-from adapters.costeo.parametros_yaml import (
+from adapters.costeo.gateways.parametros_yaml import (
     cargar_costeo,
     leer_parametros,
     ruta_desde_entorno,

@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from adapters.costeo.importador_produccion_sql import (
+from adapters.costeo.gateways.importador_produccion_sql import (
     ConflictoDeImportacion,
     importar,
 )
-from adapters.costeo.migraciones import aplicar_migraciones
+from adapters.costeo.gateways.migraciones import aplicar_migraciones
 from domain.costeo.value_objects import RegistroTirada
 
 CARPETA = Path(__file__).resolve().parents[4] / "src" / "adapters" / "costeo" / "migraciones_sql"

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from adapters.costeo.migraciones import aplicar_migraciones
+from adapters.costeo.gateways.migraciones import aplicar_migraciones
 
 CARPETA = Path(__file__).resolve().parents[4] / "src" / "adapters" / "costeo" / "migraciones_sql"
 

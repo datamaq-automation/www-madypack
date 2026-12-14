@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from adapters.costeo.gastos_xubio import (
+from adapters.costeo.gateways.gastos_xubio import (
     AsientoInvalido,
     ClienteAsientosXubio,
     ErrorGastosXubio,

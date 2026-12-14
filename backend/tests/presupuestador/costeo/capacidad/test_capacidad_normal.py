@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from adapters.costeo.produccion_csv import (
+from adapters.costeo.gateways.produccion_csv import (
     VARIABLE,
     ProduccionDesdeCsv,
     ProduccionInvalida,

@@ -8,8 +8,8 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 
-from adapters.costeo.repositorio_rutas import RepositorioDeRutas
-from adapters.costeo.repositorio_valores_memoria import (
+from adapters.costeo.gateways.repositorio_rutas import RepositorioDeRutas
+from adapters.costeo.gateways.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
 from application.costeo.use_cases.ruta_de_combinacion import costo_de_bolsa_por_ruta
