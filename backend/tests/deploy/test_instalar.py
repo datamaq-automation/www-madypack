@@ -114,6 +114,7 @@ PAGINA_FICTICIA = (
 _CODIGO_GENERADOR = (
     "backend/src/domain/cotizaciones/__init__.py",
     "backend/src/domain/cotizaciones/entities.py",
+    "backend/src/domain/cotizaciones/events.py",
     "backend/src/domain/__init__.py",
     "backend/src/domain/catalogo/__init__.py",
     "backend/src/domain/catalogo/value_objects.py",
