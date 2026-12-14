@@ -3,11 +3,22 @@
 
 from __future__ import annotations
 
+import contextvars
 import logging
 from typing import Final
 
-FORMATO_LOG: Final = "%(asctime)s %(levelname)s %(name)s %(message)s"
+REQUEST_ID: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
+FORMATO_LOG: Final = "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"
 _NIVELES_VALIDOS: Final = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
+
+
+class FiltroRequestId(logging.Filter):
+    """Inyecta `request_id` del contexto actual en cada registro de log."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if not hasattr(record, "request_id"):
+            record.request_id = REQUEST_ID.get()
+        return True
 
 
 def resolver_nivel(nivel: str) -> int:
@@ -21,3 +32,7 @@ def resolver_nivel(nivel: str) -> int:
 def configurar_logging(nivel: str = "INFO") -> None:
     """Inicializa el logging raíz de la aplicación con el formato estándar."""
     logging.basicConfig(level=resolver_nivel(nivel), format=FORMATO_LOG)
+    filtro = FiltroRequestId()
+    for manejador in logging.getLogger().handlers:
+        if not any(isinstance(f, FiltroRequestId) for f in manejador.filters):
+            manejador.addFilter(filtro)
