@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from domain.precios.entities import Clave, ReferenciaDeMercado
 from domain.precios.exceptions import SkuInvalido
-from domain.precios.referencias import Clave, ReferenciaDeMercado
 
 
 @dataclass(frozen=True, slots=True)
