@@ -8,8 +8,8 @@ import pytest
 
 from application.precios.use_cases.lista_intercambio import generar_lista, precios_por_codigo
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Combinacion, Medida
+from domain.precios.events import DatosDeLista
 from domain.precios.exceptions import ListaInvalida
-from domain.precios.intercambio import DatosDeLista
 
 LISTA = DatosDeLista(9101, "Lista de prueba", date(2026, 12, 1), None, Decimal("21"))
 FECHA = date(2026, 12, 1)
