@@ -67,7 +67,23 @@ def agregar_columnas_faltantes(con: sqlite3.Connection, plazo_meses: int) -> Non
     for columna, tipo in nuevas.items():
         if columna not in existentes:
             con.execute(f"ALTER TABLE cotizaciones ADD COLUMN {columna} {tipo}")
+    asegurar_indices(con)
     completar_vencimientos(con, plazo_meses)
+
+
+def asegurar_indices(con: sqlite3.Connection) -> None:
+    """Índices para consultas frecuentes de tope por email y listado de reenviables (#205)."""
+    con.execute(
+        "CREATE INDEX IF NOT EXISTS cotizaciones_email_creada "
+        "ON cotizaciones (LOWER(email), creada_en)"
+    )
+    con.execute(
+        "CREATE INDEX IF NOT EXISTS cotizaciones_estado_mail ON cotizaciones (estado_mail, id)"
+    )
+    con.execute(
+        "CREATE INDEX IF NOT EXISTS cotizaciones_estado_confirmacion "
+        "ON cotizaciones (estado_mail, estado_confirmacion, id)"
+    )
 
 
 def completar_vencimientos(con: sqlite3.Connection, plazo_meses: int) -> None:
