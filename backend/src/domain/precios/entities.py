@@ -1,21 +1,71 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Referencias de mercado: banda de precios de competidores directos. Solo referencia.
-
-Reglas:
-- Una observación se normaliza por medida, papel y tramo; si le falta un campo, se descarta.
-- Los atípicos se descartan con la mediana: fuera de ±50 % de ella, no entran.
-- La banda sale de los cuartiles (piso = p25, techo = p75) de la muestra limpia.
-- Con menos de `minimo_muestra` observaciones no hay banda: «sin dato», nunca un valor inventado.
-- La banda lleva fuente y fecha. La lista de competidores la fija el dueño (pendiente).
-"""
+"""Entidades e indicadores de precios: márgenes (contribución/ganancia) y referencias de mercado."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from enum import Enum
 from statistics import median
 from typing import Protocol
+
+
+class BaseDelMargen(Enum):
+    """Base sobre la que se aplica el margen fijo. El dueño fijó el costo completo (por defecto)."""
+
+    COSTO_COMPLETO = "costo_completo"
+    COSTO_VARIABLE = "costo_variable"
+    PRECIO = "precio"
+
+
+@dataclass(frozen=True, slots=True)
+class MargenDeContribucion:
+    precio: Decimal
+    costo_variable: Decimal
+
+    @property
+    def monto(self) -> Decimal:
+        return self.precio - self.costo_variable
+
+    def porcentaje_sobre_precio(self) -> Decimal:
+        return self.monto / self.precio
+
+    def porcentaje_sobre_costo(self) -> Decimal:
+        return self.monto / self.costo_variable
+
+
+@dataclass(frozen=True, slots=True)
+class MargenDeGanancia:
+    precio: Decimal
+    costo_completo: Decimal
+
+    @property
+    def monto(self) -> Decimal:
+        return self.precio - self.costo_completo
+
+    def porcentaje_sobre_precio(self) -> Decimal:
+        return self.monto / self.precio
+
+    def porcentaje_sobre_costo(self) -> Decimal:
+        return self.monto / self.costo_completo
+
+
+def margen_de_contribucion(
+    precio: Decimal | None, costo_variable: Decimal | None
+) -> MargenDeContribucion | None:
+    if precio is None or costo_variable is None or precio <= 0 or costo_variable <= 0:
+        return None
+    return MargenDeContribucion(precio, costo_variable)
+
+
+def margen_de_ganancia(
+    precio: Decimal | None, costo_completo: Decimal | None
+) -> MargenDeGanancia | None:
+    if precio is None or costo_completo is None or precio <= 0 or costo_completo <= 0:
+        return None
+    return MargenDeGanancia(precio, costo_completo)
+
 
 MINIMO_MUESTRA = 5
 UMBRAL_ATIPICO = Decimal("0.5")

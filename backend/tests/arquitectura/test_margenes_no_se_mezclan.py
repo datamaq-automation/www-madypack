@@ -10,7 +10,7 @@ import ast
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2] / "src"
-INDICADORES = RAIZ / "domain" / "precios" / "indicadores.py"
+INDICADORES = RAIZ / "domain" / "precios" / "entities.py"
 
 
 def _clases() -> dict[str, ast.ClassDef]:

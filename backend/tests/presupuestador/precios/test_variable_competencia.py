@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.precios.referencias import BandaDeReferencia, Clave
+from domain.precios.entities import BandaDeReferencia, Clave
 from domain.precios.value_objects import VariableCompetencia
 
 CLAVE = Clave("12,5 x 8 x 19 cm", "Kraft marrón", 1000)

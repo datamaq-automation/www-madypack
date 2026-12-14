@@ -10,7 +10,7 @@ from adapters.precios.referencias import (
     ReferenciaManual,
     normalizar_fila,
 )
-from domain.precios.referencias import (
+from domain.precios.entities import (
     BandaDeReferencia,
     Clave,
     Observacion,
