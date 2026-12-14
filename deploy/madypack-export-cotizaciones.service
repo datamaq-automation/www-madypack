@@ -8,8 +8,8 @@ Type=oneshot
 # Misma cuenta que madypack-respaldo: es la única que puede leer la base (archivo 600 con -wal y -shm, dueño madypack).
 User=madypack
 Group=madypack
-WorkingDirectory=/opt/apache/madypack/current/backend
-Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src
+WorkingDirectory=/opt/apache/madypack/current
+Environment=PYTHONPATH=/opt/apache/madypack/current/src
 # Misma base que madypack.service (RUTA_BASE_DATOS). Mismo archivo que usa madypack-respaldo.
 EnvironmentFile=/etc/madypack/produccion.env
 # Carpeta de salida: /var/lib/madypack-exportes, fuera de los releases. La crea DevOps ANTES de instalar esta unidad

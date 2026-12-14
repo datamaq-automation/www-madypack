@@ -60,7 +60,7 @@ printf '%s\n' "$sha" > "$tmp/VERSION"
 # El archivo no se versiona; el generador de indexación lo lee del release. Sin él, no hay lastmod.
 : > "$tmp/LASTMOD"
 for pagina in index.html politica-de-privacidad.html; do
-  fecha="$(git log -1 --format=%cs "$sha" -- "frontend/$pagina")"
+  fecha="$(git log -1 --format=%cs "$sha" -- "public/$pagina")"
   [ -z "$fecha" ] || printf '%s %s\n' "$pagina" "$fecha" >> "$tmp/LASTMOD"
 done
 

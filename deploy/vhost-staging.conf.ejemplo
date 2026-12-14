@@ -1,7 +1,7 @@
 # EJEMPLO sincronizado con el vhost de staging que se entrega a DevOps. NO aplicado en ningún servidor.
 # Decisiones técnicas aprobadas por la orquestadora (sesión de backend):
 # - Puerto 80 solo redirige a HTTPS. Producción (madypack.com.ar) NO se toca aquí.
-# - El frontend se sirve desde current/frontend. Su .htaccess se IGNORA a propósito (AllowOverride None):
+# - El frontend se sirve desde current/public. Su .htaccess se IGNORA a propósito (AllowOverride None):
 #   es de otro hosting. Sus reglas que sí hacen falta pasan a este vhost: tipos MIME, compresión, caché y
 #   cabeceras. El forzado de HTTPS lo hace este vhost, y datos/ no está bajo DocumentRoot.
 # - Basic Auth en el Directory (estáticos) y en LocationMatch (URLs que van al backend: un Directory no
@@ -27,9 +27,9 @@
     # y la cadena de certificados de Cloudflare que ya usa el servidor. Esta plantilla no las modifica.
 
     # Frontend estático desde el release activo (enlace current/, cambio atómico).
-    DocumentRoot /opt/apache/staging-madypack/current/frontend
+    DocumentRoot /opt/apache/staging-madypack/current/public
 
-    <Directory /opt/apache/staging-madypack/current/frontend>
+    <Directory /opt/apache/staging-madypack/current/public>
         Options -Indexes
         AllowOverride None
         AuthType Basic

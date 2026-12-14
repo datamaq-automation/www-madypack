@@ -19,8 +19,8 @@ Wants=network-online.target
 Type=oneshot
 User=madypack
 Group=madypack
-WorkingDirectory=/opt/apache/madypack/current/backend
-Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src
+WorkingDirectory=/opt/apache/madypack/current
+Environment=PYTHONPATH=/opt/apache/madypack/current/src
 # Carpeta de las copias cifradas (madypack:respaldo-externo 2750). Es también el default del módulo.
 Environment=R2_ORIGEN=/var/lib/respaldo-externo/madypack
 SupplementaryGroups=respaldo-externo

@@ -19,8 +19,8 @@ Description=MadyPack: respaldo diario de la base de cotizaciones (produccion)
 Type=oneshot
 User=madypack
 Group=madypack
-WorkingDirectory=/opt/apache/madypack/current/backend
-Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src
+WorkingDirectory=/opt/apache/madypack/current
+Environment=PYTHONPATH=/opt/apache/madypack/current/src
 # Solo para que el programa sepa dónde está la base (RUTA_BASE_DATOS). Mismo archivo que madypack.service.
 EnvironmentFile=/etc/madypack/produccion.env
 # Carpeta del export y grupo que lee el hub: mismos valores que el export diario (ver deploy/LEEME.md).
