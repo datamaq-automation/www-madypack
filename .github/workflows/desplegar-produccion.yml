@@ -1,0 +1,169 @@
+# Despliegue MANUAL a PRODUCCIÓN de madypack.com.ar. Se dispara solo a mano (Actions → «desplegar a producción» →
+# Run workflow) y solo sobre main, en un commit con etiqueta anotada vYYYY.MM.DD (o vYYYY.MM.DD-N). El environment
+# «produccion» exige la aprobación del dueño antes de que el job de despliegue tenga acceso a los secretos.
+# Ver deploy/LEEME.md, «Despliegue a producción». Reemplaza la decisión del 05/11/2026 (disparador local) por la
+# del dueño del 14/12/2026; scripts/desplegar-produccion.sh queda como respaldo local.
+name: desplegar a producción
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compuertas:
+    name: solo main, con etiqueta anotada de release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - name: Falla si no es main o si HEAD no tiene una etiqueta anotada de release
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "Solo se despliega desde main (ref recibida: $REF)." >&2
+            exit 1
+          fi
+          etiqueta=""
+          for t in $(git tag --points-at HEAD); do
+            if [[ "$t" =~ ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(-[0-9]+)?$ ]] \
+               && [ "$(git cat-file -t "refs/tags/$t")" = "tag" ]; then
+              etiqueta="$t"
+            fi
+          done
+          if [ -z "$etiqueta" ]; then
+            echo "HEAD no tiene una etiqueta anotada vYYYY.MM.DD (o vYYYY.MM.DD-N). No se despliega." >&2
+            exit 1
+          fi
+          echo "Release a desplegar: $etiqueta ($(git rev-parse HEAD))"
+
+  # CI completo del commit: el mismo workflow de ci.yml.
+  ci:
+    needs: compuertas
+    uses: ./.github/workflows/ci.yml
+
+  paquete:
+    name: paquete del commit exacto
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Armar tar.gz con git archive y SHA256
+        run: |
+          set -euo pipefail
+          commit="$(git rev-parse HEAD)"
+          tmp="$(mktemp -d)"
+          git archive --format=tar HEAD | tar -xf - -C "$tmp"
+          printf '%s\n' "$commit" > "$tmp/VERSION"
+          nombre="madypack-backend-${commit}.tar.gz"
+          tar -czf "$nombre" -C "$tmp" .
+          sha256sum "$nombre" > "$nombre.sha256"
+          cat "$nombre.sha256"
+      # actions/upload-artifact v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: madypack-paquete-${{ github.sha }}
+          path: |
+            madypack-backend-*.tar.gz
+            madypack-backend-*.tar.gz.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+  desplegar:
+    name: desplegar a producción
+    needs: paquete
+    # El environment pone al dueño como revisor: no hay acceso a los secretos hasta su aprobación.
+    environment: produccion
+    concurrency:
+      group: deploy-produccion
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # a. checkout (verificar-instalador.sh lee deploy/instalar.sh del commit) y paquete del run.
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # actions/download-artifact v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: madypack-paquete-${{ github.sha }}
+      # b. Compuerta del instalador: el de producción tiene que ser el de deploy/instalar.sh de este commit.
+      # Falla cerrada: sin la variable, o con un SHA distinto, no se envía nada.
+      - name: Verificar que el instalador de producción es el de este commit
+        env:
+          PROD_INSTALADOR_SHA256: ${{ vars.PROD_INSTALADOR_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PROD_INSTALADOR_SHA256" ]; then
+            echo "Falta la variable PROD_INSTALADOR_SHA256 (sha256sum de /usr/local/sbin/madypack-install). No se despliega." >&2
+            exit 1
+          fi
+          scripts/verificar-instalador.sh --commit "$GITHUB_SHA" --sha256 "$PROD_INSTALADOR_SHA256"
+      # c. Línea base: el sitio tiene que estar sano antes de enviar. Solo lecturas GET.
+      - name: Línea base de producción antes de desplegar
+        run: |
+          set -euo pipefail
+          scripts/verificar-sitio.sh https://madypack.com.ar --produccion
+      # d. Llave y known_hosts en archivos 600 que se borran al final.
+      - name: Preparar clave y known_hosts (archivos 600, se borran al final)
+        env:
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          PROD_HOST_KEY: ${{ secrets.PROD_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$PROD_SSH_KEY" > "$RUNNER_TEMP/ssh/id_deploy"
+          chmod 600 "$RUNNER_TEMP/ssh/id_deploy"
+          printf '%s\n' "$PROD_HOST_KEY" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/known_hosts"
+      # e. Mismo tar de dos archivos que en staging, por stdin al wrapper forzado.
+      - name: Enviar el paquete por stdin al wrapper y desplegar
+        env:
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_PORT: ${{ secrets.PROD_PORT }}
+        run: |
+          set -euo pipefail
+          tar -cf - "madypack-backend-${GITHUB_SHA}.tar.gz" \
+              "madypack-backend-${GITHUB_SHA}.tar.gz.sha256" \
+            | ssh -p "$PROD_PORT" -i "$RUNNER_TEMP/ssh/id_deploy" \
+                -o IdentitiesOnly=yes \
+                -o BatchMode=yes \
+                -o StrictHostKeyChecking=yes \
+                -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+                "deploy-madypack@$PROD_HOST" "$GITHUB_SHA"
+      # f. La llave se borra pase lo que pase.
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"
+      # g. Verificación posterior: hasta 6 intentos, 10 s de espera. /api/salud de producción da 403 desde afuera
+      # (decisión del dueño); el commit lo confirma la salida del instalador en el log.
+      - name: Verificación posterior en producción
+        run: |
+          set -euo pipefail
+          for intento in 1 2 3 4 5 6; do
+            if scripts/verificar-sitio.sh https://madypack.com.ar --produccion; then
+              echo "Producción verificada tras el despliegue (intento $intento)."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "desplegado; decidir rollback (madypack-install --revertir)" >&2
+          exit 1
