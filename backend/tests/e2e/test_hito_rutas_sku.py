@@ -16,7 +16,7 @@ from application.costeo.ruta_de_combinacion import costo_de_bolsa_por_ruta
 from domain.catalogo.value_objects import Combinacion, Medida
 from domain.costeo.services import costo_de_variante
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
-from domain.precios.intercambio import DatosDeLista, construir_lista_intercambio
+from domain.precios.events import DatosDeLista, construir_lista_intercambio
 from domain.precios.services import sku_de_combinacion
 from domain.precios.value_objects import Sku
 

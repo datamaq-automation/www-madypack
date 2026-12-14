@@ -14,7 +14,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from domain.precios.intercambio import DatosDeLista, construir_lista_intercambio
+from domain.precios.events import DatosDeLista, construir_lista_intercambio
 
 # Copia fijada de las reglas de la réplica (formato v2).
 CLAVES_DOCUMENTO = {

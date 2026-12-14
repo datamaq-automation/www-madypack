@@ -14,7 +14,7 @@ from typing import Any, cast
 from adapters.cotizaciones.api.ip_cliente import IpConfig
 from adapters.cotizaciones.api.rutas import crear_router
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
-from domain.precios.intercambio import DatosDeLista, construir_lista_intercambio
+from domain.precios.events import DatosDeLista, construir_lista_intercambio
 from domain.precios.pedido_minimo import TarifaDosPartes
 from domain.precios.services import gramaje_de_combinacion
 from infrastructure.composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen, precios_por_sku

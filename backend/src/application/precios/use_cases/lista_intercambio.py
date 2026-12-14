@@ -15,13 +15,13 @@ from datetime import date
 from decimal import Decimal
 
 from domain.catalogo.value_objects import Combinacion
-from domain.precios.exceptions import ListaInvalida
-from domain.precios.intercambio import (
+from domain.precios.events import (
     VERSION_ACTUAL,
     DatosDeLista,
     ListaDeIntercambio,
     construir_lista_intercambio,
 )
+from domain.precios.exceptions import ListaInvalida
 
 
 def precios_por_codigo(
