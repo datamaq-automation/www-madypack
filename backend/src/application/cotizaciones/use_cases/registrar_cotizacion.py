@@ -30,7 +30,6 @@ from decimal import Decimal
 from typing import Literal
 
 from application.cotizaciones.dtos import CanalEntrada, Registro, Resultado
-from application.cotizaciones.estrategias import CANAL_FORMULARIO
 from application.cotizaciones.gateways import (
     Correo,
     ErrorDeEnvio,
@@ -38,7 +37,8 @@ from application.cotizaciones.gateways import (
     RepositorioCotizaciones,
     VerificadorHumano,
 )
-from application.cotizaciones.mensajes import mensaje_al_cliente, mensaje_madypack
+from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
+from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from domain.cotizaciones.exceptions import ErroresDeValidacion
 from domain.cotizaciones.services import (

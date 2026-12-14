@@ -4,8 +4,8 @@
 from dataclasses import replace
 from decimal import Decimal
 
-from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from application.cotizaciones.presentacion import SoloNeto
+from adapters.cotizaciones.view_models.presentacion import SoloNeto
+from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
 from domain.cotizaciones.value_objects import DesgloseIva

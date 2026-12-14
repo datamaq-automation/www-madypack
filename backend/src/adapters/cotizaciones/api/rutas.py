@@ -17,10 +17,10 @@ from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
 from adapters.cotizaciones.api.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from adapters.cotizaciones.api.ip_cliente import IpConfig, ip_del_cliente
+from adapters.cotizaciones.view_models.presentacion import PRESENTACION_VIGENTE
 from application.cotizaciones.dtos import CanalEntrada, Resultado
 from application.cotizaciones.gateways import FuenteResenas
-from application.cotizaciones.mensajes import url_whatsapp
-from application.cotizaciones.presentacion import PRESENTACION_VIGENTE
+from application.cotizaciones.mappers.mensajes import url_whatsapp
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.registrar_cotizacion import Entrada, RegistrarCotizacion
 from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES

@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from html import escape
 
 from application.cotizaciones.dtos import Registro
-from application.cotizaciones.mensajes import (
+from application.cotizaciones.mappers.mensajes import (
     WHATSAPP_MENSAJE,
     mensaje_confirmacion,
     mensaje_madypack,
