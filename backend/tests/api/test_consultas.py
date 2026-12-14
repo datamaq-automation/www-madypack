@@ -78,7 +78,7 @@ def test_sin_javascript_vuelve_a_la_seccion_escribinos(tmp_path: Path) -> None:
         cliente, {"mensaje": ""}, headers={"Accept": "text/html"}, follow_redirects=False
     )
     assert (ok.status_code, ok.headers["location"]) == (303, "/index.html?enviado=1#escribinos")
-    assert error.headers["location"] == "/index.html?error=1#escribinos"
+    assert error.headers["location"] == "/index.html?error=campos#escribinos"
 
 
 def test_desde_otro_sitio_se_rechaza(tmp_path: Path) -> None:
