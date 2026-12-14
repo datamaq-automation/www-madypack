@@ -8,7 +8,7 @@ Guía para agentes que trabajan en este repo.
   **No tocar** sin autorización explícita del dueño.
 - `src/`: FastAPI con capas `domain/` (reglas puras), `application/` (casos de uso y puertos),
   `adapters/` (API HTTP, SQLite, SMTP) e `infrastructure/` (configuración, composición, reloj).
-  Entrypoint ASGI en `src/main.py`. Sin Jinja2. Python 3.12 o superior.
+  Entrypoint ASGI en `src/main.py`. Jinja2 solo para generación estática de `public/politica-de-privacidad.html` en desarrollo/CI (sin renderizado dinámico en FastAPI). Python 3.12 o superior.
 - `docs/contrato-api.md`: contrato del formulario, decisiones del dueño y supuestos pendientes.
 - No hay PHP en el repo: el formulario es `POST /api/cotizaciones` (FastAPI). El PHP anterior quedó en el historial de git.
 
@@ -28,6 +28,7 @@ Reglas de la arquitectura:
 - **Los tests no pueden depender de tu entorno** (Issue #240). `./scripts/ci.sh` corre pytest con `env -i` (solo `PATH`, un `HOME` temporal y lo mínimo de Python) y `tests/conftest.py` apunta la búsqueda de `.env` a una carpeta vacía. Un test que lea el `.env` o variables como `ENTORNO` o `SECRETO_IP` del usuario falla en el gate igual que en un checkout limpio: fijá la configuración con `monkeypatch.setenv` o con `cargar_ajustes(archivo)` sobre un archivo de `tmp_path`. Si el gate necesita una variable nueva, agregala al `env -i` de `scripts/ci.sh` y a `PERMITIDAS` en `tests/test_aislamiento.py`.
 - **Umbral de cobertura** (Issue #240): `./scripts/ci.sh` falla si la cobertura de líneas y ramas cae por debajo de `fail_under` en `pyproject.toml` (hoy 93 %; la cobertura real ronda 95 %). El umbral **solo sube**: `tests/test_umbral_cobertura.py` falla si baja del piso. Para subirlo, subí `fail_under` y `PISO` juntos en un PR propio; para bajarlo hace falta decisión de la orquestadora, con el motivo en el PR.
 - Pruebas del instalador de despliegue (`tests/deploy/`): ejecutan `deploy/instalar.sh` en una carpeta temporal con dobles de systemctl y de /api/salud.
+- Regenerar `public/politica-de-privacidad.html` tras editar `src/infrastructure/contenido/politica_privacidad.yaml`: `PYTHONPATH=src .venv/bin/python -m infrastructure.operacion.generar_politica_privacidad`.
 - Shellcheck (si está instalado) sobre `run.sh`, `scripts/` y `deploy/instalar.sh`.
 
 ## Tests
