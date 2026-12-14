@@ -13,9 +13,10 @@ import yaml
 
 from infrastructure.settings.config import RAIZ_REPO
 
-CONTENIDO = RAIZ_REPO / "src" / "infrastructure" / "contenido"
-RUTA_YAML = CONTENIDO / "politica_privacidad.yaml"
-RUTA_PLANTILLA = CONTENIDO / "politica_privacidad.html.j2"
+RAIZ_PLANTILLAS = RAIZ_REPO / "templates"
+RAIZ_CONTENIDO = RAIZ_REPO / "content"
+RUTA_YAML = RAIZ_CONTENIDO / "politica-de-privacidad.yaml"
+RUTA_PLANTILLA = RAIZ_PLANTILLAS / "pages" / "politica-de-privacidad.html.j2"
 RUTA_SALIDA_POR_DEFECTO = RAIZ_REPO / "public" / "politica-de-privacidad.html"
 
 
@@ -33,14 +34,20 @@ def renderizar(
 ) -> str:
     """Renderiza el HTML estático desde el YAML y la plantilla Jinja2."""
     datos = cargar_datos(ruta_yaml)
+    if ruta_plantilla.is_relative_to(RAIZ_PLANTILLAS):
+        base_loader = RAIZ_PLANTILLAS
+        nombre_plantilla = ruta_plantilla.relative_to(RAIZ_PLANTILLAS).as_posix()
+    else:
+        base_loader = ruta_plantilla.parent
+        nombre_plantilla = ruta_plantilla.name
     entorno = jinja2.Environment(
-        loader=jinja2.FileSystemLoader(str(ruta_plantilla.parent)),
+        loader=jinja2.FileSystemLoader(str(base_loader)),
         autoescape=jinja2.select_autoescape(["html", "j2"]),
         trim_blocks=True,
         lstrip_blocks=True,
         keep_trailing_newline=True,
     )
-    plantilla = entorno.get_template(ruta_plantilla.name)
+    plantilla = entorno.get_template(nombre_plantilla)
     return plantilla.render(**datos)
 
 
