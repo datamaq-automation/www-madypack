@@ -127,6 +127,9 @@ class RepositorioSQLite:
             isolation_level=None if aislado else "DEFERRED",
         )
         con.execute(f"PRAGMA busy_timeout={int(self._espera_ms)}")
+        # En WAL, synchronous=NORMAL es seguro ante caídas de la app y evita fsync por transacción.
+        con.execute("PRAGMA synchronous=NORMAL")
+        con.execute("PRAGMA temp_store=MEMORY")
         con.row_factory = sqlite3.Row
         return con
 

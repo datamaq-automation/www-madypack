@@ -26,62 +26,6 @@ from application.cotizaciones.dtos import (
 )
 from domain.cotizaciones.value_objects import Atribucion, Cotizacion, LineaBolsa
 
-_ESQUEMA: Final = """
-CREATE TABLE IF NOT EXISTS cotizaciones (
-    id                     INTEGER PRIMARY KEY AUTOINCREMENT,
-    clave                  TEXT    NOT NULL UNIQUE,
-    creada_en              TEXT    NOT NULL,
-    nombre                 TEXT    NOT NULL,
-    empresa                TEXT    NOT NULL,
-    email                  TEXT    NOT NULL,
-    celular                TEXT    NOT NULL,
-    cantidad               INTEGER NOT NULL,
-    tamano                 TEXT    NOT NULL,
-    manija                 TEXT    NOT NULL,
-    papel                  TEXT    NOT NULL,
-    logo                   TEXT    NOT NULL,
-    comentarios            TEXT    NOT NULL,
-    acepta_promociones     INTEGER NOT NULL CHECK (acepta_promociones IN (0, 1)),
-    consentimiento_at      TEXT    NOT NULL,
-    consentimiento_version TEXT    NOT NULL,
-    estado_mail            TEXT    NOT NULL CHECK (estado_mail IN ('pendiente', 'enviado')),
-    estado_confirmacion    TEXT    NOT NULL CHECK (
-        estado_confirmacion IN ('pendiente', 'enviada', 'fallida', 'no_aplica')),
-    ip_hash                TEXT    NOT NULL,
-    retencion_hasta        TEXT,
-    reclamo_mail_hasta     TEXT,
-    reclamo_confirmacion_hasta TEXT,
-    intentos_mail          INTEGER NOT NULL DEFAULT 0,
-    intentos_confirmacion  INTEGER NOT NULL DEFAULT 0,
-    origen                 TEXT    NOT NULL DEFAULT 'sin-marcar',
-    bolsas                 TEXT    NOT NULL DEFAULT '',
-    fuente                 TEXT    NOT NULL DEFAULT '',
-    medio                  TEXT    NOT NULL DEFAULT '',
-    campana                TEXT    NOT NULL DEFAULT '',
-    pagina_entrada         TEXT    NOT NULL DEFAULT '',
-    gclid                  TEXT    NOT NULL DEFAULT ''
-);
-CREATE TABLE IF NOT EXISTS intentos (
-    ip_hash TEXT    NOT NULL,
-    marca   INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS intentos_ip_marca ON intentos (ip_hash, marca);
-CREATE TABLE IF NOT EXISTS rechazos (
-    dia      TEXT    NOT NULL,
-    motivo   TEXT    NOT NULL,
-    cantidad INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (dia, motivo)
-);
-"""
-
-_COLUMNAS: Final = (
-    "id, clave, creada_en, nombre, empresa, email, celular, cantidad, tamano, manija, papel, "
-    "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
-    "estado_mail, estado_confirmacion, ip_hash, origen, bolsas, "
-    "fuente, medio, campana, pagina_entrada, gclid, valor_estimado, "
-    "estado_comercial, primera_respuesta_en, version_precios"
-)
-
 
 def _modo_privado(ruta: Path) -> None:
     """La base tiene datos personales: 0600 al crearla y al abrirla. Si ya existe con permisos
