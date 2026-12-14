@@ -21,7 +21,7 @@ Campos que pasan al dataLayer (lista blanca): `transaction_id`, `value`, `curren
 Nota: el Ads `conversion` **no** pasa por el dataLayer. Va solo por el camino directo. Por eso no puede duplicarse desde el dataLayer, salvo que GTM tenga una etiqueta de Ads disparada por `generate_lead` o `click_whatsapp`.
 
 ## Antes de empezar: dos datos que se contradicen
-- `docs/RELEASE-PRODUCCION.md:48-50` dice que `MADY_GTM` está **comentada** (GTM apagado) y que "el contenedor ya carga una sola etiqueta Google" (`AW-18011221976` y `GT-TQKCXB9B`).
+- `docs/release-produccion.md:48-50` dice que `MADY_GTM` está **comentada** (GTM apagado) y que "el contenedor ya carga una sola etiqueta Google" (`AW-18011221976` y `GT-TQKCXB9B`).
 - #182 dice que `MADY_GTM=GTM-WGDHKRW8` **ya está** en `/etc/madypack/instalar.env`.
 
 Antes de verificar, confirmar en el servidor (solo lectura, sin mostrar valores) cuál es el estado real, y en GTM, en la pestaña **Etiquetas**, qué etiquetas de Google existen dentro del contenedor. Si GTM no carga en producción, el doble conteo no ocurre hoy, pero aparecerá al activarlo.

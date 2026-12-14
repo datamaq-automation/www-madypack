@@ -5,6 +5,8 @@ diferencia, 8 merges). Este documento es un plan: no ejecuta nada. El despliegue
 `scripts/desplegar-produccion.sh` según `deploy/LEEME.md`, sección "Despliegue a producción". Cada paso que
 toca el servidor necesita OK previo del dueño.
 
+Reglas de ramas, etiquetas y merges: ver [flujo-de-ramas.md](flujo-de-ramas.md). Este plan no repite esa parte.
+
 ## 1. Qué contiene develop y no está en producción
 
 | PR | Qué cambia | Riesgo para el público |
