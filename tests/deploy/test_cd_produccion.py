@@ -78,3 +78,12 @@ def test_cada_secreto_vive_en_su_workflow() -> None:
             assert "PROD_" not in texto, f"{ruta.name} menciona PROD_*"
         if ruta != STAGING:
             assert "STAGING_" not in texto, f"{ruta.name} menciona STAGING_*"
+
+
+def test_ci_y_paquete_reusan_run_previo_con_fallback() -> None:
+    jobs = _cargar(PRODUCCION)["jobs"]
+    assert "ci_verde" in jobs["compuertas"].get("outputs", {})
+    assert "paquete_run_id" in jobs["compuertas"].get("outputs", {})
+    assert "ci_verde != 'true'" in jobs["ci"].get("if", "")
+    assert "paquete_run_id == ''" in jobs["paquete"].get("if", "")
+    assert "needs.paquete.result == 'skipped'" in jobs["desplegar"].get("if", "")

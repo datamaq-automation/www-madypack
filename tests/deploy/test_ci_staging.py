@@ -94,3 +94,12 @@ def test_todos_los_checkouts_no_persisten_credenciales() -> None:
                     assert paso.get("with", {}).get("persist-credentials") is False, (
                         f"{ruta.name}:{nombre_job} tiene checkout sin persist-credentials: false"
                     )
+
+
+def test_ci_y_paquete_reusan_run_previo_con_fallback() -> None:
+    jobs = _cargar(STAGING)["jobs"]
+    assert "ci_verde" in jobs["rama"].get("outputs", {})
+    assert "paquete_run_id" in jobs["rama"].get("outputs", {})
+    assert "ci_verde != 'true'" in jobs["ci"].get("if", "")
+    assert "paquete_run_id == ''" in jobs["paquete"].get("if", "")
+    assert "needs.paquete.result == 'skipped'" in jobs["desplegar"].get("if", "")
