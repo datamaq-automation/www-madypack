@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from adapters.costeo.gastos_xubio import AsientoInvalido, traducir_asiento
+from adapters.costeo.gateways.gastos_xubio import AsientoInvalido, traducir_asiento
 from domain.costeo.value_objects import CentroDeCosto, RenglonDeGasto
 
 FIXTURE = {

@@ -6,10 +6,10 @@ from typing import Any
 
 import pytest
 
-from adapters.costeo.parametros_combinacion_json import (
+from adapters.costeo.gateways.parametros_combinacion_json import (
     ParametrosDeCombinacionJson,
 )
-from adapters.costeo.parametros_json import ParametrosJson
+from adapters.costeo.gateways.parametros_json import ParametrosJson
 from application.costeo.use_cases.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,

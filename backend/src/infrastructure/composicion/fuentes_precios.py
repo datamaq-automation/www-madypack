@@ -24,7 +24,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from adapters.costeo.parametros_yaml import (
+from adapters.costeo.gateways.parametros_yaml import (
     ParametrosInvalidos,
     ruta_desde_entorno,
 )

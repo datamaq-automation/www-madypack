@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 
 import adapters.costeo as adaptadores
-from adapters.costeo.migraciones import aplicar_migraciones
-from adapters.costeo.repositorio_valores_memoria import (
+from adapters.costeo.gateways.migraciones import aplicar_migraciones
+from adapters.costeo.gateways.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from adapters.costeo.repositorio_valores_sql import RepositorioDeValoresSQL
+from adapters.costeo.gateways.repositorio_valores_sql import RepositorioDeValoresSQL
 from domain.costeo.repositories import RepositorioDeValores
 
 CARPETA_MIGRACIONES = Path(adaptadores.__file__).parent / "migraciones_sql"

@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from adapters.costeo.repositorio_rutas import RepositorioDeRutas
+from adapters.costeo.gateways.repositorio_rutas import RepositorioDeRutas
 from domain.costeo.repositories import RepositorioDeValores
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 

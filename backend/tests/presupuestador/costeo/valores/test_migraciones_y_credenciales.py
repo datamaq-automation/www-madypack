@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from adapters.costeo.config_mysql import (
+from adapters.costeo.gateways.config_mysql import (
     ConfiguracionMysqlInvalida,
     desde_entorno,
 )
-from adapters.costeo.migraciones import aplicar_migraciones
+from adapters.costeo.gateways.migraciones import aplicar_migraciones
 from tests.presupuestador.costeo.valores.conftest import CARPETA_MIGRACIONES
 
 

@@ -7,10 +7,10 @@ from datetime import date, datetime
 
 import pytest
 
-from adapters.costeo.repositorio_valores_memoria import (
+from adapters.costeo.gateways.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from adapters.costeo.repositorio_valores_sql import (
+from adapters.costeo.gateways.repositorio_valores_sql import (
     RepositorioDeValoresSQL,
     esquema_valores,
 )
