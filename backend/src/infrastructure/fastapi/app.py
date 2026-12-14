@@ -44,6 +44,7 @@ from infrastructure.fastapi.routers.cotizaciones import crear_router
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.operacion.version import commit_desplegado
 from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
+from infrastructure.settings.logger import configurar_logging
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 
 log = logging.getLogger("cotizaciones")
@@ -227,9 +228,10 @@ def crear_app_desde_entorno() -> FastAPI:
 
     El archivo es backend/.env, salvo que MADY_ARCHIVO_ENV indique otro. Las pruebas de punta
     a punta lo apuntan a una ruta inexistente para no depender de la configuración local."""
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     ruta = os.environ.get("MADY_ARCHIVO_ENV")
+    ajustes = cargar_ajustes(Path(ruta) if ruta else None)
+    configurar_logging(ajustes.nivel_log)
     # La fuente de precios la arma la raíz de composición, cargada por nombre (PRECIOS_CONSTRUCTOR).
     # Sin la variable: SinPrecios. Una configuración inválida impide arrancar.
     fuente = constructor_precios.desde_entorno(os.environ.get(constructor_precios.VARIABLE))
-    return crear_app(cargar_ajustes(Path(ruta) if ruta else None), fuente_precios=fuente)
+    return crear_app(ajustes, fuente_precios=fuente)
