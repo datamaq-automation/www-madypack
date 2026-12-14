@@ -44,3 +44,19 @@ def test_el_timer_cada_quince_minutos_y_apunta_al_servicio() -> None:
 def test_el_nombre_no_choca_con_los_timers_existentes() -> None:
     otros = [p.name for p in DEPLOY.glob("madypack-*.timer") if p != TIMER]
     assert "madypack-reenviar-pendientes.timer" not in otros
+
+
+def test_el_servicio_tiene_tope_de_arranque_y_endurecimiento() -> None:
+    claves = _claves(SERVICIO)
+    # Sin tope, un SMTP colgado deja la corrida abierta y el timer no relanza.
+    assert claves["TimeoutStartSec"] == "10min"
+    for directiva in (
+        "NoNewPrivileges=true",
+        "ProtectHome=true",
+        "ProtectSystem=full",
+        "PrivateTmp=true",
+        "UMask=0077",
+    ):
+        assert directiva in SERVICIO.read_text(encoding="utf-8").splitlines()
+    assert claves["MemoryMax"] == "256M"
+    assert claves["Nice"] == "10"
