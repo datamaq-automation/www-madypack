@@ -133,7 +133,7 @@ def _esperar(url: str) -> None:
     limite = time.monotonic() + 30
     while time.monotonic() < limite:
         try:
-            if httpx.get(f"{url}/api/salud", timeout=1).status_code == 200:
+            if httpx.get(f"{url}/api/health", timeout=1).status_code == 200:
                 return
         except httpx.HTTPError:
             time.sleep(0.2)
@@ -141,7 +141,7 @@ def _esperar(url: str) -> None:
 
 
 def _esperar_workers(log: Path, cantidad: int) -> None:
-    """/api/salud responde en cuanto arranca el primer worker: el resto puede escribir su
+    """/api/health responde en cuanto arranca el primer worker: el resto puede escribir su
     'Started server process' un instante después. Se espera a que estén todos en el log."""
     limite = time.monotonic() + 30
     while time.monotonic() < limite:

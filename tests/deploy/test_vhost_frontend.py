@@ -40,8 +40,8 @@ def test_el_htaccess_sigue_ignorado_por_diseno(plantilla: Path) -> None:
 
 
 def test_produccion_deja_salud_solo_local() -> None:
-    """/api/salud revela el commit desplegado: en producción solo responde a loopback."""
+    """/api/health revela el commit desplegado: en producción solo responde a loopback."""
     texto = PLANTILLAS[0].read_text(encoding="utf-8")
     assert re.search(
-        r'<Location "/api/salud">\s*Require ip 127\.0\.0\.1 ::1\s*</Location>', texto
-    ), "falta el bloque de /api/salud solo local en la plantilla de producción"
+        r'<Location "/api/health">\s*Require ip 127\.0\.0\.1 ::1\s*</Location>', texto
+    ), "falta el bloque de /api/health solo local en la plantilla de producción"

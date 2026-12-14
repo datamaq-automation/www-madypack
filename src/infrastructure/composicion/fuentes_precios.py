@@ -129,7 +129,7 @@ class Fuente:
     motivo_de_respaldo: str = ""  # por qué se usa POR_DEFECTO en lugar de la solicitada
 
     def resumen(self) -> dict[str, object]:
-        """Lo que puede ver /api/salud: nombre, respaldo y cuántas combinaciones tienen precio."""
+        """Lo que puede ver /api/health: nombre, respaldo y cuántas combinaciones tienen precio."""
         cantidad = Cantidad(CANTIDAD_DE_REFERENCIA)
         combinaciones = list(todas_las_combinaciones())
         con_valor = sum(

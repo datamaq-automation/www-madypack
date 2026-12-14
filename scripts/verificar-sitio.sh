@@ -6,13 +6,13 @@
 #   --produccion        espera un sitio indexable: sin noindex, robots con Allow y Sitemap,
 #                       sitemap.xml en 200, y que www redirija (301) al dominio sin www.
 #                       Sin esta opción se espera un entorno de pruebas.
-#                       Desde afuera /api/salud da 403 (es solo local por decisión del dueño).
+#                       Desde afuera /api/health da 403 (es solo local por decisión del dueño).
 #   --resolver H:P:IP   como curl --resolve. Ensayo en el servidor:
 #                       --resolver prueba-corte.madypack.com.ar:443:127.0.0.1
 #                       (con --resolver no se comprueba www, salvo que se pase también el de www.<dominio>)
 #   --inseguro          curl -k (el certificado del ensayo no coincide con el nombre)
-#   --commit <sha>      exige que /api/salud informe ese commit (o que empiece con ese prefijo).
-#                       /api/salud solo se lee en staging o desde el propio servidor: con --commit
+#   --commit <sha>      exige que /api/health informe ese commit (o que empiece con ese prefijo).
+#                       /api/health solo se lee en staging o desde el propio servidor: con --commit
 #                       se espera 200 también en producción.
 #
 # Las redirecciones salen de backend/src/cotizaciones/domain/redirecciones.py y de
@@ -72,8 +72,8 @@ echo "-- rutas del front y de la API (200)"
 for ruta in / /index.html /politica-de-privacidad.html /robots.txt /site.webmanifest /favicon.ico; do
   esperar "$ruta" 200
 done
-# /api/salud es solo local en producción (decisión del dueño): desde afuera da 403.
-if [ "$MODO" = "produccion" ] && [ -z "$COMMIT" ]; then esperar /api/salud 403; else esperar /api/salud 200; fi
+# /api/health es solo local en producción (decisión del dueño): desde afuera da 403.
+if [ "$MODO" = "produccion" ] && [ -z "$COMMIT" ]; then esperar /api/health 403; else esperar /api/health 200; fi
 
 echo "-- rutas viejas de WordPress que ya no existen (410)"
 for ruta in /gracias/ /agradecimiento/ /terminos-y-condiciones/ /checkout/ /mi-cuenta/ /prize123 /wp-json/x /feed/ /site/otra/; do
@@ -122,10 +122,10 @@ fi
 echo "-- contenido"
 portada="$("${CURL[@]}" "$BASE/" || true)"
 if grep -q 'action="/api/cotizaciones"' <<<"$portada"; then ok "la portada envía el formulario a /api/cotizaciones"; else falla "la portada no tiene action=\"/api/cotizaciones\" (¿front viejo?)"; fi
-# En producción, desde afuera, /api/salud da 403: ni el estado ni el commit se pueden leer.
+# En producción, desde afuera, /api/health da 403: ni el estado ni el commit se pueden leer.
 if [ "$MODO" != "produccion" ] || [ -n "$COMMIT" ]; then
-  salud="$("${CURL[@]}" "$BASE/api/salud" || true)"
-  if grep -q '"estado":"ok"' <<<"$salud"; then ok "/api/salud informa estado ok"; else falla "/api/salud no informa estado ok: ${salud:-sin respuesta}"; fi
+  salud="$("${CURL[@]}" "$BASE/api/health" || true)"
+  if grep -q '"estado":"ok"' <<<"$salud"; then ok "/api/health informa estado ok"; else falla "/api/health no informa estado ok: ${salud:-sin respuesta}"; fi
   version="$(sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p' <<<"$salud")"
   printf '  info   commit en servicio: %s\n' "${version:-desconocido}"
   if [ -n "$COMMIT" ]; then

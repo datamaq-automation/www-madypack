@@ -127,13 +127,13 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/ssh"
       # Paso final: staging tiene que responder con este commit. Hasta 6 intentos, 5 s de espera.
-      - name: Humo en staging (/api/salud con el commit y / con 200)
+      - name: Humo en staging (/api/health con el commit y / con 200)
         env:
           SITIO: https://staging.madypack.com.ar
         run: |
           set -euo pipefail
           for intento in 1 2 3 4 5 6; do
-            if salud="$(curl -4 -fsS "$SITIO/api/salud")" \
+            if salud="$(curl -4 -fsS "$SITIO/api/health")" \
                && grep -q "$GITHUB_SHA" <<<"$salud" \
                && [ "$(curl -4 -s -o /dev/null -w '%{http_code}' "$SITIO/")" = "200" ]; then
               echo "Staging responde con $GITHUB_SHA (intento $intento)."

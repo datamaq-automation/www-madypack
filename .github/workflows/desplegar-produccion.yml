@@ -153,7 +153,7 @@ jobs:
       - name: Borrar la clave
         if: always()
         run: rm -rf "$RUNNER_TEMP/ssh"
-      # g. Verificación posterior: hasta 6 intentos, 10 s de espera. /api/salud de producción da 403 desde afuera
+      # g. Verificación posterior: hasta 6 intentos, 10 s de espera. /api/health de producción da 403 desde afuera
       # (decisión del dueño); el commit lo confirma la salida del instalador en el log.
       - name: Verificación posterior en producción
         run: |

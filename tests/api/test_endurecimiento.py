@@ -109,13 +109,13 @@ def test_demasiados_campos_sin_json_redirige_con_error(cliente: TestClient) -> N
 def test_el_backend_no_repite_las_cabeceras_del_borde(cliente: TestClient) -> None:
     # nosniff y Referrer-Policy las pone el vhost de Apache. Si el backend también las pusiera,
     # Apache y el backend las sumarían y salen repetidas (defecto visto en staging).
-    respuesta = cliente.get("/api/salud")
+    respuesta = cliente.get("/api/health")
     assert "x-content-type-options" not in respuesta.headers
     assert "referrer-policy" not in respuesta.headers
 
 
 def test_las_respuestas_con_datos_no_se_guardan_en_cache(cliente: TestClient) -> None:
-    assert cliente.get("/api/salud").headers["cache-control"] == "no-store"
+    assert cliente.get("/api/health").headers["cache-control"] == "no-store"
     respuesta = cliente.post(
         "/api/cotizaciones", files={k: (None, v) for k, v in FORMULARIO.items()}, headers=JSON
     )
