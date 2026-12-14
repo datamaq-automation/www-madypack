@@ -14,7 +14,6 @@ from pathlib import Path
 import pytest
 
 import infrastructure.operacion.respaldar_base as cli
-from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
@@ -26,6 +25,7 @@ from infrastructure.operacion.respaldar_base import (
     conservar_ultimos,
     respaldar,
 )
+from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
 
 AHORA = datetime(2026, 10, 22, 15, 4, 5, tzinfo=UTC)

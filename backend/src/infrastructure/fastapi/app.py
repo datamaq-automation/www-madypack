@@ -17,7 +17,6 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from adapters.cotizaciones.correo.smtp import CorreoSMTP
-from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from adapters.cotizaciones.resenas.google_places import (
     ClientePlacesHttp,
     ResenasGooglePlaces,
@@ -45,6 +44,7 @@ from infrastructure.fastapi.routers.cotizaciones import crear_router
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.operacion.version import commit_desplegado
 from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
+from infrastructure.sqlite.sqlite import RepositorioSQLite
 
 log = logging.getLogger("cotizaciones")
 

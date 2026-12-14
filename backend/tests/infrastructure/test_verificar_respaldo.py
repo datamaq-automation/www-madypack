@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from infrastructure.operacion import verificar_respaldo as vr
 from infrastructure.operacion.respaldar_base import cifrar, respaldar
+from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.adapters.test_sqlite import _registro
 
 AHORA = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)

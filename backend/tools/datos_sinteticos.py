@@ -37,7 +37,6 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from application.cotizaciones.use_cases.registrar_cotizacion import (
@@ -47,6 +46,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
 )
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Cantidad, Combinacion
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
+from infrastructure.sqlite.sqlite import RepositorioSQLite
 
 CANTIDAD_MINIMA_SINTETICA = 1000
 PRECIO_DE_PRUEBA = 100

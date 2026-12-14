@@ -12,7 +12,6 @@ import threading
 import time
 from pathlib import Path
 
-from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.dtos import Mensaje
 from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes
 from application.cotizaciones.use_cases.registrar_cotizacion import (
@@ -21,6 +20,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     RegistrarCotizacion,
 )
 from infrastructure.operacion.reloj import RelojSistema
+from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
 
 

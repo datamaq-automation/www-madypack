@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 from adapters.cotizaciones.correo.smtp import CorreoSMTP
-from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
@@ -13,6 +12,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
 )
 from infrastructure.operacion.reenviar_pendientes import ejecutar_reenvio
 from infrastructure.settings.config import Ajustes
+from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.adapters.test_correo_smtp import ConexionFalsa
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
 

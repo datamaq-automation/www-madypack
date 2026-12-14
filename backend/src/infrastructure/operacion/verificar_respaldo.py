@@ -34,9 +34,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.operacion.respaldar_base import COMANDO_AGE
+from infrastructure.sqlite.sqlite import RepositorioSQLite
 
 TABLAS = ("cotizaciones", "intentos", "rechazos")
 _NOMBRE = re.compile(r"^madypack-(\d{8}-\d{6})(?:-\d+)?\.db(?:\.age)?$")

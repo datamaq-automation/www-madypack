@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from infrastructure.operacion import retencion
+from infrastructure.sqlite.sqlite import RepositorioSQLite
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)
 

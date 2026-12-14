@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from adapters.asistente.sqlite import RepositorioConversacionesSQLite
-from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from domain.asistente.entities import Conversacion
 from domain.cotizaciones.services import sumar_meses
 from infrastructure.operacion import purga, retencion
+from infrastructure.sqlite.asistente import RepositorioConversacionesSQLite
+from infrastructure.sqlite.sqlite import RepositorioSQLite
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)
 VIEJA = AHORA - timedelta(days=400)
