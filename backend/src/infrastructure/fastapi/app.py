@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import importlib
 import logging
 import os
 import secrets
@@ -40,7 +41,6 @@ from application.cotizaciones.puertos import (
 from application.cotizaciones.registrar_cotizacion import Politica, RegistrarCotizacion
 from domain.cotizaciones.services import configuracion_publica, widget_del_sitio
 from infrastructure.fastapi import constructor_precios
-from infrastructure.fastapi.asistente import router_asistente
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.operacion.version import commit_desplegado
@@ -156,8 +156,9 @@ def crear_app(
         )
     )
     if ajustes.asistente_habilitado:
+        modulo_asistente = importlib.import_module("infrastructure.composicion.asistente")
         app.include_router(
-            router_asistente(
+            modulo_asistente.router_asistente(
                 ajustes,
                 repo,
                 reloj,

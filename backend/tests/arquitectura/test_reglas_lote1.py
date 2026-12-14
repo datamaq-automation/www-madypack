@@ -15,8 +15,6 @@ import ast
 from collections.abc import Iterator
 from pathlib import Path
 
-import pytest
-
 SRC = Path(__file__).resolve().parents[2] / "src"
 CONTEXTOS_DE_NEGOCIO = frozenset(
     {
@@ -76,13 +74,6 @@ def test_ningun_contexto_de_negocio_importa_a_otro_incluido_asistente() -> None:
     assert infracciones == [], "cruces entre contextos de negocio:\n" + "\n".join(infracciones)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "excepción conocida: infrastructure/fastapi/asistente.py cruza asistente y cotizaciones; "
-        "se corrige en L1 (renombre de asistente), sin excepción permanente"
-    ),
-)
 def test_infrastructure_fuera_de_composicion_no_cruza_contextos() -> None:
     infracciones: list[str] = []
     for archivo in _archivos("infrastructure"):

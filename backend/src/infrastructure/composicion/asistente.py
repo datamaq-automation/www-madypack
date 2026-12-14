@@ -1,10 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Arma el asistente (SPEC 20) con las piezas del sitio: base, reloj, precios, Turnstile e IP.
-
-Solo se monta con ASISTENTE_HABILITADO. Las conversaciones van a la misma base y entran en la
-purga diaria (`purga.py`). El límite por IP usa la tabla de intentos del formulario, con una
-clave aparte, así no se consumen los envíos de cotización.
-"""
+"""Composición del asistente (SPEC 20): cruce de piezas entre asistente y cotizaciones."""
 
 from __future__ import annotations
 
