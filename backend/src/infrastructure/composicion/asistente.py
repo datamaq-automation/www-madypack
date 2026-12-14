@@ -19,7 +19,7 @@ from application.cotizaciones.gateways import (
     RepositorioCotizaciones,
     VerificadorHumano,
 )
-from application.cotizaciones.registrar_cotizacion import VENTANA_LIMITE
+from application.cotizaciones.use_cases.registrar_cotizacion import VENTANA_LIMITE
 from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios

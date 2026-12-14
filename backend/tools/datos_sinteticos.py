@@ -38,9 +38,13 @@ from decimal import Decimal
 from pathlib import Path
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
-from application.cotizaciones.estimar_valor import EstimarValorConversion
 from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    Entrada,
+    Politica,
+    RegistrarCotizacion,
+)
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Cantidad, Combinacion
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 

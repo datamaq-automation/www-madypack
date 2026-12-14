@@ -27,8 +27,6 @@ from adapters.cotizaciones.resenas.google_places import (
     SinResenas,
 )
 from adapters.cotizaciones.verificacion.turnstile import VerificadorTurnstile
-from application.cotizaciones.clics_whatsapp import ContarClicWhatsapp
-from application.cotizaciones.estimar_valor import EstimarValorConversion
 from application.cotizaciones.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.gateways import (
     ConfiguracionDePrecios,
@@ -38,7 +36,9 @@ from application.cotizaciones.gateways import (
     RepositorioCotizaciones,
     VerificadorHumano,
 )
-from application.cotizaciones.registrar_cotizacion import Politica, RegistrarCotizacion
+from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
+from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
 from domain.cotizaciones.services import configuracion_publica, widget_del_sitio
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion

@@ -14,8 +14,12 @@ from pathlib import Path
 
 from adapters.cotizaciones.persistencia.sqlite import RepositorioSQLite
 from application.cotizaciones.dtos import Mensaje
-from application.cotizaciones.reenviar_pendientes import ReenviarPendientes
-from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    Entrada,
+    Politica,
+    RegistrarCotizacion,
+)
 from infrastructure.operacion.reloj import RelojSistema
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
 

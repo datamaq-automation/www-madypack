@@ -4,8 +4,12 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import timedelta
 
-from application.cotizaciones.reenviar_pendientes import ReenviarPendientes
-from application.cotizaciones.registrar_cotizacion import Entrada, Politica, RegistrarCotizacion
+from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    Entrada,
+    Politica,
+    RegistrarCotizacion,
+)
 from tests.application.fakes import (
     CorreoEnMemoria,
     RelojFijo,

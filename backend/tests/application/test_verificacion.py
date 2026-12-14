@@ -7,7 +7,7 @@ from dataclasses import replace
 
 import pytest
 
-from application.cotizaciones.registrar_cotizacion import Entrada, RegistrarCotizacion
+from application.cotizaciones.use_cases.registrar_cotizacion import Entrada, RegistrarCotizacion
 from tests.application.fakes import (
     CorreoEnMemoria,
     RelojFijo,
