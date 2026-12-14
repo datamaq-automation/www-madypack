@@ -826,9 +826,34 @@
 
 
 <script type="module">
-import { crearLineas } from "/assets/js/cotizacion/lineas.js";
-import { mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo } from "/assets/js/cotizacion/formulario.js";
-(function () {
+/* Arranque del formulario de cotización. Primero se registra el bloqueo del envío nativo (antes de cualquier
+   await); después se cargan los módulos del pedido. Si algo falla, el envío no sale nativo: se muestra el aviso. */
+var inicioOk = false;
+document.getElementById('mp-form').addEventListener('submit', function (e) {
+  if (inicioOk) return;   // el listener real, más abajo, toma el envío
+  e.preventDefault();
+  var st = document.getElementById('mp-form-status');
+  if (!st) return;
+  st.className = 'mp-form__status mp-form__status--error';
+  /* mp-cta:original */
+  var wa = document.querySelector('.js-whatsapp');
+  st.innerHTML = 'No pudimos enviar tu solicitud. Probá de nuevo en unos minutos o escribinos por ' +
+    '<a href="' + (wa ? wa.href : '#escribinos') + '" target="_blank" rel="noopener">WhatsApp</a>.';
+  /* /mp-cta */
+  /* mp-cta:filtro */
+  st.innerHTML = 'No pudimos enviar tu solicitud. Probá de nuevo en unos minutos o ' +
+    '<a href="#escribinos">escribinos</a>.';
+  /* /mp-cta */
+});
+var crearLineas, mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo;
+var cargaOk = true;
+try {
+  ({ crearLineas } = await import("/assets/js/cotizacion/lineas.js"));
+  ({ mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo } = await import("/assets/js/cotizacion/formulario.js"));
+} catch (err) {
+  cargaOk = false;
+}
+if (cargaOk) (function () {
   var root = document.documentElement;
 
   /* --- Switch de modo oscuro ------------------------------------------- */
@@ -1081,6 +1106,7 @@ import { mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo } from "/assets
     /* /mp-cta */
   }
 
+  inicioOk = true;
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     status.textContent = ''; status.className = 'mp-form__status';
@@ -1164,14 +1190,14 @@ import { mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo } from "/assets
   var params = new URLSearchParams(location.search);
   /* mp-cta:original */
   if (params.get('enviado') === '1') showSuccess();
-  else if (params.get('error') === '1') showFailure();
+  else if (params.has('error')) showFailure();
   if (params.has('enviado') || params.has('error')) history.replaceState(null, '', location.pathname + '#cotizar');
   /* /mp-cta */
   /* mp-cta:filtro */
   /* Con el filtro activo el formulario «Pedí tu cotización» está oculto: «Escribinos» es el único */
   var estado = document.getElementById('mp-escribinos-estado');
   if (params.get('enviado') === '1') estado.textContent = '¡Gracias! Recibimos tu consulta y te respondemos por e-mail muy pronto.';
-  else if (params.get('error') === '1') estado.textContent = 'No pudimos enviar tu consulta. Revisá los datos e intentá de nuevo.';
+  else if (params.has('error')) estado.textContent = 'No pudimos enviar tu consulta. Revisá los datos e intentá de nuevo.';
   if (params.has('enviado') || params.has('error')) history.replaceState(null, '', location.pathname + '#escribinos');
   /* /mp-cta */
 })();
