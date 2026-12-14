@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from adapters.costeo.repositorio_rutas import RepositorioDeRutas
-from application.costeo.ruta_de_combinacion import (
+from application.costeo.use_cases.ruta_de_combinacion import (
     costo_de_bolsa_por_ruta,
     nombre_ruta_por_defecto,
 )

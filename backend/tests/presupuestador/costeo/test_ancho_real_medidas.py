@@ -9,7 +9,7 @@ from decimal import Decimal
 
 import pytest
 
-from application.costeo.costo_de_combinacion import (
+from application.costeo.use_cases.costo_de_combinacion import (
     _ANCHO_REAL_MM,
     formato_de_combinacion,
 )

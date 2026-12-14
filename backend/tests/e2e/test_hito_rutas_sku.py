@@ -12,7 +12,7 @@ from adapters.costeo.repositorio_rutas import RepositorioDeRutas
 from adapters.costeo.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from application.costeo.ruta_de_combinacion import costo_de_bolsa_por_ruta
+from application.costeo.use_cases.ruta_de_combinacion import costo_de_bolsa_por_ruta
 from domain.catalogo.value_objects import Combinacion, Medida
 from domain.costeo.services import costo_de_variante
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
