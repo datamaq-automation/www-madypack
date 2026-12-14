@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-from adapters.costeo.parametros_yaml import leer_parametros
+from adapters.costeo.gateways.parametros_yaml import leer_parametros
 from adapters.precios.gateways.valores_lista import ValoresEnMemoria, valores_desde_yaml
 from application.precios.use_cases.valores_de_lista import (
     ConRespaldo,

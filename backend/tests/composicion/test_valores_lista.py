@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from adapters.costeo.repositorio_valores_memoria import (
+from adapters.costeo.gateways.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
 from application.precios.use_cases.valores_de_lista import (
