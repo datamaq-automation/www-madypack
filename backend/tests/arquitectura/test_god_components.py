@@ -10,8 +10,6 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import pytest
-
 RAIZ = Path(__file__).resolve().parents[2] / "src"
 MAX_LINEAS_ARCHIVO = 400
 MAX_METODOS_CLASE = 15
@@ -78,9 +76,7 @@ ARCHIVO_COTIZACIONES_CON_XFAIL = "archivo src/domain/cotizaciones/services.py"
 # Excepción documentada: value_objects de cotizaciones supera el umbral al mover constantes, la
 # excepción de validación y LineaBolsa/Cotizacion (458 líneas). Plan de partición en el issue #641.
 ARCHIVO_COTIZACIONES_VO_CON_XFAIL = "archivo src/domain/cotizaciones/value_objects.py"
-EXCEPCIONES_DE_TAMANO = {
-    ARCHIVO_COTIZACIONES_CON_XFAIL,
-}
+EXCEPCIONES_DE_TAMANO: set[str] = set()
 
 
 def test_no_hay_archivos_que_superen_el_umbral_de_lineas() -> None:
@@ -97,10 +93,6 @@ def test_services_del_costeo_respeta_el_umbral_de_lineas() -> None:
     assert ARCHIVO_COSTEO_CON_XFAIL not in _violaciones()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="domain/cotizaciones/services.py supera 400 líneas (reorganización #586; plan en #641)",
-)
 def test_services_de_cotizaciones_respeta_el_umbral_de_lineas() -> None:
     assert ARCHIVO_COTIZACIONES_CON_XFAIL not in _violaciones()
 

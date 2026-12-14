@@ -4,14 +4,9 @@
 from __future__ import annotations
 
 import calendar
-import hashlib
-import ipaddress
-import json
 from collections.abc import Mapping
-from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any
 
 from domain.catalogo.value_objects import (
     CANTIDAD_MAXIMA,
@@ -22,6 +17,30 @@ from domain.catalogo.value_objects import (
     MEDIDAS,
     PAPELES,
 )
+from domain.cotizaciones.entities import (
+    a_enviar as a_enviar,
+)
+from domain.cotizaciones.entities import (
+    clave_de_limite as clave_de_limite,
+)
+from domain.cotizaciones.entities import (
+    confirmar as confirmar,
+)
+from domain.cotizaciones.entities import (
+    encolar as encolar,
+)
+from domain.cotizaciones.entities import (
+    huella_del_cuerpo as huella_del_cuerpo,
+)
+from domain.cotizaciones.entities import (
+    proximo_intento as proximo_intento,
+)
+from domain.cotizaciones.entities import (
+    registrar_fallo as registrar_fallo,
+)
+from domain.cotizaciones.events import (
+    archivo_de_ruta as archivo_de_ruta,
+)
 from domain.cotizaciones.events import (
     construir_export as construir_export,
 )
@@ -31,29 +50,34 @@ from domain.cotizaciones.events import (
 from domain.cotizaciones.events import (
     dia_de_negocio as dia_de_negocio,
 )
+from domain.cotizaciones.events import (
+    llms_txt as llms_txt,
+)
+from domain.cotizaciones.events import (
+    robots_txt as robots_txt,
+)
+from domain.cotizaciones.events import (
+    sitemap_xml as sitemap_xml,
+)
 from domain.cotizaciones.exceptions import (
-    ConflictoDeCuerpo,
+    ConflictoDeCuerpo as ConflictoDeCuerpo,
+)
+from domain.cotizaciones.exceptions import (
     ErroresDeValidacion,
 )
 from domain.cotizaciones.value_objects import (
     _BUSCADORES_REFERRER,
     _CONTROL,
     _EMAIL,
-    _FECHA,
     _GCLID_VALIDO,
     _GOOGLE,
     _LARGO_EMAIL,
     _REDES_REFERRER,
-    BASE_PUBLICA,
-    BASE_SEGUNDOS,
-    BOTS_BLOQUEADOS,
-    BOTS_PERMITIDOS,
     BUSCADORES,
     FUENTE_DIRECTA,
     FUENTES_DIRECTAS,
     GOOGLE_FUENTES,
     IA_DOMINIOS,
-    INTENTOS_MAXIMOS,
     LARGO_CAMPANA,
     LARGO_CANTIDAD_APROX,
     LARGO_FUENTE,
@@ -68,12 +92,8 @@ from domain.cotizaciones.value_objects import (
     PATRON_TOKEN,
     PLAZO_DATOS_MESES,
     PLAZO_IP,
-    RUTAS_PUBLICAS,
-    TOPE_SEGUNDOS,
     Atribucion,
     Cotizacion,
-    Entrada,
-    Estado,
     LineaBolsa,
     Widget,
 )
@@ -131,84 +151,6 @@ def atribucion_desde(datos: Mapping[str, str]) -> Atribucion:
         campana=_texto(datos.get("utm_campaign"), LARGO_CAMPANA),
         pagina_entrada=_texto(datos.get("pagina_entrada"), LARGO_PAGINA),
         gclid=gclid,
-    )
-
-
-def huella_del_cuerpo(cuerpo: dict[str, Any]) -> str:
-    """Huella estable del cuerpo (claves ordenadas): sirve para la idempotencia."""
-    serializado = json.dumps(cuerpo, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return "sha256:" + hashlib.sha256(serializado.encode("utf-8")).hexdigest()
-
-
-def proximo_intento(ahora: datetime, intentos: int) -> datetime:
-    """Retroceso exponencial: 60 s, 120 s, 240 s… con tope de 6 horas."""
-    segundos = min(BASE_SEGUNDOS * (2 ** max(intentos - 1, 0)), TOPE_SEGUNDOS)
-    return ahora + timedelta(seconds=segundos)
-
-
-def encolar(
-    existentes: dict[str, Entrada],
-    clave_externa: str,
-    tipo: str,
-    cuerpo: dict[str, Any],
-    ahora: datetime,
-) -> tuple[dict[str, Entrada], Entrada]:
-    """Agrega una entrada, o devuelve la existente si el cuerpo es el mismo (si no, conflicto)."""
-    huella = huella_del_cuerpo(cuerpo)
-    if clave_externa in existentes:
-        previa = existentes[clave_externa]
-        if previa.huella != huella:
-            raise ConflictoDeCuerpo(f"la clave {clave_externa} ya existe con otro cuerpo")
-        return existentes, previa
-    nueva = Entrada(
-        clave_externa=clave_externa,
-        tipo=tipo,
-        huella=huella,
-        cuerpo=cuerpo,
-        estado=Estado.PENDIENTE,
-        intentos=0,
-        proximo=ahora,
-        creada_en=ahora,
-    )
-    return {**existentes, clave_externa: nueva}, nueva
-
-
-def a_enviar(existentes: dict[str, Entrada], ahora: datetime, limite: int) -> list[Entrada]:
-    """Entradas pendientes cuyo próximo intento ya llegó, más antiguas primero."""
-    listas = [e for e in existentes.values() if e.estado is Estado.PENDIENTE and e.proximo <= ahora]
-    return sorted(listas, key=lambda e: (e.proximo, e.creada_en))[:limite]
-
-
-def registrar_fallo(entrada: Entrada, ahora: datetime, tipo_error: str) -> Entrada:
-    """Un intento fallido: reprograma con retroceso, o pasa a fallido con alerta al agotarlos."""
-    intentos = entrada.intentos + 1
-    if intentos >= INTENTOS_MAXIMOS:
-        return replace(
-            entrada,
-            intentos=intentos,
-            estado=Estado.FALLIDO,
-            ultimo_error=tipo_error,
-            alerta=True,
-        )
-    return replace(
-        entrada,
-        intentos=intentos,
-        proximo=proximo_intento(ahora, intentos),
-        ultimo_error=tipo_error,
-    )
-
-
-def confirmar(entrada: Entrada, referencia_externa: str) -> Entrada:
-    """Xubio confirmó: se purga el cuerpo y queda solo la referencia."""
-    if not referencia_externa:
-        raise ValueError("la confirmación necesita la referencia externa")
-    return replace(
-        entrada,
-        estado=Estado.CONFIRMADO,
-        cuerpo=None,
-        referencia_externa=referencia_externa,
-        ultimo_error="",
-        alerta=False,
     )
 
 
@@ -391,83 +333,6 @@ def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
         comentarios=comentarios,
         acepta_promociones=acepta,
     )
-
-
-def robots_txt(indexable: bool) -> str:
-    if not indexable:
-        return "User-agent: *\nDisallow: /\n"
-    permitidos = "".join(f"User-agent: {bot}\nAllow: /\n\n" for bot in BOTS_PERMITIDOS)
-    bloqueados = "".join(f"User-agent: {bot}\nDisallow: /\n\n" for bot in BOTS_BLOQUEADOS)
-    return (
-        f"User-agent: *\nAllow: /\n\n{permitidos}{bloqueados}Sitemap: {BASE_PUBLICA}/sitemap.xml\n"
-    )
-
-
-def archivo_de_ruta(ruta: str) -> str:
-    """Archivo del frontend que sirve una ruta pública: "/" es index.html."""
-    return "index.html" if ruta == "/" else ruta.lstrip("/")
-
-
-def sitemap_xml(fechas: Mapping[str, str] | None = None) -> str:
-    """`fechas`: ruta pública -> AAAA-MM-DD del último cambio real. Sin fecha, no hay lastmod."""
-    fechas = fechas or {}
-    for ruta, fecha in fechas.items():
-        if not _FECHA.fullmatch(fecha):
-            raise ValueError(f"fecha inválida para {ruta}: {fecha!r}")
-    entradas = "".join(
-        f"  <url>\n    <loc>{BASE_PUBLICA}{ruta}</loc>\n"
-        + (f"    <lastmod>{fechas[ruta]}</lastmod>\n" if ruta in fechas else "")
-        + "  </url>\n"
-        for ruta in RUTAS_PUBLICAS
-    )
-    return (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        f"{entradas}"
-        "</urlset>\n"
-    )
-
-
-def llms_txt() -> str:
-    """Resumen para modelos de lenguaje (llms.txt). Solo hechos que ya están en la portada: sin
-    precios ni promesas nuevas. El contacto se remite a la portada para no repetir (y desalinear)
-    datos que viven allí. Si cambia la portada, se revisa este texto (lo cubre un test)."""
-    return (
-        "# MadyPack\n\n"
-        "> Fábrica cooperativa de bolsas de papel en Garín, Buenos Aires. Fabricamos bolsas de "
-        "papel kraft marrón y kraft blanco, con y sin manija, y personalizadas con el logo del "
-        "cliente. Es una marca de la Cooperativa de Trabajo Madygraf Ltda.\n\n"
-        "## Qué ofrecemos\n\n"
-        "- Bolsa de papel kraft blanco con manija\n"
-        "- Bolsa de papel kraft marrón con manija\n"
-        "- Bolsa de papel kraft blanco sin manija\n"
-        "- Bolsa de papel kraft marrón sin manija\n"
-        "- Bolsa de papel personalizada con logo\n\n"
-        "## Condiciones\n\n"
-        "- Pedido mínimo: 1.000 unidades.\n"
-        "- Envíos a todo el país. El envío es gratis a AMBA a partir de 5.000 unidades.\n"
-        "- Se paga por transferencia o en efectivo. Facturamos A y B.\n"
-        "- El precio depende del modelo, la cantidad y la personalización: se cotiza por "
-        "formulario o por WhatsApp.\n\n"
-        "## Enlaces\n\n"
-        f"- [Portada, catálogo y preguntas frecuentes]({BASE_PUBLICA}/)\n"
-        f"- [Pedir una cotización]({BASE_PUBLICA}/#cotizar)\n"
-        f"- [Contacto y ubicación]({BASE_PUBLICA}/#contacto)\n"
-        f"- [Política de privacidad]({BASE_PUBLICA}/politica-de-privacidad.html)\n"
-    )
-
-
-def clave_de_limite(ip: str) -> str:
-    texto = (ip or "").strip()
-    try:
-        direccion = ipaddress.ip_address(texto)
-    except ValueError:
-        return ip
-    if direccion.version == 6:
-        if direccion.ipv4_mapped is not None:
-            return str(direccion.ipv4_mapped)
-        return str(ipaddress.ip_network(f"{direccion}/64", strict=False))
-    return str(direccion)
 
 
 def sumar_meses(momento: datetime, meses: int) -> datetime:
