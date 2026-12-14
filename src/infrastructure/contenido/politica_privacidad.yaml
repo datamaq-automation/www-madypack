@@ -12,7 +12,7 @@ meta:
 encabezado:
   eyebrow: Legales
   titulo: Política de privacidad
-  ultima_actualizacion: "Última actualización: 8 de noviembre de 2026"
+  ultima_actualizacion: "Última actualización: 14 de diciembre de 2026"
   introduccion: En MadyPack cuidamos los datos personales que nos compartís a través de este sitio. Esta política explica qué datos pedimos, para qué los usamos y cómo podés ejercer tus derechos, de acuerdo con la Ley 25.326 de Protección de los Datos Personales.
 
 secciones:
@@ -51,8 +51,9 @@ secciones:
           - '<strong>Guardar tu elección de recibir novedades y promociones</strong>, según la casilla que marcaste en el formulario. Por ahora este sitio no envía novedades ni promociones por e-mail. Podés desmarcar esa casilla antes de enviar el formulario: eso no cambia la atención de tu pedido.'
           - '<strong>Medir las visitas al sitio y los resultados de nuestros anuncios de Google y Meta, solo si aceptás las cookies</strong> de medición (ver <a href="#cookies">Cookies</a>).'
           - '<strong>Saber de dónde llegan las cotizaciones</strong>, con el origen de la visita que describimos arriba.'
+          - '<strong>Atribuir la conversión a nuestros anuncios de Google Ads</strong>, solo si aceptaste las cookies de medición: al enviar el formulario, tu e-mail se envía a Google Ads cifrado con hash (SHA-256). Google lo trata según su política de privacidad (ver <a href="#cookies">Cookies</a>).'
       - tipo: parrafo
-        texto: No vendemos ni cedemos los datos del formulario a terceros. Solo se almacenan en el servidor que aloja este sitio y en la casilla de correo de MadyPack.
+        texto: No vendemos ni cedemos los datos del formulario a terceros. La única excepción es el e-mail cifrado con hash para Google Ads, descripto arriba, y solo si aceptaste las cookies de medición. Por lo demás, los datos se almacenan solo en el servidor que aloja este sitio y en la casilla de correo de MadyPack.
 
   - titulo: Cuánto tiempo los guardamos
     bloques:
@@ -89,7 +90,7 @@ secciones:
       - tipo: lista
         items:
           - '<strong>Necesarias:</strong> en el almacenamiento local de tu navegador recuerdan si elegiste el modo claro u oscuro y qué decidiste sobre las cookies. El servicio que protege el sitio contra ataques también puede usar una cookie técnica de seguridad. No se usan para seguirte ni para publicidad.'
-          - '<strong>De medición y publicidad, solo si las aceptás:</strong> Google Analytics, de Google, para saber cuántas personas visitan el sitio y desde dónde llegan; Google Ads, de Google, para medir los resultados de nuestros anuncios; y el píxel de Meta (Facebook e Instagram), para medir los resultados de nuestros anuncios y mostrárselos a quienes ya visitaron el sitio. Cuando enviás el formulario o tocás un botón de WhatsApp, se registra que pasó (y, en Google Ads, la conversión asociada), pero <strong>nunca se envían tu nombre, tu e-mail ni tu teléfono</strong>. No activamos las conversiones avanzadas de Google.'
+          - '<strong>De medición y publicidad, solo si las aceptás:</strong> Google Analytics, de Google, para saber cuántas personas visitan el sitio y desde dónde llegan; Google Ads, de Google, para medir los resultados de nuestros anuncios; y el píxel de Meta (Facebook e Instagram), para medir los resultados de nuestros anuncios y mostrárselos a quienes ya visitaron el sitio. Cuando enviás el formulario o tocás un botón de WhatsApp, se registra que pasó (y, en Google Ads, la conversión asociada). Al enviar el formulario, si aceptaste las cookies de medición, tu e-mail se envía a Google Ads cifrado con hash (SHA-256) para atribuir la conversión; <strong>nunca se envían tu nombre ni tu teléfono</strong>.'
           - '<strong>De terceros:</strong> el mapa de la sección Contacto lo brinda Google Maps, que puede guardar sus propias cookies.'
       - tipo: parrafo
         texto: Google y Meta tratan esa información según sus propias políticas de privacidad. Podés aceptar o rechazar las cookies de medición en el aviso que aparece al entrar, y cambiar tu decisión cuando quieras desde <strong>“Configurar cookies”</strong>, al pie del sitio. Si las rechazás, el sitio funciona igual.

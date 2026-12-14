@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+import time
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from fastapi.testclient import TestClient
 from application.cotizaciones.dtos import Resultado
 from domain.catalogo.value_objects import MEDIDAS
 from infrastructure.fastapi.app import crear_app
+from infrastructure.fastapi.despachador import DespachadorEnHilos
 from infrastructure.fastapi.routers.cotizaciones import _marca_de_error, motivo_de_error
 from infrastructure.settings.config import Ajustes
 from infrastructure.sqlite.sqlite import RepositorioSQLite
@@ -244,7 +246,7 @@ def test_idempotency_key_invalida_se_ignora(tmp_path: Path) -> None:
     assert len(_filas(ajustes)) == 2
 
 
-def test_fallo_del_mail_responde_500_y_el_reintento_envia_sin_duplicar(tmp_path: Path) -> None:
+def test_fallo_del_mail_responde_200_y_el_reintento_envia_sin_duplicar(tmp_path: Path) -> None:
     ajustes = _ajustes(
         tmp_path,
         mail_habilitado=True,
@@ -256,7 +258,7 @@ def test_fallo_del_mail_responde_500_y_el_reintento_envia_sin_duplicar(tmp_path:
 
     roto = _cliente(tmp_path, ajustes=ajustes, correo=CorreoEnMemoria({"madypack"}))[0]
     primero = _envio(roto, headers=cabeceras)
-    assert primero.status_code == 500 and primero.json() == {"ok": False}
+    assert primero.status_code == 200 and primero.json()["ok"] is True
     assert len(_filas(ajustes)) == 1
 
     correo = CorreoEnMemoria()
@@ -265,6 +267,44 @@ def test_fallo_del_mail_responde_500_y_el_reintento_envia_sin_duplicar(tmp_path:
     assert segundo.status_code == 200 and segundo.json()["ok"] is True
     assert len(_filas(ajustes)) == 1
     assert len(correo.enviados) == 2
+
+
+class CorreoLento:
+    """Simula un SMTP lento: cada envío tarda `demora` segundos."""
+
+    def __init__(self, demora: float) -> None:
+        self.demora = demora
+        self.enviados: list[Any] = []
+
+    def enviar(self, mensaje: Any) -> None:
+        time.sleep(self.demora)
+        self.enviados.append(mensaje)
+
+
+def test_la_respuesta_no_espera_al_smtp(tmp_path: Path) -> None:
+    """#179: el SMTP tarda 1 s por mail. La respuesta sale antes, con la cotización ya guardada, y
+    los mails llegan después en el despachador."""
+    ajustes = _ajustes(
+        tmp_path,
+        mail_habilitado=True,
+        smtp_host="smtp.ejemplo.test",
+        mail_remitente="web@ejemplo.test",
+        mail_destino="contacto@ejemplo.test",
+    )
+    correo = CorreoLento(demora=1.0)
+    despachador = DespachadorEnHilos()
+    app = crear_app(ajustes, reloj=RelojFijo(), correo=correo, despachador=despachador)
+    cliente = TestClient(app)
+
+    inicio = time.monotonic()
+    respuesta = _envio(cliente, headers=JSON)
+    duracion = time.monotonic() - inicio
+
+    assert respuesta.status_code == 200 and respuesta.json()["ok"] is True
+    assert duracion < 0.5, f"la respuesta tardó {duracion:.2f} s: espera al SMTP"
+    assert len(_filas(ajustes)) == 1
+    despachador.drenar(timeout=10)
+    assert len(correo.enviados) == 2  # MadyPack y la confirmación al cliente
 
 
 def test_mail_deshabilitado_responde_ok_y_queda_pendiente(tmp_path: Path) -> None:
@@ -547,3 +587,20 @@ def test_el_rechazo_por_minimo_se_cuenta_sin_datos_personales(tmp_path: Path) ->
     _envio(cliente, {"bolsas[0][cantidad]": "5"}, headers=JSON)
     with sqlite3.connect(ajustes.ruta_base_datos) as con:
         assert con.execute("SELECT motivo, cantidad FROM rechazos").fetchall() == [("minimo", 1)]
+
+
+def test_al_apagar_la_app_se_espera_el_envio_en_curso(tmp_path: Path) -> None:
+    """#179: el shutdown de la app drena el despachador: un envío en curso no se pierde."""
+    ajustes = _ajustes(
+        tmp_path,
+        mail_habilitado=True,
+        smtp_host="smtp.ejemplo.test",
+        mail_remitente="web@ejemplo.test",
+        mail_destino="contacto@ejemplo.test",
+    )
+    correo = CorreoLento(demora=0.3)
+    app = crear_app(ajustes, reloj=RelojFijo(), correo=correo, despachador=DespachadorEnHilos())
+    with TestClient(app) as cliente:
+        assert _envio(cliente, headers=JSON).status_code == 200
+    # Al salir del bloque corre el shutdown: los dos mails ya salieron.
+    assert len(correo.enviados) == 2

@@ -26,3 +26,11 @@ def _sin_env_local(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     with pytest.MonkeyPatch.context() as parche:
         parche.setattr(config, "RUTA_ENV", vacia)
         yield
+
+
+@pytest.fixture(autouse=True)
+def _sin_espera_de_reintento(monkeypatch: pytest.MonkeyPatch) -> None:
+    """El reintento del mail a MadyPack espera unos segundos en producción. En las pruebas, nada."""
+    from application.cotizaciones.use_cases import envio_mails
+
+    monkeypatch.setattr(envio_mails, "ESPERA_REINTENTO_SEG", 0.0)

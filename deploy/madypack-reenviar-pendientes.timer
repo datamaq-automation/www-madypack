@@ -1,0 +1,12 @@
+# BORRADOR para DevOps (no instalado todavía). Cada 15 minutos reenvía los mails pendientes de cotizaciones (#179).
+# Sin Persistent: no hace falta recuperar corridas perdidas, la siguiente pasada toma lo que quedó pendiente.
+[Unit]
+Description=MadyPack: reenvío de mails pendientes cada 15 min
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+Unit=madypack-reenviar-pendientes.service
+
+[Install]
+WantedBy=timers.target
