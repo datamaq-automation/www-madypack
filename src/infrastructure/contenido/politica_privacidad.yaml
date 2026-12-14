@@ -1,0 +1,101 @@
+# Contenido de la política de privacidad (fuente de verdad de public/politica-de-privacidad.html).
+# Tras editar este archivo, regenerar con:
+#   PYTHONPATH=src .venv/bin/python -m infrastructure.operacion.generar_politica_privacidad
+
+meta:
+  lang: es-AR
+  title: Política de privacidad | MadyPack
+  description: Cómo trata MadyPack los datos personales que se envían desde el formulario de cotización de su sitio web.
+  canonical: https://madypack.com.ar/politica-de-privacidad.html
+  robots: noindex, nofollow
+
+encabezado:
+  eyebrow: Legales
+  titulo: Política de privacidad
+  ultima_actualizacion: "Última actualización: 8 de noviembre de 2026"
+  introduccion: En MadyPack cuidamos los datos personales que nos compartís a través de este sitio. Esta política explica qué datos pedimos, para qué los usamos y cómo podés ejercer tus derechos, de acuerdo con la Ley 25.326 de Protección de los Datos Personales.
+
+secciones:
+  - titulo: Quién es responsable de tus datos
+    bloques:
+      - tipo: parrafo
+        texto: '<strong>Cooperativa de Trabajo Madygraf Ltda.</strong>, CUIT <strong>33-71465177-9</strong>, con domicilio en Ruta Panamericana km 36.7, Garín, provincia de Buenos Aires, Argentina (en adelante, “MadyPack”). Contacto: <a href="mailto:atencionalcliente@madypack.com.ar">atencionalcliente@madypack.com.ar</a>.'
+
+  - titulo: Qué datos recolectamos
+    bloques:
+      - tipo: parrafo
+        texto: 'Cuando completás el formulario de cotización, nos enviás:'
+      - tipo: lista
+        items:
+          - Nombre y apellido, empresa, e-mail y celular.
+          - 'El detalle de tu pedido: para cada tipo de bolsa, el papel, la manija, la medida, si lleva logo y la cantidad; y los comentarios que agregues.'
+          - Si aceptaste o no recibir novedades y promociones.
+      - tipo: parrafo
+        texto: Son obligatorios el nombre, el e-mail y la cantidad de bolsas, porque los necesitamos para responderte. El resto es opcional.
+      - tipo: parrafo
+        texto: 'Junto con cada cotización también guardamos, en el servidor del sitio y sin depender de las cookies:'
+      - tipo: lista
+        items:
+          - El sitio desde el que llegaste (si lo hay) y, si llegaste desde un enlace con campaña, sus parámetros de campaña (utm).
+          - Si llegaste desde un anuncio de Google Ads, el identificador del clic de ese anuncio (gclid).
+          - La página por la que entraste, sin parámetros.
+          - Una huella (hash) de tu dirección IP, para limitar envíos automáticos. La cotización no guarda la dirección IP en claro. El servidor web registra las direcciones IP de cada visita en sus registros de acceso, que se conservan 15 días.
+      - tipo: parrafo
+        texto: Estos datos no se guardan en tu navegador. Se conservan 12 meses desde la cotización.
+
+  - titulo: Para qué los usamos
+    bloques:
+      - tipo: lista
+        items:
+          - '<strong>Responder tu pedido de cotización</strong> y comunicarnos con vos sobre él, por e-mail, teléfono o WhatsApp.'
+          - '<strong>Guardar tu elección de recibir novedades y promociones</strong>, según la casilla que marcaste en el formulario. Por ahora este sitio no envía novedades ni promociones por e-mail. Podés desmarcar esa casilla antes de enviar el formulario: eso no cambia la atención de tu pedido.'
+          - '<strong>Medir las visitas al sitio y los resultados de nuestros anuncios de Google y Meta, solo si aceptás las cookies</strong> de medición (ver <a href="#cookies">Cookies</a>).'
+          - '<strong>Saber de dónde llegan las cotizaciones</strong>, con el origen de la visita que describimos arriba.'
+      - tipo: parrafo
+        texto: No vendemos ni cedemos los datos del formulario a terceros. Solo se almacenan en el servidor que aloja este sitio y en la casilla de correo de MadyPack.
+
+  - titulo: Cuánto tiempo los guardamos
+    bloques:
+      - tipo: parrafo
+        texto: Mientras sean necesarios para atender tu pedido y mantener la relación comercial, o hasta que nos pidas que los eliminemos. Los datos de origen de la visita se conservan 12 meses desde la cotización. Su eliminación se ejecuta con el procedimiento de retención del sistema, no de forma automática.
+
+  - titulo: Tus derechos
+    bloques:
+      - tipo: parrafo
+        texto: 'En cualquier momento podés pedir <strong>acceso</strong> a tus datos, su <strong>corrección</strong>, su <strong>actualización</strong> o su <strong>eliminación</strong>, y también <strong>retirar tu elección</strong> de recibir novedades y promociones. Escribinos a <a href="mailto:atencionalcliente@madypack.com.ar">atencionalcliente@madypack.com.ar</a> y te respondemos dentro de los plazos que fija la ley. Si en el futuro enviamos novedades o promociones, cada e-mail va a incluir también la forma de darte de baja.'
+
+  - id: verificacion
+    titulo: Verificación contra robots
+    bloques:
+      - tipo: parrafo
+        texto: 'Para frenar los envíos automáticos, el formulario usa <strong>Cloudflare Turnstile</strong>, un servicio de Cloudflare, Inc. Al enviar el formulario ocurre esto:'
+      - tipo: lista
+        items:
+          - Tu navegador carga el desafío desde Cloudflare y le informa datos técnicos del navegador para comprobar que sos una persona. Cloudflare devuelve un código de verificación (token) que viaja con el formulario.
+          - Nuestro servidor le envía a Cloudflare ese código y <strong>tu dirección IP</strong> para confirmar que es válido. No le enviamos tu nombre, tu e-mail, tu teléfono ni el contenido de tu pedido.
+      - tipo: parrafo
+        texto: 'Cloudflare es un tercero con servidores fuera de la Argentina, por lo que esos datos pueden tratarse en el exterior. Cuánto tiempo los conserva lo define Cloudflare en su <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">política de privacidad</a>; nosotros no guardamos el código de verificación ni tu dirección IP en claro. Si Cloudflare no responde, el envío se acepta igual y se aplica un límite de envíos por dirección. Si no podés usar JavaScript, el formulario también funciona, con un límite más bajo de envíos por hora.'
+
+  - titulo: Seguridad
+    bloques:
+      - tipo: parrafo
+        texto: 'Tomamos medidas razonables para proteger tus datos: el archivo donde se guardan no es accesible desde internet y el formulario tiene controles contra envíos automáticos.'
+
+  - id: cookies
+    titulo: Cookies
+    bloques:
+      - tipo: parrafo
+        texto: 'Este sitio guarda datos en tu navegador, mediante cookies y almacenamiento local (localStorage). Usa:'
+      - tipo: lista
+        items:
+          - '<strong>Necesarias:</strong> en el almacenamiento local de tu navegador recuerdan si elegiste el modo claro u oscuro y qué decidiste sobre las cookies. El servicio que protege el sitio contra ataques también puede usar una cookie técnica de seguridad. No se usan para seguirte ni para publicidad.'
+          - '<strong>De medición y publicidad, solo si las aceptás:</strong> Google Analytics, de Google, para saber cuántas personas visitan el sitio y desde dónde llegan; Google Ads, de Google, para medir los resultados de nuestros anuncios; y el píxel de Meta (Facebook e Instagram), para medir los resultados de nuestros anuncios y mostrárselos a quienes ya visitaron el sitio. Cuando enviás el formulario o tocás un botón de WhatsApp, se registra que pasó (y, en Google Ads, la conversión asociada), pero <strong>nunca se envían tu nombre, tu e-mail ni tu teléfono</strong>. No activamos las conversiones avanzadas de Google.'
+          - '<strong>De terceros:</strong> el mapa de la sección Contacto lo brinda Google Maps, que puede guardar sus propias cookies.'
+      - tipo: parrafo
+        texto: Google y Meta tratan esa información según sus propias políticas de privacidad. Podés aceptar o rechazar las cookies de medición en el aviso que aparece al entrar, y cambiar tu decisión cuando quieras desde <strong>“Configurar cookies”</strong>, al pie del sitio. Si las rechazás, el sitio funciona igual.
+
+aviso_legal:
+  - El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto conforme lo establecido en el artículo 14, inciso 3 de la Ley N° 25.326.
+  - La AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.
+
+pie: © 2026 MADYPACK · Cooperativa de trabajo · Garín, Buenos Aires
