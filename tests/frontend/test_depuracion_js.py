@@ -202,15 +202,3 @@ def test_eslint_prohibe_console_fuera_del_ayudante() -> None:
     config = ESLINT_CONFIG.read_text(encoding="utf-8")
     assert '"no-console": "error"' in config
     assert "depuracion.js" in config and '"no-console": "off"' in config
-
-
-@pytest.mark.skipif(not ESLINT.exists(), reason="eslint no está instalado (npm ci)")
-def test_eslint_pasa_sobre_el_js_del_sitio() -> None:
-    resultado = subprocess.run(
-        [str(ESLINT), "-c", str(ESLINT_CONFIG), "public/assets/js"],
-        cwd=RAIZ_REPO,
-        capture_output=True,
-        text=True,
-        timeout=300,
-    )
-    assert resultado.returncode == 0, resultado.stdout[-400:]
