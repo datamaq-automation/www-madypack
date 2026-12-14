@@ -9,12 +9,15 @@ import importlib
 import logging
 import os
 import secrets
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from functools import partial
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 from adapters.cotizaciones.gateways.correo.smtp import CorreoSMTP
 from adapters.cotizaciones.gateways.resenas.google_places import (
@@ -37,6 +40,7 @@ from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
 from domain.cotizaciones.services import configuracion_publica, widget_del_sitio
+from domain.cotizaciones.value_objects import Widget
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
 from infrastructure.fastapi.despachador import DespachadorEnHilos
@@ -117,6 +121,32 @@ async def _error_interno(request: Request, exc: Exception) -> Response:
     return PlainTextResponse("Error interno", status_code=500)
 
 
+@asynccontextmanager
+async def _ciclo_de_vida(_app: FastAPI, despachador: Despachador | None) -> AsyncIterator[None]:
+    """Al apagar se espera a los envíos en curso (#179). Lo que no alcanza queda pendiente."""
+    yield
+    if isinstance(despachador, DespachadorEnHilos):
+        await run_in_threadpool(despachador.cerrar)
+
+
+def _ip_config(ajustes: Ajustes) -> IpConfig:
+    return IpConfig(
+        confiar_proxy=ajustes.confiar_proxy,
+        proxies=parsear_redes(ajustes.proxies_confiables),
+    )
+
+
+def _widget(ajustes: Ajustes) -> Widget | None:
+    widget, aviso_widget = widget_del_sitio(
+        ajustes.cta_asistido,
+        ajustes.chatwoot_url,
+        ajustes.chatwoot_token.get_secret_value(),
+    )
+    if aviso_widget:
+        log.warning("widget de chat: %s", aviso_widget)
+    return widget
+
+
 def crear_app(
     ajustes: Ajustes,
     *,
@@ -134,19 +164,17 @@ def crear_app(
     fuente = fuente_precios or SinConfiguracion()
     reloj = reloj or RelojSistema()
     caso = _caso(ajustes, repo, correo, reloj, fuente, despachador)
-    app = FastAPI(title="MadyPack · cotizaciones", docs_url=None, redoc_url=None, openapi_url=None)
+
+    app = FastAPI(
+        title="MadyPack · cotizaciones",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=partial(_ciclo_de_vida, despachador=despachador),
+    )
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
-    ip_config = IpConfig(
-        confiar_proxy=ajustes.confiar_proxy,
-        proxies=parsear_redes(ajustes.proxies_confiables),
-    )
-    widget, aviso_widget = widget_del_sitio(
-        ajustes.cta_asistido,
-        ajustes.chatwoot_url,
-        ajustes.chatwoot_token.get_secret_value(),
-    )
-    if aviso_widget:
-        log.warning("widget de chat: %s", aviso_widget)
+    ip_config = _ip_config(ajustes)
+    widget = _widget(ajustes)
     app.include_router(
         crear_router(
             caso,

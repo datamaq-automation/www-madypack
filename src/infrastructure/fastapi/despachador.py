@@ -13,6 +13,8 @@ from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 
 HILOS_CORREO = 2
+# Al apagar (systemctl restart): tope para esperar los envíos en curso. Systemd espera 90 s.
+TOPE_DRENADO_SEG = 20.0
 
 
 class DespachadorEnHilos:
@@ -32,6 +34,14 @@ class DespachadorEnHilos:
         with self._cerrojo:
             pendientes = list(self._pendientes)
         wait(pendientes, timeout=timeout)
+
+    def cerrar(self, timeout: float = TOPE_DRENADO_SEG) -> None:
+        """Al apagar: espera hasta `timeout` s a los envíos en curso y descarta los demás.
+
+        Lo que no salió queda "pendiente" y reenviar-pendientes lo toma.
+        """
+        self.drenar(timeout=timeout)
+        self._pool.shutdown(wait=False, cancel_futures=True)
 
     def _quitar(self, futuro: Future[None]) -> None:
         with self._cerrojo:
