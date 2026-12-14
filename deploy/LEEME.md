@@ -225,9 +225,39 @@ Qué hace, en orden:
 
 El paquete que llega al servidor es el del commit exacto de `develop`. La llave se escribe en un archivo 600 que se borra al final, y no se imprime en el log.
 
-## Despliegue a producción (disparador local)
+## Despliegue a producción (manual desde Actions)
 
-Decisión del dueño (05/11/2026): producción se despliega con un **disparador local**, no con GitHub Actions. No hay
+La vía principal es el botón: en GitHub, Actions → «desplegar a producción» → Run workflow, sobre `main`. El archivo es `.github/workflows/desplegar-produccion.yml` y su único disparador es `workflow_dispatch`. No hay disparo por `push` ni por `pull_request`.
+
+**Decisión del dueño (14/12/2026):** esto reemplaza la decisión del 05/11/2026, que dejaba producción solo con el disparador local. Ahora el botón es la vía principal y `scripts/desplegar-produccion.sh` queda como respaldo local.
+
+Qué hace, en orden:
+
+1. Job `compuertas`: falla si la referencia no es `refs/heads/main`, o si HEAD no tiene una **etiqueta anotada** `vYYYY.MM.DD` (o `vYYYY.MM.DD-N`). Hay que etiquetar el commit antes de disparar.
+2. Job `ci`: llama a `ci.yml` sobre ese commit.
+3. Job `paquete`: arma `madypack-backend-<commit>.tar.gz` y su `.sha256`, igual que en staging.
+4. Job `desplegar`, en el environment `produccion`: verifica el instalador contra `PROD_INSTALADOR_SHA256`, comprueba la línea base del sitio con `scripts/verificar-sitio.sh --produccion`, envía el paquete por stdin al wrapper con `StrictHostKeyChecking=yes`, borra la llave y, al final, verifica el sitio hasta 6 veces con 10 s de espera. Si la verificación falla, el job termina con «desplegado; decidir rollback (madypack-install --revertir)».
+
+Nota: `/api/salud` de producción da 403 desde afuera, a propósito. El commit lo confirma la salida del instalador en el log del job.
+
+**Aprobación del dueño.** El environment `produccion` tiene como revisor al dueño y solo admite `main`. Hasta que lo apruebe, el job `desplegar` queda esperando y no tiene acceso a los secretos.
+
+**Variable y secretos** (se cargan en GitHub, no en el repo):
+
+- Variable `PROD_INSTALADOR_SHA256`: el `sha256sum` de `/usr/local/sbin/madypack-install` en el servidor. Tiene que coincidir con `deploy/instalar.sh` del commit. Sin la variable, o si no coincide, no se envía nada.
+- Secretos del environment `produccion`:
+  - `PROD_SSH_KEY`: llave privada ed25519 de la cuenta `deploy-madypack`. La pública está en `authorized_keys` del servidor, con la línea de `command=`.
+  - `PROD_HOST`: el host de producción.
+  - `PROD_PORT`: el puerto SSH del servidor.
+  - `PROD_HOST_KEY`: la línea de `known_hosts` del host, verificada contra su huella real antes de cargarla. El job usa `StrictHostKeyChecking=yes`: nunca `=no`.
+
+**Rotar la llave:** generar una llave nueva, cambiar la línea de `authorized_keys` del servidor y el secreto `PROD_SSH_KEY` en el mismo cambio, y borrar la anterior. Si el secreto y la línea no coinciden, el `ssh` falla y no se despliega nada.
+
+**Respaldo local:** `scripts/desplegar-produccion.sh`, con la llave en la PC del dueño, sigue disponible si GitHub Actions no sirve. Su procedimiento está en la sección siguiente.
+
+## Respaldo local: despliegue a producción (disparador local)
+
+Este texto describe el respaldo local. Decisión original del dueño (05/11/2026): producción se despliega con un **disparador local**, no con GitHub Actions. No hay
 ninguna llave de producción en GitHub (RFC #1 §7): el repo es de una cuenta personal, todo colaborador tiene escritura
 completa y el plan gratuito no permite proteger `main` ni exigir aprobación. El job de Actions se evaluó y se retiró
 (vive en la historia: `9302816`, retirado en `6ca1fc0`). Estado al 05/11/2026: se desplegó cuatro veces a producción
