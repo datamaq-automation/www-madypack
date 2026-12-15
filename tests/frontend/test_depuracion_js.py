@@ -178,8 +178,11 @@ def _permitidas() -> set[str]:
 def test_las_llamadas_de_depuracion_solo_usan_claves_permitidas() -> None:
     permitidas = _permitidas()
     prohibidas_por_nombre = {"nombre", "email", "celular", "empresa", "comentarios", "cuit", "ip"}
+    cotizacion = RAIZ_REPO / "public" / "assets" / "js" / "cotizacion"
     fuentes = {
         "index.html": (INDEX.read_text(encoding="utf-8"), "mpDebug"),
+        "arranque.js": ((cotizacion / "arranque.js").read_text(encoding="utf-8"), "debug"),
+        "envio.js": ((cotizacion / "envio.js").read_text(encoding="utf-8"), "debug"),
         "medicion.js": ((JS / "medicion.js").read_text(encoding="utf-8"), "depurar"),
     }
     total = 0

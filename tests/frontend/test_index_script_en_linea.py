@@ -60,7 +60,10 @@ def test_las_opciones_del_selector_igualan_al_catalogo() -> None:
 
 
 def test_el_evento_pedido_lleva_id_transaccion_y_valor_estimado() -> None:
-    llamada = re.search(r"mpTrack\('pedido', \{(.*?)\}\)", _scripts_en_linea()[1], flags=re.S)
+    envio = (RAIZ / "public" / "assets" / "js" / "cotizacion" / "envio.js").read_text(
+        encoding="utf-8"
+    )
+    llamada = re.search(r"track\('pedido', \{(.*?)\}\)", envio, flags=re.S)
     assert llamada is not None
     campos = llamada.group(1)
     for esperado in (
@@ -75,10 +78,14 @@ def test_el_evento_pedido_lleva_id_transaccion_y_valor_estimado() -> None:
 
 
 def test_el_envio_mide_solo_si_el_servidor_respondio_ok() -> None:
-    principal = _scripts_en_linea()[1]
-    assert principal.index("if (!(data && data.ok))") < principal.index("mpTrack('pedido'")
+    envio = (RAIZ / "public" / "assets" / "js" / "cotizacion" / "envio.js").read_text(
+        encoding="utf-8"
+    )
+    assert envio.index("if (!(data && data.ok))") < envio.index("track('pedido'")
 
 
 def test_el_tiempo_antispam_se_calcula_al_enviar() -> None:
-    principal = _scripts_en_linea()[1]
-    assert "started.value = String(Date.now() - startTime)" in principal
+    envio = (RAIZ / "public" / "assets" / "js" / "cotizacion" / "envio.js").read_text(
+        encoding="utf-8"
+    )
+    assert "started.value = String(Date.now() - startTime)" in envio
