@@ -322,6 +322,8 @@ def test_si_una_etiqueta_falla_al_cargar_mpTrack_queda_definido_y_registra(tmp_p
 
 
 def test_el_respaldo_del_formulario_no_pisa_el_mpTrack_real() -> None:
-    texto = INDEX.read_text(encoding="utf-8")
-    assert "window.mpTrack = window.mpTrack || function () {};" in texto
-    assert "window.mpTrack = function () {};" not in texto
+    arranque = (RAIZ_REPO / "public" / "assets" / "js" / "cotizacion" / "arranque.js").read_text(
+        encoding="utf-8"
+    )
+    assert "win.mpTrack || (() => {})" in arranque
+    assert "win.mpTrack = () => {}" not in arranque

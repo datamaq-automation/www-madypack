@@ -91,7 +91,10 @@ def test_la_medicion_es_un_modulo_y_index_lo_carga_con_version() -> None:
     assert (
         '<script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>' in HTML
     )
-    assert "window.mpTrack = window.mpTrack || function () {};" in HTML
+    assert (
+        '<script type="module" src="assets/js/cotizacion/arranque.js?v=__VERSION__"></script>'
+        in HTML
+    )
 
 
 def test_el_envio_exitoso_registra_el_pedido() -> None:
