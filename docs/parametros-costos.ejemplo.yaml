@@ -46,3 +46,8 @@ valores_lista:
   "lista/margen_piso": PENDIENTE
   "lista/margen_techo": PENDIENTE
   # "lista/base/<papel>/<medida>/<gramaje>": $ por bolsa sin manija ni logo
+
+# Corte tercerizado (E1) por kg de papel comprado (#114); lo carga Administración.
+corte_tercerizado_e1:
+  unidad: por_kg
+  tarifa_por_kg: PENDIENTE
