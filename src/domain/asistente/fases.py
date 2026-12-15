@@ -58,14 +58,14 @@ TABLA_TRANSICIONES: Final[tuple[TransicionFase, ...]] = (
     TransicionFase("pedido", "fallos_agotados", "derivada"),
     TransicionFase("pedido", "pedir_persona", "derivada"),
     TransicionFase("pedido", "fuera_de_catalogo", "derivada"),
-    TransicionFase("confirmacion", "confirmar_si", "precio"),
+    TransicionFase("confirmacion", "confirmar_si", "contacto"),
     TransicionFase("confirmacion", "confirmar_no", "pedido"),
     TransicionFase("confirmacion", "fallos_agotados", "derivada"),
     TransicionFase("confirmacion", "pedir_persona", "derivada"),
-    TransicionFase("precio", "precio_calculado", "contacto"),
-    TransicionFase("precio", "sin_precio", "derivada"),
-    TransicionFase("contacto", "contacto_enviado", "cierre"),
+    TransicionFase("contacto", "contacto_enviado", "precio"),
     TransicionFase("contacto", "pedir_persona", "derivada"),
+    TransicionFase("precio", "precio_calculado", "cierre"),
+    TransicionFase("precio", "sin_precio", "derivada"),
 )
 
 _INDICE_TRANSICIONES: Final[dict[tuple[str, str], str]] = {

@@ -33,16 +33,16 @@ def test_secuencia_feliz_hasta_cierre_registra_traza() -> None:
         sec.aplicar("datos_incompletos")
         .aplicar("datos_completos")
         .aplicar("confirmar_si")
-        .aplicar("precio_calculado")
         .aplicar("contacto_enviado")
+        .aplicar("precio_calculado")
     )
     assert sec.estado == "cierre"
     assert sec.fase == "cierre"
     assert [r.destino for r in sec.historial] == [
         "pedido",
         "confirmacion",
-        "precio",
         "contacto",
+        "precio",
         "cierre",
     ]
     assert sec.historial[0].fase_origen == "inicio"

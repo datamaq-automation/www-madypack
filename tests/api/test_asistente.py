@@ -48,8 +48,10 @@ def test_una_conversacion_de_punta_a_punta_sin_precio_deriva(tmp_path: Path) -> 
     pedido = _decir(cliente, id_, "2000 bolsas blancas 22x30 con manija sin logo").json()
     assert (pedido["estado"], pedido["respuesta"]["clave"]) == ("confirmacion", "confirmar")
     assert pedido["respuesta"]["opciones"] == ["si", "no"]
-    # Sin fuente de precios configurada (pruebas): el pedido confirmado se deriva.
-    cierre = _decir(cliente, id_, "si").json()
+    # Primero pide contacto; luego intenta calcular el precio y deriva si no hay fuente.
+    contacto = _decir(cliente, id_, "si").json()
+    assert (contacto["estado"], contacto["respuesta"]["clave"]) == ("contacto", "estado_contacto")
+    cierre = _decir(cliente, id_, "Ana 11 5555-0000").json()
     assert (cierre["estado"], cierre["respuesta"]["clave"]) == ("derivada", "derivar_sin_precio")
 
 

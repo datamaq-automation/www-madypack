@@ -82,11 +82,15 @@ def test_con_todo_pide_confirmacion_con_el_resumen() -> None:
 
 def test_camino_completo_hasta_el_cierre() -> None:
     paso = _conversar(COMPLETO, "si, dale")
+    assert (paso.conversacion.estado, paso.respuesta.clave) == ("contacto", "estado_contacto")
+    paso = _decir(paso.conversacion, "Ana 11 5555-0000")
     assert (paso.conversacion.estado, paso.respuesta.clave) == ("precio", "calculando_precio")
     paso = con_precio(paso.conversacion, Decimal("123456.78"))
-    assert (paso.conversacion.estado, paso.respuesta.dato) == ("contacto", "123456.78")
-    paso = contacto_recibido(paso.conversacion)
-    assert (paso.conversacion.estado, paso.respuesta.clave) == ("cierre", "cierre")
+    assert (paso.conversacion.estado, paso.respuesta.clave, paso.respuesta.dato) == (
+        "cierre",
+        "precio",
+        "123456.78",
+    )
 
 
 def test_decir_no_vuelve_al_pedido_y_un_dato_nuevo_corrige() -> None:
@@ -139,7 +143,8 @@ def test_pregunta_frecuente_sin_datos_no_cambia_el_estado() -> None:
 
 
 def test_sin_precio_deriva() -> None:
-    paso = con_precio(_conversar(COMPLETO, "si").conversacion, None)
+    paso = _conversar(COMPLETO, "si", "Ana ana@ejemplo.test")
+    paso = con_precio(paso.conversacion, None)
     assert paso.conversacion.motivo_derivacion == "sin_precio"
 
 

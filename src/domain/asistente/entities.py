@@ -41,10 +41,12 @@ class Paso:
 
 def responder(conv: Conversacion, texto: TextoNormalizado, nuevos: Slots, intencion: str) -> Paso:
     """Un mensaje del cliente, ya analizado (texto, slots e intención)."""
-    if conv.estado in ("cierre", "derivada", "precio", "contacto"):
+    if conv.estado in ("cierre", "derivada", "precio"):
         return Paso(conv, Respuesta(f"estado_{conv.estado}"))
     if intencion == "persona":
         return _derivar(conv, "pedido_del_cliente")
+    if conv.estado == "contacto":
+        return contacto_recibido(conv)
     if intencion in _PREGUNTAS_FRECUENTES and nuevos.vacio():
         return Paso(conv, Respuesta("pregunta_frecuente", dato=intencion))
     if conv.estado == "confirmacion" and nuevos.vacio():
@@ -59,14 +61,16 @@ def con_precio(conv: Conversacion, precio: Decimal | None) -> Paso:
     # R11: el motor no entrega un precio utilizable (nulo, no finito, no positivo): se deriva.
     if precio is None or not precio.is_finite() or precio <= 0:
         return _derivar(conv, "sin_precio")
-    siguiente = replace(conv, estado="contacto", precio=precio)
+    siguiente = replace(conv, estado="cierre", precio=precio)
     return Paso(siguiente, Respuesta("precio", dato=str(precio)))
 
 
 def contacto_recibido(conv: Conversacion) -> Paso:
-    if conv.estado not in ("contacto", "derivada"):
-        raise ValueError(f"no se piden datos de contacto en el estado «{conv.estado}»")
-    return Paso(replace(conv, estado="cierre"), Respuesta("cierre"))
+    if conv.estado == "derivada":
+        return Paso(replace(conv, estado="cierre"), Respuesta("cierre"))
+    if conv.estado == "contacto":
+        return Paso(replace(conv, estado="precio"), Respuesta("calculando_precio"))
+    raise ValueError(f"no se piden datos de contacto en el estado «{conv.estado}»")
 
 
 def _pedido(conv: Conversacion, nuevos: Slots) -> Paso:
@@ -107,7 +111,7 @@ def _sin_avance(conv: Conversacion) -> Paso:
 
 def _confirmacion(conv: Conversacion, palabras: set[str]) -> Paso:
     if palabras & _SI and not palabras & _NO:
-        return Paso(replace(conv, estado="precio", fallos=0), Respuesta("calculando_precio"))
+        return Paso(replace(conv, estado="contacto", fallos=0), Respuesta("estado_contacto"))
     if palabras & _NO:
         cambiar = replace(conv, estado="pedido", fallos=0)
         return Paso(cambiar, Respuesta("que_cambiar", REQUERIDOS))

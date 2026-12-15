@@ -256,6 +256,10 @@ Solo existe con `ES_WHATSAPP=false` (por defecto `ES_WHATSAPP=true` y las rutas 
   Nunca repite el texto del cliente. Los textos que ve el cliente salen de las claves y los aprueba el dueño.
 - Guarda la conversación sin texto libre y los mensajes no entendidos enmascarados. Entran en la purga diaria
   (12 meses).
+- Reglas comerciales del asistente:
+  - **Orden contacto → valor estimado:** tras confirmar el pedido, primero solicita datos de contacto (`confirmacion → contacto`) y luego informa el valor estimado (`contacto → precio → cierre`).
+  - **Mínimo de 1.000 unidades:** aplica también a bolsas impresas con logo *(pendiente de confirmación final del dueño)*. Los pedidos menores a 1.000 unidades se tercerizan a un proveedor autorizado.
+  - **Demora de entrega:** se informa al cliente (sin inventar días fijos hasta confirmar plazos por línea).
 
 ## 5. Antispam
 
