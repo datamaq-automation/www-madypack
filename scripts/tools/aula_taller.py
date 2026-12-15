@@ -22,7 +22,7 @@ from domain.asistente.espectro import (  # noqa: E402
     extraer_mfcc,
     frecuencia_dominante,
 )
-from domain.asistente.habla import generar_tono, pre_enfasis  # noqa: E402
+from domain.asistente.habla import distancia_dtw, generar_tono, pre_enfasis  # noqa: E402
 from domain.asistente.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha  # noqa: E402
 from domain.asistente.ir_booleano import DocumentoIR, IndiceBooleano  # noqa: E402
 from domain.asistente.ir_vectorial import DocumentoVectorial, MotorVectorial  # noqa: E402
@@ -119,6 +119,70 @@ def ejecutar_sintesis(
     }
 
 
+def _cargar_corpus_wav(carpeta: Path) -> dict[str, list[tuple[tuple[float, ...], ...]]]:
+    corpus: dict[str, list[tuple[tuple[float, ...], ...]]] = {}
+    for sub in sorted(carpeta.iterdir()):
+        if not sub.is_dir():
+            continue
+        muestras = [
+            extraer_mfcc(AdaptadorAudioWav(wav).leer_senal(), tamano_trama=256, salto=128)
+            for wav in sorted(sub.glob("*.wav"))
+        ]
+        if muestras:
+            corpus[sub.name] = muestras
+    if len(corpus) < 2:
+        raise ValueError("se requieren al menos 2 carpetas con archivos .wav")
+    return corpus
+
+
+def _predecir_dtw(
+    plantillas: dict[str, list[tuple[tuple[float, ...], ...]]],
+    muestra: tuple[tuple[float, ...], ...],
+) -> str:
+    mejor_etiqueta = ""
+    mejor_dist = float("inf")
+    for etiqueta, lista in plantillas.items():
+        for tpl in lista:
+            dist = distancia_dtw(muestra, tpl)
+            if dist < mejor_dist:
+                mejor_dist = dist
+                mejor_etiqueta = etiqueta
+    return mejor_etiqueta
+
+
+def _resumen_metricas(reales: list[str], predichas: list[str]) -> dict[str, object]:
+    ev = evaluar_clasificacion(reales, predichas)
+    return {
+        "exactitud": round(ev.exactitud, 4),
+        "macro_f1": round(ev.macro_f1, 4),
+        "matriz_confusion": {f"{r}->{p}": n for (r, p), n in sorted(ev.matriz_confusion.items())},
+    }
+
+
+def ejecutar_reconocimiento(carpeta: Path) -> dict[str, object]:
+    """Evalúa DTW vs HMM sobre un lote de carpetas ``<etiqueta>/*.wav``."""
+    corpus = _cargar_corpus_wav(carpeta)
+    reales: list[str] = []
+    pred_dtw: list[str] = []
+    pred_hmm: list[str] = []
+    for etiqueta, lista in corpus.items():
+        for idx, muestra in enumerate(lista):
+            resto_clase = [m for j, m in enumerate(lista) if j != idx] or lista
+            train = {**corpus, etiqueta: resto_clase}
+            clf = ClasificadorHMM(
+                {k: entrenar_hmm_izquierda_derecha(k, v, n_estados=3) for k, v in train.items()}
+            )
+            reales.append(etiqueta)
+            pred_dtw.append(_predecir_dtw(train, muestra))
+            pred_hmm.append(clf.predecir(muestra))
+    return {
+        "total_audios": len(reales),
+        "clases": sorted(corpus),
+        "dtw": _resumen_metricas(reales, pred_dtw),
+        "hmm": _resumen_metricas(reales, pred_hmm),
+    }
+
+
 def _construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Laboratorio aula-taller (sin LLMs)")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -138,22 +202,31 @@ def _construir_parser() -> argparse.ArgumentParser:
     p_sint.add_argument("--f0", type=float, default=120.0)
     p_sint.add_argument("--duracion", type=float, default=0.2)
     p_sint.add_argument("--salida", type=Path, required=True)
+
+    p_rec = sub.add_parser("reconocer", help="Evalúa DTW vs HMM sobre carpetas <etiqueta>/*.wav")
+    p_rec.add_argument("--carpeta", type=Path, required=True)
     return parser
+
+
+def _despachar(args: argparse.Namespace) -> dict[str, object]:
+    if args.comando == "inspeccionar":
+        return ejecutar_inspeccion(args.texto)
+    if args.comando == "evaluar":
+        return ejecutar_evaluacion()
+    if args.comando == "sintetizar":
+        return ejecutar_sintesis(args.vocal, args.f0, args.duracion, args.salida)
+    if args.comando == "reconocer":
+        return ejecutar_reconocimiento(args.carpeta)
+    resultado = ejecutar_audio(args.frecuencia, args.salida)
+    if args.reporte is not None:
+        args.reporte.parent.mkdir(parents=True, exist_ok=True)
+        args.reporte.write_text(json.dumps(resultado, indent=2, ensure_ascii=False), "utf-8")
+    return resultado
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _construir_parser().parse_args(argv)
-    if args.comando == "inspeccionar":
-        resultado = ejecutar_inspeccion(args.texto)
-    elif args.comando == "evaluar":
-        resultado = ejecutar_evaluacion()
-    elif args.comando == "sintetizar":
-        resultado = ejecutar_sintesis(args.vocal, args.f0, args.duracion, args.salida)
-    else:
-        resultado = ejecutar_audio(args.frecuencia, args.salida)
-        if args.reporte is not None:
-            args.reporte.parent.mkdir(parents=True, exist_ok=True)
-            args.reporte.write_text(json.dumps(resultado, indent=2, ensure_ascii=False), "utf-8")
+    resultado = _despachar(args)
     print(json.dumps(resultado, indent=2, ensure_ascii=False))
     return 0
 
