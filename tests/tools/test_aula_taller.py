@@ -32,3 +32,12 @@ def test_aula_taller_audio_genera_wav_y_reporte_json(tmp_path: Path) -> None:
     assert datos["dimension_mfcc"] == 13
     assert datos["clase_hmm"] == "grave"
     assert abs(datos["frecuencia_dominante_hz"] - 300.0) <= 65.0
+
+
+def test_aula_taller_sintetizar_genera_wav(tmp_path: Path) -> None:
+    wav = tmp_path / "vocal_a.wav"
+    codigo = aula_taller.main(
+        ["sintetizar", "--vocal", "a", "--duracion", "0.1", "--salida", str(wav)]
+    )
+    assert codigo == 0
+    assert wav.exists() and wav.stat().st_size > 44

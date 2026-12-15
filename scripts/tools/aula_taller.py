@@ -28,6 +28,7 @@ from domain.asistente.ir_booleano import DocumentoIR, IndiceBooleano  # noqa: E4
 from domain.asistente.ir_vectorial import DocumentoVectorial, MotorVectorial  # noqa: E402
 from domain.asistente.ngrams import ClasificadorNGrams  # noqa: E402
 from domain.asistente.pcfg_evaluacion import evaluar_clasificacion  # noqa: E402
+from domain.asistente.sintesis import sintetizar_vocal  # noqa: E402
 from domain.asistente.traza import inspeccionar_mensaje  # noqa: E402
 
 CORPUS_SINTETICO: Final[tuple[tuple[str, str], ...]] = (
@@ -103,6 +104,21 @@ def ejecutar_audio(frecuencia: float, salida_wav: Path) -> dict[str, object]:
     }
 
 
+def ejecutar_sintesis(
+    vocal: str, f0_hz: float, duracion: float, salida_wav: Path
+) -> dict[str, object]:
+    """Sintetiza una vocal por formantes y la exporta a WAV."""
+    senal = sintetizar_vocal(vocal, duracion, f0_hz=f0_hz, frecuencia_muestreo=16000)
+    guardar_wav(salida_wav, senal)
+    return {
+        "vocal": vocal,
+        "f0_hz": f0_hz,
+        "muestras": len(senal.muestras),
+        "archivo_wav": str(salida_wav),
+        "frecuencia_dominante_hz": round(frecuencia_dominante(senal.muestras[:512], 16000), 2),
+    }
+
+
 def _construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Laboratorio aula-taller (sin LLMs)")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -116,6 +132,12 @@ def _construir_parser() -> argparse.ArgumentParser:
     p_audio.add_argument("--frecuencia", type=float, default=440.0)
     p_audio.add_argument("--salida", type=Path, required=True)
     p_audio.add_argument("--reporte", type=Path, default=None)
+
+    p_sint = sub.add_parser("sintetizar", help="Sintetiza una vocal por formantes a WAV")
+    p_sint.add_argument("--vocal", default="a")
+    p_sint.add_argument("--f0", type=float, default=120.0)
+    p_sint.add_argument("--duracion", type=float, default=0.2)
+    p_sint.add_argument("--salida", type=Path, required=True)
     return parser
 
 
@@ -125,6 +147,8 @@ def main(argv: list[str] | None = None) -> int:
         resultado = ejecutar_inspeccion(args.texto)
     elif args.comando == "evaluar":
         resultado = ejecutar_evaluacion()
+    elif args.comando == "sintetizar":
+        resultado = ejecutar_sintesis(args.vocal, args.f0, args.duracion, args.salida)
     else:
         resultado = ejecutar_audio(args.frecuencia, args.salida)
         if args.reporte is not None:
