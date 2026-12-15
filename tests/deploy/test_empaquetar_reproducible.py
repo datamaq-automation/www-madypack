@@ -54,6 +54,11 @@ def _repo_sintetico(tmp: Path) -> Path:
     (repo / "public" / "politica-de-privacidad.html").write_text("<!doctype html>\n")
     (repo / "backend").mkdir()
     (repo / "backend" / "app.py").write_text("print('ficticio')\n")
+    # empaquetar.sh exige los assets que el sitio necesita (static/ pasa a public/assets/).
+    (repo / "static" / "css").mkdir(parents=True)
+    (repo / "static" / "css" / "estilos.css").write_text("body{}\n")
+    (repo / "static" / "js" / "asistente").mkdir(parents=True)
+    (repo / "static" / "js" / "asistente" / "asistente.js").write_text("export {};\n")
     env = _entorno(tmp)
     subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], env=env, check=True)
     subprocess.run(["git", "-C", str(repo), "add", "-A"], env=env, check=True)

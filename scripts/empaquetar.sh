@@ -55,6 +55,11 @@ if [ -d "$tmp/static" ] && [ ! -e "$tmp/public/assets" ]; then
   mkdir -p "$tmp/public"
   mv "$tmp/static" "$tmp/public/assets"
 fi
+# Sin estos archivos el sitio sale sin estilos ni asistente (el instalador sirve desde public/assets/).
+# Falla aca, antes de armar el tar, en vez de llegar a staging o producción con 404.
+for requerido in public/assets/css/estilos.css public/assets/js/asistente/asistente.js; do
+  [ -f "$tmp/$requerido" ] || { echo "empaquetar: falta $requerido en el paquete (¿static/ sin mover a public/assets?)" >&2; exit 1; }
+done
 printf '%s\n' "$sha" > "$tmp/VERSION"
 # SHA256 del instalador del propio release (deploy/instalar.sh): DevOps lo compara con el instalador que corre
 # en el servidor antes de reemplazarlo (Issue #68). Va dentro del paquete y en la salida.
