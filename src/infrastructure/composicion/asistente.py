@@ -9,7 +9,9 @@ from collections.abc import Callable
 from fastapi import APIRouter, Request
 
 from adapters.asistente.controllers.api import crear_router_asistente
+from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
 from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
+from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Conversar
 from application.cotizaciones.gateways import (
     FuentePrecios,
@@ -27,6 +29,18 @@ from infrastructure.sqlite.asistente import RepositorioConversacionesSQLite
 
 log = logging.getLogger("asistente")
 CLAVE_ASISTENTE = "|asistente"
+
+
+def _construir_chatwoot(ajustes: Ajustes) -> CanalChatwoot | None:
+    if not ajustes.chatwoot_habilitado:
+        return None
+    if not ajustes.chatwoot_url or not ajustes.chatwoot_inbox_id:
+        log.warning(
+            "CHATWOOT_HABILITADO=true sin CHATWOOT_URL o CHATWOOT_INBOX_ID: "
+            "usando asistente interno"
+        )
+        return None
+    return AdaptadorChatwootHttp(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id)
 
 
 def router_asistente(
@@ -62,4 +76,10 @@ def router_asistente(
             return 422
         return None
 
-    return crear_router_asistente(conversar, admitir, cargar_textos())
+    return crear_router_asistente(
+        conversar,
+        admitir,
+        cargar_textos(),
+        chatwoot=_construir_chatwoot(ajustes),
+        secreto_webhook=ajustes.chatwoot_webhook_secret.get_secret_value(),
+    )
