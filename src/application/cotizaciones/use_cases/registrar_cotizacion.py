@@ -42,6 +42,7 @@ from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMails
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from domain.cotizaciones.exceptions import ErroresDeValidacion
+from domain.cotizaciones.modo_cta import ModoCta
 from domain.cotizaciones.services import (
     atribucion_desde,
     clave_de_limite,
@@ -87,7 +88,7 @@ class Politica:
     # protecciones recibe por correo el enlace de WhatsApp. Apagado por defecto: lo decide el dueño.
     entrega_whatsapp_por_correo: bool = False
     # ES_WHATSAPP=false: «Escribinos» exige tipo de bolsa y cantidad aprox. (#480, opción A).
-    consulta_exige_necesidad: bool = False
+    modo_cta: ModoCta = ModoCta.DIRECTO
 
     def confirma_al_cliente(self, consulta: bool) -> bool:
         """Si se le manda correo al cliente: el WhatsApp a «Escribinos» (ES_WHATSAPP=false) o la
@@ -112,7 +113,7 @@ class Entrada:
 
 def _validar(entrada: Entrada, politica: Politica) -> Cotizacion:
     if entrada.canal_entrada == "correo":
-        return validar_consulta(entrada.datos, exigir_necesidad=politica.consulta_exige_necesidad)
+        return validar_consulta(entrada.datos, exigir_necesidad=politica.modo_cta.exige_necesidad)
     return validar_cotizacion(entrada.datos)
 
 

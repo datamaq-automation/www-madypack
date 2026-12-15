@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from application.cotizaciones.mappers.mensajes import url_whatsapp
 from application.cotizaciones.use_cases.registrar_cotizacion import Entrada
+from domain.cotizaciones.modo_cta import ModoCta
 from tests.application.test_registrar import _caso, _politica
 
 CONSULTA = {
@@ -102,9 +103,7 @@ def test_el_reenvio_respeta_el_interruptor_y_el_canal() -> None:
 
 
 def test_en_filtro_una_consulta_sin_la_necesidad_se_rechaza_y_con_ella_se_guarda() -> None:
-    caso, repo, _, _ = _caso(
-        _politica(consulta_exige_necesidad=True, entrega_whatsapp_por_correo=True)
-    )
+    caso, repo, _, _ = _caso(_politica(modo_cta=ModoCta.ASISTIDO, entrega_whatsapp_por_correo=True))
     sin = caso.ejecutar(_consulta())
     assert not sin.ok and sin.codigo == 422
     assert set(sin.errores) == {"tipo_bolsa", "cantidad_aprox"} and repo.registros == {}
