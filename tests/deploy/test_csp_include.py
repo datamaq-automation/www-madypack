@@ -139,3 +139,19 @@ def test_sin_hash_valido_no_escribe_nada(entorno: dict[str, str], tmp_path: Path
     r = _correr(entorno, destino)
     assert r.returncode == 1
     assert not destino.exists()
+
+
+def test_incluye_todos_los_hashes_distintos_en_script_src(
+    entorno: dict[str, str], tmp_path: Path
+) -> None:
+    hash_tema = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    Path(entorno["HASHES"]).write_text(
+        f"index.html\t{HASH}\nindex.html\t{hash_tema}\n404.html\t{hash_tema}\n",
+        encoding="utf-8",
+    )
+    destino = tmp_path / "madypack-csp.conf"
+    r = _correr(entorno, destino)
+    assert r.returncode == 0, r.stderr
+    script_src = destino.read_text(encoding="utf-8").split("script-src")[1].split(";")[0]
+    assert f"'{HASH}'" in script_src
+    assert f"'{hash_tema}'" in script_src

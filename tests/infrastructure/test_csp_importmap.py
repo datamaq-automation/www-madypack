@@ -8,8 +8,11 @@ from pathlib import Path
 from infrastructure.operacion.csp_importmap import (
     hash_del_importmap,
     hashes_del_frontend,
+    hashes_del_html,
     main,
 )
+
+RAIZ = Path(__file__).resolve().parents[2]
 
 IMPORTMAP = '{"imports":{"/a.js":"/a.js?v=ejemplo123"}}'
 HTML = f'<html><head><script type="importmap">{IMPORTMAP}</script></head><body></body></html>'
@@ -69,3 +72,31 @@ def test_el_cli_escribe_el_archivo_y_sin_importmap_no_escribe_nada(tmp_path: Pat
 def test_el_cli_rechaza_argumentos_y_carpetas_inexistentes(tmp_path: Path) -> None:
     assert main([]) == 2
     assert main([str(tmp_path / "no-existe"), str(tmp_path / "s.txt")]) == 1
+
+
+def test_hashes_del_html_incluye_inline_y_excluye_jsonld_y_externos() -> None:
+    tema = "document.documentElement.setAttribute('data-theme', 'dark');"
+    html = (
+        "<html><head>"
+        '<script type="application/ld+json">{"@type":"Organization"}</script>'
+        f"<script>{tema}</script>"
+        f'<script type="importmap">{IMPORTMAP}</script>'
+        '<script src="assets/js/app.js"></script>'
+        "</head></html>"
+    )
+    assert hashes_del_html(html) == [_sha256_b64(tema), _sha256_b64(IMPORTMAP)]
+
+
+def test_public_solo_tiene_el_script_del_tema_y_el_importmap_en_linea() -> None:
+    filas = hashes_del_frontend(RAIZ / "public")
+    por_ruta: dict[str, list[str]] = {}
+    for ruta, h in filas:
+        por_ruta.setdefault(ruta, []).append(h)
+
+    assert len(por_ruta["index.html"]) == 2
+    assert len(por_ruta["404.html"]) == 1
+    assert len(por_ruta["politica-de-privacidad.html"]) == 1
+    assert por_ruta["404.html"] == por_ruta["politica-de-privacidad.html"]
+    assert por_ruta["404.html"][0] in por_ruta["index.html"]
+    index_html = (RAIZ / "public" / "index.html").read_text(encoding="utf-8")
+    assert hash_del_importmap(index_html) in por_ruta["index.html"]
