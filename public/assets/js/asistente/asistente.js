@@ -33,18 +33,31 @@ export function crearConversacion(pedir) {
       if (!limpio || id === null) return { error: true, texto: '', opciones: [], estado: null };
       return respuesta(await pedir(BASE + '/' + encodeURIComponent(id) + '/mensajes', { texto: limpio }));
     },
+    async mensajesOperador(desde = 0) {
+      if (id === null) return { mensajes: [], siguiente: desde };
+      const res = await pedir(BASE + '/' + encodeURIComponent(id) + '/mensajes?desde=' + encodeURIComponent(String(desde)), null, 'GET');
+      if (!res || res.ok !== true) return { mensajes: [], siguiente: desde };
+      return {
+        mensajes: Array.isArray(res.mensajes) ? res.mensajes : [],
+        siguiente: typeof res.siguiente === 'number' ? res.siguiente : desde
+      };
+    },
     get id() { return id; }
   };
 }
 
-async function pedirJson(url, cuerpo) {
+async function pedirJson(url, cuerpo, metodo = 'POST') {
   try {
-    const r = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(cuerpo),
+    const opciones = {
+      method: metodo,
+      headers: { Accept: 'application/json' },
       credentials: 'same-origin'
-    });
+    };
+    if (metodo !== 'GET') {
+      opciones.headers['Content-Type'] = 'application/json';
+      opciones.body = JSON.stringify(cuerpo);
+    }
+    const r = await fetch(url, opciones);
     return await r.json();
   } catch {
     return null;
@@ -100,6 +113,23 @@ export function montar(doc, conversacion) {
     });
   }
   let iniciada = false;
+  let cursorOperador = 0;
+  let temporizador = null;
+  async function consultarOperador() {
+    if (typeof conversacion.mensajesOperador !== 'function' || panel.hidden) return;
+    const res = await conversacion.mensajesOperador(cursorOperador);
+    cursorOperador = res.siguiente;
+    for (const msg of res.mensajes) burbuja(msg.texto, 'mp-asistente__burbuja--asistente');
+  }
+  function iniciarPolling() {
+    if (
+      temporizador !== null
+      || typeof conversacion.mensajesOperador !== 'function'
+      || typeof globalThis.setInterval !== 'function'
+    ) return;
+    temporizador = globalThis.setInterval(consultarOperador, 4000);
+    if (temporizador && typeof temporizador.unref === 'function') temporizador.unref();
+  }
   // En modo asistido (ES_WHATSAPP=false), los disparadores del chat y enlaces de WhatsApp abren el widget propio.
   const conectarApertura = (el) => {
     el.addEventListener('click', (evento) => { evento.preventDefault(); abrir.click(); });
@@ -110,6 +140,7 @@ export function montar(doc, conversacion) {
     panel.hidden = false;
     abrir.setAttribute('aria-expanded', 'true');
     campo.focus();
+    iniciarPolling();
     if (iniciada) return;
     iniciada = true;
     conToken(async (token) => mostrar(await conversacion.iniciar(token)));
