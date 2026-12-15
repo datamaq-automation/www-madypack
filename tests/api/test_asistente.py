@@ -16,7 +16,7 @@ URL = "/api/asistente/conversaciones"
 
 
 def _con_asistente(tmp_path: Path, **cambios: Any) -> TestClient:
-    ajustes = _ajustes(tmp_path, asistente_habilitado=True, **cambios)
+    ajustes = _ajustes(tmp_path, es_whatsapp=False, **cambios)
     return _cliente(tmp_path, ajustes=ajustes)[0]
 
 

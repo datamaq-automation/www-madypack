@@ -186,7 +186,7 @@ def crear_app(
             verificar_db=_verificador_db(repo),
         )
     )
-    if ajustes.asistente_habilitado:
+    if ajustes.es_whatsapp is False:
         modulo_asistente = importlib.import_module("infrastructure.composicion.asistente")
         app.include_router(
             modulo_asistente.router_asistente(
