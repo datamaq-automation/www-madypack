@@ -29,8 +29,8 @@ class CanalChatwoot(Protocol):
 
     def registrar_mensaje_operador(
         self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str
-    ) -> bool:
-        """Almacena un mensaje de operador recibido por webhook (idempotente por mensaje_id)."""
+    ) -> str | None:
+        """Almacena un mensaje de operador por webhook y devuelve el sesion_id si es nuevo."""
         ...
 
     def mensajes_operador(
@@ -64,15 +64,15 @@ class BuzonChatwootEnMemoria:
 
     def registrar_mensaje_operador(
         self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str
-    ) -> bool:
+    ) -> str | None:
         sesion_id = self.remota_a_sesion.get(conversacion_remota_id)
         if sesion_id is None or not contenido or mensaje_id in self._vistos:
-            return False
+            return None
         self._vistos.add(mensaje_id)
         self._entrantes.setdefault(sesion_id, []).append(
             MensajeOperador(id=mensaje_id, conversacion_id=sesion_id, contenido=contenido)
         )
-        return True
+        return sesion_id
 
     def mensajes_operador(
         self, sesion_id: str, *, desde: int = 0

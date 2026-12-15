@@ -82,4 +82,5 @@ def router_asistente(
         cargar_textos(),
         chatwoot=_construir_chatwoot(ajustes),
         secreto_webhook=ajustes.chatwoot_webhook_secret.get_secret_value(),
+        websocket_habilitado=ajustes.asistente_websocket_habilitado,
     )

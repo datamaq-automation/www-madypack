@@ -61,8 +61,8 @@ def test_adaptador_http_crea_contacto_anonimo_conversacion_y_mensajes() -> None:
     )
     assert llamadas[2][1]["content"] == "Hola"
 
-    assert adaptador.registrar_mensaje_operador("77", "Te ayudo", mensaje_id="m1") is True
-    assert adaptador.registrar_mensaje_operador("77", "Te ayudo", mensaje_id="m1") is False
+    assert adaptador.registrar_mensaje_operador("77", "Te ayudo", mensaje_id="m1") == "sesion-1"
+    assert adaptador.registrar_mensaje_operador("77", "Te ayudo", mensaje_id="m1") is None
     mensajes, cursor = adaptador.mensajes_operador("sesion-1", desde=0)
     assert len(mensajes) == 1 and mensajes[0].contenido == "Te ayudo" and cursor == 1
     assert adaptador.mensajes_operador("sesion-1", desde=cursor) == ([], 1)
