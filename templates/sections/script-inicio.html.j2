@@ -27,116 +27,12 @@ try {
   cargaOk = false;
 }
 if (cargaOk) (function () {
-  var root = document.documentElement;
-
-  /* --- Switch de modo oscuro ------------------------------------------- */
-  var KEY = 'madypack-theme';
-  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-  var toggle = document.querySelector('.mp-theme-toggle');
-  function current() {
-    var forced = root.getAttribute('data-theme');
-    if (forced) return forced;
-    return mq && mq.matches ? 'dark' : 'light';
-  }
-  function sync() { toggle.setAttribute('aria-pressed', String(current() === 'dark')); }
-  toggle.addEventListener('click', function () {
-    var next = current() === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    try { localStorage.setItem(KEY, next); } catch (e) {}
-    sync();
-  });
-  if (mq) {
-    var onChange = function () { if (!root.getAttribute('data-theme')) sync(); };
-    mq.addEventListener ? mq.addEventListener('change', onChange) : mq.addListener(onChange);
-  }
-  sync();
-
-  /* --- Menú mobile ------------------------------------------------------ */
-  var menuBtn = document.querySelector('.mp-menu-btn');
-  var nav = document.getElementById('mp-nav');
-  function setMenu(open) {
-    nav.classList.toggle('is-open', open);
-    menuBtn.setAttribute('aria-expanded', String(open));
-  }
-  menuBtn.addEventListener('click', function () { setMenu(!nav.classList.contains('is-open')); });
-  nav.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && nav.classList.contains('is-open')) { setMenu(false); menuBtn.focus(); }
-  });
-  document.addEventListener('click', function (e) {
-    if (nav.classList.contains('is-open') && !nav.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
-  });
-
   /* --- Medición: en assets/js/medicion/medicion.js (módulo). Hasta que el formulario se migre,
      el módulo reemplaza este stub; mientras no cargó, el formulario no hace nada con la medición. */
   /* Respaldo: medicion.js ya definió window.mpTrack (corre antes que este bloque). Esta línea solo
      actúa si el módulo no cargó; nunca debe pisar el mpTrack real. */
   window.mpTrack = window.mpTrack || function () {};
   window.mpDebug = window.mpDebug || function () {};
-
-  /* --- Reseñas de Google (las entrega el backend en JSON) ---------------- */
-  (function () {
-    var box = document.querySelector('.mp-reviews');
-    /* Con la sección oculta no se pide /api/resenas (no existe todavía: Issue #28). */
-    if (!box || !window.fetch || box.closest('[hidden]')) return;
-    var list = box.querySelector('.mp-reviews__list');
-    var summary = box.querySelector('.mp-reviews__summary');
-    var link = box.querySelector('.js-reviews-link');
-    var MAX = 3;
-
-    function el(tag, cls, text) {
-      var n = document.createElement(tag);
-      if (cls) n.className = cls;
-      if (text != null) n.textContent = text;   /* siempre texto plano: nada de HTML que venga de afuera */
-      return n;
-    }
-    function stars(n) {
-      n = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
-      var s = el('p', 'mp-review__stars');
-      s.setAttribute('role', 'img');
-      s.setAttribute('aria-label', n + ' de 5 estrellas');
-      for (var i = 0; i < 5; i++) {
-        var star = el('span', i < n ? 'is-on' : '', '★');
-        star.setAttribute('aria-hidden', 'true');
-        s.appendChild(star);
-      }
-      return s;
-    }
-
-    fetch(box.dataset.endpoint, { headers: { 'Accept': 'application/json' } })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (data) {
-        var items = (data && Array.isArray(data.resenas) ? data.resenas : [])
-          .filter(function (r) { return r && r.texto && r.autor; })
-          .slice(0, MAX);
-        if (!items.length) return;   /* sin reseñas: queda solo el link a Google */
-
-        items.forEach(function (r) {
-          var li = el('li', 'mp-review');
-          var fig = el('figure', 'mp-review__card');
-          fig.appendChild(stars(r.estrellas));
-          var quote = el('blockquote', 'mp-review__text');
-          quote.appendChild(el('p', '', '"' + String(r.texto).trim() + '"'));
-          fig.appendChild(quote);
-          var cap = el('figcaption', 'mp-review__author');
-          cap.appendChild(el('span', 'mp-review__name', r.autor));
-          cap.appendChild(el('span', 'mp-review__meta', r.fecha ? r.fecha + ' · Google' : 'Reseña de Google'));
-          fig.appendChild(cap);
-          li.appendChild(fig);
-          list.appendChild(li);
-        });
-        list.hidden = false;
-
-        if (data.promedio && data.total) {
-          var prom = Number(data.promedio).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-          summary.textContent = prom + ' de 5 estrellas · ' + Number(data.total).toLocaleString('es-AR') + ' reseñas en Google';
-          summary.hidden = false;
-        }
-        if (data.url && /^https:\/\//.test(data.url)) link.href = data.url;
-        link.firstChild.nodeValue = 'Ver todas las reseñas en Google ';
-      })
-      .catch(function () { /* el backend no respondió: queda el link a Google */ });
-  })();
 
   /* --- Formulario de cotización ----------------------------------------- */
   var form = document.getElementById('mp-form');
