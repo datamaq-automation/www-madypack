@@ -39,12 +39,11 @@ def test_una_conversacion_de_punta_a_punta_sin_precio_deriva(tmp_path: Path) -> 
     cliente = _con_asistente(tmp_path)
     inicio = cliente.post(URL, json={}).json()
     assert inicio["ok"] is True
-    assert inicio["respuesta"] == {
-        "clave": "bienvenida",
-        "opciones": [],
-        "dato": None,
-        "texto": "",  # textos.yaml vacío hasta la aprobación del dueño
-    }
+    assert inicio["respuesta"]["clave"] == "bienvenida"
+    assert inicio["respuesta"]["opciones"] == []
+    assert inicio["respuesta"]["dato"] is None
+    assert isinstance(inicio["respuesta"]["texto"], str)
+    assert inicio["respuesta"]["texto"] != ""
     id_ = inicio["id"]
     pedido = _decir(cliente, id_, "2000 bolsas blancas 22x30 con manija sin logo").json()
     assert (pedido["estado"], pedido["respuesta"]["clave"]) == ("confirmacion", "confirmar")
@@ -178,8 +177,7 @@ def test_observabilidad_loguea_turnos_sin_pii_y_avisa_texto_vacio(
     registros = "\n".join(r.message for r in caplog.records)
     assert "asistente inicio" in registros
     assert "asistente turno" in registros
-    assert "texto_vacio=True" in registros
-    assert "texto vacío" in registros
+    assert "texto_vacio=False" in registros
     assert "asistente sesion no encontrada" in registros
     assert "ana@ejemplo.test" not in registros
     assert "500 bolsas kraft" not in registros
