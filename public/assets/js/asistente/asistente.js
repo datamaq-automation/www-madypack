@@ -132,18 +132,38 @@ export function montar(doc, conversacion) {
   }
   // En modo asistido (ES_WHATSAPP=false), los disparadores del chat y enlaces de WhatsApp abren el widget propio.
   const conectarApertura = (el) => {
-    el.addEventListener('click', (evento) => { evento.preventDefault(); abrir.click(); });
+    el.addEventListener('click', (evento) => {
+      evento.preventDefault();
+      if (panel.hidden !== false) abrir.click();
+    });
   };
   doc.querySelectorAll('[data-abre-asistente]').forEach(conectarApertura);
   doc.querySelectorAll('.js-whatsapp').forEach(conectarApertura);
+  const cerrar = raiz.querySelector('.mp-asistente__cerrar');
+  if (cerrar) {
+    cerrar.addEventListener('click', () => {
+      panel.hidden = true;
+      abrir.setAttribute('aria-expanded', 'false');
+    });
+  }
   abrir.addEventListener('click', () => {
-    panel.hidden = false;
-    abrir.setAttribute('aria-expanded', 'true');
+    const abrirPanel = panel.hidden !== false;
+    panel.hidden = !abrirPanel;
+    abrir.setAttribute('aria-expanded', String(abrirPanel));
+    if (!abrirPanel) return;
     campo.focus();
     iniciarPolling();
     if (iniciada) return;
     iniciada = true;
-    conToken(async (token) => mostrar(await conversacion.iniciar(token)));
+    conToken(async (token) => {
+      const r = await conversacion.iniciar(token);
+      if (r && r.error) {
+        botones.replaceChildren();
+        burbuja('No pudimos conectar con el chat en este momento.', 'mp-asistente__burbuja--asistente');
+        return;
+      }
+      mostrar(r);
+    });
   });
   form.addEventListener('submit', (evento) => {
     evento.preventDefault();

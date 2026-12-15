@@ -48,6 +48,7 @@ function documento(habilitado) {
     opciones: nodo('div'), form: nodo('form'), input: nodo('input'), verificacion: nodo('div') };
   partes.raiz.dataset.habilitado = habilitado;
   partes.abrir.hidden = true;
+  partes.panel.hidden = true;
   partes.raiz.querySelector = (s) => ({ '.mp-asistente__panel': partes.panel, '.mp-asistente__mensajes': partes.mensajes,
     '.mp-asistente__opciones': partes.opciones, form: partes.form, '.mp-asistente__verificacion': partes.verificacion })[s];
   partes.form.querySelector = () => partes.input;
