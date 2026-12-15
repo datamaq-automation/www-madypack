@@ -63,8 +63,9 @@ def test_los_dos_modos_se_distinguen_en_la_portada(tmp_path: Path) -> None:
     herramienta.publicar(PUBLIC, asistido, "asistido")
     texto_directo = (directo / "index.html").read_text(encoding="utf-8")
     texto_asistido = (asistido / "index.html").read_text(encoding="utf-8")
-    assert "js-whatsapp" in texto_directo
-    assert "js-whatsapp" not in texto_asistido
+    assert "mp-wa-float" in texto_directo
+    assert "mp-wa-float" not in texto_asistido
+    assert 'id="mp-asistente"' in texto_asistido
     assert texto_directo != texto_asistido
 
 

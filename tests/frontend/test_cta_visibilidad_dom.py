@@ -150,9 +150,9 @@ def test_es_whatsapp_true_oculta_escribinos_y_widget_en_html_y_dom(tmp_path: Pat
     assert dom["widget"] == {"montado": False}
 
 
-def test_es_whatsapp_false_muestra_escribinos_y_widget_en_html_y_dom(tmp_path: Path) -> None:
+def test_es_whatsapp_false_oculta_wa_float_y_muestra_widget_en_html_y_dom(tmp_path: Path) -> None:
     html = _resolver("filtro", tmp_path)
-    assert 'id="escribinos"' in html
+    assert "mp-wa-float" not in html
     assert 'id="mp-asistente"' in html
     dom_apagado = _ejecutar_dom(tmp_path, "'true'", tiene_asistente=True, habilitado="false")
     assert dom_apagado["mpCtaFiltro"] is True
