@@ -9,21 +9,37 @@ from pathlib import Path
 from typing import Any
 
 import jinja2
+import yaml
 
 from infrastructure.settings.config import RAIZ_REPO
 
 RAIZ_PLANTILLAS = RAIZ_REPO / "templates"
+RAIZ_CONTENIDO = RAIZ_REPO / "content"
 PAGINA_INICIO = "pages/inicio.html.j2"
 RUTA_INICIO_POR_DEFECTO = RAIZ_REPO / "public" / "index.html"
 
 
+def cargar_datos_inicio(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]:
+    """Carga los YAML de contenido de la portada (`catalogo.yaml` y `preguntas.yaml`)."""
+    datos: dict[str, Any] = {}
+    for nombre in ("catalogo.yaml", "preguntas.yaml"):
+        ruta = raiz_contenido / nombre
+        if ruta.is_file():
+            cargado = yaml.safe_load(ruta.read_text(encoding="utf-8"))
+            if isinstance(cargado, dict):
+                datos.update(cargado)
+    return datos
+
+
 def crear_entorno(raiz_plantillas: Path = RAIZ_PLANTILLAS) -> jinja2.Environment:
     """Crea el entorno Jinja2 para plantillas HTML estáticas."""
-    return jinja2.Environment(
+    entorno = jinja2.Environment(
         loader=jinja2.FileSystemLoader(str(raiz_plantillas)),
         autoescape=jinja2.select_autoescape(["html", "j2"]),
         keep_trailing_newline=True,
     )
+    entorno.policies["json.dumps_kwargs"] = {"ensure_ascii": False}
+    return entorno
 
 
 def renderizar(
@@ -35,7 +51,10 @@ def renderizar(
     """Renderiza una plantilla relativa a `templates/` y devuelve su HTML."""
     entorno = crear_entorno(raiz_plantillas)
     plantilla = entorno.get_template(pagina)
-    return plantilla.render(**(datos or {}))
+    contexto = (
+        datos if datos is not None else (cargar_datos_inicio() if pagina == PAGINA_INICIO else {})
+    )
+    return plantilla.render(**contexto)
 
 
 def generar(
