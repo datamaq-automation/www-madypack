@@ -27,6 +27,9 @@ const EVENTOS = {
   /* Solo GA4 y dataLayer: no son conversiones, así que no van a Meta ni a Ads. */
   form_submit_attempt: { ga: 'form_submit_attempt' },
   generate_lead_error: { ga: 'generate_lead_error' },
+  /* Asistente (MadyBot): solo GA4 y dataLayer, separados de generate_lead (que es solo del formulario). */
+  lead_asistente: { ga: 'lead_asistente' },
+  asistente_abierto: { ga: 'asistente_abierto' },
 };
 
 function leerConsentimiento() {

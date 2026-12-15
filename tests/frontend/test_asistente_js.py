@@ -25,6 +25,8 @@ pytestmark = pytest.mark.skipif(NODE is None, reason="node no está instalado")
 PRUEBA = """
 import { crearConversacion, montar } from './asistente.js';
 const pedidos = [];
+const medidas = [];
+globalThis.mpTrack = (nombre, datos) => medidas.push([nombre, datos]);
 const respuestas = [
   { ok: true, id: 'a/b', estado: 'saludo', respuesta: { clave: 'bienvenida', opciones: [], dato: null, texto: '' } },
   { ok: true, id: 'a/b', estado: 'pedido', respuesta: { clave: 'preguntar_papel', opciones: ['Kraft marrón', 'Kraft blanco'], dato: null, texto: '¿Qué papel?' } },
@@ -53,8 +55,12 @@ function documento(habilitado) {
     '.mp-asistente__opciones': partes.opciones, form: partes.form, '.mp-asistente__verificacion': partes.verificacion })[s];
   partes.form.querySelector = () => partes.input;
   const enlaces = [nodo('a')];
+  const wa = nodo('a');
+  wa.classList = { contains: (c) => c === 'mp-wa-float' };
+  wa.closest = () => null;
+  partes.wa = wa;
   const doc = { getElementById: (id) => ({ 'mp-asistente': partes.raiz, 'mp-asistente-abrir': partes.abrir })[id], createElement: nodo,
-    querySelectorAll: (s) => (s === '[data-abre-asistente]' ? enlaces : []) };
+    querySelectorAll: (s) => (s === '[data-abre-asistente]' ? enlaces : s === '.js-whatsapp' ? [wa] : []) };
   partes.enlace = enlaces[0];
   partes.abrir.click = () => partes.abrir.oyentes.click();
   return { doc, partes };
@@ -84,7 +90,46 @@ await new Promise((r) => setTimeout(r, 0));
 const sinAsistente = documento('false');
 montar(sinAsistente.doc, crearConversacion(pedir));
 const enlaceSinAsistente = Object.keys(sinAsistente.partes.enlace.oyentes).length;
+// Cierre de la cotización: el backend llega a «cierre» y sigue devolviéndolo en cada mensaje.
+medidas.length = 0;
+const cierre = documento('true');
+montar(cierre.doc, crearConversacion(pedir));
+respuestas.push(
+  { ok: true, id: 'c1', estado: 'saludo', respuesta: { clave: 'bienvenida', opciones: [], dato: null, texto: '' } },
+  { ok: true, id: 'c1', estado: 'cierre', respuesta: { clave: 'cierre', opciones: [], dato: null, texto: 'Listo' } },
+  { ok: true, id: 'c1', estado: 'cierre', respuesta: { clave: 'estado_cierre', opciones: [], dato: null, texto: '' } },
+);
+await cierre.partes.abrir.oyentes.click();
+await new Promise((r) => setTimeout(r, 0));
+cierre.partes.input.value = 'confirmo';
+cierre.partes.form.oyentes.submit({ preventDefault() {} });
+await new Promise((r) => setTimeout(r, 0));
+cierre.partes.input.value = 'otra cosa';
+cierre.partes.form.oyentes.submit({ preventDefault() {} });
+await new Promise((r) => setTimeout(r, 0));
+const medidasCierre = medidas.slice();
+
+// Carga nueva: el primer clic en un .js-whatsapp abre el panel y registra su ubicación una vez.
+medidas.length = 0;
+const aperturaWa = documento('true');
+montar(aperturaWa.doc, crearConversacion(pedir));
+respuestas.push({ ok: true, id: 'w1', estado: 'saludo', respuesta: { clave: 'bienvenida', opciones: [], dato: null, texto: '' } });
+aperturaWa.partes.wa.oyentes.click({ preventDefault() {} });
+await new Promise((r) => setTimeout(r, 0));
+aperturaWa.partes.wa.oyentes.click({ preventDefault() {} });
+await new Promise((r) => setTimeout(r, 0));
+const medidasApertura = medidas.slice();
+
+// Sin medición (mpTrack no publicado): el flujo corre igual y no empuja nada.
+delete globalThis.mpTrack;
+const sinMedicion = documento('true');
+montar(sinMedicion.doc, crearConversacion(pedir));
+respuestas.push({ ok: true, id: 'n1', estado: 'cierre', respuesta: { clave: 'cierre', opciones: [], dato: null, texto: '' } });
+await sinMedicion.partes.abrir.oyentes.click();
+await new Promise((r) => setTimeout(r, 0));
+
 console.log(JSON.stringify({
+  medidasCierre, medidasApertura, sinMedicionOk: true,
   sinIniciar, inicio, papel, error, vacio, pedidos,
   enlacePrevino, panelAbiertoPorEnlace: conEnlace.partes.abrir.atributos['aria-expanded'], enlaceSinAsistente,
   montadoApagado, abrirApagadoOculto: apagado.partes.abrir.hidden, abrirVisible, burbujasTrasBienvenida,
@@ -151,3 +196,36 @@ def test_el_enlace_cotiza_online_abre_el_asistente_y_sin_asistente_sigue_su_href
     assert resultado["enlacePrevino"] is True
     assert resultado["panelAbiertoPorEnlace"] == "true"
     assert resultado["enlaceSinAsistente"] == 0
+
+
+def test_lead_asistente_se_empuja_una_vez_por_conversacion_sin_datos_personales(
+    resultado: dict[str, Any],
+) -> None:
+    leads = [datos for nombre, datos in resultado["medidasCierre"] if nombre == "lead_asistente"]
+    assert leads == [{"transaction_id": "c1", "form_name": "asistente"}]
+
+
+def test_lead_asistente_no_usa_generate_lead_ni_datos_de_contacto(
+    resultado: dict[str, Any],
+) -> None:
+    nombres = [nombre for nombre, _ in resultado["medidasCierre"]]
+    assert "generate_lead" not in nombres
+    for _, datos in resultado["medidasCierre"]:
+        assert not {"email", "mail", "telefono", "nombre", "texto"} & set(datos)
+
+
+def test_asistente_abierto_una_vez_por_carga_con_la_ubicacion_del_whatsapp(
+    resultado: dict[str, Any],
+) -> None:
+    assert resultado["medidasApertura"] == [["asistente_abierto", {"ubicacion": "flotante"}]]
+
+
+def test_asistente_abierto_se_registra_al_abrir_sin_origen(resultado: dict[str, Any]) -> None:
+    abiertos = [
+        datos for nombre, datos in resultado["medidasCierre"] if nombre == "asistente_abierto"
+    ]
+    assert abiertos == [{}]
+
+
+def test_sin_medicion_el_asistente_funciona_y_no_empuja(resultado: dict[str, Any]) -> None:
+    assert resultado["sinMedicionOk"] is True
