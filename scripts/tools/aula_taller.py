@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""CLI de laboratorio aula-taller para docencia sin LLMs (#302).
+
+Uso exclusivo en desarrollo/docencia local; nunca se expone en producción.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Final
+
+RAIZ: Final = Path(__file__).resolve().parents[2]
+if str(RAIZ / "src") not in sys.path:
+    sys.path.insert(0, str(RAIZ / "src"))
+
+from adapters.asistente.gateways.audio_wav import AdaptadorAudioWav, guardar_wav  # noqa: E402
+from domain.asistente.espectro import (  # noqa: E402
+    espectrograma_magnitud,
+    extraer_mfcc,
+    frecuencia_dominante,
+)
+from domain.asistente.habla import generar_tono, pre_enfasis  # noqa: E402
+from domain.asistente.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha  # noqa: E402
+from domain.asistente.ir_booleano import DocumentoIR, IndiceBooleano  # noqa: E402
+from domain.asistente.ir_vectorial import DocumentoVectorial, MotorVectorial  # noqa: E402
+from domain.asistente.ngrams import ClasificadorNGrams  # noqa: E402
+from domain.asistente.pcfg_evaluacion import evaluar_clasificacion  # noqa: E402
+from domain.asistente.traza import inspeccionar_mensaje  # noqa: E402
+
+CORPUS_SINTETICO: Final[tuple[tuple[str, str], ...]] = (
+    ("quiero 2000 bolsas blancas 22x30 con manija", "cotizar"),
+    ("necesito 3000 bolsas kraft marron sin logo", "cotizar"),
+    ("cuanto salen 1500 bolsas con manija", "cotizar"),
+    ("hacen envios a cordoba", "envios"),
+    ("como envian al interior del pais", "envios"),
+    ("cual es la demora de entrega", "plazos"),
+    ("cuanto tardan en entregar el pedido", "plazos"),
+    ("quiero hablar con un asesor humano", "persona"),
+    ("pasame con una persona de ventas", "persona"),
+)
+
+_DOCS_IR: Final[tuple[tuple[str, str], ...]] = (
+    ("pedido_minimo", "el pedido minimo es de 1000 bolsas"),
+    ("envios", "hacen envios a todo el pais y al interior"),
+    ("plazos", "la demora de entrega se informa segun modelo y cantidad"),
+    ("materiales", "bolsas de papel kraft marron y kraft blanco con manija"),
+)
+
+
+def ejecutar_inspeccion(texto: str) -> dict[str, object]:
+    """Inspecciona un mensaje paso a paso con el pipeline NLP + IR."""
+    clasificador = ClasificadorNGrams.entrenar(CORPUS_SINTETICO)
+    indice_bool = IndiceBooleano.construir([DocumentoIR(id_, doc) for id_, doc in _DOCS_IR])
+    motor_vec = MotorVectorial.construir([DocumentoVectorial(id_, doc) for id_, doc in _DOCS_IR])
+    traza = inspeccionar_mensaje(
+        texto,
+        clasificador_ngrams=clasificador,
+        indice_booleano=indice_bool,
+        motor_vectorial=motor_vec,
+        consulta_booleana="envios OR plazos",
+    )
+    return traza.a_dict()
+
+
+def ejecutar_evaluacion() -> dict[str, object]:
+    """Evalúa el clasificador n-gram sobre el corpus sintético reproducible."""
+    clasificador = ClasificadorNGrams.entrenar(CORPUS_SINTETICO)
+    reales = [etiqueta for _, etiqueta in CORPUS_SINTETICO]
+    predichas = [clasificador.predecir(texto) for texto, _ in CORPUS_SINTETICO]
+    res = evaluar_clasificacion(reales, predichas)
+    return {
+        "total_muestras": len(CORPUS_SINTETICO),
+        "exactitud": round(res.exactitud, 4),
+        "macro_f1": round(res.macro_f1, 4),
+    }
+
+
+def ejecutar_audio(frecuencia: float, salida_wav: Path) -> dict[str, object]:
+    """Genera/modifica un WAV, extrae FFT/MFCC y clasifica con HMM."""
+    senal = pre_enfasis(generar_tono(frecuencia, 0.08, frecuencia_muestreo=16000))
+    guardar_wav(salida_wav, senal)
+    leida = AdaptadorAudioWav(salida_wav).leer_senal()
+    esp = espectrograma_magnitud(leida, tamano_trama=256, salto=128)
+    mfcc = extraer_mfcc(leida, tamano_trama=256, salto=128, n_filtros=20, n_coef=13)
+    tono_grave = extraer_mfcc(generar_tono(300.0, 0.08), tamano_trama=256, salto=128)
+    tono_agudo = extraer_mfcc(generar_tono(1800.0, 0.08), tamano_trama=256, salto=128)
+    clf = ClasificadorHMM(
+        {
+            "grave": entrenar_hmm_izquierda_derecha("grave", [tono_grave], n_estados=3),
+            "agudo": entrenar_hmm_izquierda_derecha("agudo", [tono_agudo], n_estados=3),
+        }
+    )
+    return {
+        "archivo_wav": str(salida_wav),
+        "muestras": len(leida.muestras),
+        "frecuencia_dominante_hz": round(frecuencia_dominante(leida.muestras[:256], 16000), 2),
+        "tramas_espectrograma": len(esp),
+        "dimension_mfcc": len(mfcc[0]) if mfcc else 0,
+        "clase_hmm": clf.predecir(mfcc),
+    }
+
+
+def _construir_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Laboratorio aula-taller (sin LLMs)")
+    sub = parser.add_subparsers(dest="comando", required=True)
+
+    p_insp = sub.add_parser("inspeccionar", help="Traza NLP/IR de un mensaje")
+    p_insp.add_argument("--texto", required=True, help="Mensaje de entrada")
+
+    sub.add_parser("evaluar", help="Evalúa n-grams sobre corpus sintético")
+
+    p_audio = sub.add_parser("audio", help="Genera WAV, analiza FFT/MFCC y clasifica con HMM")
+    p_audio.add_argument("--frecuencia", type=float, default=440.0)
+    p_audio.add_argument("--salida", type=Path, required=True)
+    p_audio.add_argument("--reporte", type=Path, default=None)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _construir_parser().parse_args(argv)
+    if args.comando == "inspeccionar":
+        resultado = ejecutar_inspeccion(args.texto)
+    elif args.comando == "evaluar":
+        resultado = ejecutar_evaluacion()
+    else:
+        resultado = ejecutar_audio(args.frecuencia, args.salida)
+        if args.reporte is not None:
+            args.reporte.parent.mkdir(parents=True, exist_ok=True)
+            args.reporte.write_text(json.dumps(resultado, indent=2, ensure_ascii=False), "utf-8")
+    print(json.dumps(resultado, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
