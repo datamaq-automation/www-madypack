@@ -1,0 +1,36 @@
+<!-- ============================== ESCRIBINOS ============================== -->
+<!-- Formulario corto (SPEC 20): va a POST /api/consultas, con las protecciones del formulario de
+     cotización. Funciona sin JavaScript: el backend vuelve a /?enviado=1#escribinos o ?error=1. -->
+<section class="mp-escribinos" id="escribinos" aria-labelledby="mp-escribinos-title">
+  <div class="mp-container">
+    <h2 class="mp-h2" id="mp-escribinos-title">Escribinos</h2>
+    <p class="mp-lead">Contanos qué necesitás y te respondemos por e-mail.</p>
+    <p class="mp-form__status" id="mp-escribinos-estado" role="status"></p>
+    <form class="mp-escribinos__form" action="/api/consultas" method="post">
+      <label class="mp-field__label" for="mp-e-nombre">Nombre y apellido*</label>
+      <input class="mp-input" id="mp-e-nombre" name="nombre" type="text" autocomplete="name" maxlength="120" required>
+      <label class="mp-field__label" for="mp-e-empresa">Empresa</label>
+      <input class="mp-input" id="mp-e-empresa" name="empresa" type="text" autocomplete="organization" maxlength="120">
+      <label class="mp-field__label" for="mp-e-email">E-mail*</label>
+      <input class="mp-input" id="mp-e-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+      <label class="mp-field__label" for="mp-e-celular">Teléfono</label>
+      <input class="mp-input" id="mp-e-celular" name="celular" type="tel" autocomplete="tel" maxlength="40">
+      <label class="mp-field__label" for="mp-e-tipo">Tipo de bolsa*</label>
+      <input class="mp-input" id="mp-e-tipo" name="tipo_bolsa" type="text" maxlength="120" required aria-describedby="mp-e-tipo-ayuda">
+      <span class="mp-field__help" id="mp-e-tipo-ayuda">Por ejemplo: kraft con manija, 24 x 32 cm.</span>
+      <label class="mp-field__label" for="mp-e-cantidad">Cantidad aproximada*</label>
+      <input class="mp-input" id="mp-e-cantidad" name="cantidad_aprox" type="text" inputmode="numeric" maxlength="40" required aria-describedby="mp-e-cantidad-ayuda">
+      <span class="mp-field__help" id="mp-e-cantidad-ayuda">Por ejemplo: 3000 unidades.</span>
+      <label class="mp-field__label" for="mp-e-mensaje">Mensaje*</label>
+      <textarea class="mp-input" id="mp-e-mensaje" name="mensaje" rows="4" maxlength="2000" required></textarea>
+      <div class="mp-hp" aria-hidden="true">
+        <label for="mp-e-web">No completar este campo</label>
+        <input id="mp-e-web" name="web" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <p class="mp-privacy">Usamos tus datos solo para responder tu consulta. Podés pedir acceso, corrección o eliminación escribiendo a <a href="mailto:atencionalcliente@madypack.com.ar">atencionalcliente@madypack.com.ar</a>. Más información en la <a href="politica-de-privacidad.html">política de privacidad</a>.</p>
+      <button class="mp-btn mp-btn--primary" type="submit">Enviar consulta</button>
+    </form>
+  </div>
+</section>
+
+<!-- /mp-cta -->

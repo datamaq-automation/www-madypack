@@ -1,0 +1,16 @@
+     decide el dueño, junto con ASISTENTE_HABILITADO en el backend y los textos aprobados. -->
+<section id="mp-asistente" class="mp-asistente" data-habilitado="false" aria-label="Asistente de cotización">
+  <button type="button" id="mp-asistente-abrir" class="mp-btn mp-btn--primary mp-asistente__abrir" aria-controls="mp-asistente-panel" aria-expanded="false" hidden>Cotizá online</button>
+  <div id="mp-asistente-panel" class="mp-asistente__panel" hidden>
+    <div class="mp-asistente__mensajes" aria-live="polite"></div>
+    <div class="mp-asistente__verificacion" hidden></div>
+    <div class="mp-asistente__opciones"></div>
+    <form class="mp-asistente__form">
+      <label class="mp-sr-only" for="mp-asistente-texto">Tu mensaje</label>
+      <input id="mp-asistente-texto" name="texto" type="text" maxlength="500" autocomplete="off">
+      <button type="submit" class="mp-btn mp-btn--primary">Enviar</button>
+    </form>
+  </div>
+</section>
+
+<!-- /mp-cta -->
