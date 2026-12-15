@@ -39,8 +39,6 @@ from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, Estr
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
-from domain.cotizaciones.services import configuracion_publica, widget_del_sitio
-from domain.cotizaciones.value_objects import Widget
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
 from infrastructure.fastapi.despachador import DespachadorEnHilos
@@ -141,17 +139,6 @@ def _ip_config(ajustes: Ajustes) -> IpConfig:
     )
 
 
-def _widget(ajustes: Ajustes) -> Widget | None:
-    widget, aviso_widget = widget_del_sitio(
-        ajustes.modo_cta.es_asistido,
-        ajustes.chatwoot_url,
-        ajustes.chatwoot_token.get_secret_value(),
-    )
-    if aviso_widget:
-        log.warning("widget de chat: %s", aviso_widget)
-    return widget
-
-
 def _verificador_db(repo: RepositorioCotizaciones) -> Callable[[], bool] | None:
     return partial(sqlite_disponible, repo._ruta) if isinstance(repo, RepositorioSQLite) else None
 
@@ -183,7 +170,6 @@ def crear_app(
     )
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
     ip_config = _ip_config(ajustes)
-    widget = _widget(ajustes)
     app.include_router(
         crear_router(
             caso,
@@ -192,7 +178,7 @@ def crear_app(
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
             clics=ContarClicWhatsapp(repo, reloj),
-            configuracion=configuracion_publica(widget),
+            configuracion=None,
             verificar_db=_verificador_db(repo),
         )
     )
@@ -254,9 +240,6 @@ def _politica(ajustes: Ajustes) -> Politica:
         limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
         alicuota_iva=ajustes.alicuota_iva,
         modo_cta=ajustes.modo_cta,
-        entrega_whatsapp_por_correo=(
-            ajustes.modo_cta.es_asistido and ajustes.mail_whatsapp_consultas
-        ),
     )
 
 
