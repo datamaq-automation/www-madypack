@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pruebas unitarias en Node para la lógica pura de `public/assets/js/opiniones/dominio.js`."""
+"""Pruebas unitarias en Node para la lógica pura de `static/js/opiniones/dominio.js`."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-DOMINIO = (RAIZ_REPO / "public" / "assets" / "js" / "opiniones" / "dominio.js").as_uri()
+DOMINIO = (RAIZ_REPO / "static" / "js" / "opiniones" / "dominio.js").as_uri()
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="node no está instalado")
 

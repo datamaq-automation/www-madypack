@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-JS = RAIZ_REPO / "public" / "assets" / "js" / "medicion"
+JS = RAIZ_REPO / "static" / "js" / "medicion"
 INDEX = RAIZ_REPO / "public" / "index.html"
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="node no está instalado")
@@ -184,7 +184,7 @@ def test_fuera_de_los_dominios_no_se_mide(tmp_path: Path) -> None:
 
 
 def test_el_bloque_inline_corta_antes_de_registrar_un_fallo() -> None:
-    cotizacion = RAIZ_REPO / "public" / "assets" / "js" / "cotizacion"
+    cotizacion = RAIZ_REPO / "static" / "js" / "cotizacion"
     envio = (cotizacion / "envio.js").read_text(encoding="utf-8")
     arranque = (cotizacion / "arranque.js").read_text(encoding="utf-8")
     assert "if (!(data && data.ok))" in envio
@@ -239,7 +239,7 @@ def test_pedido_trae_los_parametros_descriptivos_y_sin_datos_personales(tmp_path
 
 
 def test_los_payloads_de_la_pagina_solo_llevan_campos_permitidos() -> None:
-    cotizacion = RAIZ_REPO / "public" / "assets" / "js" / "cotizacion"
+    cotizacion = RAIZ_REPO / "static" / "js" / "cotizacion"
     texto = (
         (cotizacion / "envio.js").read_text(encoding="utf-8")
         + "\n"
@@ -322,7 +322,7 @@ def test_si_una_etiqueta_falla_al_cargar_mpTrack_queda_definido_y_registra(tmp_p
 
 
 def test_el_respaldo_del_formulario_no_pisa_el_mpTrack_real() -> None:
-    arranque = (RAIZ_REPO / "public" / "assets" / "js" / "cotizacion" / "arranque.js").read_text(
+    arranque = (RAIZ_REPO / "static" / "js" / "cotizacion" / "arranque.js").read_text(
         encoding="utf-8"
     )
     assert "win.mpTrack || (() => {})" in arranque

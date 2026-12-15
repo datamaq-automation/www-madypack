@@ -72,7 +72,7 @@ fi
 if [ "$modo" != "solo-pytest" ]; then
   echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/frontend-lint.md)"
   if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/scripts/node/node_modules/.bin/eslint" ]; then
-    (cd "$RAIZ" && scripts/node/node_modules/.bin/eslint -c scripts/node/eslint.config.mjs public/assets/js)
+    (cd "$RAIZ" && scripts/node/node_modules/.bin/eslint -c scripts/node/eslint.config.mjs static/js)
     echo "== eslint (JS embebido en public/*.html, modos original y filtro)"
     (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$PY" -m tools.lint_html_inline)
   else

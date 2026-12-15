@@ -59,6 +59,9 @@ def publicar(origen: Path, destino: Path, modo: str) -> int:
     if destino.exists():
         shutil.rmtree(destino)
     shutil.copytree(origen, destino)
+    estaticos = origen.parent / "static"
+    if estaticos.is_dir() and not (destino / "assets").exists():
+        shutil.copytree(estaticos, destino / "assets")
     programa = programa_awk()
     paginas = sorted(destino.rglob("*.html"))
     for pagina in paginas:

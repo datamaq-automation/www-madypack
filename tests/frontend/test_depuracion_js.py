@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-JS = RAIZ_REPO / "public" / "assets" / "js" / "medicion"
+JS = RAIZ_REPO / "static" / "js" / "medicion"
 INDEX = RAIZ_REPO / "public" / "index.html"
 ESLINT = RAIZ_REPO / "scripts" / "node" / "node_modules" / ".bin" / "eslint"
 ESLINT_CONFIG = RAIZ_REPO / "scripts" / "node" / "eslint.config.mjs"
@@ -178,7 +178,7 @@ def _permitidas() -> set[str]:
 def test_las_llamadas_de_depuracion_solo_usan_claves_permitidas() -> None:
     permitidas = _permitidas()
     prohibidas_por_nombre = {"nombre", "email", "celular", "empresa", "comentarios", "cuit", "ip"}
-    cotizacion = RAIZ_REPO / "public" / "assets" / "js" / "cotizacion"
+    cotizacion = RAIZ_REPO / "static" / "js" / "cotizacion"
     fuentes = {
         "arranque.js": ((cotizacion / "arranque.js").read_text(encoding="utf-8"), "debug"),
         "envio.js": ((cotizacion / "envio.js").read_text(encoding="utf-8"), "debug"),

@@ -61,7 +61,7 @@ def main() -> int:
                 resuelto = resolver(html, modo, programa, Path(tmp))
                 for n, cuerpo in enumerate(bloques_en_linea(resuelto), start=1):
                     revisados += 1
-                    nombre = f"public/assets/js/_inline/{pagina.stem}-{modo}-{n}.js"
+                    nombre = f"static/js/_inline/{pagina.stem}-{modo}-{n}.js"
                     corrida = subprocess.run(
                         [str(eslint), "-c", str(config), "--stdin", "--stdin-filename", nombre],
                         input=cuerpo,

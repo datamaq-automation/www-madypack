@@ -22,9 +22,7 @@ from domain.catalogo.value_objects import (
 
 RAIZ = Path(__file__).resolve().parents[2]
 INDEX = (RAIZ / "public" / "index.html").read_text(encoding="utf-8")
-DOMINIO = (RAIZ / "public" / "assets" / "js" / "cotizacion" / "dominio.js").read_text(
-    encoding="utf-8"
-)
+DOMINIO = (RAIZ / "static" / "js" / "cotizacion" / "dominio.js").read_text(encoding="utf-8")
 
 
 def _scripts_en_linea() -> list[str]:
@@ -39,7 +37,7 @@ def test_hay_un_solo_script_en_linea_el_del_tema() -> None:
 
 
 def test_limites_del_pedido_en_validacion_igualan_a_dominio_y_catalogo() -> None:
-    validacion = (RAIZ / "public" / "assets" / "js" / "cotizacion" / "validacion.js").read_text(
+    validacion = (RAIZ / "static" / "js" / "cotizacion" / "validacion.js").read_text(
         encoding="utf-8"
     )
     en_validacion = re.search(r"MIN_TOTAL_PEDIDO = (\d+)", validacion)
@@ -58,9 +56,7 @@ def test_las_opciones_del_selector_igualan_al_catalogo() -> None:
 
 
 def test_el_evento_pedido_lleva_id_transaccion_y_valor_estimado() -> None:
-    envio = (RAIZ / "public" / "assets" / "js" / "cotizacion" / "envio.js").read_text(
-        encoding="utf-8"
-    )
+    envio = (RAIZ / "static" / "js" / "cotizacion" / "envio.js").read_text(encoding="utf-8")
     llamada = re.search(r"track\('pedido', \{(.*?)\}\)", envio, flags=re.S)
     assert llamada is not None
     campos = llamada.group(1)
@@ -76,14 +72,10 @@ def test_el_evento_pedido_lleva_id_transaccion_y_valor_estimado() -> None:
 
 
 def test_el_envio_mide_solo_si_el_servidor_respondio_ok() -> None:
-    envio = (RAIZ / "public" / "assets" / "js" / "cotizacion" / "envio.js").read_text(
-        encoding="utf-8"
-    )
+    envio = (RAIZ / "static" / "js" / "cotizacion" / "envio.js").read_text(encoding="utf-8")
     assert envio.index("if (!(data && data.ok))") < envio.index("track('pedido'")
 
 
 def test_el_tiempo_antispam_se_calcula_al_enviar() -> None:
-    envio = (RAIZ / "public" / "assets" / "js" / "cotizacion" / "envio.js").read_text(
-        encoding="utf-8"
-    )
+    envio = (RAIZ / "static" / "js" / "cotizacion" / "envio.js").read_text(encoding="utf-8")
     assert "started.value = String(Date.now() - startTime)" in envio

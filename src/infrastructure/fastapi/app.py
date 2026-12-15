@@ -249,6 +249,8 @@ def _politica(ajustes: Ajustes) -> Politica:
 
 def _montar_frontend(app: FastAPI, ajustes: Ajustes) -> None:
     if ajustes.sirve_frontend:
+        if ajustes.ruta_static.is_dir():
+            app.mount("/assets", StaticFiles(directory=ajustes.ruta_static), name="assets")
         if ajustes.ruta_frontend.is_dir():
             app.mount("/", StaticFiles(directory=ajustes.ruta_frontend, html=True), name="web")
         else:

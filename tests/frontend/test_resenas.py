@@ -10,7 +10,7 @@ from pathlib import Path
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 HTML = (RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8")
-OPINIONES_JS = (RAIZ_REPO / "public" / "assets" / "js" / "opiniones" / "opiniones.js").read_text(
+OPINIONES_JS = (RAIZ_REPO / "static" / "js" / "opiniones" / "opiniones.js").read_text(
     encoding="utf-8"
 )
 

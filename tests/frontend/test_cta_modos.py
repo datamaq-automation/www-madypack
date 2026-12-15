@@ -51,8 +51,8 @@ def test_ambos_modos_eliminaron_escribinos_y_sdk_externo(modo: str, tmp_path: Pa
     html = _resolver(modo, tmp_path)
     for marca in ('id="escribinos"', "/api/consultas", "escribinos.css", "widget/arranque.js"):
         assert marca not in html
-    assert not (RAIZ / "public" / "assets" / "css" / "escribinos.css").exists()
-    assert not (RAIZ / "public" / "assets" / "js" / "widget" / "arranque.js").exists()
+    assert not (RAIZ / "static" / "css" / "escribinos.css").exists()
+    assert not (RAIZ / "static" / "js" / "widget" / "arranque.js").exists()
 
 
 @pytest.mark.parametrize("modo", ["original", "filtro"])
@@ -74,7 +74,7 @@ def test_original_tiene_whatsapp_flotante_y_filtro_tiene_asistente(tmp_path: Pat
     assert "mp-wa-float" not in filtro
     assert 'id="mp-asistente"' in filtro and 'data-habilitado="true"' in filtro
     assert "assets/js/asistente/asistente.js" in filtro and "assets/css/asistente.css" in filtro
-    assert "mp-asistente" not in (RAIZ / "public" / "assets" / "css" / "estilos.css").read_text()
+    assert "mp-asistente" not in (RAIZ / "static" / "css" / "estilos.css").read_text()
 
 
 @pytest.mark.parametrize("modo", ["original", "filtro"])

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pruebas unitarias en Node para `public/assets/js/cotizacion/validacion.js`."""
+"""Pruebas unitarias en Node para `static/js/cotizacion/validacion.js`."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-VALIDACION = (RAIZ_REPO / "public" / "assets" / "js" / "cotizacion" / "validacion.js").as_uri()
+VALIDACION = (RAIZ_REPO / "static" / "js" / "cotizacion" / "validacion.js").as_uri()
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="node no está instalado")
 

@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-CONFIG = RAIZ_REPO / "public" / "assets" / "js" / "formulario-config.js"
+CONFIG = RAIZ_REPO / "static" / "js" / "formulario-config.js"
 NODE = shutil.which("node")
 
 RUNNER = r"""

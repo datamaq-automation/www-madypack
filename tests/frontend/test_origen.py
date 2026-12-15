@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-VALIDACION_JS = (RAIZ_REPO / "public" / "assets" / "js" / "cotizacion" / "validacion.js").read_text(
+VALIDACION_JS = (RAIZ_REPO / "static" / "js" / "cotizacion" / "validacion.js").read_text(
     encoding="utf-8"
 )
 INICIO = VALIDACION_JS.index("export function construirOrigen")
