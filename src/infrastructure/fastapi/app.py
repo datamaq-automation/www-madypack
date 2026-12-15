@@ -192,7 +192,6 @@ def crear_app(
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
             clics=ContarClicWhatsapp(repo, reloj),
-            consultas=ajustes.modo_cta.es_asistido,
             configuracion=configuracion_publica(widget),
             verificar_db=_verificador_db(repo),
         )
