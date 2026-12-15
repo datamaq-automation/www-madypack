@@ -72,7 +72,7 @@ def test_original_tiene_whatsapp_flotante_y_filtro_tiene_asistente(tmp_path: Pat
 
     filtro = _resolver("filtro", tmp_path)
     assert "mp-wa-float" not in filtro
-    assert 'id="mp-asistente"' in filtro and 'data-habilitado="false"' in filtro
+    assert 'id="mp-asistente"' in filtro and 'data-habilitado="true"' in filtro
     assert "assets/js/asistente/asistente.js" in filtro and "assets/css/asistente.css" in filtro
     assert "mp-asistente" not in (RAIZ / "public" / "assets" / "css" / "estilos.css").read_text()
 
