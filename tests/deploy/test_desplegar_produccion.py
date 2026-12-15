@@ -119,6 +119,13 @@ def entorno(tmp_path: Path) -> Entorno:
     log_ci = tmp_path / "ci.log"
     (clon / "scripts" / "ci.sh").write_text(CI_DOBLE.format(log_ci=log_ci), encoding="utf-8")
     (clon / "scripts" / "ci.sh").chmod(0o755)
+    # empaquetar.sh exige los assets del sitio (static/ pasa a public/assets/).
+    (clon / "static" / "css").mkdir(parents=True)
+    (clon / "static" / "css" / "estilos.css").write_text("body{}\n", encoding="utf-8")
+    (clon / "static" / "js" / "asistente").mkdir(parents=True)
+    (clon / "static" / "js" / "asistente" / "asistente.js").write_text(
+        "export {};\n", encoding="utf-8"
+    )
     c1 = _commit(clon, "uno")
     c2 = _commit(clon, "dos")
     _git(clon, "push", "-q", "origin", "main")

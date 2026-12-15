@@ -72,21 +72,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      # actions/checkout v7.0.1
+      # actions/checkout v7.0.1. Historial completo: empaquetar.sh toma LASTMOD de git log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Armar tar.gz con git archive y SHA256
+          fetch-depth: 0
+      - name: Armar el paquete con scripts/empaquetar.sh (el mismo que el despliegue local)
         run: |
           set -euo pipefail
-          commit="$(git rev-parse HEAD)"
-          tmp="$(mktemp -d)"
-          git archive --format=tar HEAD | tar -xf - -C "$tmp"
-          printf '%s\n' "$commit" > "$tmp/VERSION"
-          nombre="madypack-backend-${commit}.tar.gz"
-          tar -czf "$nombre" -C "$tmp" .
-          sha256sum "$nombre" > "$nombre.sha256"
-          cat "$nombre.sha256"
+          scripts/empaquetar.sh HEAD --salida "$RUNNER_TEMP/paquete"
+          cp "$RUNNER_TEMP"/paquete/madypack-backend-* .
+          cat madypack-backend-*.tar.gz.sha256
       # actions/upload-artifact v7.0.2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
