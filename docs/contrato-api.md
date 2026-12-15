@@ -258,8 +258,9 @@ Solo existe con `ES_WHATSAPP=false` (por defecto `ES_WHATSAPP=true` y las rutas 
   (12 meses).
 - Reglas comerciales del asistente:
   - **Orden contacto → valor estimado:** tras confirmar el pedido, primero solicita datos de contacto (`confirmacion → contacto`) y luego informa el valor estimado (`contacto → precio → cierre`).
-  - **Mínimo de 1.000 unidades:** aplica también a bolsas impresas con logo *(pendiente de confirmación final del dueño)*. Los pedidos menores a 1.000 unidades se tercerizan a un proveedor autorizado.
-  - **Demora de entrega:** se informa al cliente (sin inventar días fijos hasta confirmar plazos por línea).
+  - **Mínimo de 1.000 unidades:** aplica también a bolsas impresas con logo (confirmado por el dueño). Los pedidos menores a 1.000 unidades se tercerizan a un proveedor autorizado.
+  - **Demora de entrega:** se informa al cliente un plazo estimado de 30 días (confirmado por el dueño).
+  - **Modo conservador en producción (#314):** la composición pública (`router_asistente`) opera únicamente con reglas deterministas (`Lexico` + `IndiceFaq`), manteniendo apagados `clasificador_ngrams`, `motor_vectorial` y PageRank/HITS para priorizar la derivación a un asesor ante mensajes ambiguos.
 
 ## 5. Antispam
 

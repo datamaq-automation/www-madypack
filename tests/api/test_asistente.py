@@ -183,3 +183,14 @@ def test_observabilidad_loguea_turnos_sin_pii_y_avisa_texto_vacio(
     assert "asistente sesion no encontrada" in registros
     assert "ana@ejemplo.test" not in registros
     assert "500 bolsas kraft" not in registros
+
+
+def test_modo_conservador_deriva_ambiguedad_y_plazo_informa_30_dias(tmp_path: Path) -> None:
+    cliente = _con_asistente(tmp_path)
+    id_ = _iniciar(cliente)
+    plazo = _decir(cliente, id_, "cual es el plazo de entrega?").json()
+    assert plazo["respuesta"]["clave"] == "faq_plazos"
+    assert "30 días" in plazo["respuesta"]["texto"]
+    for _ in range(3):
+        ultimo = _decir(cliente, id_, "zzzz texto ambiguo").json()
+    assert (ultimo["estado"], ultimo["respuesta"]["clave"]) == ("derivada", "derivar_no_entiende")
