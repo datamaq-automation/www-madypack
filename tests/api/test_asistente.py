@@ -162,3 +162,24 @@ def test_el_texto_sale_de_textos_yaml_con_el_dato() -> None:
     )
     sin_texto = _decir(cliente, inicio["id"], "no").json()
     assert sin_texto["respuesta"]["texto"] == ""
+
+
+def test_observabilidad_loguea_turnos_sin_pii_y_avisa_texto_vacio(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    import logging
+
+    cliente = _con_asistente(tmp_path)
+    with caplog.at_level(logging.INFO, logger="asistente.api"):
+        id_ = _iniciar(cliente)
+        _decir(cliente, id_, "quiero 500 bolsas kraft soy ana@ejemplo.test")
+        cliente.post(f"{URL}/inexistente/mensajes", json={"texto": "hola"})
+
+    registros = "\n".join(r.message for r in caplog.records)
+    assert "asistente inicio" in registros
+    assert "asistente turno" in registros
+    assert "texto_vacio=True" in registros
+    assert "texto vacío" in registros
+    assert "asistente sesion no encontrada" in registros
+    assert "ana@ejemplo.test" not in registros
+    assert "500 bolsas kraft" not in registros
