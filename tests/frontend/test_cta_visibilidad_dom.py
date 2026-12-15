@@ -87,10 +87,19 @@ if (!tieneAsistente) {
     addEventListener(ev, fn) { this._click = fn; },
     click() { this._click({ preventDefault: () => { this.prevented = true; } }); },
   };
+  const enlaceContacto = {
+    prevented: false,
+    addEventListener(ev, fn) { this._click = fn; },
+    click() { this._click({ preventDefault: () => { this.prevented = true; } }); },
+  };
   const doc = {
     getElementById: (id) => ({ 'mp-asistente': raiz, 'mp-asistente-abrir': abrir })[id] || null,
     createElement: () => nodo(),
-    querySelectorAll: (sel) => (sel === '[data-abre-asistente]' ? [enlaceHero] : []),
+    querySelectorAll: (sel) => {
+      if (sel === '[data-abre-asistente]') return [enlaceHero];
+      if (sel === '.js-whatsapp') return [enlaceContacto];
+      return [];
+    },
   };
   const conversacionStub = {
     iniciar: async () => ({ texto: 'Hola', opciones: [] }),
@@ -100,11 +109,15 @@ if (!tieneAsistente) {
   if (enlaceHero._click) {
     enlaceHero.click();
   }
+  if (enlaceContacto._click) {
+    enlaceContacto.click();
+  }
   salidaWidget = {
     montado: true,
     botonVisibleInicial,
     panelAbiertoAlClickHero: !panel.hidden,
     heroPreventDefault: enlaceHero.prevented,
+    contactoPreventDefault: enlaceContacto.prevented,
   };
 }
 
@@ -166,4 +179,5 @@ def test_es_whatsapp_false_oculta_wa_float_y_muestra_widget_en_html_y_dom(tmp_pa
         "botonVisibleInicial": True,
         "panelAbiertoAlClickHero": True,
         "heroPreventDefault": True,
+        "contactoPreventDefault": True,
     }

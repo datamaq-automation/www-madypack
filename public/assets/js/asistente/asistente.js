@@ -100,10 +100,12 @@ export function montar(doc, conversacion) {
     });
   }
   let iniciada = false;
-  // «Cotizá online» del hero abre el asistente; sin asistente, el enlace va a «Escribinos».
-  doc.querySelectorAll('[data-abre-asistente]').forEach((el) => {
+  // En modo asistido (ES_WHATSAPP=false), los disparadores del chat y enlaces de WhatsApp abren el widget propio.
+  const conectarApertura = (el) => {
     el.addEventListener('click', (evento) => { evento.preventDefault(); abrir.click(); });
-  });
+  };
+  doc.querySelectorAll('[data-abre-asistente]').forEach(conectarApertura);
+  doc.querySelectorAll('.js-whatsapp').forEach(conectarApertura);
   abrir.addEventListener('click', () => {
     panel.hidden = false;
     abrir.setAttribute('aria-expanded', 'true');
