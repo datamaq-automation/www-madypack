@@ -243,7 +243,7 @@ Con `TURNSTILE_SECRET`:
   opcionales). HEAD no cuenta. No se guarda IP, hash ni contenido. Si el conteo falla, la redirección sigue.
 
 ### 4.8 Asistente «Cotizá online» (SPEC 20)
-Solo existe con `ASISTENTE_HABILITADO=true` (por defecto está apagado y las rutas dan 404). Solo JSON.
+Solo existe con `ES_WHATSAPP=false` (por defecto `ES_WHATSAPP=true` y las rutas dan 404). Solo JSON.
 - `POST /api/asistente/conversaciones` con `{"token": "<cf-turnstile-response>"}`. Límite de
   `LIMITE_CONVERSACIONES_HORA` por IP, en una clave aparte de la del formulario: 429 al superarlo. Con Turnstile
   configurado, un token inválido da 422 y si Cloudflare no responde se deja pasar.

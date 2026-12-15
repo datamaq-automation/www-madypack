@@ -3,8 +3,7 @@
  *
  * - crearConversacion(): lógica pura, sin DOM. Habla con /api/asistente y entrega cada respuesta
  *   como {texto, opciones, estado}. Se prueba con Node.
- * - montar(): el adaptador del DOM. Solo se activa si #mp-asistente tiene data-habilitado="true"
- *   (encenderlo lo decide el dueño, junto con ASISTENTE_HABILITADO en el backend).
+ * - montar(): el adaptador del DOM. Se activa en modo asistido (ES_WHATSAPP=false).
  *
  * Seguridad: todo lo que se muestra va con textContent, nunca como HTML. Un texto vacío (textos
  * sin aprobar) no muestra burbuja; las opciones del catálogo se muestran igual como botones. */
