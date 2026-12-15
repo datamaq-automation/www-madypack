@@ -61,14 +61,18 @@ def test_un_id_desconocido_da_none() -> None:
     assert caso.mensaje("no-existe", "hola") is None
 
 
-def test_al_confirmar_pide_el_precio_al_motor_y_lo_muestra() -> None:
+def test_al_confirmar_pide_contacto_y_luego_calcula_precio() -> None:
     caso, repo, cotizador = _caso()
     id_ = caso.iniciar().id
     caso.mensaje(id_, COMPLETO)
-    turno = caso.mensaje(id_, "si")
+    contacto = caso.mensaje(id_, "si")
+    assert contacto is not None
+    assert (contacto.estado, contacto.respuesta.clave) == ("contacto", "estado_contacto")
+    assert cotizador.pedidos == []
+    turno = caso.mensaje(id_, "Ana 11 5555-0000")
     assert turno is not None
     assert (turno.estado, turno.respuesta.clave, turno.respuesta.dato) == (
-        "contacto",
+        "cierre",
         "precio",
         "98765.40",
     )
@@ -82,7 +86,8 @@ def test_un_precio_no_utilizable_del_motor_deriva_y_no_se_muestra(precio: Decima
     caso, repo, _ = _caso(precio=precio)
     id_ = caso.iniciar().id
     caso.mensaje(id_, COMPLETO)
-    turno = caso.mensaje(id_, "si")
+    caso.mensaje(id_, "si")
+    turno = caso.mensaje(id_, "Ana 11 5555-0000")
     assert turno is not None
     assert turno.respuesta.clave == "derivar_sin_precio"
     assert repo.conversaciones[id_].precio is None
@@ -92,7 +97,8 @@ def test_sin_precio_deriva() -> None:
     caso, _, _ = _caso(precio=None)
     id_ = caso.iniciar().id
     caso.mensaje(id_, COMPLETO)
-    turno = caso.mensaje(id_, "si")
+    caso.mensaje(id_, "si")
+    turno = caso.mensaje(id_, "Ana 11 5555-0000")
     assert turno is not None and turno.respuesta.clave == "derivar_sin_precio"
 
 
