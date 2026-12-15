@@ -52,7 +52,11 @@ class Ajustes(BaseSettings):
     # (chat widget, «asistido»). Solo «true» o «false» en minúsculas (vacío = ausente = true); otro
     # valor hace fallar el arranque. Debe coincidir con ES_WHATSAPP del instalador (instalar.env).
     es_whatsapp: bool | None = Field(default=None, validation_alias="ES_WHATSAPP")
+    # Integración del chat propio con Chatwoot API (false = 100 % interno en www-madypack).
+    chatwoot_habilitado: bool = False
     chatwoot_url: str = ""
+    chatwoot_inbox_id: str = ""
+    chatwoot_webhook_secret: SecretStr = SecretStr("")
 
     mail_habilitado: bool = False
     mail_confirmacion: bool = True
