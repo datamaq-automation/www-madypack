@@ -11,13 +11,15 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from typing import Final
 
 from application.asistente.gateways.cotizador import CotizadorDePedido
 from application.asistente.gateways.reloj import Reloj
+from domain.asistente.dcg import parsear_dcg
 from domain.asistente.entities import Conversacion, Paso
 from domain.asistente.repositories import RepositorioConversaciones
+from domain.asistente.segmentacion import segmentar_oraciones
 from domain.asistente.services import (
     IndiceFaq,
     Lexico,
@@ -28,7 +30,7 @@ from domain.asistente.services import (
     normalizar,
     responder,
 )
-from domain.asistente.value_objects import Respuesta
+from domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
 
 MAXIMO_MENSAJES: Final = 30
 # Estados en los que una pregunta frecuente se responde sin cambiar el estado.
@@ -52,6 +54,8 @@ class Conversar:
         lexico: Lexico | None = None,
         faq: IndiceFaq | None = None,
         nuevo_id: Callable[[], str] = lambda: secrets.token_urlsafe(16),
+        usar_segmentacion: bool = False,
+        usar_dcg: bool = False,
     ) -> None:
         self._repo = repositorio
         self._cotizador = cotizador
@@ -59,6 +63,8 @@ class Conversar:
         self._lexico = lexico or Lexico()
         self._faq = faq or IndiceFaq([])
         self._nuevo_id = nuevo_id
+        self._usar_segmentacion = usar_segmentacion
+        self._usar_dcg = usar_dcg
 
     def iniciar(self) -> Turno:
         id_ = self._nuevo_id()
@@ -78,9 +84,26 @@ class Conversar:
         self._repo.guardar(id_, siguiente, self._reloj.ahora())
         return Turno(id_, paso.respuesta, siguiente.estado)
 
+    def _extraer_slots(self, enmascarado: str, analizado: TextoNormalizado) -> Slots:
+        if not self._usar_segmentacion:
+            slots = extraer(analizado, self._lexico)
+            if self._usar_dcg:
+                return _fusionar_slots(slots, parsear_dcg(enmascarado))
+            return slots
+        clausulas = segmentar_oraciones(enmascarado) or (enmascarado,)
+        acumulado = Slots()
+        for clausula in clausulas:
+            norm = normalizar(clausula)
+            parcial = extraer(norm, self._lexico)
+            if self._usar_dcg:
+                parcial = _fusionar_slots(parcial, parsear_dcg(clausula))
+            acumulado = _fusionar_slots(acumulado, parcial)
+        return acumulado
+
     def _avanzar(self, conversacion: Conversacion, texto: str) -> Paso:
-        analizado = normalizar(enmascarar(texto))
-        slots = extraer(analizado, self._lexico)
+        enmascarado = enmascarar(texto)
+        analizado = normalizar(enmascarado)
+        slots = self._extraer_slots(enmascarado, analizado)
         intencion = clasificar(analizado, slots)
         if slots.vacio() and intencion != "persona" and conversacion.estado in _CON_FAQ:
             coincidencia = self._faq.buscar(analizado)
@@ -88,7 +111,22 @@ class Conversar:
                 return Paso(conversacion, Respuesta(f"faq_{coincidencia.id}"))
         paso = responder(conversacion, analizado, slots, intencion)
         if paso.conversacion.fallos > conversacion.fallos:
-            self._repo.registrar_no_entendido(enmascarar(analizado.original), self._reloj.ahora())
+            self._repo.registrar_no_entendido(enmascarado, self._reloj.ahora())
         if paso.conversacion.estado == "precio":
             paso = con_precio(paso.conversacion, self._cotizador.precio(paso.conversacion.slots))
         return paso
+
+
+def _fusionar_slots(base: Slots, extra: Slots | None) -> Slots:
+    if extra is None:
+        return base
+    cambios = {
+        f.name: getattr(extra, f.name)
+        for f in fields(Slots)
+        if f.name != "conflictos"
+        and getattr(base, f.name) is None
+        and getattr(extra, f.name) is not None
+    }
+    if not base.conflictos and extra.conflictos:
+        cambios["conflictos"] = extra.conflictos
+    return replace(base, **cambios) if cambios else base
