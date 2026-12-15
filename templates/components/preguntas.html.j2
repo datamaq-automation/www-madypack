@@ -1,0 +1,13 @@
+{% macro faq_html(item) %}      <details class="mp-faq__item">
+        <summary>{{ item.pregunta }}</summary>
+        <p>{{ item.respuesta }}</p>
+      </details>{% endmacro %}
+
+{% macro faq_jsonld(item) %}    {
+      "@type": "Question",
+      "name": {{ item.pregunta | tojson }},
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": {{ item.respuesta | tojson }}
+      }
+    }{% endmacro %}

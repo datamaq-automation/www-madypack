@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Tarjetas del catálogo público (orden e imágenes de la portada).
+tarjetas:
+  - titulo: Bolsa kraft blanca con manija
+    papel: Kraft blanco
+    manija: Con manija
+    logo: ""
+    aria_etiqueta: "Bolsa kraft blanca con manija: cotizar este tipo"
+    imagen: assets/img/cat-blanca-manija.webp
+    ancho: 400
+    alto: 600
+    alt: Bolsa de papel kraft blanco con manija de papel retorcido
+    estilo_media: "--l:9.44%;--w:81.8%;--h:116.74%"
+
+  - titulo: Bolsa kraft marrón con manija
+    papel: Kraft marrón
+    manija: Con manija
+    logo: ""
+    aria_etiqueta: "Bolsa kraft marrón con manija: cotizar este tipo"
+    imagen: assets/img/cat-kraft-manija.webp
+    ancho: 400
+    alto: 600
+    alt: Bolsa de papel kraft marrón con manija de papel retorcido
+    estilo_media: "--l:10.93%;--w:83.03%;--h:118.5%"
+
+  - titulo: Bolsa kraft blanca sin manija
+    papel: Kraft blanco
+    manija: Sin manija
+    logo: ""
+    aria_etiqueta: "Bolsa kraft blanca sin manija: cotizar este tipo"
+    imagen: assets/img/cat-blanca-sin.webp
+    ancho: 400
+    alto: 600
+    alt: Bolsa de papel kraft blanco sin manija, con fondo plano
+    estilo_media: ""
+
+  - titulo: Bolsa kraft marrón sin manija
+    papel: Kraft marrón
+    manija: Sin manija
+    logo: ""
+    aria_etiqueta: "Bolsa kraft marrón sin manija: cotizar este tipo"
+    imagen: assets/img/cat-kraft-sin.webp
+    ancho: 400
+    alto: 600
+    alt: Bolsa de papel kraft marrón sin manija, con fondo plano
+    estilo_media: ""
+
+  - titulo: Personalizada con tu logo
+    papel: Kraft blanco
+    manija: Con manija
+    logo: Con logo
+    aria_etiqueta: "Personalizada con tu logo: cotizar este tipo"
+    imagen: assets/img/cat-logo.webp
+    ancho: 400
+    alto: 599
+    alt: Bolsa de papel kraft blanco con manija y un logo de ejemplo impreso en el frente
+    estilo_media: "--l:12.11%;--w:83.16%;--h:118.5%"

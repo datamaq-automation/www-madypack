@@ -6,36 +6,10 @@
       <p class="mp-eyebrow">Preguntas frecuentes</p>
       <h2 class="mp-h2" id="mp-faq-title">Antes de pedir tu cotización</h2>
     </header>
+    {% from "components/preguntas.html.j2" import faq_html -%}
     <div class="mp-faq__list">
-      <details class="mp-faq__item">
-        <summary>¿Cuál es el pedido mínimo?</summary>
-        <p>El pedido mínimo es de 1.000 unidades.</p>
-      </details>
-      <details class="mp-faq__item">
-        <summary>¿Qué tipos de bolsa de papel fabrican?</summary>
-        <p>Bolsas de papel kraft marrón y kraft blanco, con manija y sin manija.</p>
-      </details>
-      <details class="mp-faq__item">
-        <summary>¿Se pueden personalizar las bolsas con mi logo?</summary>
-        <p>Sí. Fabricamos bolsas personalizadas con tu logo. Contanos el modelo y la cantidad y te cotizamos.</p>
-      </details>
-      <details class="mp-faq__item">
-        <summary>¿Hacen envíos a todo el país?</summary>
-        <p>Sí. Coordinamos la entrega según la cantidad y el destino. El envío es gratis a AMBA a partir de 5.000 unidades.</p>
-      </details>
-      <details class="mp-faq__item">
-        <summary>¿Cómo se paga y qué factura emiten?</summary>
-        <p>Se paga por transferencia o en efectivo. Facturamos A y B.</p>
-      </details>
-      <details class="mp-faq__item">
-        <summary>¿Cuánto cuesta una bolsa?</summary>
-        <p>El precio depende del modelo, la cantidad y la personalización. Pedí tu cotización en el formulario o por WhatsApp y te respondemos con precio de fábrica.</p>
-      </details>
-      <details class="mp-faq__item">
-        <summary>¿Dónde está la fábrica?</summary>
-        <p>Somos una cooperativa de trabajadores y fabricamos en Garín, Buenos Aires (Ruta Panamericana km 36,7).</p>
-      </details>
-    </div>
+{% for item in preguntas %}{{ faq_html(item) }}
+{% endfor %}    </div>
   </div>
 </section>
 

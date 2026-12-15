@@ -1,0 +1,17 @@
+{% macro tarjeta_catalogo(item) %}      <li>
+<!-- mp-cta:original -->
+        <a class="mp-card" href="#cotizar" data-papel="{{ item.papel }}" data-manija="{{ item.manija }}"{% if item.logo %} data-logo="{{ item.logo }}"{% endif %} aria-label="{{ item.aria_etiqueta }}">
+<!-- /mp-cta -->
+<!-- mp-cta:filtro -->
+        <a class="mp-card" href="#escribinos" data-papel="{{ item.papel }}" data-manija="{{ item.manija }}"{% if item.logo %} data-logo="{{ item.logo }}"{% endif %} aria-label="{{ item.aria_etiqueta }}">
+<!-- /mp-cta -->
+          <div class="mp-card__media"{% if item.estilo_media %} style="{{ item.estilo_media }}"{% endif %}>
+            <img src="{{ item.imagen }}" width="{{ item.ancho }}" height="{{ item.alto }}" loading="lazy" decoding="async"
+                 alt="{{ item.alt }}">
+          </div>
+          <div class="mp-card__body">
+            <h3 class="mp-card__title">{{ item.titulo }}</h3>
+            <span class="mp-card__cta" aria-hidden="true">Cotizar este tipo <span class="mp-btn__arrow">→</span></span>
+          </div>
+        </a>
+      </li>{% endmacro %}
