@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Textos del asistente por clave de respuesta (SPEC 20).
 # Consistentes con content/catalogo.yaml y content/preguntas.yaml (sin costos ni márgenes).
-bienvenida: "¡Hola! Soy el asistente de El Maizal (MadyPack). Contame qué bolsas de papel necesitás y te ayudo a cotizar."
+bienvenida: "¡Hola! Soy MadyBot, el asistente de Madypack. Contame qué bolsas de papel necesitás y te ayudo a cotizar."
 saludo: "¡Hola! Decime qué cantidad, medida y tipo de bolsa buscás (o preguntame sobre mínimos, envíos o pagos)."
 preguntar_cantidad: "¿Cuántas bolsas necesitás? (El pedido mínimo es de 1.000 unidades)."
 preguntar_medida: "¿Qué medida de bolsa necesitás?"
