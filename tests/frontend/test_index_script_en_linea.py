@@ -32,21 +32,19 @@ def _scripts_en_linea() -> list[str]:
     return [s for s in abiertos if s.strip()]
 
 
-def test_hay_dos_scripts_en_linea_el_del_tema_y_el_principal() -> None:
+def test_hay_un_solo_script_en_linea_el_del_tema() -> None:
     scripts = _scripts_en_linea()
-    assert len(scripts) == 2, (
-        "cambió la cantidad de scripts en línea: actualizar docs/inventario-js-index.md"
-    )
+    assert len(scripts) == 1, "solo debe quedar el script síncrono del tema en <head>"
     assert "madypack-theme" in scripts[0]
-    assert "mp-form" in scripts[1]
 
 
-def test_limites_del_pedido_en_linea_igualan_a_dominio_y_catalogo() -> None:
-    principal = _scripts_en_linea()[1]
-    en_linea = re.search(r"MIN_TOTAL = (\d+)", principal)
-    assert en_linea is not None
-    minimo = int(en_linea.group(1))
-    # El máximo de líneas ya no está en el script en línea: lo toma lineas.js desde dominio.js.
+def test_limites_del_pedido_en_validacion_igualan_a_dominio_y_catalogo() -> None:
+    validacion = (RAIZ / "public" / "assets" / "js" / "cotizacion" / "validacion.js").read_text(
+        encoding="utf-8"
+    )
+    en_validacion = re.search(r"MIN_TOTAL_PEDIDO = (\d+)", validacion)
+    assert en_validacion is not None
+    minimo = int(en_validacion.group(1))
     dominio_max = re.search(r"MAX_LINEAS = (\d+)", DOMINIO)
     dominio_min = re.search(r"MINIMO_TOTAL = (\d+)", DOMINIO)
     assert dominio_max is not None and dominio_min is not None

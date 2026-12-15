@@ -18,7 +18,7 @@ import pytest
 RAIZ = Path(__file__).resolve().parents[2]
 INDEX = RAIZ / "public" / "index.html"
 # SHA-256 de la portada «original» tras extraer tema/menú/opiniones (#189).
-HUELLA_ORIGINAL = "1f4f2afc1d962044f552d35e86d8c8c403aa9869921137214d8a6a0659be31e6"
+HUELLA_ORIGINAL = "14818d1849a404dfaa3f316969ed13f14918d9d9d786b82de61d4720b96f9548"
 INSTALAR = RAIZ / "deploy" / "instalar.sh"
 
 pytestmark = pytest.mark.skipif(shutil.which("awk") is None, reason="awk no está instalado")
