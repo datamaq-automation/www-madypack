@@ -313,7 +313,12 @@ class RegistrarCotizacion:
         if self._estimador is None:
             return None, ""
         try:
-            valor = self._estimador.ejecutar(CANAL_FORMULARIO, cotizacion.lineas_pedido())
+            lineas = cotizacion.lineas_pedido()
+        except ValueError as exc:
+            log.info("no se pudo estimar el valor: combinación incompleta (%s)", exc)
+            return None, ""
+        try:
+            valor = self._estimador.ejecutar(CANAL_FORMULARIO, lineas)
         except ValueError:
             log.info("no se pudo estimar el valor: ValueError")
             return None, ""
