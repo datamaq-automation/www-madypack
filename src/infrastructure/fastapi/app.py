@@ -143,7 +143,7 @@ def _ip_config(ajustes: Ajustes) -> IpConfig:
 
 def _widget(ajustes: Ajustes) -> Widget | None:
     widget, aviso_widget = widget_del_sitio(
-        ajustes.cta_asistido,
+        ajustes.modo_cta.es_asistido,
         ajustes.chatwoot_url,
         ajustes.chatwoot_token.get_secret_value(),
     )
@@ -192,7 +192,7 @@ def crear_app(
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
             clics=ContarClicWhatsapp(repo, reloj),
-            consultas=ajustes.cta_asistido,
+            consultas=ajustes.modo_cta.es_asistido,
             configuracion=configuracion_publica(widget),
             verificar_db=_verificador_db(repo),
         )
@@ -254,8 +254,10 @@ def _politica(ajustes: Ajustes) -> Politica:
         origen=ajustes.origen_cotizaciones,
         limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
         alicuota_iva=ajustes.alicuota_iva,
-        consulta_exige_necesidad=ajustes.cta_asistido,
-        entrega_whatsapp_por_correo=(ajustes.cta_asistido and ajustes.mail_whatsapp_consultas),
+        modo_cta=ajustes.modo_cta,
+        entrega_whatsapp_por_correo=(
+            ajustes.modo_cta.es_asistido and ajustes.mail_whatsapp_consultas
+        ),
     )
 
 

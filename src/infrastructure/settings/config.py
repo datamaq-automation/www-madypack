@@ -12,6 +12,8 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from domain.cotizaciones.modo_cta import ModoCta, modo_cta_desde_es_whatsapp
+
 # src/infrastructure/settings/config.py -> raíz del repo
 RAIZ_REPO = Path(__file__).resolve().parents[3]
 RUTA_ENV = RAIZ_REPO
@@ -196,9 +198,14 @@ class Ajustes(BaseSettings):
         return self
 
     @property
+    def modo_cta(self) -> ModoCta:
+        """Modo de CTA de dominio traducido desde ES_WHATSAPP."""
+        return modo_cta_desde_es_whatsapp(self.es_whatsapp)
+
+    @property
     def cta_asistido(self) -> bool:
         """True si el CTA va a Chatwoot (ES_WHATSAPP=false). Ausente o true: WhatsApp directo."""
-        return self.es_whatsapp is False
+        return self.modo_cta.es_asistido
 
     @field_validator("servir_frontend", mode="before")
     @classmethod
