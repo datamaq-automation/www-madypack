@@ -55,6 +55,7 @@ def router_asistente(
     conversaciones = RepositorioConversacionesSQLite(
         ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, PLAZO_ASISTENTE_MESES)
     )
+    # Modo conservador (#314): solo reglas deterministas (sin n-grams ni IR probabilístico).
     conversar = Conversar(
         conversaciones, CotizadorConFuentePrecios(precios), reloj, faq=cargar_faq()
     )
