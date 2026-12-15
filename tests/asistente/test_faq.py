@@ -61,10 +61,11 @@ def test_ids_repetidos_fallan() -> None:
         IndiceFaq([PreguntaFrecuente("a", ("x",)), PreguntaFrecuente("a", ("y",))])
 
 
-def test_el_yaml_del_repo_esta_vacio_y_carga() -> None:
+def test_el_yaml_del_repo_carga_preguntas_frecuentes() -> None:
     datos = yaml.safe_load((CONTENIDO / "preguntas_frecuentes.yaml").read_text(encoding="utf-8"))
-    assert datos["preguntas"] == []
-    assert cargar_faq().buscar(normalizar("hacen envios?")) is None
+    assert len(datos["preguntas"]) >= 4
+    coincidencia = cargar_faq().buscar(normalizar("hacen envios?"))
+    assert coincidencia is not None and coincidencia.id == "envios"
 
 
 def test_cargar_un_yaml_con_preguntas(tmp_path: Path) -> None:
@@ -94,8 +95,9 @@ def test_los_datos_del_pedido_ganan_sobre_la_pregunta_frecuente() -> None:
     assert turno is not None and turno.respuesta.clave == "preguntar_medida"
 
 
-def test_textos_yaml_tiene_todas_las_claves_y_van_vacios_hasta_la_aprobacion() -> None:
+def test_textos_yaml_tiene_todas_las_claves_y_textos_completos() -> None:
     textos = yaml.safe_load((CONTENIDO / "textos.yaml").read_text(encoding="utf-8"))
+    faq = yaml.safe_load((CONTENIDO / "preguntas_frecuentes.yaml").read_text(encoding="utf-8"))
     campos = [f.name for f in fields(Slots) if f.name != "conflictos"]
     esperadas = {
         "bienvenida", "saludo", "confirmar", "que_cambiar", "calculando_precio", "precio",
@@ -107,6 +109,9 @@ def test_textos_yaml_tiene_todas_las_claves_y_van_vacios_hasta_la_aprobacion() -
             "no_entiende",
         )),
         *(f"estado_{e}" for e in ("precio", "contacto", "cierre", "derivada")),
+        *(f"faq_{p['id']}" for p in faq["preguntas"]),
     }  # fmt: skip
     assert set(textos) == esperadas
-    assert all(v == "" for v in textos.values())
+    assert all(isinstance(v, str) and v.strip() != "" for v in textos.values())
+    assert "{dato}" in textos["confirmar"]
+    assert "{dato}" in textos["precio"]

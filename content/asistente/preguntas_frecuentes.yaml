@@ -1,7 +1,37 @@
-# Preguntas frecuentes del asistente (SPEC 20, §5). Arranca VACÍO: el contenido es texto público y
-# lo aprueba el dueño. Cada entrada: un id y las formas en que un cliente la pregunta. La respuesta
-# que se muestra sale de textos.yaml, con la clave «faq_<id>».
-#   - id: envios
-#     formas: ["hacen envios al interior", "mandan a domicilio"]
-umbral: 0.5
-preguntas: []
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Preguntas frecuentes del asistente (SPEC 20, §5).
+# Cada entrada define un id y las formas en que un cliente la consulta.
+# La respuesta visible sale de textos.yaml bajo la clave «faq_<id>».
+umbral: 0.35
+preguntas:
+  - id: pedido_minimo
+    formas:
+      - "cual es el pedido minimo"
+      - "cuantas bolsas minimo venden"
+      - "cantidad minima"
+  - id: materiales
+    formas:
+      - "que tipos de bolsas de papel fabrican"
+      - "que materiales y papeles trabajan"
+      - "tienen kraft marron y blanco"
+  - id: logo
+    formas:
+      - "se pueden personalizar las bolsas con mi logo"
+      - "hacen impresion con logo"
+  - id: envios
+    formas:
+      - "hacen envios a todo el pais"
+      - "como envian y cuanto sale el envio a amba"
+      - "hacen envios"
+  - id: pagos
+    formas:
+      - "como se paga y que factura emiten"
+      - "medios de pago factura a y b"
+  - id: ubicacion
+    formas:
+      - "donde esta la fabrica"
+      - "donde quedan ubicados en garin"
+  - id: plazos
+    formas:
+      - "cual es el plazo de entrega"
+      - "cuanto tardan en entregar"
