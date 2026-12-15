@@ -19,7 +19,7 @@ from tests.frontend.test_cta_modos import _resolver
 RAIZ = Path(__file__).resolve().parents[2]
 FRONTEND = RAIZ / "public"
 PAGINAS = ["index.html", "404.html", "politica-de-privacidad.html"]
-HOJAS = sorted((FRONTEND / "assets" / "css").glob("*.css"))
+HOJAS = sorted((RAIZ / "static" / "css").glob("*.css"))
 
 ETIQUETAS_VACIAS = {
     "area",

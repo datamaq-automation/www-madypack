@@ -74,7 +74,7 @@ def test_archivo_license_y_metadatos_pyproject() -> None:
     datos = tomllib.loads(pyproject.read_text(encoding="utf-8"))
     assert datos["project"]["license"] == "AGPL-3.0-or-later"
 
-    ofl = RAIZ / "public" / "assets" / "fonts" / "inter-OFL-1.1.txt"
+    ofl = RAIZ / "static" / "fonts" / "inter-OFL-1.1.txt"
     assert ofl.is_file(), "Falta licencias/inter-OFL-1.1.txt junto a la fuente Inter (#684)"
 
 
@@ -85,8 +85,8 @@ def test_archivos_de_codigo_tienen_cabecera_spdx() -> None:
         RAIZ / "tests",
         RAIZ / "scripts",
         RAIZ / "deploy",
-        RAIZ / "public" / "assets" / "js",
-        RAIZ / "public" / "assets" / "css",
+        RAIZ / "static" / "js",
+        RAIZ / "static" / "css",
     ]
     extensiones = {".py", ".sh", ".ps1", ".js", ".css"}
 

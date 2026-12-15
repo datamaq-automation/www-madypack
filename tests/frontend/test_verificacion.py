@@ -9,16 +9,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-FRONTEND = Path(__file__).resolve().parents[2] / "public"
+RAIZ = Path(__file__).resolve().parents[2]
+FRONTEND = RAIZ / "public"
 HTML = (FRONTEND / "index.html").read_text(encoding="utf-8")
-CONFIG = (FRONTEND / "assets" / "js" / "formulario-config.js").read_text(encoding="utf-8")
-VERIFICACION_JS = (FRONTEND / "assets" / "js" / "cotizacion" / "verificacion.js").read_text(
+CONFIG = (RAIZ / "static" / "js" / "formulario-config.js").read_text(encoding="utf-8")
+VERIFICACION_JS = (RAIZ / "static" / "js" / "cotizacion" / "verificacion.js").read_text(
     encoding="utf-8"
 )
-ENVIO_JS = (FRONTEND / "assets" / "js" / "cotizacion" / "envio.js").read_text(encoding="utf-8")
-ARRANQUE_JS = (FRONTEND / "assets" / "js" / "cotizacion" / "arranque.js").read_text(
-    encoding="utf-8"
-)
+ENVIO_JS = (RAIZ / "static" / "js" / "cotizacion" / "envio.js").read_text(encoding="utf-8")
+ARRANQUE_JS = (RAIZ / "static" / "js" / "cotizacion" / "arranque.js").read_text(encoding="utf-8")
 
 
 def test_la_clave_publica_queda_como_marcador_en_el_repo() -> None:

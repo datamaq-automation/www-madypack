@@ -29,6 +29,7 @@ class Ajustes(BaseSettings):
     entorno: Literal["dev", "prod"] = "prod"
     servir_frontend: bool | None = None
     ruta_frontend: Path = RAIZ_REPO / "public"
+    ruta_static: Path = RAIZ_REPO / "static"
     ruta_base_datos: Path = RAIZ_REPO / "datos" / "madypack.db"
 
     secreto_ip: SecretStr = SecretStr("")

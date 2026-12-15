@@ -54,7 +54,7 @@ def _eslint(codigo: str, nombre: str) -> subprocess.CompletedProcess[str]:
 
 @pytest.mark.skipif(not HAY_ESLINT, reason="falta Node o npm ci (ci.sh estricto lo exige)")
 def test_la_configuracion_acepta_lo_acordado_y_rechaza_lo_demas() -> None:
-    nombre = "public/assets/js/_inline/prueba.js"
+    nombre = "static/js/_inline/prueba.js"
     aceptado = "try { mpTrack('a'); } catch (e) {}\nmpDebug('b');\n"
     assert _eslint(aceptado, nombre).returncode == 0
     assert _eslint("var sin_uso = 1;\nundefinida();\n", nombre).returncode == 1

@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-MODULO = RAIZ_REPO / "public" / "assets" / "js" / "asistente" / "asistente.js"
+MODULO = RAIZ_REPO / "static" / "js" / "asistente" / "asistente.js"
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="node no está instalado")
 

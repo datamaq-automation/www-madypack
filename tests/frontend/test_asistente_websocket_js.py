@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-ASISTENTE_JS = RAIZ_REPO / "public" / "assets" / "js" / "asistente" / "asistente.js"
+ASISTENTE_JS = RAIZ_REPO / "static" / "js" / "asistente" / "asistente.js"
 NODE = shutil.which("node")
 
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node no está instalado")

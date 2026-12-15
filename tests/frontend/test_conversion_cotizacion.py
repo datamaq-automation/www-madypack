@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-ENVIO_JS = RAIZ / "public" / "assets" / "js" / "cotizacion" / "envio.js"
+ENVIO_JS = RAIZ / "static" / "js" / "cotizacion" / "envio.js"
 
 GUARDA = re.compile(
     r"if \(data\.id_transaccion === null \|\| data\.id_transaccion === undefined\) \{"

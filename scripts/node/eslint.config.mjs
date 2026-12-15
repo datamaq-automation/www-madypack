@@ -1,4 +1,4 @@
-// ESLint para el JavaScript del sitio (public/assets/js). Solo desarrollo: no se empaqueta.
+// ESLint para el JavaScript del sitio (static/js). Solo desarrollo: no se empaqueta.
 import js from "@eslint/js";
 import globals from "globals";
 
@@ -6,7 +6,7 @@ export default [
   { ignores: ["node_modules/", "src/", "tests/", "tmp/", ".venv/"] },
   js.configs.recommended,
   {
-    files: ["public/assets/js/**/*.js"],
+    files: ["static/js/**/*.js"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "module",
@@ -19,7 +19,7 @@ export default [
      mpTrack y mpDebug los publican scripts anteriores de la misma página; un catch vacío es a propósito
      (la medición nunca debe romper el formulario); textoMinimo solo se usa en el modo «original». */
   {
-    files: ["public/assets/js/_inline/**/*.js"],
+    files: ["static/js/_inline/**/*.js"],
     languageOptions: { globals: { mpTrack: "readonly", mpDebug: "readonly" } },
     rules: {
       "no-empty": ["error", { allowEmptyCatch: true }],
@@ -27,7 +27,7 @@ export default [
     },
   },
   {
-    files: ["public/assets/js/medicion/depuracion.js"],
+    files: ["static/js/medicion/depuracion.js"],
     rules: { "no-console": "off" },
   },
 ];

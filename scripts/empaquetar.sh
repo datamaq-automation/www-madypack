@@ -51,6 +51,10 @@ fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 git archive --format=tar "$sha" | tar -xf - -C "$tmp"
+if [ -d "$tmp/static" ] && [ ! -e "$tmp/public/assets" ]; then
+  mkdir -p "$tmp/public"
+  mv "$tmp/static" "$tmp/public/assets"
+fi
 printf '%s\n' "$sha" > "$tmp/VERSION"
 # SHA256 del instalador del propio release (deploy/instalar.sh): DevOps lo compara con el instalador que corre
 # en el servidor antes de reemplazarlo (Issue #68). Va dentro del paquete y en la salida.

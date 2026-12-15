@@ -33,6 +33,13 @@ TIPOS = {
 REL_QUE_CARGAN = {"stylesheet", "preload", "icon", "apple-touch-icon", "manifest", "modulepreload"}
 
 
+def _archivo_frontend(frontend: Path, ruta: str) -> Path:
+    directo = frontend / ruta
+    if directo.is_file() or not ruta.startswith("assets/"):
+        return directo
+    return frontend.parent / "static" / ruta.removeprefix("assets/")
+
+
 def _local(ref: str) -> str | None:
     ref = ref.strip()
     if not ref or ref.startswith(EXTERNAS) or "'" in ref:
@@ -56,10 +63,15 @@ class _Recursos(HTMLParser):
     def _mayor_de_srcset(self, srcset: str) -> None:
         candidatas = [c.strip().split() for c in srcset.split(",") if c.strip()]
         rutas = [_local(c[0]) for c in candidatas]
-        existentes = [FRONTEND / r for r in rutas if r and (FRONTEND / r).is_file()]
+        existentes = [_archivo_frontend(FRONTEND, r) for r in rutas if r]
+        existentes = [p for p in existentes if p.is_file()]
         if existentes:
             mayor = max(existentes, key=lambda p: p.stat().st_size)
-            self.rutas.add(mayor.relative_to(FRONTEND).as_posix())
+            try:
+                rel = mayor.relative_to(FRONTEND).as_posix()
+            except ValueError:
+                rel = "assets/" + mayor.relative_to(FRONTEND.parent / "static").as_posix()
+            self.rutas.add(rel)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         a = {k: v or "" for k, v in attrs}
@@ -96,7 +108,7 @@ def informe(frontend: Path = FRONTEND) -> str:
     por_tipo["html"] = html.stat().st_size
     faltan = []
     for ruta in sorted(recursos_de_la_portada(html.read_text(encoding="utf-8"))):
-        archivo = frontend / ruta
+        archivo = _archivo_frontend(frontend, ruta)
         if not archivo.is_file():
             faltan.append(ruta)
             continue

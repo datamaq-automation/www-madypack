@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-JS = RAIZ_REPO / "public" / "assets" / "js" / "medicion"
+JS = RAIZ_REPO / "static" / "js" / "medicion"
 NODE = shutil.which("node") or "node"
 pytestmark = pytest.mark.usefixtures("node_disponible")
 

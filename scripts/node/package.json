@@ -6,7 +6,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "lint:js": "eslint -c eslint.config.mjs ../../public/assets/js"
+    "lint:js": "eslint -c eslint.config.mjs ../../static/js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -10,9 +10,7 @@ from pathlib import Path
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 HTML = (RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8")
-ENVIO_JS = (RAIZ_REPO / "public" / "assets" / "js" / "cotizacion" / "envio.js").read_text(
-    encoding="utf-8"
-)
+ENVIO_JS = (RAIZ_REPO / "static" / "js" / "cotizacion" / "envio.js").read_text(encoding="utf-8")
 
 
 def test_el_campo_t_existe_en_el_formulario() -> None:

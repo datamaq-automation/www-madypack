@@ -14,8 +14,8 @@ import pytest
 from tests.frontend.test_cta_modos import _resolver
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-ASISTENTE_JS = RAIZ_REPO / "public" / "assets" / "js" / "asistente" / "asistente.js"
-CONFIG_JS = RAIZ_REPO / "public" / "assets" / "js" / "formulario-config.js"
+ASISTENTE_JS = RAIZ_REPO / "static" / "js" / "asistente" / "asistente.js"
+CONFIG_JS = RAIZ_REPO / "static" / "js" / "formulario-config.js"
 NODE = shutil.which("node")
 
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node no está instalado")

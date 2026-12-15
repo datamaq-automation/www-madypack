@@ -13,7 +13,9 @@ from pathlib import Path
 
 import pytest
 
-FRONTEND = Path(__file__).resolve().parents[2] / "public"
+RAIZ = Path(__file__).resolve().parents[2]
+FRONTEND = RAIZ / "public"
+STATIC = RAIZ / "static"
 PAGINAS = ["index.html", "404.html", "politica-de-privacidad.html"]
 EXTERNAS = ("http:", "https:", "mailto:", "tel:", "#", "data:", "javascript:", "//")
 ATRIBUTOS = {"href", "src", "srcset"}
@@ -50,6 +52,8 @@ def referencias_locales(html: str) -> list[str]:
 
 def archivo_de(ruta: str) -> Path:
     relativa = ruta.lstrip("/")
+    if relativa.startswith("assets/"):
+        return STATIC / relativa.removeprefix("assets/")
     return FRONTEND / (
         relativa if relativa and not relativa.endswith("/") else relativa + "index.html"
     )

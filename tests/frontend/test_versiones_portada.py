@@ -10,9 +10,10 @@ import json
 import re
 from pathlib import Path
 
-FRONTEND = Path(__file__).resolve().parents[2] / "public"
+RAIZ = Path(__file__).resolve().parents[2]
+FRONTEND = RAIZ / "public"
 INDEX = (FRONTEND / "index.html").read_text(encoding="utf-8")
-MEDICION = (FRONTEND / "assets" / "js" / "medicion" / "medicion.js").read_text(encoding="utf-8")
+MEDICION = (RAIZ / "static" / "js" / "medicion" / "medicion.js").read_text(encoding="utf-8")
 RECURSO_LOCAL = re.compile(r'(?:href|src)="(assets/[^"]+\.(?:css|js))(\?[^"]*)?"')
 
 
