@@ -10,7 +10,7 @@ reglas.
 from __future__ import annotations
 
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, fields, replace
 from typing import Final
 
@@ -18,6 +18,9 @@ from application.asistente.gateways.cotizador import CotizadorDePedido
 from application.asistente.gateways.reloj import Reloj
 from domain.asistente.dcg import parsear_dcg
 from domain.asistente.entities import Conversacion, Paso
+from domain.asistente.ir_grafos import combinar_ranking
+from domain.asistente.ir_vectorial import MotorVectorial
+from domain.asistente.ngrams import ClasificadorNGrams
 from domain.asistente.repositories import RepositorioConversaciones
 from domain.asistente.segmentacion import segmentar_oraciones
 from domain.asistente.services import (
@@ -56,6 +59,9 @@ class Conversar:
         nuevo_id: Callable[[], str] = lambda: secrets.token_urlsafe(16),
         usar_segmentacion: bool = False,
         usar_dcg: bool = False,
+        clasificador_ngrams: ClasificadorNGrams | None = None,
+        motor_vectorial: MotorVectorial | None = None,
+        autoridad_faq: Mapping[str, float] | None = None,
     ) -> None:
         self._repo = repositorio
         self._cotizador = cotizador
@@ -65,6 +71,9 @@ class Conversar:
         self._nuevo_id = nuevo_id
         self._usar_segmentacion = usar_segmentacion
         self._usar_dcg = usar_dcg
+        self._clasificador_ngrams = clasificador_ngrams
+        self._motor_vectorial = motor_vectorial
+        self._autoridad_faq = autoridad_faq
 
     def iniciar(self) -> Turno:
         id_ = self._nuevo_id()
@@ -100,15 +109,34 @@ class Conversar:
             acumulado = _fusionar_slots(acumulado, parcial)
         return acumulado
 
+    def _clasificar_intencion(
+        self, enmascarado: str, analizado: TextoNormalizado, slots: Slots
+    ) -> str:
+        intencion = clasificar(analizado, slots)
+        if intencion == "otro" and slots.vacio() and self._clasificador_ngrams is not None:
+            return self._clasificador_ngrams.predecir(enmascarado)
+        return intencion
+
+    def _buscar_faq(self, enmascarado: str, analizado: TextoNormalizado) -> str | None:
+        if self._motor_vectorial is not None:
+            resultados = self._motor_vectorial.buscar(enmascarado, k=5, umbral=0.1)
+            if resultados:
+                if self._autoridad_faq:
+                    puntajes = {r.id: r.similitud for r in resultados}
+                    return combinar_ranking(puntajes, self._autoridad_faq)[0][0]
+                return resultados[0].id
+        coincidencia = self._faq.buscar(analizado)
+        return coincidencia.id if coincidencia is not None else None
+
     def _avanzar(self, conversacion: Conversacion, texto: str) -> Paso:
         enmascarado = enmascarar(texto)
         analizado = normalizar(enmascarado)
         slots = self._extraer_slots(enmascarado, analizado)
-        intencion = clasificar(analizado, slots)
+        intencion = self._clasificar_intencion(enmascarado, analizado, slots)
         if slots.vacio() and intencion != "persona" and conversacion.estado in _CON_FAQ:
-            coincidencia = self._faq.buscar(analizado)
-            if coincidencia is not None:
-                return Paso(conversacion, Respuesta(f"faq_{coincidencia.id}"))
+            faq_id = self._buscar_faq(enmascarado, analizado)
+            if faq_id is not None:
+                return Paso(conversacion, Respuesta(f"faq_{faq_id}"))
         paso = responder(conversacion, analizado, slots, intencion)
         if paso.conversacion.fallos > conversacion.fallos:
             self._repo.registrar_no_entendido(enmascarado, self._reloj.ahora())
