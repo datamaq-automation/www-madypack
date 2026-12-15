@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import unicodedata
 from collections.abc import Callable, Mapping
 from typing import Annotated
@@ -29,6 +30,23 @@ from application.asistente.use_cases.conversar import Conversar, Turno
 LARGO_MAXIMO_MENSAJE = 500
 # admitir(request, token) -> None si pasa, o el código HTTP del rechazo (422, 429).
 Admitir = Callable[[Request, str], int | None]
+log = logging.getLogger("asistente.api")
+
+
+def _log_turno(evento: str, turno: Turno, textos: Mapping[str, str]) -> None:
+    clave = turno.respuesta.clave
+    texto_vacio = not textos.get(clave, "")
+    log.info(
+        "asistente %s sesion=%s estado=%s clave=%s texto_vacio=%s opciones=%d",
+        evento,
+        turno.id[:8],
+        turno.estado,
+        clave,
+        texto_vacio,
+        len(turno.respuesta.opciones),
+    )
+    if texto_vacio:
+        log.warning("asistente texto vacío para clave=%s (textos.yaml sin aprobar)", clave)
 
 
 class NuevaConversacion(BaseModel):
@@ -76,8 +94,10 @@ def crear_router_asistente(
     ) -> JSONResponse:
         rechazo = admitir(request, datos.token)
         if rechazo is not None:
+            log.warning("asistente inicio rechazado codigo=%s", rechazo)
             return JSONResponse({"ok": False}, status_code=rechazo)
         turno = conversar.iniciar()
+        _log_turno("inicio", turno, textos)
         if chatwoot is not None:
             chatwoot.iniciar_conversacion(turno.id)
         return _json(turno, textos)
@@ -86,7 +106,9 @@ def crear_router_asistente(
     def mensaje(id_: str, datos: Mensaje) -> JSONResponse:
         turno = conversar.mensaje(id_, datos.texto)
         if turno is None:
+            log.warning("asistente sesion no encontrada sesion=%s", id_[:8])
             return JSONResponse({"ok": False}, status_code=404)
+        _log_turno("turno", turno, textos)
         _espejar_en_chatwoot(chatwoot, textos, id_, datos.texto, turno)
         return _json(turno, textos)
 
@@ -158,9 +180,11 @@ def _registrar_rutas_chatwoot(
     @router.websocket("/conversaciones/{id_}/ws")
     async def websocket_mensajes(websocket: WebSocket, id_: str, desde: int = 0) -> None:
         if not websocket_habilitado:
+            log.warning("asistente ws rechazado sesion=%s motivo=deshabilitado", id_[:8])
             await websocket.close(code=1008)
             return
         await websocket.accept()
+        log.info("asistente ws conectado sesion=%s desde=%d", id_[:8], max(0, desde))
         cola = notificador.suscribir(id_)
         try:
             if chatwoot is not None:
@@ -174,12 +198,14 @@ def _registrar_rutas_chatwoot(
             pass
         finally:
             notificador.desuscribir(id_, cola)
+            log.info("asistente ws desconectado sesion=%s", id_[:8])
 
     @router.post("/webhook/chatwoot")
     async def webhook_chatwoot(request: Request) -> JSONResponse:
         cuerpo = await request.body()
         firma = request.headers.get("x-chatwoot-signature", "")
         if secreto_webhook and not verificar_firma_webhook(cuerpo, firma, secreto_webhook):
+            log.warning("asistente webhook firma invalida")
             return JSONResponse({"ok": False}, status_code=401)
         return _procesar_webhook_chatwoot(cuerpo, chatwoot, notificador)
 
