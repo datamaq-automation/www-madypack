@@ -10,6 +10,9 @@ from pathlib import Path
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 HTML = (RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8")
+ENVIO_JS = (RAIZ_REPO / "public" / "assets" / "js" / "cotizacion" / "envio.js").read_text(
+    encoding="utf-8"
+)
 
 
 def test_el_campo_t_existe_en_el_formulario() -> None:
@@ -17,6 +20,6 @@ def test_el_campo_t_existe_en_el_formulario() -> None:
 
 
 def test_el_tiempo_se_calcula_antes_de_enviar_el_formulario() -> None:
-    asignacion = HTML.index("started.value = String(Date.now() - startTime)")
-    envio = HTML.index("fetch(form.action, { method: 'POST', body: new FormData(form)")
+    asignacion = ENVIO_JS.index("started.value = String(Date.now() - startTime)")
+    envio = ENVIO_JS.index("fetchFn(form.action,")
     assert asignacion < envio

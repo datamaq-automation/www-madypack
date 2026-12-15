@@ -184,13 +184,13 @@ def test_fuera_de_los_dominios_no_se_mide(tmp_path: Path) -> None:
 
 
 def test_el_bloque_inline_corta_antes_de_registrar_un_fallo() -> None:
-    texto = INDEX.read_text(encoding="utf-8")
-    assert "if (!(data && data.ok))" in texto
-    assert texto.index("if (!(data && data.ok))") < texto.index(
-        "mpTrack('pedido', { tipos_de_bolsa"
-    )
-    assert "first.focus(); return; }" in texto
-    assert "if (verificacion && !verificacion.lista())" in texto
+    cotizacion = RAIZ_REPO / "public" / "assets" / "js" / "cotizacion"
+    envio = (cotizacion / "envio.js").read_text(encoding="utf-8")
+    arranque = (cotizacion / "arranque.js").read_text(encoding="utf-8")
+    assert "if (!(data && data.ok))" in envio
+    assert envio.index("if (!(data && data.ok))") < envio.index("track('pedido', {")
+    assert "primero.focus();" in arranque
+    assert "if (verificacion && !verificacion.lista())" in arranque
 
 
 def test_por_defecto_el_sitio_no_envia_directo_y_GTM_recibe_el_evento(tmp_path: Path) -> None:
@@ -239,7 +239,12 @@ def test_pedido_trae_los_parametros_descriptivos_y_sin_datos_personales(tmp_path
 
 
 def test_los_payloads_de_la_pagina_solo_llevan_campos_permitidos() -> None:
-    texto = INDEX.read_text(encoding="utf-8")
+    cotizacion = RAIZ_REPO / "public" / "assets" / "js" / "cotizacion"
+    texto = (
+        (cotizacion / "envio.js").read_text(encoding="utf-8")
+        + "\n"
+        + (cotizacion / "arranque.js").read_text(encoding="utf-8")
+    )
     permitidos = {
         "tipos_de_bolsa",
         "unidades",
@@ -252,7 +257,7 @@ def test_los_payloads_de_la_pagina_solo_llevan_campos_permitidos() -> None:
         "motivo",
     }
     for nombre in ("form_submit_attempt", "generate_lead_error", "pedido"):
-        cuerpos = re.findall(r"mpTrack\('" + nombre + r"', \{([^}]*)\}", texto)
+        cuerpos = re.findall(r"track\('" + nombre + r"', \{([^}]*)\}", texto)
         assert cuerpos, nombre
         for cuerpo in cuerpos:
             claves = set(re.findall(r"(\w+)\s*:", cuerpo))

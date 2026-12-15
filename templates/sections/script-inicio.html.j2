@@ -19,10 +19,15 @@ document.getElementById('mp-form').addEventListener('submit', function (e) {
   /* /mp-cta */
 });
 var crearLineas, mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo;
+var construirOrigen, iniciarVerificacion, enviarCotizacion, crearVistaCotizacion;
 var cargaOk = true;
 try {
   ({ crearLineas } = await import("/assets/js/cotizacion/lineas.js"));
   ({ mensajeDeCampo, textoDelTotal, textoMinimo, esTotalBajo } = await import("/assets/js/cotizacion/formulario.js"));
+  ({ construirOrigen } = await import("/assets/js/cotizacion/validacion.js"));
+  ({ iniciarVerificacion } = await import("/assets/js/cotizacion/verificacion.js"));
+  ({ enviarCotizacion } = await import("/assets/js/cotizacion/envio.js"));
+  ({ crearVistaCotizacion } = await import("/assets/js/cotizacion/vista.js"));
 } catch (err) {
   cargaOk = false;
 }
@@ -42,25 +47,12 @@ if (cargaOk) (function () {
   var submitBtn = form.querySelector('button[type="submit"]');
   var started = document.getElementById('mp-t');
   var startTime = Date.now();
-  /* --- Origen de la visita (SPEC 08): viaja como campos ocultos del formulario. Solo se toma de
-     la carga actual de la página: no se guarda nada en el navegador. */
-  (function () {
-    var PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'gclid'];
-    var q = new URLSearchParams(location.search);
-    var valores = { pagina_entrada: location.pathname.slice(0, 300), referrer: '' };
-    PARAMS.forEach(function (k) { valores[k] = (q.get(k) || '').slice(0, 300); });
-    try {
-      var host = document.referrer ? new URL(document.referrer).hostname : '';
-      if (host && host !== location.hostname) valores.referrer = host;
-    } catch (e) { /* referrer ilegible: se manda vacío */ }
-    Object.keys(valores).forEach(function (nombre) {
-      var campo = document.createElement('input');
-      campo.type = 'hidden';
-      campo.name = nombre;
-      campo.value = valores[nombre];
-      form.appendChild(campo);
-    });
-  })();
+  var valoresOrigen = construirOrigen(location.pathname, location.search, document.referrer, location.hostname);
+  Object.keys(valoresOrigen).forEach(function (nombre) {
+    var campo = document.createElement('input');
+    campo.type = 'hidden'; campo.name = nombre; campo.value = valoresOrigen[nombre];
+    form.appendChild(campo);
+  });
 
   /* --- Líneas del pedido: una por cada tipo de bolsa (adaptador: cotizacion/lineas.js) --- */
   var MIN_TOTAL = 1000;
@@ -89,37 +81,7 @@ if (cargaOk) (function () {
     foco.querySelector('select').focus();   // el foco no se pierde
   });
 
-  /* --- Verificación anti-robots (Cloudflare Turnstile) -------------------
-     Solo se activa si formulario-config.js trae una clave pública. El widget agrega al formulario el
-     campo cf-turnstile-response, que el backend valida con la clave secreta. Cada respuesta sirve
-     para un solo envío: después de cada intento se reinicia. */
-  var verificacion = (function () {
-    var clave = (window.MP_FORMULARIO || {}).turnstileSitekey || '';
-    if (!/^[0-9]x[A-Za-z0-9_-]{10,}$/.test(clave)) return null;   // 0x… real; 1x/2x/3x… claves de prueba
-    var caja = document.getElementById('mp-verificacion');
-    var widget = null;
-    caja.hidden = false;
-    window.mpTurnstileListo = function () {
-      var tema = document.documentElement.getAttribute('data-theme');
-      widget = window.turnstile.render(caja, {
-        sitekey: clave,
-        language: 'es',
-        theme: tema === 'dark' || tema === 'light' ? tema : 'auto',
-        'response-field-name': 'cf-turnstile-response',
-        callback: function () {
-          if (/robot/.test(status.textContent)) { status.textContent = ''; status.className = 'mp-form__status'; }
-        }
-      });
-    };
-    var script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=mpTurnstileListo&render=explicit';
-    script.async = true;
-    document.head.appendChild(script);
-    return {
-      lista: function () { return widget !== null && Boolean(window.turnstile && window.turnstile.getResponse(widget)); },
-      reiniciar: function () { if (widget !== null && window.turnstile) window.turnstile.reset(widget); }
-    };
-  })();
+  var verificacion = iniciarVerificacion({ alCompletar: function () { if (/robot/.test(status.textContent)) { status.textContent = ''; status.className = 'mp-form__status'; } } });
 
   /* --- Validación ------------------------------------------------------- */
   function showError(input, msg) {
@@ -157,24 +119,7 @@ if (cargaOk) (function () {
     });
   });
 
-  function showSuccess() {
-    area.hidden = true;
-    success.hidden = false;
-    document.getElementById('cotizar').scrollIntoView({ block: 'start' });
-    document.getElementById('mp-success-title').focus({ preventScroll: true });
-  }
-  function showFailure() {
-    status.className = 'mp-form__status mp-form__status--error';
-    /* mp-cta:original */
-    status.innerHTML = 'No pudimos enviar tu solicitud. Probá de nuevo en unos minutos o escribinos por ' +
-      '<a href="' + document.querySelector('.js-whatsapp').href + '" target="_blank" rel="noopener">WhatsApp</a>.';
-    /* /mp-cta */
-    /* mp-cta:filtro */
-    status.innerHTML = 'No pudimos enviar tu solicitud. Probá de nuevo en unos minutos o ' +
-      '<a href="#escribinos">escribinos</a>.';
-    /* /mp-cta */
-  }
-
+  var vista = crearVistaCotizacion({ form: form, area: area, success: success, status: status, submitBtn: submitBtn, totalBox: totalBox });
   inicioOk = true;
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -220,29 +165,7 @@ if (cargaOk) (function () {
       return;
     }
 
-    started.value = String(Date.now() - startTime);   // tiempo que tardó en completarlo (antispam)
-    submitBtn.setAttribute('aria-busy', 'true'); submitBtn.disabled = true;
-    submitBtn.textContent = 'Enviando…';
-
-    var codigoHttp = 0;
-    fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } })
-      .then(function (r) { codigoHttp = r.status; return r.json().catch(function () { return { ok: false }; }); })
-      .then(function (data) {
-        mpDebug('respuesta', { codigo: codigoHttp, ok: Boolean(data && data.ok), errores: data && data.errores });
-        if (!(data && data.ok)) { mpTrack('generate_lead_error', { form_name: 'cotizacion', motivo: 'rechazo_servidor' }); return showFailure(); }
-        var unidades = 0, tipos = lineas.todas().length;
-        lineas.todas().forEach(function (l) { unidades += parseInt(lineas.cantidad(l).value, 10) || 0; });
-        showSuccess();
-        /* generate_lead solo si el servidor guardó la cotización: los descartes silenciosos (robots, honeypot, envío rápido) responden ok con id_transaccion null. */
-        if (data.id_transaccion === null || data.id_transaccion === undefined) { mpDebug('descarte', { motivo: 'sin cotización guardada' }); return; }
-        mpTrack('pedido', { tipos_de_bolsa: tipos, unidades: unidades, content_name: 'Cotización web', id_transaccion: data.id_transaccion, valor_estimado: data.valor_estimado, form_name: 'cotizacion', cantidad_items: tipos, tiene_precio: data.valor_estimado !== null && data.valor_estimado !== undefined });
-      })
-      .catch(function () { mpDebug('red', { motivo: 'sin respuesta o respuesta inválida' }); mpTrack('generate_lead_error', { form_name: 'cotizacion', motivo: 'error_de_red' }); showFailure(); })
-      .then(function () {
-        if (verificacion) verificacion.reiniciar();   // la respuesta de la verificación sirve para un solo envío
-        submitBtn.removeAttribute('aria-busy'); submitBtn.disabled = false;
-        submitBtn.textContent = 'Enviar para cotizar';
-      });
+    enviarCotizacion({ form: form, started: started, startTime: startTime, lineas: lineas, vista: vista, verificacion: verificacion, esFiltro: Boolean(window.MP_CTA_FILTRO) });
   });
 
   document.getElementById('mp-new-quote').addEventListener('click', function () {
@@ -258,8 +181,8 @@ if (cargaOk) (function () {
   /* Si el navegador no tenía JavaScript, enviar.php vuelve con ?enviado=1 o ?error=1 */
   var params = new URLSearchParams(location.search);
   /* mp-cta:original */
-  if (params.get('enviado') === '1') showSuccess();
-  else if (params.has('error')) showFailure();
+  if (params.get('enviado') === '1') vista.mostrarExito();
+  else if (params.has('error')) vista.mostrarFallo(false);
   if (params.has('enviado') || params.has('error')) history.replaceState(null, '', location.pathname + '#cotizar');
   /* /mp-cta */
   /* mp-cta:filtro */

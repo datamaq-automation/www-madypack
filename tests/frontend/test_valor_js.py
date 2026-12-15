@@ -156,9 +156,11 @@ def test_import_map_versiona_valor_js() -> None:
 
 
 def test_el_handler_del_formulario_pasa_id_y_valor_del_post() -> None:
-    html = INDEX.read_text(encoding="utf-8")
-    assert "id_transaccion: data.id_transaccion" in html
-    assert "valor_estimado: data.valor_estimado" in html
+    envio = (RAIZ_REPO / "public" / "assets" / "js" / "cotizacion" / "envio.js").read_text(
+        encoding="utf-8"
+    )
+    assert "id_transaccion: data.id_transaccion" in envio
+    assert "valor_estimado: data.valor_estimado" in envio
 
 
 def test_medicion_usa_el_modulo_solo_en_el_pedido() -> None:
