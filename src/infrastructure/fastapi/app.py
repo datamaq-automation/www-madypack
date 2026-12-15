@@ -139,6 +139,10 @@ def _ip_config(ajustes: Ajustes) -> IpConfig:
     )
 
 
+def _config_publica(ajustes: Ajustes) -> dict[str, object]:
+    return {"widget": None, "asistente_websocket": ajustes.asistente_websocket_habilitado}
+
+
 def _verificador_db(repo: RepositorioCotizaciones) -> Callable[[], bool] | None:
     return partial(sqlite_disponible, repo._ruta) if isinstance(repo, RepositorioSQLite) else None
 
@@ -178,7 +182,7 @@ def crear_app(
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
             clics=ContarClicWhatsapp(repo, reloj),
-            configuracion=None,
+            configuracion=_config_publica(ajustes),
             verificar_db=_verificador_db(repo),
         )
     )

@@ -115,6 +115,7 @@ export function montar(doc, conversacion) {
   let iniciada = false;
   let cursorOperador = 0;
   let temporizador = null;
+  let socket = null;
   async function consultarOperador() {
     if (typeof conversacion.mensajesOperador !== 'function' || panel.hidden) return;
     const res = await conversacion.mensajesOperador(cursorOperador);
@@ -129,6 +130,42 @@ export function montar(doc, conversacion) {
     ) return;
     temporizador = globalThis.setInterval(consultarOperador, 4000);
     if (temporizador && typeof temporizador.unref === 'function') temporizador.unref();
+  }
+  async function iniciarTransporte() {
+    if (socket !== null || temporizador !== null) return;
+    if (typeof globalThis.WebSocket !== 'function' || typeof globalThis.fetch !== 'function') {
+      iniciarPolling();
+      return;
+    }
+    let usarWs = false;
+    try {
+      const cfgResp = await globalThis.fetch('/api/configuracion', { headers: { Accept: 'application/json' } });
+      usarWs = Boolean((await cfgResp.json()).asistente_websocket);
+    } catch { /* fallback a polling */ }
+    if (!usarWs || !conversacion.id || typeof globalThis.location === 'undefined') {
+      iniciarPolling();
+      return;
+    }
+    const proto = globalThis.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const urlWs = proto + '//' + globalThis.location.host + BASE + '/'
+      + encodeURIComponent(conversacion.id) + '/ws?desde=' + encodeURIComponent(String(cursorOperador));
+    try {
+      socket = new globalThis.WebSocket(urlWs);
+      socket.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg && msg.texto) {
+            cursorOperador += 1;
+            burbuja(msg.texto, 'mp-asistente__burbuja--asistente');
+          }
+        } catch { /* mensaje mal formado ignorado */ }
+      };
+      socket.onerror = () => { if (socket) socket.close(); };
+      socket.onclose = () => { socket = null; iniciarPolling(); };
+    } catch {
+      socket = null;
+      iniciarPolling();
+    }
   }
   // En modo asistido (ES_WHATSAPP=false), los disparadores del chat y enlaces de WhatsApp abren el widget propio.
   const conectarApertura = (el) => {
@@ -152,8 +189,10 @@ export function montar(doc, conversacion) {
     abrir.setAttribute('aria-expanded', String(abrirPanel));
     if (!abrirPanel) return;
     campo.focus();
-    iniciarPolling();
-    if (iniciada) return;
+    if (iniciada) {
+      iniciarTransporte();
+      return;
+    }
     iniciada = true;
     conToken(async (token) => {
       const r = await conversacion.iniciar(token);
@@ -163,6 +202,7 @@ export function montar(doc, conversacion) {
         return;
       }
       mostrar(r);
+      iniciarTransporte();
     });
   });
   form.addEventListener('submit', (evento) => {
