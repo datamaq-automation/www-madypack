@@ -74,6 +74,19 @@ export function montar(doc, conversacion) {
   const campo = form.querySelector('input');
   abrir.hidden = false;
 
+  // Medición: mpTrack lo publica medicion.js y solo empuja con consentimiento. Sin medición, no hace nada.
+  const registrar = (nombre, datos) => {
+    if (typeof globalThis.mpTrack === 'function') globalThis.mpTrack(nombre, datos);
+  };
+  let leadRegistrado = false;     // lead_asistente: una vez por conversación
+  let aperturaRegistrada = false; // asistente_abierto: una vez por carga de página
+  let origenApertura;             // ubicacion del .js-whatsapp que abrió el panel, si lo hubo
+  const ubicacionDe = (el) => {
+    if (el.classList && el.classList.contains('mp-wa-float')) return 'flotante';
+    const sec = el.closest ? el.closest('section[id], header, aside, footer') : null;
+    return sec ? (sec.id || sec.tagName.toLowerCase()) : 'otro';
+  };
+
   function burbuja(texto, clase) {
     if (!texto) return;                       // texto sin aprobar: no hay burbuja
     const p = doc.createElement('p');
@@ -84,6 +97,12 @@ export function montar(doc, conversacion) {
   function mostrar(r) {
     botones.replaceChildren();
     if (r.error) return;
+    // La cotización queda confirmada cuando el backend llega al estado «cierre». Después sigue
+    // devolviendo «cierre» en cada mensaje, por eso se registra una sola vez.
+    if (r.estado === 'cierre' && !leadRegistrado && conversacion.id) {
+      leadRegistrado = true;
+      registrar('lead_asistente', { transaction_id: String(conversacion.id), form_name: 'asistente' });
+    }
     burbuja(r.texto, 'mp-asistente__burbuja--asistente');
     for (const opcion of r.opciones) {
       const b = doc.createElement('button');
@@ -167,14 +186,17 @@ export function montar(doc, conversacion) {
     }
   }
   // En modo asistido (ES_WHATSAPP=false), los disparadores del chat y enlaces de WhatsApp abren el widget propio.
-  const conectarApertura = (el) => {
+  const conectarApertura = (el, ubicacion) => {
     el.addEventListener('click', (evento) => {
       evento.preventDefault();
-      if (panel.hidden !== false) abrir.click();
+      if (panel.hidden !== false) {
+        origenApertura = ubicacion;
+        abrir.click();
+      }
     });
   };
-  doc.querySelectorAll('[data-abre-asistente]').forEach(conectarApertura);
-  doc.querySelectorAll('.js-whatsapp').forEach(conectarApertura);
+  doc.querySelectorAll('[data-abre-asistente]').forEach((el) => conectarApertura(el, undefined));
+  doc.querySelectorAll('.js-whatsapp').forEach((el) => conectarApertura(el, ubicacionDe(el)));
   const cerrar = raiz.querySelector('.mp-asistente__cerrar');
   if (cerrar) {
     cerrar.addEventListener('click', () => {
@@ -187,6 +209,11 @@ export function montar(doc, conversacion) {
     panel.hidden = !abrirPanel;
     abrir.setAttribute('aria-expanded', String(abrirPanel));
     if (!abrirPanel) return;
+    if (!aperturaRegistrada) {
+      aperturaRegistrada = true;
+      registrar('asistente_abierto', origenApertura ? { ubicacion: origenApertura } : {});
+    }
+    origenApertura = undefined;
     campo.focus();
     if (iniciada) {
       iniciarTransporte();
