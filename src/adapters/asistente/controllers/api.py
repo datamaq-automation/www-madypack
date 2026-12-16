@@ -26,7 +26,7 @@ from fastapi import APIRouter, Body, Query, Request, WebSocket, WebSocketDisconn
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from adapters.asistente.controllers.agent_bot import registrar_agent_bot_si_hay
+from adapters.asistente.controllers.agent_bot import PoliticaWhatsApp, registrar_agent_bot_si_hay
 from adapters.asistente.controllers.contacto import registrar_ruta_contacto
 from adapters.asistente.controllers.modo_chatwoot import (
     inicio_chatwoot,
@@ -104,6 +104,7 @@ def crear_router_asistente(
     extraer_ip: Callable[[Request], str] | None = None,
     agente_bot: ResponderAgentBot | None = None,
     secreto_agent_bot: str = "",
+    politica: PoliticaWhatsApp | None = None,
 ) -> APIRouter:
     textos = dict(textos or {})
     router = APIRouter(prefix="/api/asistente")
@@ -137,7 +138,7 @@ def crear_router_asistente(
 
     _registrar_rutas_chatwoot(router, chatwoot, secreto_webhook, notificador, websocket_habilitado)
     registrar_agent_bot_si_hay(
-        router, secreto_agent_bot, conversar, chatwoot, agente_bot, textos, notificador
+        router, secreto_agent_bot, conversar, chatwoot, agente_bot, textos, notificador, politica
     )
     if registrar_lead is not None:
         obtener_ip = extraer_ip or (lambda req: req.client.host if req.client else "")

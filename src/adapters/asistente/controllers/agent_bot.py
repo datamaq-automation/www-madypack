@@ -209,6 +209,7 @@ def registrar_ruta_agent_bot(
     responder: ResponderAgentBot,
     textos: dict[str, str],
     notificador: _NotificadorLike,
+    politica: PoliticaWhatsApp | None = None,
     *,
     ahora: Callable[[], float] = time.time,
 ) -> None:
@@ -216,6 +217,7 @@ def registrar_ruta_agent_bot(
     if not secreto:
         log.error("agent bot sin CHATWOOT_AGENT_BOT_SECRET: /api/asistente/agent-bot no se monta")
         return
+    estados: dict[str, EstadoBot] = {}
 
     @router.post("/agent-bot")
     async def agent_bot(request: Request) -> JSONResponse:
@@ -234,7 +236,9 @@ def registrar_ruta_agent_bot(
             evento = json.loads(cuerpo.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             return JSONResponse({"ok": False}, status_code=400)
-        respondio = procesar_evento(evento, conversar, chatwoot, responder, textos, notificador)
+        respondio = procesar_evento(
+            evento, conversar, chatwoot, responder, textos, notificador, politica, estados
+        )
         return JSONResponse({"ok": True, "respondio": respondio})
 
 
@@ -246,8 +250,11 @@ def registrar_agent_bot_si_hay(
     responder: ResponderAgentBot | None,
     textos: dict[str, str],
     notificador: _NotificadorLike,
+    politica: PoliticaWhatsApp | None = None,
 ) -> None:
     """Sin bandeja o sin agente configurado, no hay endpoint del bot."""
     if chatwoot is None or responder is None:
         return
-    registrar_ruta_agent_bot(router, secreto, conversar, chatwoot, responder, textos, notificador)
+    registrar_ruta_agent_bot(
+        router, secreto, conversar, chatwoot, responder, textos, notificador, politica
+    )
