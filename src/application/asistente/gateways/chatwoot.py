@@ -27,6 +27,10 @@ class CanalChatwoot(Protocol):
         """Registra un mensaje del visitante o del bot en la conversación de Chatwoot."""
         ...
 
+    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
+        """Adjunta un clip WAV en la conversación de Chatwoot para escucha del asesor."""
+        ...
+
     def registrar_mensaje_operador(
         self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str
     ) -> str | None:
@@ -47,6 +51,7 @@ class BuzonChatwootEnMemoria:
         self.conversaciones: dict[str, str] = {}
         self.remota_a_sesion: dict[str, str] = {}
         self.enviados: list[tuple[str, str, str]] = []
+        self.audios: list[tuple[str, str, bytes]] = []
         self._entrantes: dict[str, list[MensajeOperador]] = {}
         self._vistos: set[str] = set()
 
@@ -61,6 +66,10 @@ class BuzonChatwootEnMemoria:
     def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> None:
         if contenido:
             self.enviados.append((sesion_id, tipo, contenido))
+
+    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
+        if audio_wav:
+            self.audios.append((sesion_id, nombre, audio_wav))
 
     def registrar_mensaje_operador(
         self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str

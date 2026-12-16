@@ -81,6 +81,11 @@ class Conversar:
         self._repo.guardar(id_, conversacion, self._reloj.ahora())
         return Turno(id_, Respuesta("bienvenida"), conversacion.estado)
 
+    def estado_actual(self, id_: str) -> str | None:
+        """Devuelve el estado actual de la conversación o None si no existe."""
+        conv = self._repo.obtener(id_)
+        return conv.estado if conv is not None else None
+
     def mensaje(self, id_: str, texto: str) -> Turno | None:
         """None si la conversación no existe (id desconocido o ya borrado por retención)."""
         conversacion = self._repo.obtener(id_)

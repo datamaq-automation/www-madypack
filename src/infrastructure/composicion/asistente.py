@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable
+from pathlib import Path
 
 from fastapi import APIRouter, Request
 
@@ -20,6 +22,7 @@ from application.cotizaciones.gateways import (
     VerificadorHumano,
 )
 from application.cotizaciones.use_cases.registrar_cotizacion import VENTANA_LIMITE
+from domain.asistente.hmm import ClasificadorHMM
 from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
@@ -41,6 +44,17 @@ def _construir_chatwoot(ajustes: Ajustes) -> CanalChatwoot | None:
         )
         return None
     return AdaptadorChatwootHttp(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id)
+
+
+def _cargar_modelo_audio(ajustes: Ajustes) -> ClasificadorHMM | None:
+    if not ajustes.asistente_audio_habilitado or not ajustes.asistente_audio_modelo_ruta:
+        return None
+    ruta = Path(ajustes.asistente_audio_modelo_ruta)
+    if not ruta.is_file():
+        log.warning("ASISTENTE_AUDIO_MODELO_RUTA inexistente: %s", ruta)
+        return None
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    return ClasificadorHMM.desde_dict(datos["modelo"])
 
 
 def router_asistente(
@@ -84,4 +98,7 @@ def router_asistente(
         chatwoot=_construir_chatwoot(ajustes),
         secreto_webhook=ajustes.chatwoot_webhook_secret.get_secret_value(),
         websocket_habilitado=ajustes.asistente_websocket_habilitado,
+        audio_habilitado=ajustes.asistente_audio_habilitado,
+        modelo_audio=_cargar_modelo_audio(ajustes),
+        umbral_audio=ajustes.asistente_audio_umbral_confianza,
     )
