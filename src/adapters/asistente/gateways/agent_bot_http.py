@@ -58,7 +58,12 @@ class AdaptadorAgentBotHttp:
             method="POST",
         )
         try:
-            self._transporte(req, self._timeout)
+            estado_http, _ = self._transporte(req, self._timeout)
+            log.info(
+                "agent bot: chatwoot http=%s op=etiquetar conversacion=%s",
+                estado_http,
+                conversacion_remota_id,
+            )
         except Exception:
             log.exception(
                 "agent bot: no se pudo etiquetar la conversación %s", conversacion_remota_id
@@ -73,7 +78,12 @@ class AdaptadorAgentBotHttp:
             method="GET",
         )
         try:
-            _, respuesta = self._transporte(req, self._timeout)
+            estado_http, respuesta = self._transporte(req, self._timeout)
+            log.info(
+                "agent bot: chatwoot http=%s op=leer_etiquetas conversacion=%s",
+                estado_http,
+                conversacion_remota_id,
+            )
             datos = json.loads(respuesta.decode("utf-8"))
             return frozenset(str(e) for e in datos.get("labels") or [])
         except Exception:
@@ -104,7 +114,12 @@ class AdaptadorAgentBotHttp:
             method="POST",
         )
         try:
-            _, respuesta = self._transporte(req, self._timeout)
+            estado_http, respuesta = self._transporte(req, self._timeout)
+            log.info(
+                "agent bot: chatwoot http=%s op=responder conversacion=%s",
+                estado_http,
+                conversacion_remota_id,
+            )
             datos = json.loads(respuesta.decode("utf-8"))
             return str(datos["id"])
         except Exception:

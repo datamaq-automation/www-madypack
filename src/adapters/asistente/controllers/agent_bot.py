@@ -72,20 +72,38 @@ def _es_mensaje_del_visitante(evento: dict[str, Any]) -> bool:
     )
 
 
-def _sin_respuesta(evento: dict[str, Any], motivo: str) -> bool:
-    """Registra por qué el bot no contesta a un entrante (sin contenido ni datos personales).
-    Los salientes del propio bot no se registran. Devuelve False."""
+@dataclass(frozen=True)
+class Decision:
+    """Qué hizo el bot con un evento y por qué. Lo lee `_registrar` (log) y los contadores."""
+
+    respondio: bool
+    motivo: str
+
+
+def _motivo_sin_datos(evento: dict[str, Any]) -> str:
+    if evento.get("event") != "message_created":
+        return "ignorado_evento"
     if evento.get("message_type") != "incoming":
-        return False
+        return "ignorado_outgoing"
+    if _tipo_sender(evento) in TIPOS_DEL_EQUIPO:
+        return "ignorado_remitente_equipo"
+    return "sin_texto"
+
+
+def _registrar(evento: dict[str, Any], decision: Decision) -> None:
+    """Una línea de info por decisión. Sin contenido de mensajes ni datos personales: solo
+    metadatos del evento y el id de la conversación de Chatwoot (correlación)."""
     log.info(
-        "agent bot: sin respuesta motivo=%s evento=%s message_type=%s sender_type=%s status=%s",
-        motivo,
-        evento.get("event"),
-        evento.get("message_type"),
+        "agent bot: decision respondio=%s motivo=%s evento=%s message_type=%s sender_type=%s "
+        "status=%s conversacion=%s",
+        decision.respondio,
+        decision.motivo,
+        evento.get("event") or "-",
+        evento.get("message_type") or "-",
         _tipo_sender(evento) or "-",
         (evento.get("conversation") or {}).get("status") or "-",
+        (evento.get("conversation") or {}).get("id") or "-",
     )
-    return False
 
 
 def _atendible(estado: str | None) -> bool:
@@ -116,23 +134,40 @@ def procesar_evento(
     politica: PoliticaWhatsApp | None = None,
     estados: dict[str, EstadoBot] | None = None,
 ) -> bool:
-    """Atiende un evento. Devuelve True si el bot respondió.
+    """Atiende un evento. Devuelve True si el bot respondió y registra el motivo de la decisión.
 
     Sin `politica`: comportamiento anterior (derivada = silencio, sin enlace de WhatsApp).
     Con `politica`: al derivar por un motivo de la lista manda el enlace de ventas y la etiqueta,
     y sigue atendiendo en una conversación nueva del motor.
     """
+    decision = _decidir(
+        evento, conversar, chatwoot, responder, textos, notificador, politica, estados
+    )
+    _registrar(evento, decision)
+    return decision.respondio
+
+
+def _decidir(
+    evento: dict[str, Any],
+    conversar: Conversar,
+    chatwoot: CanalChatwoot,
+    responder: ResponderAgentBot,
+    textos: dict[str, str],
+    notificador: _NotificadorLike,
+    politica: PoliticaWhatsApp | None,
+    estados: dict[str, EstadoBot] | None,
+) -> Decision:
     if _es_saliente_humano(evento):
         _silenciar(evento, responder, estados if estados is not None else {})
-        return False
+        return Decision(False, "agente_humano")
     datos = _mensaje_del_visitante(evento)
     if datos is None:
-        return _sin_respuesta(evento, "no_es_mensaje_con_texto_del_visitante")
+        return Decision(False, _motivo_sin_datos(evento))
     remota_id, contenido = datos
     if politica is None:
         sesion = chatwoot.remota_a_sesion.get(remota_id)
         if sesion is None:
-            return _sin_respuesta(evento, "conversacion_sin_sesion")
+            return Decision(False, "sin_sesion")
         return _atender_sin_politica(
             remota_id, sesion, contenido, conversar, chatwoot, responder, textos, notificador
         )
@@ -187,12 +222,13 @@ def _atender_sin_politica(
     responder: ResponderAgentBot,
     textos: dict[str, str],
     notificador: _NotificadorLike,
-) -> bool:
-    if not _atendible(conversar.estado_actual(sesion)):
-        return False
+) -> Decision:
+    estado = conversar.estado_actual(sesion)
+    if not _atendible(estado):
+        return Decision(False, "sin_estado" if estado is None else "derivada")
     turno = conversar.mensaje(sesion, contenido)
     if turno is None:
-        return False
+        return Decision(False, "sin_turno")
     texto = _texto_del_turno(turno, textos)
     return _publicar(remota_id, sesion, texto, responder, chatwoot, notificador)
 
@@ -233,22 +269,20 @@ def _atender_con_politica(
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp,
-) -> bool:
+) -> Decision:
     sesion_conocida = chatwoot.remota_a_sesion.get(remota_id)
     estado = _estado_de(remota_id, sesion_conocida, estados, conversar, responder)
     if estado is None:
-        log.info("agent bot: sin respuesta motivo=etiquetas_no_leidas conversacion=%s", remota_id)
-        return False
+        return Decision(False, "error_chatwoot")
     if estado.silenciada:
-        log.info("agent bot: sin respuesta motivo=atiende_agente conversacion=%s", remota_id)
-        return False
+        return Decision(False, "atiende_agente")
     sesion = sesion_conocida or estado.motor
     if estado.cerrada:
         estado.motor = conversar.iniciar().id
         estado.cerrada = False
     turno = conversar.mensaje(estado.motor, contenido)
     if turno is None:
-        return False
+        return Decision(False, "sin_turno")
     estado.cerrada = turno.estado in ("derivada", "cierre")
     if turno.respuesta.clave == TEXTO_CONTACTO and estado.wa_enviado:
         # Ya se derivó a WhatsApp: no se piden datos otra vez; se repite el enlace del mismo motivo.
@@ -281,17 +315,17 @@ def _publicar(
     chatwoot: CanalChatwoot,
     notificador: _NotificadorLike,
     etiqueta: str | None = None,
-) -> bool:
+) -> Decision:
     if not texto:
-        return False
+        return Decision(False, "sin_texto")
     mensaje_id = responder.responder(remota_id, texto)
     if mensaje_id is None:
-        return False
+        return Decision(False, "error_chatwoot")
     if etiqueta is not None:
         responder.etiquetar(remota_id, etiqueta)
     chatwoot.registrar_mensaje_operador(remota_id, texto, mensaje_id=mensaje_id)
     notificador.notificar(sesion, {"id": mensaje_id, "texto": texto})
-    return True
+    return Decision(True, "derivado" if etiqueta is not None else "respondio")
 
 
 def registrar_ruta_agent_bot(

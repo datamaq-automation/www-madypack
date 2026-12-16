@@ -4,7 +4,10 @@
 from __future__ import annotations
 
 import json
+import logging
 import urllib.request
+
+import pytest
 
 from adapters.asistente.gateways.agent_bot_http import AdaptadorAgentBotHttp
 from adapters.asistente.gateways.chatwoot_http import USER_AGENT
@@ -56,3 +59,13 @@ def test_leer_etiquetas_ante_un_error_devuelve_none() -> None:
 
     adaptador = AdaptadorAgentBotHttp("https://chat.test", "1", "tok", transporte=caido)
     assert adaptador.leer_etiquetas("5") is None
+
+
+def test_el_codigo_http_de_chatwoot_queda_en_el_log(caplog: pytest.LogCaptureFixture) -> None:
+    cuerpo = json.dumps({"id": 9, "labels": []}).encode("utf-8")
+    adaptador = AdaptadorAgentBotHttp(
+        "https://chat.test", "1", "tok", transporte=lambda _req, _t: (201, cuerpo)
+    )
+    with caplog.at_level(logging.INFO, logger="asistente.agent_bot"):
+        adaptador.leer_etiquetas("5")
+    assert "chatwoot http=201 op=leer_etiquetas conversacion=5" in caplog.text

@@ -122,3 +122,48 @@ def test_mensaje_real_del_visitante_recibe_respuesta_con_politica() -> None:
     )
     assert respondio is True
     assert responder.enviados == ["Contame qué bolsas necesitás."]
+
+
+def test_cada_decision_deja_una_linea_con_motivo_y_sin_contenido(caplog: Any) -> None:
+    import logging
+
+    caplog.set_level(logging.INFO, logger="asistente.agent_bot")
+    responder = _Responder()
+    motor: Any = _Motor()
+    procesar_evento(
+        _payload_webhook_real("mi nombre es Juan, cel 1155550000"),
+        motor,
+        _buzon_con_sesion(),
+        responder,
+        {"estado_pedido": "ok"},
+        _Notificador(),
+    )
+    lineas = [r.getMessage() for r in caplog.records if "agent bot: decision" in r.getMessage()]
+    assert len(lineas) == 1
+    assert "respondio=True motivo=respondio" in lineas[0]
+    assert "evento=message_created message_type=incoming sender_type=- status=pending" in lineas[0]
+    assert "conversacion=555" in lineas[0]
+    assert "Juan" not in lineas[0] and "1155550000" not in lineas[0]
+
+
+def test_un_saliente_del_bot_queda_registrado_como_ignorado() -> None:
+    import logging
+
+    caplog_logger = logging.getLogger("asistente.agent_bot")
+    caplog_logger.setLevel(logging.INFO)
+    registros: list[str] = []
+
+    class _Captura(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            registros.append(record.getMessage())
+
+    manejador = _Captura()
+    caplog_logger.addHandler(manejador)
+    try:
+        evento = {**_payload_webhook_real("hola"), "message_type": "outgoing"}
+        evento["sender"] = {"type": "agent_bot", "id": 6}
+        motor: Any = _Motor()
+        procesar_evento(evento, motor, _buzon_con_sesion(), _Responder(), {}, _Notificador())
+    finally:
+        caplog_logger.removeHandler(manejador)
+    assert any("respondio=False motivo=ignorado_outgoing" in r for r in registros)
