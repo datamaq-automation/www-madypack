@@ -118,7 +118,7 @@ def test_firma_valida_y_mensaje_del_visitante_recibe_respuesta_del_bot() -> None
     responder = _Responder()
     cliente, buzon = _cliente(responder)
     id_: str = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
-    remota = buzon.conversaciones[id_]
+    remota = str(buzon.estado.remota_de(id_))
     cuerpo = json.dumps(_evento(remota)).encode()
     ts = str(int(time.time()))
     resp = _post(cliente, _evento(remota), ts, _firmar(cuerpo, ts))

@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from adapters.asistente.controllers.agent_bot import EstadoBot, PoliticaWhatsApp, procesar_evento
+from adapters.asistente.controllers.agent_bot import PoliticaWhatsApp, procesar_evento
+from adapters.asistente.controllers.estados_bot import EstadosBotMemoria
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from domain.asistente.value_objects import Respuesta
 
@@ -87,7 +88,7 @@ def _payload_webhook_real(texto: str) -> dict[str, Any]:
 
 def _buzon_con_sesion() -> BuzonChatwootEnMemoria:
     buzon = BuzonChatwootEnMemoria()
-    buzon.remota_a_sesion["555"] = "sesion-1"
+    buzon.estado.vincular("sesion-1", "555", "sesion-1")
     return buzon
 
 
@@ -109,7 +110,7 @@ def test_mensaje_real_del_visitante_recibe_respuesta_sin_politica() -> None:
 def test_mensaje_real_del_visitante_recibe_respuesta_con_politica() -> None:
     motor: Any = _Motor()
     responder: Any = _Responder()
-    estados: dict[str, EstadoBot] = {}
+    estados = EstadosBotMemoria()
     respondio = procesar_evento(
         _payload_webhook_real("quiero cotizar"),
         motor,

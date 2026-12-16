@@ -68,7 +68,7 @@ def test_sin_chatwoot_el_saludo_y_la_respuesta_son_de_madybot() -> None:
     resp = cliente.post(f"/api/asistente/conversaciones/{id_}/mensajes", json={"texto": "hola"})
     assert resp.json()["estado"] != "chatwoot"
     assert resp.json()["respuesta"]["clave"]  # MadyBot contesta con una clave de su diálogo
-    assert buzon.conversaciones == {} and buzon.enviados == []
+    assert buzon.estado.remota_de(id_) is None and buzon.enviados == []
 
 
 def test_con_chatwoot_el_saludo_no_tiene_texto_del_bot() -> None:
@@ -77,7 +77,7 @@ def test_con_chatwoot_el_saludo_no_tiene_texto_del_bot() -> None:
     assert inicio["estado"] == "chatwoot"
     assert inicio["respuesta"]["texto"] == ""
     assert inicio["respuesta"]["opciones"] == []
-    assert inicio["id"] in buzon.conversaciones
+    assert buzon.estado.remota_de(inicio["id"]) is not None
 
 
 def test_con_chatwoot_el_mensaje_va_solo_como_incoming_sin_respuesta_local() -> None:

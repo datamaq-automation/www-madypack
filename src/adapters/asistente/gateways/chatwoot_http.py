@@ -11,7 +11,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria, EstadoChatwoot
 
 log = logging.getLogger("asistente.chatwoot")
 Transporte = Callable[[urllib.request.Request, float], tuple[int, bytes]]
@@ -79,13 +79,13 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
         *,
         transporte: Transporte = _transporte_urllib,
         timeout_seg: float = 5.0,
+        estado: EstadoChatwoot | None = None,
     ) -> None:
-        super().__init__()
+        super().__init__(estado)
         self._base = base_url.rstrip("/")
         self._inbox = inbox_identifier
         self._transporte = transporte
         self._timeout = timeout_seg
-        self._source_por_sesion: dict[str, str] = {}
 
     def _solicitar(self, metodo: str, ruta: str, payload: dict[str, Any]) -> dict[str, Any]:
         url = f"{self._base}/public/api/v1/inboxes/{self._inbox}{ruta}"
@@ -113,16 +113,14 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
         except Exception:
             log.exception("chatwoot: no se pudo iniciar la conversación remota")
             return None
-        self._source_por_sesion[sesion_id] = source_id
-        self.conversaciones[sesion_id] = remota_id
-        self.remota_a_sesion[remota_id] = sesion_id
+        self._estado.vincular(sesion_id, remota_id, source_id)
         return remota_id
 
     def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> None:
         if not contenido:
             return
-        source_id = self._source_por_sesion.get(sesion_id)
-        remota_id = self.conversaciones.get(sesion_id)
+        source_id = self._estado.source_de(sesion_id)
+        remota_id = self._estado.remota_de(sesion_id)
         if not source_id or not remota_id:
             return
         try:
@@ -136,8 +134,8 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
     def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
         if not audio_wav:
             return
-        source_id = self._source_por_sesion.get(sesion_id)
-        remota_id = self.conversaciones.get(sesion_id)
+        source_id = self._estado.source_de(sesion_id)
+        remota_id = self._estado.remota_de(sesion_id)
         if not source_id or not remota_id:
             return
         frontera = "----MadyPackAudioBoundary"
@@ -180,10 +178,10 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
         )
         if not self._base or not self._inbox:
             return
-        source_id = self._source_por_sesion.get(sesion_id)
+        source_id = self._estado.source_de(sesion_id)
         if not source_id:
             self.iniciar_conversacion(sesion_id)
-            source_id = self._source_por_sesion.get(sesion_id)
+            source_id = self._estado.source_de(sesion_id)
         if not source_id:
             return
         payload: dict[str, Any] = {

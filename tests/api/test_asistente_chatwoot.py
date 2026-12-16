@@ -66,7 +66,7 @@ def test_flujo_chatwoot_espejo_webhook_y_polling() -> None:
     inicio = cliente.post("/api/asistente/conversaciones", json={"token": ""})
     assert inicio.status_code == 200
     sesion_id = inicio.json()["id"]
-    remota_id = buzon.conversaciones[sesion_id]
+    remota_id = str(buzon.estado.remota_de(sesion_id))
 
     r_msg = cliente.post(
         f"/api/asistente/conversaciones/{sesion_id}/mensajes", json={"texto": "hola"}

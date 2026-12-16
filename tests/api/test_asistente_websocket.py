@@ -61,7 +61,7 @@ def test_websocket_se_cierra_si_esta_deshabilitado() -> None:
 def test_websocket_entrega_mensajes_de_webhook_en_tiempo_real() -> None:
     cliente, buzon = _app_ws(websocket_habilitado=True)
     sesion_id = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
-    remota_id = buzon.conversaciones[sesion_id]
+    remota_id = str(buzon.estado.remota_de(sesion_id))
 
     with cliente.websocket_connect(f"/api/asistente/conversaciones/{sesion_id}/ws") as ws:
         cuerpo = json.dumps(

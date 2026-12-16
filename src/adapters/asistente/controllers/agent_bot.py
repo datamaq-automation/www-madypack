@@ -25,6 +25,12 @@ from adapters.asistente.controllers.decision_agent_bot import (
     registrar_decision,
     tipo_sender,
 )
+from adapters.asistente.controllers.estados_bot import (
+    EstadoBot,
+    EstadoCompartidoBot,
+    EstadosBot,
+    EstadosBotMemoria,
+)
 from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, Contadores
 from adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
 from application.asistente.gateways.chatwoot import CanalChatwoot, ResponderAgentBot
@@ -76,19 +82,6 @@ def _atendible(estado: str | None) -> bool:
     return estado is not None and estado != "derivada"
 
 
-@dataclass
-class EstadoBot:
-    """Estado del bot en una conversación de Chatwoot, con política de WhatsApp."""
-
-    motor: str
-    wa_enviado: bool = False
-    motivo_wa: str = "desconocido"
-    # El motor llegó a derivada o cierre: el próximo mensaje arranca una conversación nueva.
-    cerrada: bool = False
-    # Un agente humano escribió en la conversación: el bot calla en ella.
-    silenciada: bool = False
-
-
 def procesar_evento(
     evento: dict[str, Any],
     conversar: Conversar,
@@ -97,7 +90,7 @@ def procesar_evento(
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp | None = None,
-    estados: dict[str, EstadoBot] | None = None,
+    estados: EstadosBot | None = None,
     *,
     contadores: Contadores | None = None,
 ) -> bool:
@@ -122,17 +115,17 @@ def _decidir(
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp | None,
-    estados: dict[str, EstadoBot] | None,
+    estados: EstadosBot | None,
 ) -> Decision:
     if _es_saliente_humano(evento):
-        _silenciar(evento, responder, estados if estados is not None else {})
+        _silenciar(evento, responder, estados if estados is not None else EstadosBotMemoria())
         return Decision(False, "agente_humano")
     datos = _mensaje_del_visitante(evento)
     if datos is None:
         return Decision(False, motivo_sin_datos(evento))
     remota_id, contenido = datos
     if politica is None:
-        sesion = chatwoot.remota_a_sesion.get(remota_id)
+        sesion = chatwoot.estado.sesion_de(remota_id)
         if sesion is None:
             return Decision(False, "sin_sesion")
         return _atender_sin_politica(
@@ -141,7 +134,7 @@ def _decidir(
     return _atender_con_politica(
         remota_id,
         contenido,
-        estados if estados is not None else {},
+        estados if estados is not None else EstadosBotMemoria(),
         conversar,
         chatwoot,
         responder,
@@ -168,15 +161,14 @@ def _es_saliente_humano(evento: dict[str, Any]) -> bool:
     )
 
 
-def _silenciar(
-    evento: dict[str, Any], responder: ResponderAgentBot, estados: dict[str, EstadoBot]
-) -> None:
+def _silenciar(evento: dict[str, Any], responder: ResponderAgentBot, estados: EstadosBot) -> None:
     remota_id = str((evento.get("conversation") or {}).get("id", ""))
     if not remota_id:
         return
-    estado = estados.setdefault(remota_id, EstadoBot(motor=""))
+    estado = estados.obtener(remota_id) or EstadoBot(motor="")
     if not estado.silenciada:
         estado.silenciada = True
+        estados.guardar(remota_id, estado)
         responder.etiquetar(remota_id, ETIQUETA_HUMANO)
 
 
@@ -203,7 +195,7 @@ def _atender_sin_politica(
 def _estado_de(
     remota_id: str,
     sesion_conocida: str | None,
-    estados: dict[str, EstadoBot],
+    estados: EstadosBot,
     conversar: Conversar,
     responder: ResponderAgentBot,
 ) -> EstadoBot | None:
@@ -212,8 +204,9 @@ def _estado_de(
     de Chatwoot.
     Si no se pueden leer las etiquetas, devuelve None: el bot no contesta ese mensaje y no guarda
     nada, así el siguiente lo reintenta."""
-    if remota_id in estados:
-        return estados[remota_id]
+    existente = estados.obtener(remota_id)
+    if existente is not None:
+        return existente
     etiquetas = responder.leer_etiquetas(remota_id)
     if etiquetas is None:
         return None
@@ -222,14 +215,14 @@ def _estado_de(
         wa_enviado=ETIQUETA_WHATSAPP in etiquetas,
         silenciada=ETIQUETA_HUMANO in etiquetas,
     )
-    estados[remota_id] = estado
+    estados.guardar(remota_id, estado)
     return estado
 
 
 def _atender_con_politica(
     remota_id: str,
     contenido: str,
-    estados: dict[str, EstadoBot],
+    estados: EstadosBot,
     conversar: Conversar,
     chatwoot: CanalChatwoot,
     responder: ResponderAgentBot,
@@ -237,10 +230,38 @@ def _atender_con_politica(
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp,
 ) -> Decision:
-    sesion_conocida = chatwoot.remota_a_sesion.get(remota_id)
+    sesion_conocida = chatwoot.estado.sesion_de(remota_id)
     estado = _estado_de(remota_id, sesion_conocida, estados, conversar, responder)
     if estado is None:
         return Decision(False, "error_chatwoot")
+    decision = _turno_con_estado(
+        remota_id,
+        contenido,
+        estado,
+        sesion_conocida,
+        conversar,
+        chatwoot,
+        responder,
+        textos,
+        notificador,
+        politica,
+    )
+    estados.guardar(remota_id, estado)
+    return decision
+
+
+def _turno_con_estado(
+    remota_id: str,
+    contenido: str,
+    estado: EstadoBot,
+    sesion_conocida: str | None,
+    conversar: Conversar,
+    chatwoot: CanalChatwoot,
+    responder: ResponderAgentBot,
+    textos: dict[str, str],
+    notificador: _NotificadorLike,
+    politica: PoliticaWhatsApp,
+) -> Decision:
     if estado.silenciada:
         return Decision(False, "atiende_agente")
     sesion = sesion_conocida or estado.motor
@@ -307,12 +328,13 @@ def registrar_ruta_agent_bot(
     *,
     ahora: Callable[[], float] = time.time,
     contadores: Contadores | None = CONTADORES_AGENT_BOT,
+    estados: EstadosBot | None = None,
 ) -> None:
     """Cerrado por defecto: sin CHATWOOT_AGENT_BOT_SECRET la ruta no se monta."""
     if not secreto:
         log.error("agent bot sin CHATWOOT_AGENT_BOT_SECRET: /api/asistente/agent-bot no se monta")
         return
-    estados: dict[str, EstadoBot] = {}
+    estados_bot = estados if estados is not None else EstadosBotMemoria()
 
     @router.post("/agent-bot")
     async def agent_bot(request: Request) -> JSONResponse:
@@ -339,7 +361,7 @@ def registrar_ruta_agent_bot(
             textos,
             notificador,
             politica,
-            estados,
+            estados_bot,
             contadores=contadores,
         )
         return JSONResponse({"ok": True, "respondio": respondio})
@@ -353,11 +375,21 @@ def registrar_agent_bot_si_hay(
     responder: ResponderAgentBot | None,
     textos: dict[str, str],
     notificador: _NotificadorLike,
-    politica: PoliticaWhatsApp | None = None,
+    politica: PoliticaWhatsApp | None,
+    compartido: EstadoCompartidoBot,
 ) -> None:
     """Sin bandeja o sin agente configurado, no hay endpoint del bot."""
     if chatwoot is None or responder is None:
         return
     registrar_ruta_agent_bot(
-        router, secreto, conversar, chatwoot, responder, textos, notificador, politica
+        router,
+        secreto,
+        conversar,
+        chatwoot,
+        responder,
+        textos,
+        notificador,
+        politica,
+        contadores=compartido.contadores,
+        estados=compartido.estados,
     )

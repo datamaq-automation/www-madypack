@@ -13,10 +13,12 @@ from fastapi import APIRouter, Request
 
 from adapters.asistente.controllers.agent_bot import PoliticaWhatsApp
 from adapters.asistente.controllers.api import crear_router_asistente
+from adapters.asistente.controllers.estados_bot import EstadoCompartidoBot, EstadosBotSobreAlmacen
+from adapters.asistente.controllers.metricas import Contadores
 from adapters.asistente.gateways.agent_bot_http import AdaptadorAgentBotHttp
 from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
 from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
-from application.asistente.gateways.chatwoot import CanalChatwoot
+from application.asistente.gateways.chatwoot import CanalChatwoot, EstadoChatwoot
 from application.asistente.use_cases.conversar import Conversar
 from application.asistente.use_cases.registrar_lead import (
     RegistradorCotizacion,
@@ -43,18 +45,25 @@ from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
 from infrastructure.fastapi.ip_cliente import IpConfig, ip_del_cliente
 from infrastructure.settings.config import Ajustes
 from infrastructure.sqlite.asistente import RepositorioConversacionesSQLite
+from infrastructure.sqlite.chatwoot import (
+    AlmacenEstadosBotSQLite,
+    ContadoresSQLite,
+    EstadoChatwootSQLite,
+)
 
 log = logging.getLogger("asistente")
 CLAVE_ASISTENTE = "|asistente"
 
 
-def _construir_chatwoot(ajustes: Ajustes) -> CanalChatwoot | None:
+def _construir_chatwoot(
+    ajustes: Ajustes, estado: EstadoChatwoot | None = None
+) -> CanalChatwoot | None:
     if not ajustes.chatwoot_url and not ajustes.chatwoot_inbox_id:
         return None
     if not ajustes.chatwoot_url or not ajustes.chatwoot_inbox_id:
         log.warning("CHATWOOT_URL o CHATWOOT_INBOX_ID incompleto: usando asistente interno")
         return None
-    return AdaptadorChatwootHttp(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id)
+    return AdaptadorChatwootHttp(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id, estado=estado)
 
 
 def _construir_agente_bot(ajustes: Ajustes) -> AdaptadorAgentBotHttp | None:
@@ -157,6 +166,14 @@ def _registrar_lead(
     )
 
 
+def _estado_compartido_bot(ruta: Path) -> EstadoCompartidoBot:
+    """Estado del Agent Bot y contadores en la base SQLite, compartidos entre procesos (T9a)."""
+    return EstadoCompartidoBot(
+        EstadosBotSobreAlmacen(AlmacenEstadosBotSQLite(ruta)),
+        Contadores(ContadoresSQLite(ruta)),
+    )
+
+
 def router_asistente(
     ajustes: Ajustes,
     repo: RepositorioCotizaciones,
@@ -196,11 +213,13 @@ def router_asistente(
 
     modelo_audio = _cargar_modelo_audio(ajustes)
     registrar_lead = _registrar_lead(conversaciones, cotizador, reloj, registrar_cotizacion)
+    # Estado que comparten todos los procesos del servicio (T9a), en la misma base.
+    ruta = ajustes.ruta_base_datos
     return crear_router_asistente(
         conversar,
         admitir,
         cargar_textos(),
-        chatwoot=_construir_chatwoot(ajustes),
+        chatwoot=_construir_chatwoot(ajustes, EstadoChatwootSQLite(ruta)),
         secreto_webhook=ajustes.chatwoot_webhook_secret.get_secret_value(),
         websocket_habilitado=ajustes.asistente_websocket_habilitado,
         audio_habilitado=modelo_audio is not None,
@@ -212,4 +231,5 @@ def router_asistente(
         secreto_agent_bot=ajustes.chatwoot_agent_bot_secret.get_secret_value(),
         metricas_token=ajustes.asistente_metricas_token.get_secret_value(),
         politica=_politica_whatsapp(ajustes),
+        compartido=_estado_compartido_bot(ruta),
     )

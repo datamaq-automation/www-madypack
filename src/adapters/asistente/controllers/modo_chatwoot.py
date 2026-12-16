@@ -28,7 +28,7 @@ def mensaje_chatwoot(
         log.warning("asistente sesion no encontrada sesion=%s", id_[:8])
         return JSONResponse({"ok": False}, status_code=404)
     chatwoot.enviar_mensaje(id_, texto, tipo="incoming")
-    remota = next((r for r, s in chatwoot.remota_a_sesion.items() if s == id_), "-")
+    remota = chatwoot.estado.remota_de(id_) or "-"
     log.info("asistente chatwoot mensaje sesion=%s conversacion=%s", id_[:8], remota)
     return respuesta_sin_bot(id_)
 

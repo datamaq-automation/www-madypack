@@ -11,46 +11,72 @@ from __future__ import annotations
 import hmac
 import threading
 from collections import Counter
+from typing import Protocol
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 
-class Contadores:
-    """Eventos recibidos, respondidos, ignorados por motivo y errores de Chatwoot del Agent Bot."""
+class AlmacenContadores(Protocol):
+    """Cuentas que pueden compartir todos los procesos del servicio (T9a)."""
 
+    def sumar(self, clave: str) -> None: ...
+
+    def leer(self) -> dict[str, int]: ...
+
+
+class _ContadoresMemoria:
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._eventos = 0
-        self._respondidos = 0
-        self._errores_chatwoot = 0
-        self._ignorados: Counter[str] = Counter()
+        self._cuentas: Counter[str] = Counter()
+
+    def sumar(self, clave: str) -> None:
+        with self._lock:
+            self._cuentas[clave] += 1
+
+    def leer(self) -> dict[str, int]:
+        with self._lock:
+            return dict(self._cuentas)
+
+
+class Contadores:
+    """Eventos recibidos, respondidos, ignorados por motivo y errores de Chatwoot del Agent Bot.
+    Con un almacén compartido (SQLite), los números suman todos los procesos."""
+
+    def __init__(self, almacen: AlmacenContadores | None = None) -> None:
+        self._almacen: AlmacenContadores = almacen if almacen is not None else _ContadoresMemoria()
 
     def registrar(self, respondio: bool, motivo: str) -> None:
-        with self._lock:
-            self._eventos += 1
-            if respondio:
-                self._respondidos += 1
-            else:
-                self._ignorados[motivo] += 1
-            if motivo == "error_chatwoot":
-                self._errores_chatwoot += 1
+        self._almacen.sumar("eventos")
+        if respondio:
+            self._almacen.sumar("respondidos")
+        else:
+            self._almacen.sumar(f"ignorado:{motivo}")
+        if motivo == "error_chatwoot":
+            self._almacen.sumar("errores_chatwoot")
 
     def snapshot(self) -> dict[str, object]:
-        with self._lock:
-            return {
-                "eventos": self._eventos,
-                "respondidos": self._respondidos,
-                "errores_chatwoot": self._errores_chatwoot,
-                "ignorados_por_motivo": dict(self._ignorados),
-            }
+        cuentas = self._almacen.leer()
+        prefijo = "ignorado:"
+        return {
+            "eventos": cuentas.get("eventos", 0),
+            "respondidos": cuentas.get("respondidos", 0),
+            "errores_chatwoot": cuentas.get("errores_chatwoot", 0),
+            "ignorados_por_motivo": {
+                clave[len(prefijo) :]: valor
+                for clave, valor in cuentas.items()
+                if clave.startswith(prefijo)
+            },
+        }
 
 
-# Contadores del proceso del Agent Bot (como el log: compartidos por el servicio, no por petición).
+# Contadores del proceso (memoria). En producción se pasa un almacén SQLite compartido.
 CONTADORES_AGENT_BOT = Contadores()
 
 
-def registrar_metricas(router: APIRouter, token: str) -> None:
+def registrar_metricas(
+    router: APIRouter, token: str, contadores: Contadores = CONTADORES_AGENT_BOT
+) -> None:
     """Si hay token, monta GET /api/asistente/metricas con los contadores del Agent Bot."""
     if not token:
         return
@@ -60,4 +86,4 @@ def registrar_metricas(router: APIRouter, token: str) -> None:
         recibido = request.headers.get("x-metricas-token", "")
         if not hmac.compare_digest(recibido.encode("utf-8"), token.encode("utf-8")):
             return JSONResponse({"ok": False}, status_code=404)
-        return JSONResponse(CONTADORES_AGENT_BOT.snapshot())
+        return JSONResponse(contadores.snapshot())
