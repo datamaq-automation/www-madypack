@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 import jinja2
 import yaml
+from markupsafe import Markup
 
 from infrastructure.settings.config import RAIZ_REPO
 
@@ -17,6 +19,7 @@ RAIZ_PLANTILLAS = RAIZ_REPO / "templates"
 RAIZ_CONTENIDO = RAIZ_REPO / "content"
 PAGINA_INICIO = "pages/inicio.html.j2"
 RUTA_INICIO_POR_DEFECTO = RAIZ_REPO / "public" / "index.html"
+RAIZ_JS = RAIZ_REPO / "static" / "js"
 
 
 def cargar_datos_inicio(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]:
@@ -31,6 +34,26 @@ def cargar_datos_inicio(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]
     return datos
 
 
+def mapa_de_modulos_js(raiz_js: Path = RAIZ_JS) -> Markup:
+    """Import map con TODOS los módulos de static/js/, cada uno con ?v=__VERSION__.
+
+    Un módulo ES no hereda el ?v del script que lo importa: su import relativo (`../medicion/x.js`)
+    se resuelve contra la URL del módulo y el import map decide la versión. Si el mapa no lista un
+    módulo, el navegador lo pide sin versión y puede usar una copia vieja (staging, 316e888).
+    Por eso el mapa sale de los archivos y no de una lista a mano. `instalar.sh` reemplaza
+    __VERSION__.
+    """
+    imports: dict[str, str] = {}
+    for ruta in sorted(raiz_js.rglob("*.js")):
+        url = "/assets/js/" + ruta.relative_to(raiz_js).as_posix()
+        imports[url] = url + "?v=__VERSION__"
+    return Markup(
+        '{"imports":'
+        + json.dumps(imports, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        + "}"
+    )
+
+
 def crear_entorno(raiz_plantillas: Path = RAIZ_PLANTILLAS) -> jinja2.Environment:
     """Crea el entorno Jinja2 para plantillas HTML estáticas."""
     entorno = jinja2.Environment(
@@ -39,6 +62,7 @@ def crear_entorno(raiz_plantillas: Path = RAIZ_PLANTILLAS) -> jinja2.Environment
         keep_trailing_newline=True,
     )
     entorno.policies["json.dumps_kwargs"] = {"ensure_ascii": False}
+    entorno.globals["mapa_modulos_js"] = mapa_de_modulos_js
     return entorno
 
 
