@@ -59,6 +59,8 @@ class Ajustes(BaseSettings):
     # Integración con Chatwoot API: vacíos por defecto (fallback 100 % interno en www-madypack).
     chatwoot_url: str = ""
     chatwoot_inbox_id: str = ""
+    # Obligatorio si CHATWOOT_URL e CHATWOOT_INBOX_ID están puestos: es el token que va en la URL
+    # del webhook (/api/asistente/webhook/chatwoot/<token>). Vacío = la ruta no se monta.
     chatwoot_webhook_secret: SecretStr = SecretStr("")
 
     mail_habilitado: bool = False

@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import hmac
 import json
 import logging
@@ -22,13 +21,17 @@ def _transporte_urllib(req: urllib.request.Request, timeout: float) -> tuple[int
         return int(resp.status), resp.read()
 
 
-def verificar_firma_webhook(cuerpo: bytes, firma: str, secreto: str) -> bool:
-    """Valida la firma HMAC-SHA256 del webhook de Chatwoot en tiempo constante."""
-    if not secreto or not firma:
+def verificar_token_webhook(token: str, secreto: str) -> bool:
+    """Compara el token de la URL del webhook con CHATWOOT_WEBHOOK_SECRET, en tiempo constante.
+
+    Chatwoot 4.20.1 firma los webhooks de las bandejas API con el secreto del canal
+    (`channel_api.secret`, sin mostrarlo en la UI) y un timestamp; nuestro receptor no lo
+    usa, así que el secreto viaja en la URL del webhook que se configura en la bandeja.
+    Secreto vacío o token vacío: rechazo.
+    """
+    if not secreto or not token:
         return False
-    limpia = firma.removeprefix("sha256=").strip()
-    esperada = hmac.new(secreto.encode("utf-8"), cuerpo, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(limpia, esperada)
+    return hmac.compare_digest(token.encode("utf-8"), secreto.encode("utf-8"))
 
 
 class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):

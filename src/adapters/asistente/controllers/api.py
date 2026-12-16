@@ -27,7 +27,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from adapters.asistente.controllers.contacto import registrar_ruta_contacto
-from adapters.asistente.gateways.chatwoot_http import verificar_firma_webhook
+from adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
 from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Conversar, Turno
 from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistente
@@ -219,13 +219,31 @@ def _registrar_rutas_chatwoot(
             notificador.desuscribir(id_, cola)
             log.info("asistente ws desconectado sesion=%s", id_[:8])
 
-    @router.post("/webhook/chatwoot")
-    async def webhook_chatwoot(request: Request) -> JSONResponse:
-        cuerpo = await request.body()
-        firma = request.headers.get("x-chatwoot-signature", "")
-        if secreto_webhook and not verificar_firma_webhook(cuerpo, firma, secreto_webhook):
-            log.warning("asistente webhook firma invalida")
+    _registrar_webhook_chatwoot(router, chatwoot, secreto_webhook, notificador)
+
+
+def _registrar_webhook_chatwoot(
+    router: APIRouter,
+    chatwoot: CanalChatwoot | None,
+    secreto_webhook: str,
+    notificador: _NotificadorWs,
+) -> None:
+    # Cerrado por defecto: sin CHATWOOT_WEBHOOK_SECRET la ruta no se monta (404) y el
+    # arranque deja un error en el log.
+    if not secreto_webhook:
+        if chatwoot is not None:
+            log.error(
+                "asistente chatwoot activo sin CHATWOOT_WEBHOOK_SECRET: el webhook "
+                "/api/asistente/webhook/chatwoot/<token> no se monta; configurá el secreto"
+            )
+        return
+
+    @router.post("/webhook/chatwoot/{token}")
+    async def webhook_chatwoot(token: str, request: Request) -> JSONResponse:
+        if not verificar_token_webhook(token, secreto_webhook):
+            log.warning("asistente webhook token invalido")
             return JSONResponse({"ok": False}, status_code=401)
+        cuerpo = await request.body()
         return _procesar_webhook_chatwoot(cuerpo, chatwoot, notificador)
 
 
