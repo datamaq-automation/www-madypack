@@ -5,8 +5,10 @@ Guía para agentes que trabajan en este repo.
 ## Arquitectura
 
 - `public/` y `static/`: onepage estática de El Maizal. HTML en `public/index.html`, activos (CSS, JS, imágenes) en `static/` (publicados bajo `assets/`). Sin build. La medición (GA4 y Meta, con aviso de cookies) vive en `index.html`, bloque `MP_MEDICION`.
-- `src/`: FastAPI con capas `domain/` (reglas puras), `application/` (casos de uso y puertos),
-  `adapters/` (API HTTP, SQLite, SMTP) e `infrastructure/` (configuración, composición, reloj).
+- `src/`: FastAPI con capas `domain/` (reglas puras e interfaces: `repositories.py` y `ports.py`), `application/`
+  (casos de uso, DTOs y mappers), `adapters/` (controladores, presentadores y gateways) e `infrastructure/`
+  (FastAPI, SQLite, configuración y composición). Plantilla y excepciones: `docs/estructura-objetivo.md`;
+  validador: `tests/test_architecture.py`.
   Entrypoint ASGI en `src/main.py`. Jinja2 solo para generación estática de `public/politica-de-privacidad.html` en desarrollo/CI (sin renderizado dinámico en FastAPI). Python 3.12 o superior.
 - `docs/contrato-api.md`: contrato del formulario, decisiones del dueño y supuestos pendientes.
 - No hay PHP en el repo: el formulario es `POST /api/cotizaciones` (FastAPI). El PHP anterior quedó en el historial de git.
@@ -14,8 +16,8 @@ Guía para agentes que trabajan en este repo.
 Reglas de la arquitectura:
 
 - `domain/` no importa nada de FastAPI, SQLite ni SMTP.
-- `application/` depende de puertos (`Protocol`), no de adaptadores concretos.
-- `infrastructure/app.py` es la única composición: arma adaptadores y casos de uso.
+- `application/` depende de interfaces (`Protocol`) definidas en `domain/<ctx>/repositories.py` (persistencia) y `domain/<ctx>/ports.py` (servicios externos), no de adaptadores concretos.
+- La composición (cableado de adaptadores y casos de uso) vive en `infrastructure/composicion/`; la app FastAPI, en `infrastructure/fastapi/app.py`.
 
 ## Comandos
 

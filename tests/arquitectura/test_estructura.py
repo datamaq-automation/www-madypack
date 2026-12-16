@@ -131,6 +131,7 @@ PLANTILLA_DOMINIO = frozenset(
         "value_objects.py",
         "services.py",
         "repositories.py",
+        "ports.py",
         "events.py",
         "exceptions.py",
     }
