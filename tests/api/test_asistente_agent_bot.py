@@ -56,6 +56,9 @@ class _Responder:
         self.enviados.append((conversacion_remota_id, contenido))
         return f"msg-{len(self.enviados)}"
 
+    def etiquetar(self, _conversacion_remota_id: str, _etiqueta: str) -> None:
+        pass
+
 
 class _Notificador:
     def notificar(self, _sesion_id: str, _payload: dict[str, str]) -> None:

@@ -35,6 +35,8 @@ def _texto_del_turno(turno: Turno, textos: dict[str, str]) -> str:
 
 
 # Clave del motor → motivo de la lista configurable (ASISTENTE_MOTIVOS_WHATSAPP).
+ETIQUETA_WHATSAPP = "derivado_whatsapp"
+TEXTO_CONTACTO = "estado_contacto"
 MOTIVO_POR_CLAVE = {
     "derivar_pedido_del_cliente": "pedido_cliente",
     "derivar_fuera_de_catalogo": "fuera_de_catalogo",
@@ -65,6 +67,16 @@ def _atendible(estado: str | None) -> bool:
     return estado is not None and estado != "derivada"
 
 
+@dataclass
+class EstadoBot:
+    """Estado del bot en una conversación de Chatwoot, con política de WhatsApp."""
+
+    motor: str
+    wa_enviado: bool = False
+    # El motor llegó a derivada o cierre: el próximo mensaje arranca una conversación nueva.
+    cerrada: bool = False
+
+
 def procesar_evento(
     evento: dict[str, Any],
     conversar: Conversar,
@@ -72,8 +84,15 @@ def procesar_evento(
     responder: ResponderAgentBot,
     textos: dict[str, str],
     notificador: _NotificadorLike,
+    politica: PoliticaWhatsApp | None = None,
+    estados: dict[str, EstadoBot] | None = None,
 ) -> bool:
-    """Atiende un evento. Devuelve True si el bot respondió."""
+    """Atiende un evento. Devuelve True si el bot respondió.
+
+    Sin `politica`: comportamiento anterior (derivada = silencio, sin enlace de WhatsApp).
+    Con `politica`: al derivar por un motivo de la lista manda el enlace de ventas y la etiqueta,
+    y sigue atendiendo en una conversación nueva del motor.
+    """
     if not _es_mensaje_del_visitante(evento):
         return False
     remota_id = str((evento.get("conversation") or {}).get("id", ""))
@@ -81,15 +100,102 @@ def procesar_evento(
     if not remota_id or not contenido:
         return False
     sesion = chatwoot.remota_a_sesion.get(remota_id)
-    if sesion is None or not _atendible(conversar.estado_actual(sesion)):
+    if sesion is None:
+        return False
+    if politica is None:
+        return _atender_sin_politica(
+            remota_id, sesion, contenido, conversar, chatwoot, responder, textos, notificador
+        )
+    estado = (estados if estados is not None else {}).setdefault(remota_id, EstadoBot(sesion))
+    return _atender_con_politica(
+        remota_id,
+        sesion,
+        contenido,
+        estado,
+        conversar,
+        chatwoot,
+        responder,
+        textos,
+        notificador,
+        politica,
+    )
+
+
+def _atender_sin_politica(
+    remota_id: str,
+    sesion: str,
+    contenido: str,
+    conversar: Conversar,
+    chatwoot: CanalChatwoot,
+    responder: ResponderAgentBot,
+    textos: dict[str, str],
+    notificador: _NotificadorLike,
+) -> bool:
+    if not _atendible(conversar.estado_actual(sesion)):
         return False
     turno = conversar.mensaje(sesion, contenido)
     if turno is None:
         return False
     texto = _texto_del_turno(turno, textos)
+    return _publicar(remota_id, sesion, texto, responder, chatwoot, notificador)
+
+
+def _atender_con_politica(
+    remota_id: str,
+    sesion: str,
+    contenido: str,
+    estado: EstadoBot,
+    conversar: Conversar,
+    chatwoot: CanalChatwoot,
+    responder: ResponderAgentBot,
+    textos: dict[str, str],
+    notificador: _NotificadorLike,
+    politica: PoliticaWhatsApp,
+) -> bool:
+    if estado.cerrada:
+        estado.motor = conversar.iniciar().id
+        estado.cerrada = False
+    turno = conversar.mensaje(estado.motor, contenido)
+    if turno is None:
+        return False
+    estado.cerrada = turno.estado in ("derivada", "cierre")
+    enlace = politica.enlace(remota_id)
+    if turno.respuesta.clave == TEXTO_CONTACTO and estado.wa_enviado:
+        # Ya se derivó a WhatsApp: no se piden los datos otra vez, se repite el enlace.
+        estado.cerrada = True
+        return _publicar(remota_id, sesion, enlace, responder, chatwoot, notificador)
+    texto = _texto_del_turno(turno, textos)
+    motivo = MOTIVO_POR_CLAVE.get(turno.respuesta.clave)
+    if motivo is not None and motivo in politica.motivos:
+        estado.wa_enviado = True
+        return _publicar(
+            remota_id,
+            sesion,
+            f"{texto}\n{enlace}".strip(),
+            responder,
+            chatwoot,
+            notificador,
+            etiqueta=ETIQUETA_WHATSAPP,
+        )
+    return _publicar(remota_id, sesion, texto, responder, chatwoot, notificador)
+
+
+def _publicar(
+    remota_id: str,
+    sesion: str,
+    texto: str,
+    responder: ResponderAgentBot,
+    chatwoot: CanalChatwoot,
+    notificador: _NotificadorLike,
+    etiqueta: str | None = None,
+) -> bool:
+    if not texto:
+        return False
     mensaje_id = responder.responder(remota_id, texto)
     if mensaje_id is None:
         return False
+    if etiqueta is not None:
+        responder.etiquetar(remota_id, etiqueta)
     chatwoot.registrar_mensaje_operador(remota_id, texto, mensaje_id=mensaje_id)
     notificador.notificar(sesion, {"id": mensaje_id, "texto": texto})
     return True
