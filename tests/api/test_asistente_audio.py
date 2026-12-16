@@ -73,6 +73,8 @@ def _app_audio(
 
 def test_audio_apagado_por_defecto_da_404(tmp_path: Path) -> None:
     cliente = _con_asistente(tmp_path)
+    cfg = cliente.get("/api/configuracion").json()
+    assert cfg["audio_habilitado"] is False
     id_ = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
     resp = cliente.post(f"/api/asistente/conversaciones/{id_}/audio", content=b"")
     assert resp.status_code == 404

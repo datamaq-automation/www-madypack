@@ -18,6 +18,8 @@
     <form class="mp-asistente__form">
       <label class="mp-sr-only" for="mp-asistente-texto">Tu mensaje</label>
       <input id="mp-asistente-texto" name="texto" type="text" maxlength="500" autocomplete="off" placeholder="Escribí tu consulta...">
+      <input id="mp-asistente-audio" class="mp-asistente__audio-input" type="file" accept=".wav,audio/wav" hidden>
+      <button type="button" class="mp-btn mp-asistente__audio-btn" aria-label="Enviar audio WAV" hidden>Audio</button>
       <button type="submit" class="mp-btn mp-btn--primary">Enviar</button>
     </form>
   </div>

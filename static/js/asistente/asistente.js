@@ -32,6 +32,10 @@ export function crearConversacion(pedir) {
       if (!limpio || id === null) return { error: true, texto: '', opciones: [], estado: null };
       return respuesta(await pedir(BASE + '/' + encodeURIComponent(id) + '/mensajes', { texto: limpio }));
     },
+    async enviarAudio(archivo) {
+      if (!archivo || id === null) return { error: true, texto: '', opciones: [], estado: null };
+      return respuesta(await pedir(BASE + '/' + encodeURIComponent(id) + '/audio', archivo, 'POST_AUDIO'));
+    },
     async mensajesOperador(desde = 0) {
       if (id === null) return { mensajes: [], siguiente: desde };
       const res = await pedir(BASE + '/' + encodeURIComponent(id) + '/mensajes?desde=' + encodeURIComponent(String(desde)), null, 'GET');
@@ -52,7 +56,11 @@ async function pedirJson(url, cuerpo, metodo = 'POST') {
       headers: { Accept: 'application/json' },
       credentials: 'same-origin'
     };
-    if (metodo !== 'GET') {
+    if (metodo === 'POST_AUDIO') {
+      opciones.method = 'POST';
+      opciones.headers['Content-Type'] = 'audio/wav';
+      opciones.body = cuerpo;
+    } else if (metodo !== 'GET') {
       opciones.headers['Content-Type'] = 'application/json';
       opciones.body = JSON.stringify(cuerpo);
     }
@@ -72,6 +80,8 @@ export function montar(doc, conversacion) {
   const botones = raiz.querySelector('.mp-asistente__opciones');
   const form = raiz.querySelector('form');
   const campo = form.querySelector('input');
+  const audioInput = form.querySelector('.mp-asistente__audio-input');
+  const audioBtn = form.querySelector('.mp-asistente__audio-btn');
   abrir.hidden = false;
 
   // Medición: mpTrack lo publica medicion.js y solo empuja con consentimiento. Sin medición, no hace nada.
@@ -158,7 +168,9 @@ export function montar(doc, conversacion) {
     let usarWs = false;
     try {
       const cfgResp = await globalThis.fetch('/api/configuracion', { headers: { Accept: 'application/json' } });
-      usarWs = Boolean((await cfgResp.json()).asistente_websocket);
+      const cfg = await cfgResp.json();
+      usarWs = Boolean(cfg.asistente_websocket);
+      if (cfg.audio_habilitado && audioBtn && audioInput) audioBtn.hidden = false;
     } catch { /* fallback a polling */ }
     if (!usarWs || !conversacion.id || typeof globalThis.location === 'undefined') {
       iniciarPolling();
@@ -237,6 +249,16 @@ export function montar(doc, conversacion) {
     campo.value = '';
     if (texto.trim()) enviar(texto);
   });
+  if (audioBtn && audioInput && typeof conversacion.enviarAudio === 'function') {
+    audioBtn.addEventListener('click', () => audioInput.click());
+    audioInput.addEventListener('change', async () => {
+      const archivo = audioInput.files && audioInput.files[0];
+      audioInput.value = '';
+      if (!archivo) return;
+      burbuja('[Audio enviado]', 'mp-asistente__burbuja--usuario');
+      mostrar(await conversacion.enviarAudio(archivo));
+    });
+  }
   return { enviar };
 }
 
