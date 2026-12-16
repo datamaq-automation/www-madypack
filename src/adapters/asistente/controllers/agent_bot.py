@@ -12,6 +12,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 from fastapi import APIRouter, Request
@@ -31,6 +32,24 @@ class _NotificadorLike(Protocol):
 def _texto_del_turno(turno: Turno, textos: dict[str, str]) -> str:
     r = turno.respuesta
     return textos.get(r.clave, "").replace("{dato}", r.dato or "")
+
+
+# Clave del motor → motivo de la lista configurable (ASISTENTE_MOTIVOS_WHATSAPP).
+MOTIVO_POR_CLAVE = {
+    "derivar_pedido_del_cliente": "pedido_cliente",
+    "derivar_fuera_de_catalogo": "fuera_de_catalogo",
+    "derivar_sin_precio": "sin_precio",
+    "derivar_no_entiende": "no_entiende",
+    "precio": "precio_con_datos",
+}
+
+
+@dataclass(frozen=True)
+class PoliticaWhatsApp:
+    """Qué motivos dan el enlace de WhatsApp de ventas, y cómo se arma el enlace (ref → URL)."""
+
+    motivos: frozenset[str]
+    enlace: Callable[[str], str]
 
 
 def _es_mensaje_del_visitante(evento: dict[str, Any]) -> bool:

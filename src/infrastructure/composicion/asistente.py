@@ -7,9 +7,11 @@ import json
 import logging
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Request
 
+from adapters.asistente.controllers.agent_bot import PoliticaWhatsApp
 from adapters.asistente.controllers.api import crear_router_asistente
 from adapters.asistente.gateways.agent_bot_http import AdaptadorAgentBotHttp
 from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
@@ -28,6 +30,7 @@ from application.cotizaciones.gateways import (
     RepositorioCotizaciones,
     VerificadorHumano,
 )
+from application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE, WHATSAPP_NUMERO
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     VENTANA_LIMITE,
     Entrada,
@@ -62,6 +65,29 @@ def _construir_agente_bot(ajustes: Ajustes) -> AdaptadorAgentBotHttp | None:
         ajustes.chatwoot_account_id,
         ajustes.chatwoot_bot_token.get_secret_value(),
     )
+
+
+def _enlace_whatsapp_ventas(ref: str) -> str:
+    """Enlace al WhatsApp de ventas con el mensaje precargado y la referencia de la conversación
+    (sin datos personales). Mismo número que url_whatsapp()."""
+    consulta = urlencode(
+        {
+            "phone": WHATSAPP_NUMERO,
+            "text": f"{WHATSAPP_MENSAJE} (ref. MadyBot {ref})",
+            "type": "phone_number",
+            "app_absent": "0",
+            "utm_source": "madybot",
+        },
+        quote_via=quote,
+    )
+    return f"https://api.whatsapp.com/send/?{consulta}"
+
+
+def _politica_whatsapp(ajustes: Ajustes) -> PoliticaWhatsApp:
+    motivos = frozenset(
+        m.strip() for m in ajustes.asistente_motivos_whatsapp.split(",") if m.strip()
+    )
+    return PoliticaWhatsApp(motivos=motivos, enlace=_enlace_whatsapp_ventas)
 
 
 def _cargar_modelo_audio(ajustes: Ajustes) -> ClasificadorHMM | None:

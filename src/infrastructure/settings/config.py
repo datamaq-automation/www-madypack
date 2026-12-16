@@ -68,6 +68,11 @@ class Ajustes(BaseSettings):
     chatwoot_agent_bot_secret: SecretStr = SecretStr("")
     chatwoot_bot_token: SecretStr = SecretStr("")
     chatwoot_account_id: str = ""
+    # Motivos de derivación que dan el enlace de WhatsApp de ventas (lista separada por comas).
+    # Los demás motivos derivan al proveedor tercerizado, sin enlace. El dueño decide la lista.
+    asistente_motivos_whatsapp: str = (
+        "precio_con_datos,fuera_de_catalogo,sin_precio,no_entiende,pedido_cliente"
+    )
 
     mail_habilitado: bool = False
     mail_confirmacion: bool = True
