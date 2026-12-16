@@ -65,7 +65,7 @@ curl -4 -sS -X POST http://127.0.0.1:8001/api/cotizaciones \
   Lo más limpio es probar en staging.
 - **Queda un registro** de la prueba en la base (y, en producción, suma al export y a la medición del día). No hay forma
   de probar un envío válido sin que se guarde; por eso se prueba en staging y no en producción.
-- `GET /api/medidas` y `GET /api/salud` no escriben nada y sirven para comprobar que el servicio está arriba.
+- `GET /api/medidas` y `GET /api/health` no escriben nada y sirven para comprobar que el servicio está arriba.
 
 ## Resumen del texto de privacidad que agrega #133 (en lenguaje simple)
 

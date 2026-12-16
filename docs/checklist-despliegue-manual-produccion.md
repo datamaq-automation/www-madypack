@@ -39,12 +39,12 @@ Un release cualquiera suele traer muchos PR: tratarlo como release grande y leer
 ## Durante
 12. `scripts/desplegar-produccion.sh --verificar-despues [--commit HASH40]` (con la configuración local no hacen falta más
     argumentos). Escribir `DESPLEGAR` solo después de leer commit, asunto y resultado del CI local. El instalador reinicia
-    el servicio y espera que `/api/salud` informe el commit; si falla, **revierte solo** (código 1). Si el despliegue
+    el servicio y espera que `/api/health` informe el commit; si falla, **revierte solo** (código 1). Si el despliegue
     sale bien pero la verificación posterior falla, el código es 4: decidir el rollback.
 
 ## Después
 13. `readlink /opt/apache/madypack/current` = commit desplegado; `systemctl status madypack.service` activo; `curl -4` a la
-    portada y a `/api/salud` (commit esperado, solo local); `scripts/verificar-sitio.sh … --produccion` igual que la línea
+    portada y a `/api/health` (commit esperado, solo local); `scripts/verificar-sitio.sh … --produccion` igual que la línea
     base. Probar 301/410 (`/contacto/`, `/terminos-y-condiciones/`) y que el formulario carga.
     **Indexación (INDEXABLE), solo lectura:** en la salida del despliegue, `indexación generada: INDEXABLE=true`; si dice
     `false` o falta, es un fallo. Después, `robots.txt` sin `Disallow: /` bajo `User-agent: *`, `sitemap.xml` 200 y la portada

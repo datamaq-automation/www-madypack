@@ -31,7 +31,7 @@ Detalle y unidades: `docs/parametros-costos.md`.
 ## Cómo activarlo (cuando el dueño decida)
 1. El dueño carga el YAML real en la PC o en el servidor, nunca por chat, issue, PR ni correo.
 2. Se define `PARAMETROS_COSTOS_RUTA` en el entorno del servicio. **Esto es un cambio de servidor: requiere OK previo del dueño.**
-3. Verificar en el servidor, con `curl -4` a `/api/salud` y a la portada antes y después.
+3. Verificar en el servidor, con `curl -4` a `/api/health` y a la portada antes y después.
 
 ## Qué no cambia
 - No se versiona ningún dato real. El repo no tiene números de costo: la plantilla sigue en `PENDIENTE`, y el test `test_parametros_no_versionados` lo verifica.
