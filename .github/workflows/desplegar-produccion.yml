@@ -56,17 +56,22 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          run_id="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&status=completed" \
-            --jq '[.workflow_runs[] | select(.conclusion == "success")] | .[0].id // ""' 2>/dev/null || true)"
+          # Recorre TODAS las corridas verdes del SHA: el paquete sale de la corrida de push, y una corrida
+          # de pull_request verde puede venir primero sin artefacto.
+          runs_verdes="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&status=completed" \
+            --jq '.workflow_runs[] | select(.conclusion == "success") | .id' 2>/dev/null || true)"
           ci_verde="false"
           paquete_run_id=""
-          if [ -n "$run_id" ]; then
+          if [ -n "$runs_verdes" ]; then
             ci_verde="true"
-            art_id="$(gh api "repos/$REPO/actions/runs/$run_id/artifacts" \
-              --jq ".artifacts[] | select(.name == \"madypack-paquete-$SHA\" and .expired == false) | .id" 2>/dev/null || true)"
-            if [ -n "$art_id" ]; then
-              paquete_run_id="$run_id"
-            fi
+            for run_id in $runs_verdes; do
+              art_id="$(gh api "repos/$REPO/actions/runs/$run_id/artifacts" \
+                --jq ".artifacts[] | select(.name == \"madypack-paquete-$SHA\" and .expired == false) | .id" 2>/dev/null || true)"
+              if [ -n "$art_id" ]; then
+                paquete_run_id="$run_id"
+                break
+              fi
+            done
           fi
           echo "ci_verde=$ci_verde" >> "$GITHUB_OUTPUT"
           echo "paquete_run_id=$paquete_run_id" >> "$GITHUB_OUTPUT"
@@ -91,21 +96,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      # actions/checkout v7.0.1
+      # actions/checkout v7.0.1. Historial completo: empaquetar.sh toma LASTMOD de git log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Armar tar.gz con git archive y SHA256
+          fetch-depth: 0
+      - name: Armar el paquete con scripts/empaquetar.sh (el mismo que el despliegue local)
         run: |
           set -euo pipefail
-          commit="$(git rev-parse HEAD)"
-          tmp="$(mktemp -d)"
-          git archive --format=tar HEAD | tar -xf - -C "$tmp"
-          printf '%s\n' "$commit" > "$tmp/VERSION"
-          nombre="madypack-backend-${commit}.tar.gz"
-          tar -czf "$nombre" -C "$tmp" .
-          sha256sum "$nombre" > "$nombre.sha256"
-          cat "$nombre.sha256"
+          scripts/empaquetar.sh HEAD --salida "$RUNNER_TEMP/paquete"
+          cp "$RUNNER_TEMP"/paquete/madypack-backend-* .
+          cat madypack-backend-*.tar.gz.sha256
       # actions/upload-artifact v7.0.2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
