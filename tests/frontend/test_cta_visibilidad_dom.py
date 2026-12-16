@@ -132,8 +132,8 @@ process.stdout.write(JSON.stringify({
 def _ejecutar_dom(
     tmp_path: Path, cta_filtro: str, *, tiene_asistente: bool, habilitado: str
 ) -> dict[str, Any]:
-    shutil.copy(ASISTENTE_JS, tmp_path / "asistente.js")
-    runner = tmp_path / "runner.mjs"
+    shutil.copytree(RAIZ_REPO / "static" / "js", tmp_path / "js", dirs_exist_ok=True)
+    runner = tmp_path / "js" / "asistente" / "runner.mjs"
     runner.write_text(RUNNER_JS, encoding="utf-8")
     proc = subprocess.run(
         [

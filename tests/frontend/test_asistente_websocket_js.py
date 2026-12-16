@@ -104,13 +104,14 @@ process.stdout.write(JSON.stringify({
 
 
 def _correr(tmp_path: Path, usar_ws: bool) -> dict[str, Any]:
-    shutil.copy(ASISTENTE_JS, tmp_path / "asistente.js")
-    (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
-    runner = tmp_path / "runner.mjs"
+    shutil.copytree(RAIZ_REPO / "static" / "js", tmp_path / "js", dirs_exist_ok=True)
+    (tmp_path / "js" / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+    carpeta = tmp_path / "js" / "asistente"
+    runner = carpeta / "runner.mjs"
     runner.write_text(RUNNER, encoding="utf-8")
     proc = subprocess.run(
         [NODE or "node", str(runner), "true" if usar_ws else "false"],
-        cwd=tmp_path,
+        cwd=carpeta,
         capture_output=True,
         text=True,
         check=True,

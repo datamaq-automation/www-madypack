@@ -1,75 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/* Asistente «Cotizá online» (SPEC 20, etapa 4). Sin dependencias ni scripts de terceros.
- *
- * - crearConversacion(): lógica pura, sin DOM. Habla con /api/asistente y entrega cada respuesta
- *   como {texto, opciones, estado}. Se prueba con Node.
- * - montar(): el adaptador del DOM. Se activa en modo asistido (ES_WHATSAPP=false).
- *
- * Seguridad: todo lo que se muestra va con textContent, nunca como HTML. Un texto vacío (textos
- * sin aprobar) no muestra burbuja; las opciones del catálogo se muestran igual como botones. */
+/* Adaptador DOM del asistente «Cotizá online» (SPEC 20). Sin dependencias de terceros. */
 
-const BASE = '/api/asistente/conversaciones';
+import { esClaveTurnstileValida } from '../cotizacion/validacion.js';
+import { crearConversacion, pedirJson } from './cliente.js';
+import { crearTransporte } from './transporte.js';
 
-export function crearConversacion(pedir) {
-  let id = null;
-  function respuesta(cuerpo) {
-    if (!cuerpo || cuerpo.ok !== true) return { error: true, texto: '', opciones: [], estado: null };
-    id = cuerpo.id;
-    const r = cuerpo.respuesta || {};
-    return {
-      error: false,
-      texto: typeof r.texto === 'string' ? r.texto : '',
-      opciones: Array.isArray(r.opciones) ? r.opciones.map(String) : [],
-      estado: cuerpo.estado
-    };
-  }
-  return {
-    async iniciar(token) {
-      return respuesta(await pedir(BASE, { token: token || '' }));
-    },
-    async decir(texto) {
-      const limpio = String(texto || '').trim().slice(0, 500);
-      if (!limpio || id === null) return { error: true, texto: '', opciones: [], estado: null };
-      return respuesta(await pedir(BASE + '/' + encodeURIComponent(id) + '/mensajes', { texto: limpio }));
-    },
-    async enviarAudio(archivo) {
-      if (!archivo || id === null) return { error: true, texto: '', opciones: [], estado: null };
-      return respuesta(await pedir(BASE + '/' + encodeURIComponent(id) + '/audio', archivo, 'POST_AUDIO'));
-    },
-    async mensajesOperador(desde = 0) {
-      if (id === null) return { mensajes: [], siguiente: desde };
-      const res = await pedir(BASE + '/' + encodeURIComponent(id) + '/mensajes?desde=' + encodeURIComponent(String(desde)), null, 'GET');
-      if (!res || res.ok !== true) return { mensajes: [], siguiente: desde };
-      return {
-        mensajes: Array.isArray(res.mensajes) ? res.mensajes : [],
-        siguiente: typeof res.siguiente === 'number' ? res.siguiente : desde
-      };
-    },
-    get id() { return id; }
-  };
-}
-
-async function pedirJson(url, cuerpo, metodo = 'POST') {
-  try {
-    const opciones = {
-      method: metodo,
-      headers: { Accept: 'application/json' },
-      credentials: 'same-origin'
-    };
-    if (metodo === 'POST_AUDIO') {
-      opciones.method = 'POST';
-      opciones.headers['Content-Type'] = 'audio/wav';
-      opciones.body = cuerpo;
-    } else if (metodo !== 'GET') {
-      opciones.headers['Content-Type'] = 'application/json';
-      opciones.body = JSON.stringify(cuerpo);
-    }
-    const r = await fetch(url, opciones);
-    return await r.json();
-  } catch {
-    return null;
-  }
-}
+export { crearConversacion };
 
 export function montar(doc, conversacion) {
   const raiz = doc.getElementById('mp-asistente');
@@ -84,13 +20,12 @@ export function montar(doc, conversacion) {
   const audioBtn = form.querySelector('.mp-asistente__audio-btn');
   abrir.hidden = false;
 
-  // Medición: mpTrack lo publica medicion.js y solo empuja con consentimiento. Sin medición, no hace nada.
   const registrar = (nombre, datos) => {
     if (typeof globalThis.mpTrack === 'function') globalThis.mpTrack(nombre, datos);
   };
-  let leadRegistrado = false;     // lead_asistente: una vez por conversación
-  let aperturaRegistrada = false; // asistente_abierto: una vez por carga de página
-  let origenApertura;             // ubicacion del .js-whatsapp que abrió el panel, si lo hubo
+  let leadRegistrado = false;
+  let aperturaRegistrada = false;
+  let origenApertura;
   const ubicacionDe = (el) => {
     if (el.classList && el.classList.contains('mp-wa-float')) return 'flotante';
     const sec = el.closest ? el.closest('section[id], header, aside, footer') : null;
@@ -98,7 +33,7 @@ export function montar(doc, conversacion) {
   };
 
   function burbuja(texto, clase) {
-    if (!texto) return;                       // texto sin aprobar: no hay burbuja
+    if (!texto) return;
     const p = doc.createElement('p');
     p.className = 'mp-asistente__burbuja ' + clase;
     p.textContent = texto;
@@ -107,8 +42,6 @@ export function montar(doc, conversacion) {
   function mostrar(r) {
     botones.replaceChildren();
     if (r.error) return;
-    // La cotización queda confirmada cuando el backend llega al estado «cierre». Después sigue
-    // devolviendo «cierre» en cada mensaje, por eso se registra una sola vez.
     if (r.estado === 'cierre' && !leadRegistrado && conversacion.id) {
       leadRegistrado = true;
       registrar('lead_asistente', { transaction_id: String(conversacion.id), form_name: 'asistente' });
@@ -127,75 +60,24 @@ export function montar(doc, conversacion) {
     burbuja(texto, 'mp-asistente__burbuja--cliente');
     mostrar(await conversacion.decir(texto));
   }
-  // Turnstile: misma clave pública y mismo script que el formulario (formulario-config.js). Sin
-  // clave o sin el script, se inicia sin token y decide el backend.
   function conToken(listo) {
     const clave = (globalThis.MP_FORMULARIO || {}).turnstileSitekey || '';
     const caja = raiz.querySelector('.mp-asistente__verificacion');
-    if (!/^[0-9]x[A-Za-z0-9_-]{10,}$/.test(clave) || !globalThis.turnstile || !caja) return listo('');
+    if (!esClaveTurnstileValida(clave) || !globalThis.turnstile || !caja) return listo('');
     caja.hidden = false;
     globalThis.turnstile.render(caja, {
       sitekey: clave,
       language: 'es',
-      callback: (token) => { caja.hidden = true; listo(token); }
+      callback: (token) => { caja.hidden = true; listo(token); },
     });
   }
-  let iniciada = false;
-  let cursorOperador = 0;
-  let temporizador = null;
-  let socket = null;
-  async function consultarOperador() {
-    if (typeof conversacion.mensajesOperador !== 'function' || panel.hidden) return;
-    const res = await conversacion.mensajesOperador(cursorOperador);
-    cursorOperador = res.siguiente;
-    for (const msg of res.mensajes) burbuja(msg.texto, 'mp-asistente__burbuja--asistente');
-  }
-  function iniciarPolling() {
-    if (
-      temporizador !== null
-      || typeof conversacion.mensajesOperador !== 'function'
-      || typeof globalThis.setInterval !== 'function'
-    ) return;
-    temporizador = globalThis.setInterval(consultarOperador, 4000);
-    if (temporizador && typeof temporizador.unref === 'function') temporizador.unref();
-  }
-  async function iniciarTransporte() {
-    if (socket !== null || temporizador !== null) return;
-    let usarWs = false;
-    if (typeof globalThis.fetch === 'function') {
-      try {
-        const cfgResp = await globalThis.fetch('/api/configuracion', { headers: { Accept: 'application/json' } });
-        const cfg = await cfgResp.json();
-        usarWs = Boolean(cfg.asistente_websocket);
-        if (cfg.audio_habilitado && audioBtn && audioInput) audioBtn.hidden = false;
-      } catch { /* fallback a polling */ }
-    }
-    if (!usarWs || !conversacion.id || typeof globalThis.WebSocket !== 'function' || typeof globalThis.location === 'undefined') {
-      iniciarPolling();
-      return;
-    }
-    const proto = globalThis.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const urlWs = proto + '//' + globalThis.location.host + BASE + '/'
-      + encodeURIComponent(conversacion.id) + '/ws?desde=' + encodeURIComponent(String(cursorOperador));
-    try {
-      socket = new globalThis.WebSocket(urlWs);
-      socket.onmessage = (ev) => {
-        try {
-          const msg = JSON.parse(ev.data);
-          if (msg && msg.texto) {
-            cursorOperador += 1;
-            burbuja(msg.texto, 'mp-asistente__burbuja--asistente');
-          }
-        } catch { /* mensaje mal formado ignorado */ }
-      };
-      socket.onerror = () => { if (socket) socket.close(); };
-      socket.onclose = () => { socket = null; iniciarPolling(); };
-    } catch {
-      socket = null;
-      iniciarPolling();
-    }
-  }
-  // En modo asistido (ES_WHATSAPP=false), los disparadores del chat y enlaces de WhatsApp abren el widget propio.
+  const transporte = crearTransporte({
+    conversacion,
+    estaOculto: () => Boolean(panel.hidden),
+    alMensaje: (texto) => burbuja(texto, 'mp-asistente__burbuja--asistente'),
+    alAudioHabilitado: () => { if (audioBtn && audioInput) audioBtn.hidden = false; },
+  });
+
   const conectarApertura = (el, ubicacion) => {
     el.addEventListener('click', (evento) => {
       evento.preventDefault();
@@ -214,6 +96,7 @@ export function montar(doc, conversacion) {
       abrir.setAttribute('aria-expanded', 'false');
     });
   }
+  let iniciada = false;
   abrir.addEventListener('click', () => {
     const abrirPanel = panel.hidden !== false;
     panel.hidden = !abrirPanel;
@@ -226,7 +109,7 @@ export function montar(doc, conversacion) {
     origenApertura = undefined;
     campo.focus();
     if (iniciada) {
-      iniciarTransporte();
+      transporte.iniciar();
       return;
     }
     iniciada = true;
@@ -238,7 +121,7 @@ export function montar(doc, conversacion) {
         return;
       }
       mostrar(r);
-      iniciarTransporte();
+      transporte.iniciar();
     });
   });
   form.addEventListener('submit', (evento) => {

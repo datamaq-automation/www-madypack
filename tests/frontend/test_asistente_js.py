@@ -141,9 +141,10 @@ console.log(JSON.stringify({
 
 @pytest.fixture(scope="module")
 def resultado(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
-    carpeta = tmp_path_factory.mktemp("asistente")
-    shutil.copy(MODULO, carpeta / "asistente.js")
-    (carpeta / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+    raiz_js = tmp_path_factory.mktemp("js")
+    shutil.copytree(RAIZ_REPO / "static" / "js", raiz_js, dirs_exist_ok=True)
+    carpeta = raiz_js / "asistente"
+    (raiz_js / "package.json").write_text('{"type": "module"}', encoding="utf-8")
     (carpeta / "prueba.js").write_text(PRUEBA, encoding="utf-8")
     salida = subprocess.run(
         [str(NODE), "prueba.js"], cwd=carpeta, capture_output=True, text=True, check=True
