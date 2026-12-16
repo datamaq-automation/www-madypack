@@ -36,17 +36,28 @@ class FiltroPollingAsistente(logging.Filter):
         )
 
 
+def _enmascarar(valor: object) -> object:
+    """Enmascara el token si el valor lo contiene (httpx pasa la URL como objeto, no como str).
+    Si no lo contiene, devuelve el valor original sin cambios."""
+    if valor is None or isinstance(valor, int | float):
+        return valor
+    texto = str(valor)
+    return _RUTA_WEBHOOK_TOKEN.sub(r"\1***", texto) if _RUTA_WEBHOOK_TOKEN.search(texto) else valor
+
+
 class FiltroTokenWebhook(logging.Filter):
     """Reemplaza el token de la ruta del webhook de Chatwoot por «***» antes de escribir.
 
-    uvicorn.access escribe la ruta completa; el resto de los logs de la app no la incluyen.
+    uvicorn.access escribe la ruta completa en `args` (una tupla de 5 valores que su formateador
+    desempaqueta): se enmascara cada valor sin cambiar la forma de `args`. Los logs de la app
+    traen el texto ya armado en `msg`: se enmascara ahí solo si no hay `args`.
     """
 
     def filter(self, record: logging.LogRecord) -> bool:
-        mensaje = record.getMessage()
-        if _RUTA_WEBHOOK_TOKEN.search(mensaje):
-            record.msg = _RUTA_WEBHOOK_TOKEN.sub(r"\1***", mensaje)
-            record.args = ()
+        if isinstance(record.args, tuple) and record.args:
+            record.args = tuple(_enmascarar(valor) for valor in record.args)
+        elif isinstance(record.msg, str):
+            record.msg = _enmascarar(record.msg)
         return True
 
 
