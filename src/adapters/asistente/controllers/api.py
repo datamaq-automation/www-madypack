@@ -129,7 +129,7 @@ def crear_router_asistente(
     _registrar_rutas_chatwoot(router, chatwoot, secreto_webhook, notificador, websocket_habilitado)
     if registrar_lead is not None:
         obtener_ip = extraer_ip or (lambda req: req.client.host if req.client else "")
-        registrar_ruta_contacto(router, registrar_lead, obtener_ip, _json, textos)
+        registrar_ruta_contacto(router, registrar_lead, obtener_ip, _json, textos, chatwoot)
     if audio_habilitado:
         _registrar_ruta_audio(router, conversar, textos, chatwoot, modelo_audio, umbral_audio)
     return router
