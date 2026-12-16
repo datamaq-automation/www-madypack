@@ -21,10 +21,13 @@ RUNNER = r"""
 import { montar } from './asistente.js';
 
 const usarWs = process.argv[2] === 'true';
+const chatwootActivo = process.argv[3] !== 'false';
 const intervalos = [];
 const sockets = [];
 globalThis.location = { protocol: 'https:', host: 'madypack.com.ar' };
-globalThis.fetch = async () => ({ json: async () => ({ asistente_websocket: usarWs }) });
+globalThis.fetch = async () => ({
+  json: async () => ({ asistente_websocket: usarWs, chatwoot_activo: chatwootActivo }),
+});
 globalThis.setInterval = (fn, ms) => {
   const t = { fn, ms, unref() {} };
   intervalos.push(t);

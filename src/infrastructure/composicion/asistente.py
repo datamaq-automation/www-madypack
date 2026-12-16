@@ -35,19 +35,16 @@ CLAVE_ASISTENTE = "|asistente"
 
 
 def _construir_chatwoot(ajustes: Ajustes) -> CanalChatwoot | None:
-    if not ajustes.chatwoot_habilitado:
+    if not ajustes.chatwoot_url and not ajustes.chatwoot_inbox_id:
         return None
     if not ajustes.chatwoot_url or not ajustes.chatwoot_inbox_id:
-        log.warning(
-            "CHATWOOT_HABILITADO=true sin CHATWOOT_URL o CHATWOOT_INBOX_ID: "
-            "usando asistente interno"
-        )
+        log.warning("CHATWOOT_URL o CHATWOOT_INBOX_ID incompleto: usando asistente interno")
         return None
     return AdaptadorChatwootHttp(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id)
 
 
 def _cargar_modelo_audio(ajustes: Ajustes) -> ClasificadorHMM | None:
-    if not ajustes.asistente_audio_habilitado or not ajustes.asistente_audio_modelo_ruta:
+    if not ajustes.asistente_audio_modelo_ruta:
         return None
     ruta = Path(ajustes.asistente_audio_modelo_ruta)
     if not ruta.is_file():
@@ -91,6 +88,7 @@ def router_asistente(
             return 422
         return None
 
+    modelo_audio = _cargar_modelo_audio(ajustes)
     return crear_router_asistente(
         conversar,
         admitir,
@@ -98,7 +96,7 @@ def router_asistente(
         chatwoot=_construir_chatwoot(ajustes),
         secreto_webhook=ajustes.chatwoot_webhook_secret.get_secret_value(),
         websocket_habilitado=ajustes.asistente_websocket_habilitado,
-        audio_habilitado=ajustes.asistente_audio_habilitado,
-        modelo_audio=_cargar_modelo_audio(ajustes),
+        audio_habilitado=modelo_audio is not None,
+        modelo_audio=modelo_audio,
         umbral_audio=ajustes.asistente_audio_umbral_confianza,
     )

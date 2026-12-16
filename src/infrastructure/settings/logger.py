@@ -21,6 +21,18 @@ class FiltroRequestId(logging.Filter):
         return True
 
 
+class FiltroPollingAsistente(logging.Filter):
+    """Silencia del access log el polling 200 repetitivo de mensajes de operador."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        mensaje = record.getMessage()
+        return not (
+            '"GET /api/asistente/conversaciones/' in mensaje
+            and "/mensajes" in mensaje
+            and " 200" in mensaje
+        )
+
+
 def resolver_nivel(nivel: str) -> int:
     """Convierte el nombre de nivel (case-insensitive) a constante de `logging`."""
     nombre = nivel.strip().upper()
@@ -36,3 +48,6 @@ def configurar_logging(nivel: str = "INFO") -> None:
     for manejador in logging.getLogger().handlers:
         if not any(isinstance(f, FiltroRequestId) for f in manejador.filters):
             manejador.addFilter(filtro)
+    acceso = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, FiltroPollingAsistente) for f in acceso.filters):
+        acceso.addFilter(FiltroPollingAsistente())

@@ -24,14 +24,17 @@ export function crearTransporte({ conversacion, estaOculto, alMensaje, alAudioHa
   async function iniciar() {
     if (socket !== null || temporizador !== null) return;
     let usarWs = false;
+    let chatwootActivo = false;
     if (typeof globalThis.fetch === 'function') {
       try {
         const cfgResp = await globalThis.fetch('/api/configuracion', { headers: { Accept: 'application/json' } });
         const cfg = await cfgResp.json();
         usarWs = Boolean(cfg.asistente_websocket);
+        chatwootActivo = Boolean(cfg.chatwoot_activo);
         if (cfg.audio_habilitado) alAudioHabilitado();
-      } catch { /* fallback a polling */ }
+      } catch { /* fallback sin operador */ }
     }
+    if (!chatwootActivo) return;
     if (!usarWs || !conversacion.id || typeof globalThis.WebSocket !== 'function' || typeof globalThis.location === 'undefined') {
       iniciarPolling();
       return;
