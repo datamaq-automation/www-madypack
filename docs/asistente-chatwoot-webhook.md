@@ -68,3 +68,46 @@ Hay que rotarlo si se sospecha que se filtró, o si aparece en un log sin enmasc
    tiene que dar 404 (sin token valido la ruta no responde con datos).
 
 Entre el paso 2 y el 4, el webhook viejo responde 401. Conviene hacer los pasos 2 a 4 seguidos.
+
+## Pruebas locales con Chatwoot y ngrok
+
+Para probar el flujo del chat (mensaje del sitio → Chatwoot → respuesta del operador → webhook) sin
+tocar staging ni producción. Condiciones:
+
+- **Solo datos de prueba.** Nada de datos reales de clientes en la bandeja de pruebas.
+- **El túnel, encendido solo mientras se prueba.** Apagarlo al terminar.
+- **El dominio de ngrok no va en el repo** (es público). En este documento aparece como `<dominio-ngrok>`.
+- **Token propio**, distinto del de staging y del de producción.
+
+Pasos:
+
+1. En Chatwoot (chat.madypack.com.ar), crear una bandeja **API** llamada «pruebas locales». Anotar su
+   *Inbox Identifier* (`<id-bandeja-pruebas>`).
+2. Generar un token de pruebas: `openssl rand -hex 32` (`<token-pruebas>`).
+3. En el `.env` de la raíz del repo (no versionado):
+
+       ES_WHATSAPP=false
+       ASISTENTE_WEBSOCKET_HABILITADO=true
+       CHATWOOT_URL=https://chat.madypack.com.ar
+       CHATWOOT_INBOX_ID=<id-bandeja-pruebas>
+       CHATWOOT_WEBHOOK_SECRET=<token-pruebas>
+
+4. Arrancar el backend: `./run.sh dev`. Escucha en `127.0.0.1:8000` (`--puerto N` cambia el puerto).
+   Con `ES_WHATSAPP=false`, `./run.sh dev` regenera la copia del sitio con el chat montado; si se cambia
+   `ES_WHATSAPP`, volver a correrlo.
+5. Abrir el túnel con el dominio fijo de la cuenta de ngrok:
+
+       ngrok http 8000 --url=<dominio-ngrok>
+
+   ngrok se conecta a `localhost` del equipo, así que llega a `127.0.0.1:8000` aunque el backend no escuche
+   en otra interfaz. Esto **no se verificó de punta a punta** al escribir este documento; la primera prueba
+   lo confirma (un 200 en `https://<dominio-ngrok>/api/health` antes de configurar Chatwoot).
+6. En la bandeja de pruebas, poner la **Webhook URL**:
+
+       https://<dominio-ngrok>/api/asistente/webhook/chatwoot/<token-pruebas>
+
+7. Probar: abrir el chat en `http://127.0.0.1:8000`, escribir, responder desde Chatwoot y ver la respuesta en el
+   chat. Un 401 en el log de `./run.sh dev` indica un token distinto del configurado en el paso 3.
+
+Al terminar: cortar ngrok (Ctrl+C), borrar `<token-pruebas>` de la Webhook URL de la bandeja de pruebas y
+no reutilizar ese token en staging ni producción.
