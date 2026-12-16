@@ -13,7 +13,10 @@ export const MOTIVOS_WHATSAPP = [
   'pedido_cliente',
 ];
 const BASE = 'https://api.whatsapp.com/send/';
-const EXPRESION = /https:\/\/api\.whatsapp\.com\/send\/\?[^\s]+/g;
+// Enlaces de WhatsApp que el bot puede dejar en el texto: api.whatsapp.com y wa.me.
+const EXPRESION = /https:\/\/(?:api\.whatsapp\.com\/send\/\?|wa\.me\/)[^\s]+/g;
+/* Texto corto con el que el widget muestra el enlace. El href (y sus UTM) no cambia. */
+export const TEXTO_ENLACE_WHATSAPP = 'Escribinos por WhatsApp';
 
 function url(href) {
   try {

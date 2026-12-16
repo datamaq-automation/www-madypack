@@ -7,7 +7,7 @@ import { crearConversacion, pedirJson } from './cliente.js';
 import { atribucionDesdeUrl, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
 import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
-import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto } from '../medicion/whatsapp-madybot.js';
+import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
 
 export { crearConversacion };
 
@@ -62,7 +62,7 @@ export function montar(doc, conversacion) {
     a.href = href;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
-    a.textContent = href;
+    a.textContent = TEXTO_ENLACE_WHATSAPP;
     if (esEnlaceDeMadybot(href)) {
       a.addEventListener('click', () => registrar(EVENTO_WHATSAPP_MADYBOT, { motivo: motivoDelEnlace(href) }));
     }

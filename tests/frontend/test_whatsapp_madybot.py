@@ -154,3 +154,20 @@ def test_el_widget_solo_registra_el_clic_en_enlaces_de_madybot() -> None:
     assert "if (esEnlaceDeMadybot(href))" in asistente
     assert "registrar(EVENTO_WHATSAPP_MADYBOT" in asistente
     assert "partes.some((parte) => parte.tipo === 'enlace')" in asistente
+
+
+def test_el_enlace_de_wa_me_tambien_se_muestra_como_enlace(tmp_path: Path) -> None:
+    texto = "Escribinos: https://wa.me/541125794649?text=Hola"
+    partes = _logica(tmp_path, [], texto)["partes"]
+    assert partes == [
+        {"tipo": "texto", "valor": "Escribinos: "},
+        {"tipo": "enlace", "valor": "https://wa.me/541125794649?text=Hola"},
+    ]
+
+
+def test_el_widget_muestra_texto_corto_y_conserva_el_href() -> None:
+    asistente = (RAIZ_REPO / "static" / "js" / "asistente" / "asistente.js").read_text(
+        encoding="utf-8"
+    )
+    assert "a.textContent = TEXTO_ENLACE_WHATSAPP;" in asistente
+    assert "a.href = href;" in asistente
