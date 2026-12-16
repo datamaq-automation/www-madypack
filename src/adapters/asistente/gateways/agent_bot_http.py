@@ -40,6 +40,30 @@ class AdaptadorAgentBotHttp:
         self._transporte = transporte
         self._timeout = timeout_seg
 
+    def etiquetar(self, conversacion_remota_id: str, etiqueta: str) -> None:
+        """POST .../conversations/{id}/labels (config/routes.rb:219, label_concern.rb:2-4)."""
+        url = (
+            f"{self._base}/api/v1/accounts/{self._cuenta}"
+            f"/conversations/{conversacion_remota_id}/labels"
+        )
+        cuerpo = json.dumps({"labels": [etiqueta]}).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=cuerpo,
+            headers={
+                **CABECERAS_BASE,
+                "Content-Type": "application/json",
+                "api_access_token": self._token,
+            },
+            method="POST",
+        )
+        try:
+            self._transporte(req, self._timeout)
+        except Exception:
+            log.exception(
+                "agent bot: no se pudo etiquetar la conversación %s", conversacion_remota_id
+            )
+
     def responder(self, conversacion_remota_id: str, contenido: str) -> str | None:
         if not contenido:
             return None

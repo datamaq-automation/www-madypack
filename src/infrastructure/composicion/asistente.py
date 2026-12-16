@@ -11,7 +11,7 @@ from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Request
 
-from adapters.asistente.controllers.agent_bot import PoliticaWhatsApp
+from adapters.asistente.controllers.agent_bot import ConfiguracionAgenteBot, PoliticaWhatsApp
 from adapters.asistente.controllers.api import crear_router_asistente
 from adapters.asistente.gateways.agent_bot_http import AdaptadorAgentBotHttp
 from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
@@ -57,19 +57,24 @@ def _construir_chatwoot(ajustes: Ajustes) -> CanalChatwoot | None:
     return AdaptadorChatwootHttp(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id)
 
 
-def _construir_agente_bot(ajustes: Ajustes) -> AdaptadorAgentBotHttp | None:
+def _configuracion_agente_bot(ajustes: Ajustes) -> ConfiguracionAgenteBot | None:
     if not (ajustes.chatwoot_url and ajustes.chatwoot_account_id and ajustes.chatwoot_bot_token):
         return None
-    return AdaptadorAgentBotHttp(
+    responder = AdaptadorAgentBotHttp(
         ajustes.chatwoot_url,
         ajustes.chatwoot_account_id,
         ajustes.chatwoot_bot_token.get_secret_value(),
     )
+    return ConfiguracionAgenteBot(
+        secreto=ajustes.chatwoot_agent_bot_secret.get_secret_value(),
+        responder=responder,
+        politica=_politica_whatsapp(ajustes),
+    )
 
 
 def _enlace_whatsapp_ventas(ref: str) -> str:
-    """Enlace al WhatsApp de ventas con el mensaje precargado y la referencia de la conversación
-    (sin datos personales). Mismo número que url_whatsapp()."""
+    """Enlace al WhatsApp de ventas del sitio con el mensaje precargado y la referencia de la
+    conversación (sin datos personales). Mismo número que url_whatsapp()."""
     consulta = urlencode(
         {
             "phone": WHATSAPP_NUMERO,
@@ -199,6 +204,5 @@ def router_asistente(
         umbral_audio=ajustes.asistente_audio_umbral_confianza,
         registrar_lead=registrar_lead,
         extraer_ip=extraer_ip,
-        agente_bot=_construir_agente_bot(ajustes),
-        secreto_agent_bot=ajustes.chatwoot_agent_bot_secret.get_secret_value(),
+        agente_bot=_configuracion_agente_bot(ajustes),
     )

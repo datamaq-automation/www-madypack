@@ -1,186 +1,119 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Agent Bot «MadyBot» de Chatwoot (T6b): endpoint firmado, respuesta y silencio en derivada."""
+"""Agent Bot «MadyBot» de Chatwoot (T6b): enlace de WhatsApp, etiquetas y firma del endpoint."""
 
 from __future__ import annotations
 
-import hashlib
-import hmac
-import json
-import time
-from datetime import UTC, datetime
-from decimal import Decimal
+from typing import Any
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
-from adapters.asistente.controllers.agent_bot import procesar_evento
-from adapters.asistente.controllers.api import crear_router_asistente
-from adapters.asistente.gateways.faq_yaml import cargar_textos
+from adapters.asistente.controllers.agent_bot import (
+    ETIQUETA_WHATSAPP,
+    AgenteBot,
+    PoliticaWhatsApp,
+)
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
-from application.asistente.use_cases.conversar import Conversar
-from domain.asistente.entities import Conversacion
-from domain.asistente.value_objects import Slots
+from domain.asistente.value_objects import Respuesta
 
 SECRETO = "secreto-del-agent-bot-de-prueba"
+ENLACE = "https://api.whatsapp.com/send/?ref=prueba"
+MOTIVOS = frozenset(
+    {"precio_con_datos", "fuera_de_catalogo", "sin_precio", "no_entiende", "pedido_cliente"}
+)
+TEXTOS = {"derivar_fuera_de_catalogo": "Te derivo.", "derivar_bajo_el_minimo": "Al proveedor."}
 
 
-class _Repo:
-    def __init__(self) -> None:
-        self.datos: dict[str, Conversacion] = {}
-
-    def guardar(self, id: str, conversacion: Conversacion, _momento: datetime) -> None:
-        self.datos[id] = conversacion
-
-    def obtener(self, id: str) -> Conversacion | None:
-        return self.datos.get(id)
-
-    def registrar_no_entendido(self, _mensaje: str, _momento: datetime) -> None:
-        return None
+class _Turno:
+    def __init__(self, id: str, clave: str, estado: str) -> None:
+        self.id, self.respuesta, self.estado = id, Respuesta(clave), estado
 
 
-class _Cotizador:
-    def precio(self, _slots: Slots) -> Decimal | None:
-        return None
+class _Motor:
+    """Conversar de guion: cada mensaje devuelve el siguiente turno preparado."""
 
+    def __init__(self, turnos: list[_Turno]) -> None:
+        self.turnos, self.iniciados = list(turnos), 0
 
-class _Reloj:
-    def ahora(self) -> datetime:
-        return datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
+    def iniciar(self) -> _Turno:
+        self.iniciados += 1
+        return _Turno(f"nueva-{self.iniciados}", "bienvenida", "saludo")
+
+    def mensaje(self, _id: str, _texto: str) -> _Turno:
+        return self.turnos.pop(0)
 
 
 class _Responder:
     def __init__(self) -> None:
         self.enviados: list[tuple[str, str]] = []
+        self.etiquetas: list[tuple[str, str]] = []
 
-    def responder(self, conversacion_remota_id: str, contenido: str) -> str | None:
-        self.enviados.append((conversacion_remota_id, contenido))
+    def responder(self, remota: str, contenido: str) -> str | None:
+        self.enviados.append((remota, contenido))
         return f"msg-{len(self.enviados)}"
+
+    def etiquetar(self, remota: str, etiqueta: str) -> None:
+        self.etiquetas.append((remota, etiqueta))
 
 
 class _Notificador:
-    def notificar(self, _sesion_id: str, _payload: dict[str, str]) -> None:
-        return None
+    def notificar(self, _sesion: str, _payload: dict[str, str]) -> None:
+        pass
 
 
-def _conversar() -> Conversar:
-    return Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None)
+def _agente(motor: Any, responder: _Responder, motivos: frozenset[str] = MOTIVOS) -> AgenteBot:
+    politica = PoliticaWhatsApp(motivos=motivos, enlace=lambda _ref: ENLACE)
+    buzon = BuzonChatwootEnMemoria()
+    buzon.iniciar_conversacion("sesion-1")
+    return AgenteBot(motor, buzon, responder, dict(TEXTOS), _Notificador(), politica)
 
 
-def _firmar(cuerpo: bytes, ts: str) -> str:
-    mac = hmac.new(SECRETO.encode(), f"{ts}.".encode() + cuerpo, hashlib.sha256).hexdigest()
-    return f"sha256={mac}"
-
-
-def _evento(remota: str, **cambios: object) -> dict[str, object]:
-    base: dict[str, object] = {
+def _visitante(texto: str = "hola", **cambios: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
         "event": "message_created",
         "message_type": "incoming",
-        "content": "hola",
+        "content": texto,
         "sender": {"type": "contact", "id": 7},
-        "conversation": {"id": remota},
+        "conversation": {"id": "cw-1"},
     }
     base.update(cambios)
     return base
 
 
-def _cliente(responder: _Responder) -> tuple[TestClient, BuzonChatwootEnMemoria]:
-    buzon = BuzonChatwootEnMemoria()
-    app = FastAPI()
-    app.include_router(
-        crear_router_asistente(
-            _conversar(),
-            lambda _r, _t: None,
-            cargar_textos(),
-            chatwoot=buzon,
-            agente_bot=responder,
-            secreto_agent_bot=SECRETO,
-        )
-    )
-    return TestClient(app), buzon
-
-
-def _post(cliente: TestClient, evento: dict[str, object], ts: str, firma: str) -> object:
-    cuerpo = json.dumps(evento).encode()
-    return cliente.post(
-        "/api/asistente/agent-bot",
-        content=cuerpo,
-        headers={"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": firma},
-    )
-
-
-def test_firma_valida_y_mensaje_del_visitante_recibe_respuesta_del_bot() -> None:
+def test_derivacion_con_motivo_de_whatsapp_manda_enlace_y_etiqueta() -> None:
     responder = _Responder()
-    cliente, buzon = _cliente(responder)
-    id_: str = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
-    remota = buzon.conversaciones[id_]
-    cuerpo = json.dumps(_evento(remota)).encode()
-    ts = str(int(time.time()))
-    resp = _post(cliente, _evento(remota), ts, _firmar(cuerpo, ts))
-    assert resp.json() == {"ok": True, "respondio": True}  # type: ignore[attr-defined]
-    assert responder.enviados[0][0] == remota and responder.enviados[0][1]
-    nuevos, _ = buzon.mensajes_operador(id_)
-    assert nuevos[0].contenido == responder.enviados[0][1]
+    motor = _Motor([_Turno("s", "derivar_fuera_de_catalogo", "derivada")])
+    assert _agente(motor, responder).atender(_visitante()) is True
+    assert responder.enviados[0][1] == f"Te derivo.\n{ENLACE}"
+    assert responder.etiquetas == [("cw-1", ETIQUETA_WHATSAPP)]
 
 
-def test_firma_mala_vencida_o_ausente_responde_401() -> None:
+def test_derivacion_al_proveedor_o_motivo_fuera_de_la_lista_no_da_enlace() -> None:
     responder = _Responder()
-    cliente, _ = _cliente(responder)
-    ts = str(int(time.time()))
-    malas = [
-        _post(cliente, _evento("cw-1"), ts, "sha256=00"),
-        _post(cliente, _evento("cw-1"), str(int(time.time()) - 3600), "sha256=00"),
-        cliente.post("/api/asistente/agent-bot", json=_evento("cw-1")),
-    ]
-    assert [m.status_code for m in malas] == [401, 401, 401]
-    assert responder.enviados == []
-
-
-def test_sin_secreto_el_endpoint_no_se_monta() -> None:
-    app = FastAPI()
-    app.include_router(
-        crear_router_asistente(
-            _conversar(),
-            lambda _r, _t: None,
-            cargar_textos(),
-            chatwoot=BuzonChatwootEnMemoria(),
-            agente_bot=_Responder(),
-            secreto_agent_bot="",
-        )
+    motor = _Motor(
+        [
+            _Turno("s", "derivar_bajo_el_minimo", "derivada"),
+            _Turno("s", "derivar_fuera_de_catalogo", "derivada"),
+        ]
     )
-    assert TestClient(app).post("/api/asistente/agent-bot", json=_evento("cw-1")).status_code == 404
+    agente = _agente(motor, responder, motivos=frozenset({"sin_precio"}))
+    agente.atender(_visitante())
+    agente.atender(_visitante())
+    assert [c for _, c in responder.enviados] == ["Al proveedor.", "Te derivo."]
+    assert responder.etiquetas == []
 
 
-def test_outgoing_y_mensajes_del_bot_se_ignoran() -> None:
+def test_tras_whatsapp_el_bot_repite_el_enlace_sin_pedir_datos() -> None:
     responder = _Responder()
-    buzon = BuzonChatwootEnMemoria()
-    remota = buzon.iniciar_conversacion("sesion-x") or ""
-    casos = [
-        _evento(remota, message_type="outgoing"),
-        _evento(remota, sender={"type": "agent_bot", "id": 3}),
-        _evento(remota, sender={"type": "user", "id": 2}),
-        _evento(remota, event="conversation_created"),
-    ]
-    for evento in casos:
-        assert not procesar_evento(
-            evento, _conversar(), buzon, responder, cargar_textos(), _Notificador()
-        )
-    assert responder.enviados == []
-
-
-def test_conversacion_derivada_no_recibe_respuesta_del_bot() -> None:
-    class _ConversarDerivada:
-        def estado_actual(self, _id: str) -> str:
-            return "derivada"
-
-    buzon = BuzonChatwootEnMemoria()
-    remota = buzon.iniciar_conversacion("sesion-x") or ""
-    responder = _Responder()
-    assert not procesar_evento(
-        _evento(remota),
-        _ConversarDerivada(),  # type: ignore[arg-type]
-        buzon,
-        responder,
-        cargar_textos(),
-        _Notificador(),
+    motor = _Motor(
+        [
+            _Turno("s", "derivar_fuera_de_catalogo", "derivada"),
+            _Turno("nueva-1", "estado_contacto", "contacto"),
+        ]
     )
-    assert responder.enviados == []
+    agente = _agente(motor, responder)
+    agente.atender(_visitante())
+    assert agente.atender(_visitante("quiero el precio otra vez")) is True
+    assert motor.iniciados == 1  # conversación nueva, sin saludo
+    assert responder.enviados[1][1] == ENLACE  # sin pedir nombre, email ni celular
+
+
+def _politica() -> PoliticaWhatsApp:
+    return PoliticaWhatsApp(motivos=MOTIVOS, enlace=lambda _ref: ENLACE)

@@ -132,3 +132,7 @@ class ResponderAgentBot(Protocol):
     def responder(self, conversacion_remota_id: str, contenido: str) -> str | None:
         """Publica la respuesta del bot y devuelve el id del mensaje creado, o None si falló."""
         ...
+
+    def etiquetar(self, conversacion_remota_id: str, etiqueta: str) -> None:
+        """Agrega una etiqueta a la conversación (estado del bot que sobrevive reinicios)."""
+        ...

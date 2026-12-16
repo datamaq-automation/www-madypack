@@ -26,7 +26,10 @@ from fastapi import APIRouter, Body, Query, Request, WebSocket, WebSocketDisconn
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from adapters.asistente.controllers.agent_bot import registrar_agent_bot_si_hay
+from adapters.asistente.controllers.agent_bot import (
+    ConfiguracionAgenteBot,
+    registrar_agent_bot_si_hay,
+)
 from adapters.asistente.controllers.contacto import registrar_ruta_contacto
 from adapters.asistente.controllers.modo_chatwoot import (
     inicio_chatwoot,
@@ -34,7 +37,7 @@ from adapters.asistente.controllers.modo_chatwoot import (
     respuesta_sin_bot,
 )
 from adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
-from application.asistente.gateways.chatwoot import CanalChatwoot, ResponderAgentBot
+from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Conversar, Turno
 from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistente
 from domain.asistente.espectro import extraer_mfcc
@@ -102,8 +105,7 @@ def crear_router_asistente(
     umbral_audio: float = 0.65,
     registrar_lead: RegistrarLeadAsistente | None = None,
     extraer_ip: Callable[[Request], str] | None = None,
-    agente_bot: ResponderAgentBot | None = None,
-    secreto_agent_bot: str = "",
+    agente_bot: ConfiguracionAgenteBot | None = None,
 ) -> APIRouter:
     textos = dict(textos or {})
     router = APIRouter(prefix="/api/asistente")
@@ -136,9 +138,7 @@ def crear_router_asistente(
         return _json(turno, textos)
 
     _registrar_rutas_chatwoot(router, chatwoot, secreto_webhook, notificador, websocket_habilitado)
-    registrar_agent_bot_si_hay(
-        router, secreto_agent_bot, conversar, chatwoot, agente_bot, textos, notificador
-    )
+    registrar_agent_bot_si_hay(router, agente_bot, conversar, chatwoot, textos, notificador)
     if registrar_lead is not None:
         obtener_ip = extraer_ip or (lambda req: req.client.host if req.client else "")
         registrar_ruta_contacto(router, registrar_lead, obtener_ip, _json, textos, chatwoot)
