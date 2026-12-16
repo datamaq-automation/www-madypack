@@ -5,6 +5,11 @@ export const BASE_ASISTENTE = '/api/asistente/conversaciones';
 
 export function crearConversacion(pedir) {
   let id = null;
+  // Se resuelve cuando termina `iniciar` (con sesión o con error). Un mensaje que llega antes
+  // espera aquí: si no, se descartaba con error mientras /conversaciones seguía en vuelo (staging).
+  let iniciado = false;
+  let terminoInicio;
+  const inicioTerminado = new Promise((resolver) => { terminoInicio = resolver; });
   function respuesta(cuerpo) {
     if (!cuerpo || cuerpo.ok !== true) return { error: true, texto: '', opciones: [], estado: null };
     id = cuerpo.id;
@@ -16,19 +21,32 @@ export function crearConversacion(pedir) {
       estado: cuerpo.estado,
     };
   }
+  async function sesionLista() {
+    if (id === null && iniciado) await inicioTerminado;
+    return id;
+  }
   return {
     async iniciar(token) {
-      return respuesta(await pedir(BASE_ASISTENTE, { token: token || '' }));
+      iniciado = true;
+      try {
+        return respuesta(await pedir(BASE_ASISTENTE, { token: token || '' }));
+      } finally {
+        terminoInicio();
+      }
     },
     async decir(texto) {
       const limpio = String(texto || '').trim().slice(0, 500);
-      if (!limpio || id === null) return { error: true, texto: '', opciones: [], estado: null };
-      const url = BASE_ASISTENTE + '/' + encodeURIComponent(id) + '/mensajes';
+      if (!limpio) return { error: true, texto: '', opciones: [], estado: null };
+      const sesion = await sesionLista();
+      if (sesion === null) return { error: true, texto: '', opciones: [], estado: null };
+      const url = BASE_ASISTENTE + '/' + encodeURIComponent(sesion) + '/mensajes';
       return respuesta(await pedir(url, { texto: limpio }));
     },
     async enviarAudio(archivo) {
-      if (!archivo || id === null) return { error: true, texto: '', opciones: [], estado: null };
-      const url = BASE_ASISTENTE + '/' + encodeURIComponent(id) + '/audio';
+      if (!archivo) return { error: true, texto: '', opciones: [], estado: null };
+      const sesion = await sesionLista();
+      if (sesion === null) return { error: true, texto: '', opciones: [], estado: null };
+      const url = BASE_ASISTENTE + '/' + encodeURIComponent(sesion) + '/audio';
       return respuesta(await pedir(url, archivo, 'POST_AUDIO'));
     },
     async enviarContacto(datos) {

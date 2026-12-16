@@ -187,6 +187,13 @@ def _infracciones_contexto_domain(carpeta: Path) -> list[str]:
     )
     if no_conformes:
         errores.append(f"domain/{carpeta.name} tiene archivos fuera de plantilla: {no_conformes}")
+    archivos_funcionales = [
+        p.name for p in carpeta.iterdir() if p.is_file() and p.name != "__init__.py"
+    ]
+    if not archivos_funcionales:
+        errores.append(
+            f"domain/{carpeta.name} solo tiene __init__.py (requiere al menos un módulo funcional)"
+        )
     return errores
 
 
@@ -212,6 +219,12 @@ def test_la_regla_detecta_desviaciones_en_estructura_de_domain(tmp_path: Path) -
 
     errores = _infracciones_raiz_domain(raiz) + _infracciones_contexto_domain(ctx)
     assert len(errores) == 5
+
+    vacio = raiz / "vacio"
+    vacio.mkdir()
+    (vacio / "__init__.py").write_text("", encoding="utf-8")
+    errores_vacio = _infracciones_contexto_domain(vacio)
+    assert len(errores_vacio) == 1
 
 
 _SUBCARPETAS_APPLICATION = frozenset({"use_cases", "dtos", "mappers", "gateways"})

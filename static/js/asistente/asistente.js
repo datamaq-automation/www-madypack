@@ -125,6 +125,8 @@ export function montar(doc, conversacion) {
     }
   }
   const reportar = crearReportador({ enviar: enviarReporteEnRed, version: versionDelScript(import.meta.url) });
+  // Apertura del chat (token de Turnstile + creación de la sesión). Un mensaje espera a que termine.
+  let sesionEnCurso = null;
   async function enviar(texto) {
     if (enviando) return;
     fijarOcupado(true);
@@ -132,6 +134,7 @@ export function montar(doc, conversacion) {
       burbuja(texto, 'mp-asistente__burbuja--cliente');
       let respuesta;
       try {
+        if (sesionEnCurso) await sesionEnCurso;
         respuesta = await conversacion.decir(texto);
       } catch (error) {
         reportar('envio_fallido');
@@ -209,15 +212,21 @@ export function montar(doc, conversacion) {
       return;
     }
     iniciada = true;
-    conToken(async (token) => {
-      const r = await conversacion.iniciar(token);
-      if (r && r.error) {
-        botones.replaceChildren();
-        burbuja('No pudimos conectar con el chat en este momento.', 'mp-asistente__burbuja--asistente');
-        return;
-      }
-      mostrar(r);
-      transporte.iniciar();
+    sesionEnCurso = new Promise((terminar) => {
+      conToken(async (token) => {
+        try {
+          const r = await conversacion.iniciar(token);
+          if (r && r.error) {
+            botones.replaceChildren();
+            burbuja('No pudimos conectar con el chat en este momento.', 'mp-asistente__burbuja--asistente');
+            return;
+          }
+          mostrar(r);
+          transporte.iniciar();
+        } finally {
+          terminar();
+        }
+      });
     });
   });
   form.addEventListener('submit', (evento) => {
