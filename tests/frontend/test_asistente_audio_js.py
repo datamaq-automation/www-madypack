@@ -78,7 +78,7 @@ const conv = crearConversacion(async (url, cuerpo, metodo) => {
 });
 montar(doc, conv);
 abrir.click();
-await new Promise((r) => setTimeout(r, 20));
+for (let i = 0; i < 10; i++) await Promise.resolve();
 await conv.enviarAudio(new Uint8Array([1, 2, 3]));
 console.log(JSON.stringify({ audioHidden: audioBtn.hidden, pedidos }));
 """

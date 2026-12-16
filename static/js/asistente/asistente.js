@@ -161,18 +161,16 @@ export function montar(doc, conversacion) {
   }
   async function iniciarTransporte() {
     if (socket !== null || temporizador !== null) return;
-    if (typeof globalThis.WebSocket !== 'function' || typeof globalThis.fetch !== 'function') {
-      iniciarPolling();
-      return;
-    }
     let usarWs = false;
-    try {
-      const cfgResp = await globalThis.fetch('/api/configuracion', { headers: { Accept: 'application/json' } });
-      const cfg = await cfgResp.json();
-      usarWs = Boolean(cfg.asistente_websocket);
-      if (cfg.audio_habilitado && audioBtn && audioInput) audioBtn.hidden = false;
-    } catch { /* fallback a polling */ }
-    if (!usarWs || !conversacion.id || typeof globalThis.location === 'undefined') {
+    if (typeof globalThis.fetch === 'function') {
+      try {
+        const cfgResp = await globalThis.fetch('/api/configuracion', { headers: { Accept: 'application/json' } });
+        const cfg = await cfgResp.json();
+        usarWs = Boolean(cfg.asistente_websocket);
+        if (cfg.audio_habilitado && audioBtn && audioInput) audioBtn.hidden = false;
+      } catch { /* fallback a polling */ }
+    }
+    if (!usarWs || !conversacion.id || typeof globalThis.WebSocket !== 'function' || typeof globalThis.location === 'undefined') {
       iniciarPolling();
       return;
     }
