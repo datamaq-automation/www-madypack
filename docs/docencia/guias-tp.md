@@ -1,6 +1,6 @@
 # Guías de Trabajos Prácticos — Técnicas de Procesamiento del Habla
 
-Material de aula-taller (4 horas reloj semanales, 100 % sin LLMs) alineado con el diseño curricular y la herramienta local `scripts/tools/aula_taller.py`.
+Material de aula-taller (4 horas reloj semanales, 100 % sin LLMs) alineado con el diseño curricular y la herramienta local `scripts/tools/aula_taller.py`. Ver también [cronograma-y-rubricas.md](cronograma-y-rubricas.md).
 
 ## Requisitos de entorno
 
@@ -50,4 +50,4 @@ PYTHONPATH=src .venv/bin/python scripts/tools/aula_taller.py --help
   PYTHONPATH=src .venv/bin/python scripts/tools/aula_taller.py audio \
     --frecuencia 300 --salida tmp/tono.wav --reporte tmp/reporte.json
   ```
-- **Consigna:** repetir con `--frecuencia 1800`, comparar `frecuencia_dominante_hz`, `dimension_mfcc` y `clase_hmm`, y documentar conclusiones en el reporte exportado.
+- **Consigna:** repetir con `--frecuencia 1800`, comparar `frecuencia_dominante_hz`, `dimension_mfcc` y `clase_hmm`, sintetizar vocales con `sintetizar --vocal a --salida tmp/a.wav`, evaluar un lote `.wav` con `reconocer --carpeta <dir>` (DTW vs HMM) y documentar conclusiones según la plantilla de [cronograma-y-rubricas.md](cronograma-y-rubricas.md).
