@@ -100,7 +100,8 @@ def test_textos_yaml_tiene_todas_las_claves_y_textos_completos() -> None:
     faq = yaml.safe_load((CONTENIDO / "preguntas_frecuentes.yaml").read_text(encoding="utf-8"))
     campos = [f.name for f in fields(Slots) if f.name != "conflictos"]
     esperadas = {
-        "bienvenida", "saludo", "confirmar", "que_cambiar", "calculando_precio", "precio",
+        "bienvenida", "saludo", "confirmar", "confirmar_audio", "que_cambiar", "calculando_precio",
+        "precio",
         "cierre", "pregunta_frecuente", "limite_mensajes",
         *(f"preguntar_{c}" for c in REQUERIDOS),
         *(f"aclarar_{c}" for c in campos),

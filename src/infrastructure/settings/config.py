@@ -53,6 +53,10 @@ class Ajustes(BaseSettings):
     es_whatsapp: bool | None = Field(default=None, validation_alias="ES_WHATSAPP")
     # Transporte del chat: false = polling HTTP (por defecto); true = WebSocket con fallback.
     asistente_websocket_habilitado: bool = False
+    # Recepción de clips de audio WAV en el asistente (false = apagado por defecto).
+    asistente_audio_habilitado: bool = False
+    asistente_audio_umbral_confianza: float = Field(default=0.65, ge=0.0, le=1.0)
+    asistente_audio_modelo_ruta: str = ""
     # Integración del chat propio con Chatwoot API (false = 100 % interno en www-madypack).
     chatwoot_habilitado: bool = False
     chatwoot_url: str = ""

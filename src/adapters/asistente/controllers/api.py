@@ -13,9 +13,12 @@ módulo no conoce el resto del sitio.
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import logging
+import struct
 import unicodedata
+import wave
 from collections.abc import Callable, Mapping
 from typing import Annotated
 
@@ -26,6 +29,10 @@ from pydantic import BaseModel, Field, field_validator
 from adapters.asistente.gateways.chatwoot_http import verificar_firma_webhook
 from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Conversar, Turno
+from domain.asistente.espectro import extraer_mfcc
+from domain.asistente.habla import SenalAudio
+from domain.asistente.hmm import ClasificadorHMM
+from domain.asistente.value_objects import Respuesta
 
 LARGO_MAXIMO_MENSAJE = 500
 # admitir(request, token) -> None si pasa, o el código HTTP del rechazo (422, 429).
@@ -82,6 +89,9 @@ def crear_router_asistente(
     chatwoot: CanalChatwoot | None = None,
     secreto_webhook: str = "",
     websocket_habilitado: bool = False,
+    audio_habilitado: bool = False,
+    modelo_audio: ClasificadorHMM | None = None,
+    umbral_audio: float = 0.65,
 ) -> APIRouter:
     textos = dict(textos or {})
     router = APIRouter(prefix="/api/asistente")
@@ -113,6 +123,8 @@ def crear_router_asistente(
         return _json(turno, textos)
 
     _registrar_rutas_chatwoot(router, chatwoot, secreto_webhook, notificador, websocket_habilitado)
+    if audio_habilitado:
+        _registrar_ruta_audio(router, conversar, textos, chatwoot, modelo_audio, umbral_audio)
     return router
 
 
@@ -260,3 +272,91 @@ def _json(turno: Turno, textos: Mapping[str, str]) -> JSONResponse:
             },
         }
     )
+
+
+_MAX_BYTES_WAV = 1_048_576
+
+
+def _decodificar_wav_bytes(crudo: bytes) -> SenalAudio:
+    if not crudo or len(crudo) > _MAX_BYTES_WAV:
+        raise ValueError("tamaño de audio WAV inválido")
+    with wave.open(io.BytesIO(crudo), "rb") as archivo:
+        canales = archivo.getnchannels()
+        ancho = archivo.getsampwidth()
+        frecuencia = archivo.getframerate()
+        cuadros = archivo.getnframes()
+        if ancho != 2 or canales < 1 or cuadros < 1:
+            raise ValueError("formato WAV no soportado")
+        datos = archivo.readframes(cuadros)
+    total = len(datos) // 2
+    enteros = struct.unpack(f"<{total}h", datos)
+    if canales == 1:
+        muestras = tuple(v / 32768.0 for v in enteros)
+    else:
+        muestras = tuple(
+            sum(enteros[i : i + canales]) / (canales * 32768.0) for i in range(0, total, canales)
+        )
+    return SenalAudio(muestras=muestras, frecuencia_muestreo=frecuencia)
+
+
+def _clasificar_audio_wav(
+    crudo: bytes,
+    modelo_audio: ClasificadorHMM | None,
+) -> tuple[str, float] | None:
+    if modelo_audio is None:
+        return None
+    try:
+        senal = _decodificar_wav_bytes(crudo)
+    except (ValueError, wave.Error, EOFError):
+        return None
+    mfcc = extraer_mfcc(senal, tamano_trama=256, salto=128)
+    if not mfcc:
+        return None
+    pred = modelo_audio.predecir_con_confianza(mfcc)
+    return pred.etiqueta, pred.confianza
+
+
+def _procesar_audio(
+    id_: str,
+    crudo: bytes,
+    conversar: Conversar,
+    textos: Mapping[str, str],
+    chatwoot: CanalChatwoot | None,
+    modelo_audio: ClasificadorHMM | None,
+    umbral_audio: float,
+) -> JSONResponse:
+    estado = conversar.estado_actual(id_)
+    if estado is None:
+        return JSONResponse({"ok": False}, status_code=404)
+    clasificado = _clasificar_audio_wav(crudo, modelo_audio)
+    if clasificado is None:
+        return JSONResponse({"ok": False}, status_code=422)
+    etiqueta, confianza = clasificado
+    if confianza < umbral_audio:
+        if estado == "derivada" and chatwoot is not None:
+            chatwoot.enviar_audio(id_, crudo)
+        return _json(
+            Turno(id_, Respuesta("confirmar_audio", ("si", "no"), etiqueta), estado), textos
+        )
+    turno = conversar.mensaje(id_, etiqueta)
+    if turno is None:
+        return JSONResponse({"ok": False}, status_code=404)
+    _log_turno("audio", turno, textos)
+    _espejar_en_chatwoot(chatwoot, textos, id_, etiqueta, turno)
+    if turno.estado == "derivada" and chatwoot is not None:
+        chatwoot.enviar_audio(id_, crudo)
+    return _json(turno, textos)
+
+
+def _registrar_ruta_audio(
+    router: APIRouter,
+    conversar: Conversar,
+    textos: Mapping[str, str],
+    chatwoot: CanalChatwoot | None,
+    modelo_audio: ClasificadorHMM | None,
+    umbral_audio: float,
+) -> None:
+    @router.post("/conversaciones/{id_}/audio")
+    async def audio(id_: str, request: Request) -> JSONResponse:
+        crudo = await request.body()
+        return _procesar_audio(id_, crudo, conversar, textos, chatwoot, modelo_audio, umbral_audio)

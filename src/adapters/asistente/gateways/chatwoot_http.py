@@ -91,3 +91,36 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
             )
         except Exception:
             log.exception("chatwoot: error al enviar mensaje a la conversación %s", remota_id)
+
+    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
+        if not audio_wav:
+            return
+        source_id = self._source_por_sesion.get(sesion_id)
+        remota_id = self.conversaciones.get(sesion_id)
+        if not source_id or not remota_id:
+            return
+        frontera = "----MadyPackAudioBoundary"
+        cuerpo = (
+            (
+                f"--{frontera}\r\n"
+                f'Content-Disposition: form-data; name="attachments[]"; filename="{nombre}"\r\n'
+                "Content-Type: audio/wav\r\n\r\n"
+            ).encode()
+            + audio_wav
+            + f"\r\n--{frontera}--\r\n".encode()
+        )
+        ruta = f"/contacts/{source_id}/conversations/{remota_id}/messages"
+        url = f"{self._base}/public/api/v1/inboxes/{self._inbox}{ruta}"
+        req = urllib.request.Request(
+            url,
+            data=cuerpo,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={frontera}",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            self._transporte(req, self._timeout)
+        except Exception:
+            log.exception("chatwoot: error al adjuntar audio a la conversación %s", remota_id)
