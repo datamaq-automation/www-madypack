@@ -251,6 +251,9 @@ Solo existe con `ES_WHATSAPP=false` (por defecto `ES_WHATSAPP=true` y las rutas 
 - `POST /api/asistente/conversaciones/{id}/mensajes` con `{"texto": "..."}` (de 1 a 500 caracteres; si no, 422).
   Un id desconocido o ya purgado da 404. Después de 30 mensajes la respuesta es `limite_mensajes` y la conversación
   no avanza.
+- `POST /api/asistente/conversaciones/{id}/audio` (solo si `ASISTENTE_AUDIO_HABILITADO=true`, si no 404): recibe un clip
+  WAV PCM 16-bit (hasta 1 MiB) en memoria. Si la confianza supera el umbral configurado avanza directo; si queda por
+  debajo devuelve `confirmar_audio` para confirmar. Al derivar, el clip se reenvía a Chatwoot para escucha del asesor.
 - `respuesta` es `{"clave", "opciones", "dato"}`: una clave fija (`preguntar_medida`, `confirmar`, `precio`,
   `derivar_<motivo>`…), las opciones del catálogo para los botones y un dato (resumen del pedido o precio sin IVA).
   Nunca repite el texto del cliente. Los textos que ve el cliente salen de las claves y los aprueba el dueño.

@@ -140,7 +140,11 @@ def _ip_config(ajustes: Ajustes) -> IpConfig:
 
 
 def _config_publica(ajustes: Ajustes) -> dict[str, object]:
-    return {"widget": None, "asistente_websocket": ajustes.asistente_websocket_habilitado}
+    return {
+        "widget": None,
+        "asistente_websocket": ajustes.asistente_websocket_habilitado,
+        "audio_habilitado": ajustes.asistente_audio_habilitado,
+    }
 
 
 def _verificador_db(repo: RepositorioCotizaciones) -> Callable[[], bool] | None:
