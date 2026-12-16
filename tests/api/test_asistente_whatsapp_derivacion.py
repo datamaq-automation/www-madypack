@@ -167,3 +167,25 @@ def test_endpoint_con_politica_manda_el_enlace_por_la_firma_valida() -> None:
 
 def _visitante_en(remota: str) -> dict[str, Any]:
     return {**_visitante(), "conversation": {"id": remota}}
+
+
+def test_agente_humano_silencia_la_conversacion_con_etiqueta() -> None:
+    motor, buzon, responder = _entorno([])  # sin turnos: si el bot respondiera, fallaría
+    estados: dict[str, EstadoBot] = {}
+    humano = {**_visitante("te atiendo yo"), "message_type": "outgoing", "sender": {"type": "user"}}
+    assert (
+        procesar_evento(
+            humano,
+            motor,  # type: ignore[arg-type]
+            buzon,
+            responder,
+            dict(TEXTOS),
+            _Notificador(),
+            politica=_politica(),
+            estados=estados,
+        )
+        is False
+    )
+    assert _atender(motor, buzon, responder, estados, "¿siguen ahí?") is False
+    assert responder.etiquetas == ["atiende_agente"]
+    assert responder.enviados == []
