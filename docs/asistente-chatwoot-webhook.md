@@ -243,6 +243,17 @@ memoria de cada proceso:
 - **Cómo llega la respuesta al widget:** el widget la lee por polling de la base, así que funciona aunque el evento
   haya llegado a otro worker. El WebSocket revisa la base cada segundo (`INTERVALO_ENTREGA_WS_SEG`) y entrega lo nuevo;
   el aviso en memoria solo lo despierta antes, si el evento cae en el mismo worker.
+- **Ruta y permisos:** `RUTA_BASE_DATOS`. Staging: `/var/lib/madypack-staging/madypack.db`. Producción:
+  `/var/lib/madypack/madypack.db`. La base, su `-wal` y su `-shm` quedan en 0600 (la base guarda datos personales).
+- **Concurrencia:** la base va en WAL y cada conexión espera hasta 10 s ante bloqueo (`busy_timeout`). Una prueba escribe
+  desde dos procesos a la vez y no pierde filas.
+- **Retención:** el estado del bot vence a los 7 días desde su última actualización. Los ids de la conversación y los
+  mensajes pendientes, al plazo de datos (12 meses). Lo borra la purga de `retencion` junto con el resto de la base.
+  Una fila sin fecha se borra. El conteo aparece en la salida de `retencion` como «filas del estado de Chatwoot».
+- **Qué guarda:** ids de sesión y de conversación, el estado del bot (motor, banderas y motivo, sin texto) y el texto de
+  los mensajes del operador que el widget todavía no mostró. Los contadores no tienen datos personales.
+- **Token del webhook:** va en la ruta (`/api/asistente/webhook/chatwoot/<token>`). La aplicación enmascara el token en sus
+  logs. El access log de Apache, fuera de la aplicación, debe enmascararlo también.
 - **Revertir:** `DROP TABLE` de las cuatro tablas. No toca las cotizaciones ni las conversaciones del asistente.
 
 ## Métricas internas del Agent Bot
