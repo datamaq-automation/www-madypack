@@ -42,3 +42,29 @@ receptor compara el token de la URL en tiempo constante (`verificar_token_webhoo
    Un 401 en el log de MadyPack indica un token distinto del configurado.
 
 El token viaja en la URL, así que no debe quedar en capturas ni en el repo.
+
+## Enmascarado en logs
+
+El token va en la ruta, así que puede aparecer en los logs de acceso:
+
+- **uvicorn (app):** `FiltroTokenWebhook` (`src/infrastructure/settings/logger.py`) reemplaza el token
+  por `***` en `uvicorn.access` y en los handlers raíz. Los logs propios de la app no incluyen la ruta
+  ni el token (`asistente webhook token invalido` no lo menciona). Lo cubren
+  `tests/infrastructure/test_logger_token_webhook.py`.
+- **Apache (producción y staging):** el `access_log` del vhost registra la ruta completa. **DevOps tiene
+  que enmascararla** (un `LogFormat` o una regla que reemplace `/api/asistente/webhook/chatwoot/<token>`)
+  antes de activar el chat en producción. Sin eso, el token queda en el log de Apache.
+
+## Rotación del token
+
+Hay que rotarlo si se sospecha que se filtró, o si aparece en un log sin enmascarar.
+
+1. Generar un token nuevo: `openssl rand -hex 32`.
+2. Cargarlo en el `.env` del entorno como `CHATWOOT_WEBHOOK_SECRET` (staging o producción) y no en el repo.
+3. En la bandeja API de Chatwoot, actualizar la **Webhook URL** a
+   `https://<host>/api/asistente/webhook/chatwoot/<token nuevo>`.
+4. Reiniciar el servicio de MadyPack para que tome el nuevo valor.
+5. Verificar: un mensaje de prueba desde Chatwoot tiene que aparecer en el chat. El token anterior
+   tiene que dar 404 (sin token valido la ruta no responde con datos).
+
+Entre el paso 2 y el 4, el webhook viejo responde 401. Conviene hacer los pasos 2 a 4 seguidos.
