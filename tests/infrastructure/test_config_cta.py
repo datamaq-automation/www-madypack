@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from domain.cotizaciones.modo_cta import ModoCta
+from domain.cotizaciones.services import ModoCta
 from infrastructure.settings.config import Ajustes
 
 

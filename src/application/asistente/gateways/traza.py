@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-from domain.asistente.cfg import NodoSintactico, gramatica_pedidos, parsear_cfg
-from domain.asistente.dcg import parsear_dcg
-from domain.asistente.ir_booleano import IndiceBooleano
-from domain.asistente.ir_vectorial import MotorVectorial
-from domain.asistente.morfologia import analizar_semantica
-from domain.asistente.ngrams import ClasificadorNGrams
-from domain.asistente.segmentacion import segmentar_oraciones
+from application.asistente.gateways.cfg import NodoSintactico, gramatica_pedidos, parsear_cfg
+from application.asistente.gateways.dcg import parsear_dcg
+from application.asistente.gateways.ir_booleano import IndiceBooleano
+from application.asistente.gateways.ir_vectorial import MotorVectorial
+from application.asistente.gateways.morfologia import analizar_semantica
+from application.asistente.gateways.ngrams import ClasificadorNGrams
+from application.asistente.gateways.segmentacion import segmentar_oraciones
 from domain.asistente.value_objects import sin_tildes
 
 

@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from domain.cotizaciones.modo_cta import ModoCta, modo_cta_desde_es_whatsapp
+from domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
 
 # src/infrastructure/settings/config.py -> raíz del repo
 RAIZ_REPO = Path(__file__).resolve().parents[3]

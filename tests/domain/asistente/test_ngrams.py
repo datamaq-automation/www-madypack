@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.asistente.ngrams import ClasificadorNGrams, ModeloNGram, generar_frase
+from application.asistente.gateways.ngrams import ClasificadorNGrams, ModeloNGram, generar_frase
 
 
 def test_modelo_ngram_calcula_probabilidad_y_perplejidad() -> None:

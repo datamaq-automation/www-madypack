@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.asistente.fases import (
+from domain.asistente.entities import (
     FASES_COMUNICACION,
     TABLA_TRANSICIONES,
     SecuenciaComunicacion,

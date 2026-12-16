@@ -341,3 +341,11 @@ def leer_medida(coincidencia: re.Match[str]) -> MedidaEscrita:
     valores = [coincidencia.group(g) for g in ("a", "b", "c") if coincidencia.group(g)]
     dimensiones = tuple(Decimal(v.replace(",", ".")) / (10 if en_mm else 1) for v in valores)
     return MedidaEscrita(tuple(d.normalize() for d in dimensiones))
+
+
+@dataclass(frozen=True, slots=True)
+class SenalAudio:
+    """Señal discreta mono normalizada en [-1.0, 1.0]."""
+
+    muestras: tuple[float, ...]
+    frecuencia_muestreo: int = 16000

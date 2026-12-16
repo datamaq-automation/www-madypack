@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.asistente.ir_booleano import DocumentoIR, IndiceBooleano, a_posfija
+from application.asistente.gateways.ir_booleano import DocumentoIR, IndiceBooleano, a_posfija
 
 
 def _indice_ejemplo() -> IndiceBooleano:

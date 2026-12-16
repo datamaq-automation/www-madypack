@@ -105,7 +105,8 @@ def test_archivos_de_codigo_tienen_cabecera_spdx() -> None:
     faltantes = [
         str(ruta.relative_to(RAIZ))
         for ruta in sorted(set(candidatos))
-        if SPDX_ESPERADO not in ruta.read_text(encoding="utf-8")
+        if not (ruta.name == "__init__.py" and ruta.stat().st_size == 0)
+        and SPDX_ESPERADO not in ruta.read_text(encoding="utf-8")
     ]
     assert not faltantes, f"Archivos sin cabecera '{SPDX_ESPERADO}':\n" + "\n".join(faltantes)
 

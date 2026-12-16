@@ -45,12 +45,11 @@ from adapters.asistente.controllers.modo_chatwoot import (
     respuesta_sin_bot,
 )
 from application.asistente.gateways.chatwoot import CanalChatwoot, ResponderAgentBot
+from application.asistente.gateways.espectro import extraer_mfcc
+from application.asistente.gateways.hmm import ClasificadorHMM
 from application.asistente.use_cases.conversar import Conversar, Turno
 from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistente
-from domain.asistente.espectro import extraer_mfcc
-from domain.asistente.habla import SenalAudio
-from domain.asistente.hmm import ClasificadorHMM
-from domain.asistente.value_objects import Respuesta
+from domain.asistente.value_objects import Respuesta, SenalAudio
 
 LARGO_MAXIMO_MENSAJE = 500
 # admitir(request, token) -> None si pasa, o el código HTTP del rechazo (422, 429).

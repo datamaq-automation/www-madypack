@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import json
 
-from domain.asistente.ir_booleano import DocumentoIR, IndiceBooleano
-from domain.asistente.ir_vectorial import DocumentoVectorial, MotorVectorial
-from domain.asistente.ngrams import ClasificadorNGrams
-from domain.asistente.traza import inspeccionar_mensaje
+from application.asistente.gateways.ir_booleano import DocumentoIR, IndiceBooleano
+from application.asistente.gateways.ir_vectorial import DocumentoVectorial, MotorVectorial
+from application.asistente.gateways.ngrams import ClasificadorNGrams
+from application.asistente.gateways.traza import inspeccionar_mensaje
 
 
 def test_inspeccionar_mensaje_integra_pipeline_y_serializa_a_json() -> None:
