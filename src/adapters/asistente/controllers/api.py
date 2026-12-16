@@ -27,6 +27,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from adapters.asistente.controllers.contacto import registrar_ruta_contacto
+from adapters.asistente.controllers.modo_chatwoot import (
+    inicio_chatwoot,
+    mensaje_chatwoot,
+    respuesta_sin_bot,
+)
 from adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
 from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Conversar, Turno
@@ -112,14 +117,14 @@ def crear_router_asistente(
             return JSONResponse({"ok": False}, status_code=rechazo)
         turno = conversar.iniciar()
         if chatwoot is not None:
-            return _inicio_chatwoot(chatwoot, turno.id)
+            return inicio_chatwoot(chatwoot, turno.id)
         _log_turno("inicio", turno, textos)
         return _json(turno, textos)
 
     @router.post("/conversaciones/{id_}/mensajes")
     def mensaje(id_: str, datos: Mensaje) -> JSONResponse:
         if chatwoot is not None:
-            return _mensaje_chatwoot(conversar, chatwoot, id_, datos.texto)
+            return mensaje_chatwoot(conversar, chatwoot, id_, datos.texto)
         turno = conversar.mensaje(id_, datos.texto)
         if turno is None:
             log.warning("asistente sesion no encontrada sesion=%s", id_[:8])
@@ -265,35 +270,6 @@ def _procesar_webhook_chatwoot(
     return JSONResponse({"ok": True, "registrado": sesion_id is not None})
 
 
-def _inicio_chatwoot(chatwoot: CanalChatwoot, id_: str) -> JSONResponse:
-    """Modo Chatwoot: el sitio no responde por su cuenta; atiende un operador."""
-    chatwoot.iniciar_conversacion(id_)
-    return _respuesta_sin_bot(id_)
-
-
-def _mensaje_chatwoot(
-    conversar: Conversar, chatwoot: CanalChatwoot, id_: str, texto: str
-) -> JSONResponse:
-    """Modo Chatwoot: el mensaje va solo a la bandeja (incoming). MadyBot no responde."""
-    if conversar.estado_actual(id_) is None:
-        log.warning("asistente sesion no encontrada sesion=%s", id_[:8])
-        return JSONResponse({"ok": False}, status_code=404)
-    chatwoot.enviar_mensaje(id_, texto, tipo="incoming")
-    return _respuesta_sin_bot(id_)
-
-
-def _respuesta_sin_bot(id_: str) -> JSONResponse:
-    """Modo Chatwoot: sin texto ni opciones del bot. El operador responde por polling o WS."""
-    return JSONResponse(
-        {
-            "ok": True,
-            "id": id_,
-            "estado": "chatwoot",
-            "respuesta": {"clave": "", "opciones": [], "dato": None, "texto": ""},
-        }
-    )
-
-
 def _json(turno: Turno, textos: Mapping[str, str]) -> JSONResponse:
     r = turno.respuesta
     texto = textos.get(r.clave, "").replace("{dato}", r.dato or "")
@@ -368,7 +344,7 @@ def _procesar_audio(
         return JSONResponse({"ok": False}, status_code=404)
     if chatwoot is not None:
         chatwoot.enviar_audio(id_, crudo)
-        return _respuesta_sin_bot(id_)
+        return respuesta_sin_bot(id_)
     clasificado = _clasificar_audio_wav(crudo, modelo_audio)
     if clasificado is None:
         return JSONResponse({"ok": False}, status_code=422)
