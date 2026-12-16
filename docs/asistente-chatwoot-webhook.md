@@ -237,3 +237,16 @@ errores de Chatwoot y eventos ignorados por motivo. No tiene datos personales ni
 - **Rotación:** generar un valor nuevo (`openssl rand -hex 32`), cargarlo como `ASISTENTE_METRICAS_TOKEN`, reiniciar.
 - **Reinicio:** los contadores vuelven a cero. El detalle por línea (decisión y motivo) está en el log, con el id de
   conversación de Chatwoot.
+
+## Errores técnicos del widget
+
+El widget reporta a `POST /api/asistente/errores` tres tipos de error técnico: `envio_fallido`, `websocket_caido` y
+`respuesta_inesperada`. Cada reporte lleva solo el tipo, la versión del JS (la del `?v=` del script) y la marca de tiempo.
+
+- **Sin datos personales:** no lleva texto del chat, ni ids del visitante o de la conversación, ni terceros. El servidor
+  acepta solo esos tres campos: cualquier otro responde 422. No depende del consentimiento de marketing.
+- **Límite en el cliente:** un mismo tipo se reporta como mucho una vez por minuto, y hay un máximo de 20 por sesión.
+- **Límite en el servidor:** 60 reportes por minuto en total; sobre eso responde 429 y no registra nada.
+- **Log:** una línea `asistente widget error tipo=<tipo> version=<versión>`.
+- **Sin reconexión:** el WebSocket del widget no se reconecta; cuando se cae, pasa a polling. Por eso no hay un tipo
+  `websocket_reconectado`.

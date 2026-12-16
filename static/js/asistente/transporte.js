@@ -3,7 +3,7 @@
 
 import { BASE_ASISTENTE } from './cliente.js';
 
-export function crearTransporte({ conversacion, estaOculto, alMensaje, alAudioHabilitado }) {
+export function crearTransporte({ conversacion, estaOculto, alMensaje, alAudioHabilitado, alError = () => {} }) {
   let cursorOperador = 0;
   let temporizador = null;
   let socket = null;
@@ -51,10 +51,10 @@ export function crearTransporte({ conversacion, estaOculto, alMensaje, alAudioHa
             cursorOperador += 1;
             alMensaje(msg.texto);
           }
-        } catch { /* mensaje mal formado ignorado */ }
+        } catch { alError('respuesta_inesperada'); /* mensaje mal formado ignorado */ }
       };
       socket.onerror = () => { if (socket) socket.close(); };
-      socket.onclose = () => { socket = null; iniciarPolling(); };
+      socket.onclose = () => { socket = null; alError('websocket_caido'); iniciarPolling(); };
     } catch {
       socket = null;
       iniciarPolling();

@@ -6,6 +6,7 @@ import { crearGrabador } from './audio.js';
 import { crearConversacion, pedirJson } from './cliente.js';
 import { atribucionDesdeUrl, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
+import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
 import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto } from '../medicion/whatsapp-madybot.js';
 
 export { crearConversacion };
@@ -123,12 +124,21 @@ export function montar(doc, conversacion) {
       botones.appendChild(b);
     }
   }
+  const reportar = crearReportador({ enviar: enviarReporteEnRed, version: versionDelScript(import.meta.url) });
   async function enviar(texto) {
     if (enviando) return;
     fijarOcupado(true);
     try {
       burbuja(texto, 'mp-asistente__burbuja--cliente');
-      mostrar(await conversacion.decir(texto));
+      let respuesta;
+      try {
+        respuesta = await conversacion.decir(texto);
+      } catch (error) {
+        reportar('envio_fallido');
+        throw error;
+      }
+      if (respuesta.error) reportar('envio_fallido');
+      mostrar(respuesta);
     } finally {
       fijarOcupado(false);
     }
@@ -148,6 +158,7 @@ export function montar(doc, conversacion) {
     conversacion,
     estaOculto: () => Boolean(panel.hidden),
     alMensaje: (texto) => burbuja(texto, 'mp-asistente__burbuja--asistente'),
+    alError: reportar,
     alAudioHabilitado: () => {
       if (audioBtn && audioInput) audioBtn.hidden = false;
       if (micBtn && grabador.soportado()) micBtn.hidden = false;
