@@ -129,6 +129,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"intentos de IP borrados ({verbo}): {b.intentos_borrados}")
     print(f"filas con fecha ilegible, sin tocar: {b.sin_fecha}")
     print(f"filas del asistente {verbo}: {b.asistente_borradas}")
+    print(f"filas del estado de Chatwoot {verbo}: {b.chatwoot_borradas}")
     print("exportes: sin plazo de borrado, se conservan (solo conteos)")
     print(f"respaldos {verbo}: {resumen.respaldos}")
     if resumen.simulado:

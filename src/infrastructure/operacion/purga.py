@@ -8,6 +8,8 @@
 - Intentos de límite por IP de más de 90 días: se borran.
 - Asistente (SPEC 20): las filas de `asistente_conversaciones` y `asistente_no_entendidos` con
   `retencion_hasta` vencido se borran. Una base sin esas tablas (anterior al asistente) no cuenta.
+- Estado de Chatwoot (T9): el estado del bot vence a los 7 días; ids y mensajes pendientes, al
+  plazo de datos. Ver `infrastructure.sqlite.chatwoot.purgar_estado_chatwoot`.
 
 Funciones puras de acceso a la base, sin reloj ni argumentos de línea de comando. Las usa el comando
 `infrastructure.operacion.retencion`.
@@ -20,8 +22,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from domain.cotizaciones.services import vencimientos
+from domain.cotizaciones.services import sumar_meses, vencimientos
 from domain.cotizaciones.value_objects import PLAZO_IP
+from infrastructure.sqlite.chatwoot import purgar_estado_chatwoot
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +34,7 @@ class ConteosBase:
     intentos_borrados: int
     sin_fecha: int
     asistente_borradas: int = 0
+    chatwoot_borradas: int = 0
 
 
 def _fecha(texto: str | None) -> datetime | None:
@@ -65,7 +69,9 @@ def purgar_base(ruta_db: Path, ahora: datetime, plazo_meses: int, simular: bool)
     finally:
         con.close()
     total_asistente = sum(len(ids) for ids in asistente.values())
-    return ConteosBase(len(vencidas), len(ips), int(intentos), sin_fecha, total_asistente)
+    corte_datos = sumar_meses(ahora, -plazo_meses)
+    chatwoot = purgar_estado_chatwoot(ruta_db, ahora, corte_datos, simular=simular)
+    return ConteosBase(len(vencidas), len(ips), int(intentos), sin_fecha, total_asistente, chatwoot)
 
 
 TABLAS_ASISTENTE = ("asistente_conversaciones", "asistente_no_entendidos")
