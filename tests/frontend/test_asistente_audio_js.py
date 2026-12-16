@@ -17,6 +17,7 @@ NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node no está instalado")
 
 RUNNER = r"""
+import { codificarWavPcm16 } from './audio.js';
 import { crearConversacion, montar } from './asistente.js';
 
 const audioHabilitado = process.argv[2] === 'true';
@@ -25,6 +26,11 @@ globalThis.fetch = async () => ({
   json: async () => ({ asistente_websocket: false, audio_habilitado: audioHabilitado }),
 });
 globalThis.setInterval = () => ({ unref() {} });
+Object.defineProperty(globalThis, 'navigator', {
+  value: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [] }) } },
+  configurable: true,
+});
+globalThis.AudioContext = class FakeCtx {};
 
 function nodo() {
   const evs = {};
@@ -46,10 +52,12 @@ const opciones = nodo();
 const campo = nodo();
 const audioInput = nodo();
 const audioBtn = nodo();
+const micBtn = nodo();
 const form = nodo();
 form.querySelector = (s) => ({
   '.mp-asistente__audio-input': audioInput,
   '.mp-asistente__audio-btn': audioBtn,
+  '.mp-asistente__mic-btn': micBtn,
 }[s] || campo);
 const verificacion = nodo();
 const raiz = {
@@ -80,7 +88,15 @@ montar(doc, conv);
 abrir.click();
 for (let i = 0; i < 10; i++) await Promise.resolve();
 await conv.enviarAudio(new Uint8Array([1, 2, 3]));
-console.log(JSON.stringify({ audioHidden: audioBtn.hidden, pedidos }));
+const wav = codificarWavPcm16(new Float32Array([0, 0.5, -0.5]), 16000);
+const cabecera = String.fromCharCode(...wav.slice(0, 4), ...wav.slice(8, 12));
+console.log(JSON.stringify({
+  audioHidden: audioBtn.hidden,
+  micHidden: micBtn.hidden,
+  cabecera,
+  wavLen: wav.length,
+  pedidos,
+}));
 """
 
 
@@ -97,6 +113,9 @@ def test_boton_audio_respeta_configuracion(habilitado: bool, esperado_oculto: bo
     )
     salida = json.loads(proc.stdout.strip())
     assert salida["audioHidden"] is esperado_oculto
+    assert salida["micHidden"] is esperado_oculto
+    assert salida["cabecera"] == "RIFFWAVE"
+    assert salida["wavLen"] == 44 + 6
     assert salida["pedidos"][-1] == {
         "url": "/api/asistente/conversaciones/s-1/audio",
         "metodo": "POST_AUDIO",

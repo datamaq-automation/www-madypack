@@ -2,6 +2,7 @@
 /* Adaptador DOM del asistente «Cotizá online» (SPEC 20). Sin dependencias de terceros. */
 
 import { esClaveTurnstileValida } from '../cotizacion/validacion.js';
+import { crearGrabador } from './audio.js';
 import { crearConversacion, pedirJson } from './cliente.js';
 import { crearTransporte } from './transporte.js';
 
@@ -19,6 +20,8 @@ export function montar(doc, conversacion) {
   const submitBtn = form.querySelector('button[type="submit"]');
   const audioInput = form.querySelector('.mp-asistente__audio-input');
   const audioBtn = form.querySelector('.mp-asistente__audio-btn');
+  const micBtn = form.querySelector('.mp-asistente__mic-btn');
+  const grabador = crearGrabador();
   abrir.hidden = false;
 
   const registrar = (nombre, datos) => {
@@ -43,12 +46,30 @@ export function montar(doc, conversacion) {
       lista.scrollTop = lista.scrollHeight;
     }
   }
+  function burbujaAudio(archivo) {
+    if (typeof globalThis.URL === 'undefined' || typeof globalThis.URL.createObjectURL !== 'function') {
+      burbuja('[Audio enviado]', 'mp-asistente__burbuja--cliente');
+      return;
+    }
+    const p = doc.createElement('p');
+    p.className = 'mp-asistente__burbuja mp-asistente__burbuja--cliente';
+    const player = doc.createElement('audio');
+    player.controls = true;
+    player.className = 'mp-asistente__audio-player';
+    player.src = globalThis.URL.createObjectURL(archivo);
+    p.appendChild(player);
+    lista.appendChild(p);
+    if (typeof lista.scrollTop === 'number' && typeof lista.scrollHeight === 'number') {
+      lista.scrollTop = lista.scrollHeight;
+    }
+  }
   let enviando = false;
   function fijarOcupado(estado) {
     enviando = estado;
     campo.disabled = estado;
     if (submitBtn) submitBtn.disabled = estado;
     if (audioBtn) audioBtn.disabled = estado;
+    if (micBtn) micBtn.disabled = estado;
   }
   function mostrar(r) {
     botones.replaceChildren();
@@ -95,7 +116,10 @@ export function montar(doc, conversacion) {
     conversacion,
     estaOculto: () => Boolean(panel.hidden),
     alMensaje: (texto) => burbuja(texto, 'mp-asistente__burbuja--asistente'),
-    alAudioHabilitado: () => { if (audioBtn && audioInput) audioBtn.hidden = false; },
+    alAudioHabilitado: () => {
+      if (audioBtn && audioInput) audioBtn.hidden = false;
+      if (micBtn && grabador.soportado()) micBtn.hidden = false;
+    },
   });
 
   const conectarApertura = (el, ubicacion) => {
@@ -150,19 +174,41 @@ export function montar(doc, conversacion) {
     campo.value = '';
     if (texto.trim()) enviar(texto);
   });
+  async function enviarClip(archivo) {
+    if (!archivo || enviando) return;
+    fijarOcupado(true);
+    try {
+      burbujaAudio(archivo);
+      mostrar(await conversacion.enviarAudio(archivo));
+    } finally {
+      fijarOcupado(false);
+    }
+  }
   if (audioBtn && audioInput && typeof conversacion.enviarAudio === 'function') {
     audioBtn.addEventListener('click', () => audioInput.click());
     audioInput.addEventListener('change', async () => {
       const archivo = audioInput.files && audioInput.files[0];
       audioInput.value = '';
-      if (!archivo || enviando) return;
-      fijarOcupado(true);
-      try {
-        burbuja('[Audio enviado]', 'mp-asistente__burbuja--usuario');
-        mostrar(await conversacion.enviarAudio(archivo));
-      } finally {
-        fijarOcupado(false);
+      await enviarClip(archivo);
+    });
+  }
+  if (micBtn && typeof conversacion.enviarAudio === 'function') {
+    micBtn.addEventListener('click', async () => {
+      if (!grabador.grabando) {
+        try {
+          await grabador.iniciar();
+          micBtn.textContent = 'Detener';
+          micBtn.setAttribute('aria-pressed', 'true');
+          if (micBtn.classList) micBtn.classList.add('is-recording');
+        } catch {
+          burbuja('No pudimos acceder al micrófono. Verificá los permisos o adjuntá un .wav.', 'mp-asistente__burbuja--asistente');
+        }
+        return;
       }
+      micBtn.textContent = 'Grabar';
+      micBtn.setAttribute('aria-pressed', 'false');
+      if (micBtn.classList) micBtn.classList.remove('is-recording');
+      await enviarClip(await grabador.detener());
     });
   }
   return { enviar };
