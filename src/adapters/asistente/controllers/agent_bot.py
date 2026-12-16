@@ -55,12 +55,37 @@ class PoliticaWhatsApp:
     enlace: Callable[[str, str], str]
 
 
+# Chatwoot 4.20.1 manda el sender de Message#webhook_data: el usuario trae type «user», el bot
+# «agent_bot» y el contacto NO trae type (ese campo solo está en push_event_data).
+TIPOS_DEL_EQUIPO = frozenset({"user", "agent_bot"})
+
+
+def _tipo_sender(evento: dict[str, Any]) -> str:
+    return str((evento.get("sender") or {}).get("type") or "")
+
+
 def _es_mensaje_del_visitante(evento: dict[str, Any]) -> bool:
     return (
         evento.get("event") == "message_created"
         and evento.get("message_type") == "incoming"
-        and (evento.get("sender") or {}).get("type") == "contact"
+        and _tipo_sender(evento) not in TIPOS_DEL_EQUIPO
     )
+
+
+def _sin_respuesta(evento: dict[str, Any], motivo: str) -> bool:
+    """Registra por qué el bot no contesta a un entrante (sin contenido ni datos personales).
+    Los salientes del propio bot no se registran. Devuelve False."""
+    if evento.get("message_type") != "incoming":
+        return False
+    log.info(
+        "agent bot: sin respuesta motivo=%s evento=%s message_type=%s sender_type=%s status=%s",
+        motivo,
+        evento.get("event"),
+        evento.get("message_type"),
+        _tipo_sender(evento) or "-",
+        (evento.get("conversation") or {}).get("status") or "-",
+    )
+    return False
 
 
 def _atendible(estado: str | None) -> bool:
@@ -102,12 +127,12 @@ def procesar_evento(
         return False
     datos = _mensaje_del_visitante(evento)
     if datos is None:
-        return False
+        return _sin_respuesta(evento, "no_es_mensaje_con_texto_del_visitante")
     remota_id, contenido = datos
     if politica is None:
         sesion = chatwoot.remota_a_sesion.get(remota_id)
         if sesion is None:
-            return False
+            return _sin_respuesta(evento, "conversacion_sin_sesion")
         return _atender_sin_politica(
             remota_id, sesion, contenido, conversar, chatwoot, responder, textos, notificador
         )
@@ -211,7 +236,11 @@ def _atender_con_politica(
 ) -> bool:
     sesion_conocida = chatwoot.remota_a_sesion.get(remota_id)
     estado = _estado_de(remota_id, sesion_conocida, estados, conversar, responder)
-    if estado is None or estado.silenciada:
+    if estado is None:
+        log.info("agent bot: sin respuesta motivo=etiquetas_no_leidas conversacion=%s", remota_id)
+        return False
+    if estado.silenciada:
+        log.info("agent bot: sin respuesta motivo=atiende_agente conversacion=%s", remota_id)
         return False
     sesion = sesion_conocida or estado.motor
     if estado.cerrada:
