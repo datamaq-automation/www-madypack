@@ -186,6 +186,8 @@ _MODULOS = (
     ("proxy_module", "mod_proxy.so"),
     ("proxy_http_module", "mod_proxy_http.so"),
     ("ssl_module", "mod_ssl.so"),
+    ("setenvif_module", "mod_setenvif.so"),  # access log sin el token del webhook
+    ("proxy_wstunnel_module", "mod_proxy_wstunnel.so"),  # WebSocket del asistente
 )
 _DIR_MODULOS = Path("/usr/lib/apache2/modules")
 # En Debian mod_unixd viene compilado dentro del binario (no hay .so); en otras distribuciones sí.
@@ -285,3 +287,27 @@ def test_con_el_archivo_de_redirecciones_ausente_apache_falla(tmp_path: Path) ->
         [apache, "-t", "-f", str(conf)], capture_output=True, text=True, timeout=60, check=False
     )
     assert de_nuevo.returncode != 0
+
+
+@pytest.mark.parametrize(("archivo", "puerto"), [(VHOST, "8001"), (VHOST_STAGING, "8002")])
+def test_websocket_del_asistente_va_antes_del_proxy_http(archivo: Path, puerto: str) -> None:
+    """El WebSocket del asistente sale por wstunnel al mismo backend, antes de ProxyPass /api/."""
+    lineas = _efectivas(archivo)
+    ws = [i for i, linea in enumerate(lineas) if linea.startswith("ProxyPassMatch ")]
+    http = [i for i, linea in enumerate(lineas) if linea.startswith("ProxyPass        /api/")]
+    assert len(ws) == 1 and len(http) == 1, "debe haber una regla de WebSocket y una de HTTP"
+    assert ws[0] < http[0], "ProxyPassMatch tiene que ir antes que ProxyPass /api/"
+    assert lineas[ws[0]] == (
+        f'ProxyPassMatch "^(/api/asistente/conversaciones/[^/]+/ws)$" "ws://127.0.0.1:{puerto}$1"'
+    )
+
+
+@pytest.mark.parametrize("archivo", [VHOST, VHOST_STAGING])
+def test_access_log_no_registra_la_ruta_del_webhook(archivo: Path) -> None:
+    """El token del webhook va en la ruta: el vhost lo excluye del access log."""
+    lineas = _efectivas(archivo)
+    assert 'SetEnvIf Request_URI "^/api/asistente/webhook/" webhook_chatwoot' in lineas
+    texto = archivo.read_text(encoding="utf-8")
+    assert "env=!webhook_chatwoot" in texto
+    assert "mod_setenvif" in texto
+    assert "mod_proxy_wstunnel" in texto
