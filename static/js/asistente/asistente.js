@@ -145,13 +145,20 @@ export function montar(doc, conversacion) {
   };
   doc.querySelectorAll('[data-abre-asistente]').forEach((el) => conectarApertura(el, undefined));
   doc.querySelectorAll('.js-whatsapp').forEach((el) => conectarApertura(el, ubicacionDe(el)));
+  // Cerrar (botón o Escape) oculta el panel y devuelve el foco al botón que lo abre (WCAG 2.1.1, 2.4.3).
+  const cerrarPanel = () => {
+    panel.hidden = true;
+    abrir.setAttribute('aria-expanded', 'false');
+    abrir.focus();
+  };
   const cerrar = raiz.querySelector('.mp-asistente__cerrar');
-  if (cerrar) {
-    cerrar.addEventListener('click', () => {
-      panel.hidden = true;
-      abrir.setAttribute('aria-expanded', 'false');
-    });
-  }
+  if (cerrar) cerrar.addEventListener('click', cerrarPanel);
+  panel.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape' || evento.key === 'Esc') {
+      evento.preventDefault();
+      cerrarPanel();
+    }
+  });
   let iniciada = false;
   abrir.addEventListener('click', () => {
     const abrirPanel = panel.hidden !== false;
