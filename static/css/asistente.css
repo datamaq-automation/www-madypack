@@ -42,6 +42,8 @@
 .mp-asistente__form { display: flex; gap: 8px; }
 .mp-asistente__form input { flex: 1; min-width: 0; }
 .mp-asistente__audio-btn, .mp-asistente__mic-btn { padding: 8px 10px; font-size: 0.85rem; }
+.mp-asistente__mic-btn { display: inline-flex; align-items: center; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mp-asistente__mic-tiempo { min-width: 2.2em; font-variant-numeric: tabular-nums; font-size: 0.8rem; }
 .mp-asistente__mic-btn.is-recording { background: #b91c1c; color: #fff; border-color: #b91c1c; }
 .mp-asistente__audio-player { max-width: 100%; height: 34px; display: block; }
 .mp-asistente__contacto {
