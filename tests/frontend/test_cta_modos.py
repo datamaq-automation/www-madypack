@@ -14,7 +14,8 @@ import pytest
 RAIZ = Path(__file__).resolve().parents[2]
 INDEX = RAIZ / "public" / "index.html"
 # SHA-256 de la portada «original» tras unificar la portada y retirar #escribinos (#124).
-HUELLA_ORIGINAL = "54074d77527d1b5cfa0d1f4c18599c6c6f16b0ed47acf98adcce4afc36e9ea6d"
+# Se actualizó al versionar todos los módulos de static/js en el import map (versión del JS).
+HUELLA_ORIGINAL = "364f6b821ccc8acc6929688f8749e76336ff888a3df18de9b3537c7709ea7a39"
 INSTALAR = RAIZ / "deploy" / "instalar.sh"
 
 pytestmark = pytest.mark.skipif(shutil.which("awk") is None, reason="awk no está instalado")
@@ -68,7 +69,9 @@ def test_original_tiene_whatsapp_flotante_y_filtro_tiene_asistente(tmp_path: Pat
     original = _resolver("original", tmp_path)
     assert "mp-wa-float" in original
     assert "mp-asistente" not in original
-    assert "asistente.js" not in original and "asistente.css" not in original
+    # El import map lista todos los módulos de static/js, pero solo se carga lo que la página usa.
+    assert 'src="assets/js/asistente/' not in original
+    assert "assets/css/asistente.css" not in original
 
     filtro = _resolver("filtro", tmp_path)
     assert "mp-wa-float" not in filtro
