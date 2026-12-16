@@ -144,6 +144,19 @@ def espejo_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] |
     return espejar
 
 
+def _registrar_lead(
+    conversaciones: RepositorioConversacionesSQLite,
+    cotizador: CotizadorConFuentePrecios,
+    reloj: Reloj,
+    registrar_cotizacion: RegistrarCotizacion | None,
+) -> RegistrarLeadAsistente | None:
+    if registrar_cotizacion is None:
+        return None
+    return RegistrarLeadAsistente(
+        conversaciones, cotizador, reloj, _adaptar_registrador(registrar_cotizacion)
+    )
+
+
 def router_asistente(
     ajustes: Ajustes,
     repo: RepositorioCotizaciones,
@@ -182,13 +195,7 @@ def router_asistente(
         return None
 
     modelo_audio = _cargar_modelo_audio(ajustes)
-    registrar_lead = (
-        RegistrarLeadAsistente(
-            conversaciones, cotizador, reloj, _adaptar_registrador(registrar_cotizacion)
-        )
-        if registrar_cotizacion is not None
-        else None
-    )
+    registrar_lead = _registrar_lead(conversaciones, cotizador, reloj, registrar_cotizacion)
     return crear_router_asistente(
         conversar,
         admitir,
@@ -203,5 +210,6 @@ def router_asistente(
         extraer_ip=extraer_ip,
         agente_bot=_construir_agente_bot(ajustes),
         secreto_agent_bot=ajustes.chatwoot_agent_bot_secret.get_secret_value(),
+        metricas_token=ajustes.asistente_metricas_token.get_secret_value(),
         politica=_politica_whatsapp(ajustes),
     )

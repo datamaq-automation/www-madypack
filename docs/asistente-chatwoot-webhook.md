@@ -225,3 +225,15 @@ Límites conocidos:
 - El enlace repetido tras un reinicio lleva `utm_content=desconocido`, porque el motivo de la derivación no está en las
   etiquetas. El enlace y el número de ventas son los mismos.
 - Una conversación que se derivó antes del reinicio y pide cotización de nuevo arranca como conversación nueva del motor.
+
+## Métricas internas del Agent Bot
+
+`GET /api/asistente/metricas` devuelve contadores en memoria del proceso: eventos recibidos, respondidos,
+errores de Chatwoot y eventos ignorados por motivo. No tiene datos personales ni texto de mensajes.
+
+- **Cerrada por defecto:** sin `ASISTENTE_METRICAS_TOKEN` la ruta no se monta (404).
+- **Acceso:** cabecera `x-metricas-token` con el valor de `ASISTENTE_METRICAS_TOKEN`. Un token incorrecto responde
+  404, para no revelar que la ruta existe. No hay que dejarla públicamente accesible: el token va solo en el servidor.
+- **Rotación:** generar un valor nuevo (`openssl rand -hex 32`), cargarlo como `ASISTENTE_METRICAS_TOKEN`, reiniciar.
+- **Reinicio:** los contadores vuelven a cero. El detalle por línea (decisión y motivo) está en el log, con el id de
+  conversación de Chatwoot.
