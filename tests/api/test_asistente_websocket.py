@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -76,11 +74,10 @@ def test_websocket_entrega_mensajes_de_webhook_en_tiempo_real() -> None:
                 "sender": {"type": "user"},
             }
         ).encode("utf-8")
-        firma = hmac.new(b"sec-ws", cuerpo, hashlib.sha256).hexdigest()
         r = cliente.post(
-            "/api/asistente/webhook/chatwoot",
+            "/api/asistente/webhook/chatwoot/sec-ws",
             content=cuerpo,
-            headers={"X-Chatwoot-Signature": firma, "Content-Type": "application/json"},
+            headers={"Content-Type": "application/json"},
         )
         assert r.status_code == 200 and r.json()["registrado"] is True
         assert ws.receive_json() == {"id": "901", "texto": "Hola por WS"}

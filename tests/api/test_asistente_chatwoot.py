@@ -1,10 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Integración HTTP del asistente con CanalChatwoot, webhook firmado y polling."""
+"""Integración HTTP del asistente con CanalChatwoot, webhook con token en la ruta y polling."""
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -87,20 +85,26 @@ def test_flujo_chatwoot_espejo_webhook_y_polling() -> None:
         }
     ).encode("utf-8")
 
-    mal_firmado = cliente.post(
+    sin_token = cliente.post(
         "/api/asistente/webhook/chatwoot",
         content=cuerpo,
-        headers={"X-Chatwoot-Signature": "invalida", "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
     )
-    assert mal_firmado.status_code == 401
+    assert sin_token.status_code == 404
 
-    firma = hmac.new(b"secreto-cw", cuerpo, hashlib.sha256).hexdigest()
-    bien_firmado = cliente.post(
-        "/api/asistente/webhook/chatwoot",
+    mal_token = cliente.post(
+        "/api/asistente/webhook/chatwoot/otro-token",
         content=cuerpo,
-        headers={"X-Chatwoot-Signature": f"sha256={firma}", "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
     )
-    assert bien_firmado.status_code == 200 and bien_firmado.json() == {
+    assert mal_token.status_code == 401
+
+    bien_token = cliente.post(
+        "/api/asistente/webhook/chatwoot/secreto-cw",
+        content=cuerpo,
+        headers={"Content-Type": "application/json"},
+    )
+    assert bien_token.status_code == 200 and bien_token.json() == {
         "ok": True,
         "registrado": True,
     }

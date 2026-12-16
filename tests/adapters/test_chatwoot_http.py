@@ -1,29 +1,26 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pruebas unitarias del adaptador HTTP de Chatwoot y verificación HMAC de webhook."""
+"""Pruebas unitarias del adaptador HTTP de Chatwoot y verificación del token de webhook."""
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 import urllib.request
 
 from adapters.asistente.gateways.chatwoot_http import (
     AdaptadorChatwootHttp,
-    verificar_firma_webhook,
+    verificar_token_webhook,
 )
 
 
-def test_verificar_firma_webhook_en_tiempo_constante() -> None:
-    secreto = "secreto-webhook-test"
-    cuerpo = b'{"event":"message_created"}'
-    firma = hmac.new(secreto.encode("utf-8"), cuerpo, hashlib.sha256).hexdigest()
+def test_verificar_token_webhook_compara_el_secreto() -> None:
+    secreto = "token-largo-de-prueba-0123456789"
 
-    assert verificar_firma_webhook(cuerpo, firma, secreto) is True
-    assert verificar_firma_webhook(cuerpo, f"sha256={firma}", secreto) is True
-    assert verificar_firma_webhook(cuerpo, "0" * 64, secreto) is False
-    assert verificar_firma_webhook(cuerpo, "", secreto) is False
-    assert verificar_firma_webhook(cuerpo, firma, "") is False
+    assert verificar_token_webhook(secreto, secreto) is True
+    assert verificar_token_webhook("otro-token", secreto) is False
+    assert verificar_token_webhook("", secreto) is False
+    # Secreto vacío: nunca se acepta, ni con token vacío.
+    assert verificar_token_webhook("", "") is False
+    assert verificar_token_webhook("x", "") is False
 
 
 def test_adaptador_http_crea_contacto_anonimo_conversacion_y_mensajes() -> None:
