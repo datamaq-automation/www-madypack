@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import logging
@@ -36,6 +37,36 @@ def verificar_token_webhook(token: str, secreto: str) -> bool:
     if not secreto or not token:
         return False
     return hmac.compare_digest(token.encode("utf-8"), secreto.encode("utf-8"))
+
+
+# Chatwoot firma cada webhook del Agent Bot con HMAC-SHA256 sobre "<timestamp>.<cuerpo>" y
+# manda X-Chatwoot-Timestamp y X-Chatwoot-Signature: sha256=<hex> (lib/webhooks/trigger.rb:57-61).
+TOLERANCIA_FIRMA_SEG = 300
+
+
+def verificar_firma_agent_bot(
+    cuerpo: bytes,
+    timestamp: str,
+    firma: str,
+    secreto: str,
+    ahora: int,
+    *,
+    tolerancia_seg: int = TOLERANCIA_FIRMA_SEG,
+) -> bool:
+    """Firma del Agent Bot de Chatwoot 4.20.1: HMAC-SHA256 del cuerpo crudo, con ventana de tiempo.
+
+    Sin secreto, sin timestamp o sin firma: rechazo. La comparación es en tiempo constante.
+    """
+    if not secreto or not timestamp or not firma:
+        return False
+    try:
+        instante = int(timestamp)
+    except ValueError:
+        return False
+    if abs(ahora - instante) > tolerancia_seg:
+        return False
+    mac = hmac.new(secreto.encode("utf-8"), f"{timestamp}.".encode() + cuerpo, hashlib.sha256)
+    return hmac.compare_digest(f"sha256={mac.hexdigest()}".encode(), firma.encode("utf-8"))
 
 
 class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):

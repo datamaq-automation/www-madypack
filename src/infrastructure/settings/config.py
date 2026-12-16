@@ -62,6 +62,12 @@ class Ajustes(BaseSettings):
     # Obligatorio si CHATWOOT_URL e CHATWOOT_INBOX_ID están puestos: es el token que va en la URL
     # del webhook (/api/asistente/webhook/chatwoot/<token>). Vacío = la ruta no se monta.
     chatwoot_webhook_secret: SecretStr = SecretStr("")
+    # Agent Bot «MadyBot» (T6b). CHATWOOT_AGENT_BOT_SECRET es el «Webhook Secret» del bot (firma
+    # de sus webhooks, no va en la URL). CHATWOOT_BOT_TOKEN es su access token (Application API).
+    # CHATWOOT_ACCOUNT_ID es el id de la cuenta de Chatwoot. Sin los tres, el endpoint no se monta.
+    chatwoot_agent_bot_secret: SecretStr = SecretStr("")
+    chatwoot_bot_token: SecretStr = SecretStr("")
+    chatwoot_account_id: str = ""
 
     mail_habilitado: bool = False
     mail_confirmacion: bool = True
