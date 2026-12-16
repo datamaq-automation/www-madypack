@@ -177,7 +177,7 @@ def _rutas_publicas(
     @router.api_route("/configuracion", methods=["GET", "HEAD"])
     def configuracion_del_sitio() -> dict[str, object]:
         """Lo que el frontend necesita del backend para el CTA. Sin token ni secretos."""
-        return dict(configuracion or {"widget": None})
+        return dict(configuracion or {})
 
     @router.api_route("/resenas", methods=["GET", "HEAD"])
     def resenas_de_google() -> dict[str, object]:
