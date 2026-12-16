@@ -9,6 +9,62 @@ bounded context dentro de cada capa.
 
 Estado: **implementado** (`src/`, `tests/`, `public/` en la raíz).
 
+## Plantilla de 4 círculos (vigente desde 16/12/2026)
+
+Fuente: `docs/arquitectura/plan-reestructuracion-4-circulos.md` (aprobado por el dueño). El validador es
+`tests/test_architecture.py`: cada regla tiene una línea base de desvíos que solo puede achicarse. Esta sección
+reemplaza el árbol de abajo en lo que toca a los puertos (que ya no viven en `application/`).
+
+### Árbol por círculo
+
+- **domain/<contexto>/** (círculo 1): `entities.py`, `value_objects.py`, `services.py`, `repositories.py`,
+  `ports.py`, `events.py`, `exceptions.py`. `repositories.py` tiene las interfaces de persistencia
+  (`{Entidad}Repository`); `ports.py`, las de servicios externos (`{Servicio}Gateway`: correo, Xubio, Chatwoot,
+  Turnstile, reloj, generador de ids).
+  Un archivo que supera 400 líneas pasa a carpeta del mismo nombre (`services.py` → `services/`), con `__init__.py`
+  vacío y archivos por tema. Esas carpetas no admiten subcarpetas.
+- **application/<contexto>/** (círculo 2): `use_cases/` (`{X}UseCase`, con método `execute`), `dtos/`
+  (`{X}Request` y `{X}Response`, en Pydantic) y `mappers/` (`{Entidad}Mapper`, opcional).
+- **adapters/<contexto>/** (círculo 3): `controllers/` (`{X}Controller`), `presenters/` (`{X}Presenter`, opcional),
+  `gateways/` (`{Tecnologia}{Servicio}Gateway`, por ejemplo `SmtpCorreoGateway`) y `view_models/`. Sin frameworks
+  web, salvo los gateways (ver la regla de frameworks abajo).
+- **infrastructure/** (círculo 4): `fastapi/routers/`, `fastapi/dependencies.py` (o `dependencies/`, con un archivo
+  por contexto), `{driver}/models/`, `{driver}/repositories/` (por ejemplo `sqlite/` o `mysql/`) y `settings/`.
+- **tests/**: `unit/` (domain y use_cases), `integration/` (SQLite, gateways, migraciones), `e2e/` (endpoints) y
+  `test_architecture.py`. `tests/__init__.py` vacío.
+
+### Reglas de dependencia
+
+1. `domain/<c>` importa solo stdlib, `catalogo` y `domain/<c>`.
+2. `application/<c>` no importa `adapters`, `infrastructure` ni frameworks.
+3. `adapters/<c>` no importa `infrastructure`.
+4. Frameworks (`fastapi`, `starlette`, `sqlite3`, `httpx`) solo en `infrastructure/` y en `adapters/<c>/gateways/`.
+5. Un contexto de negocio no importa a otro, salvo `catalogo`.
+6. Los puertos no se definen en `application/`: viven en `domain/<c>/repositories.py` o `domain/<c>/ports.py`.
+7. Tiempo, espera, logging y secretos entran por puertos inyectados (`Reloj`, `Espera`, `GeneradorDeIds`). Las
+   conexiones se arman solo en `infrastructure/fastapi/dependencies.py`.
+
+### Convenciones
+
+- Los casos de uso se llaman `{X}UseCase` y exponen `execute` (en inglés, aunque el dominio sea en español).
+- Mappers y presenters son opcionales: existen solo si transforman algo (conversión, cálculo, armado de texto o
+  HTML, ocultar datos). Si es una copia directa, el caso de uso devuelve su `{X}Response` y el router lo entrega
+  tal cual. El validador controla el nombre y la pureza de los que existan, pero no exige que haya uno por caso de uso.
+- Pydantic se permite en `application/` (DTOs) y se declara en `requirements.in`. Esa declaración se hace en la fase
+  2, junto con la regeneración de `requirements.txt` con hashes.
+- Los renombres se hacen con `git mv`, para que cuenten como movimiento.
+- Un PR tiene menos de 400 líneas cambiadas, y deja `./scripts/ci.sh` en verde.
+
+### Excepciones declaradas
+
+El validador no las evalúa:
+
+- `infrastructure/operacion/`: scripts programados (decisión del dueño).
+- `application/asistente/gateways/`: los 14 módulos de cálculo (`cfg`, `dcg`, `espectro`, `habla`, `hmm`,
+  `ir_booleano`, `ir_grafos`, `ir_vectorial`, `morfologia`, `ngrams`, `pcfg_evaluacion`, `segmentacion`, `sintesis`,
+  `traza`). Deuda declarada.
+- `tests/frontend/` y `tests/deploy/`: carpetas extra declaradas.
+
 ## Árbol
 
 ```
