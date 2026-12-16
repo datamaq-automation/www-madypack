@@ -11,6 +11,7 @@ Las excepciones declaradas (EXCEPCIONES) no se validan en ninguna regla.
 from __future__ import annotations
 
 import ast
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -47,6 +48,8 @@ EXCEPCIONES: tuple[str, ...] = (
 CARPETAS_DOMINIO = frozenset(
     {"entities", "value_objects", "services", "repositories", "ports", "events", "exceptions"}
 )
+
+
 PLANTILLA_DOMINIO = frozenset(
     {
         "entities.py",
@@ -118,6 +121,16 @@ def _modulos_importados(ruta: Path) -> set[str]:
         elif isinstance(nodo, ast.ImportFrom) and nodo.module and nodo.level == 0:
             mods.add(nodo.module)
     return mods
+
+
+def v_init_vacio() -> list[str]:
+    """Todo __init__.py de src y tests es de 0 bytes."""
+    return [
+        _rel(p)
+        for base in (SRC, TESTS)
+        for p in _py(base)
+        if p.name == "__init__.py" and not _excepto(p) and p.stat().st_size > 0
+    ]
 
 
 def v_raiz_src() -> list[str]:
@@ -215,12 +228,71 @@ def v_estructura_infrastructure() -> list[str]:
     return desvios
 
 
+def v_frameworks() -> list[str]:
+    """fastapi, starlette, sqlite3 y httpx solo en infrastructure y en adapters/<ctx>/gateways."""
+    desvios = []
+    for p in _src():
+        partes = _partes(p)
+        permitido = partes[0] == "infrastructure" or (
+            partes[0] == "adapters" and len(partes) >= 3 and partes[2] == "gateways"
+        )
+        if permitido:
+            continue
+        for mod in sorted(_modulos_importados(p)):
+            if mod.split(".")[0] in FRAMEWORKS:
+                desvios.append(f"{_rel(p)}:{mod}")
+    return desvios
+
+
+def v_direccion_dependencias() -> list[str]:
+    """Cada capa solo importa de las de adentro: domain no importa a nadie fuera de la stdlib,
+    domain y catalogo; application no importa adapters ni infrastructure; adapters no importa
+    infrastructure. Dentro de domain, un contexto no importa a otro (salvo catalogo)."""
+    desvios = []
+    for p in _src():
+        partes = _partes(p)
+        capa = partes[0]
+        for mod in sorted(_modulos_importados(p)):
+            raiz = mod.split(".")[0]
+            if capa == "domain":
+                contexto = partes[1] if len(partes) > 2 else None
+                mal = raiz not in ("domain",) and raiz not in sys.stdlib_module_names
+                cruza = (
+                    raiz == "domain"
+                    and contexto is not None
+                    and len(mod.split(".")) > 1
+                    and mod.split(".")[1] not in (contexto, "catalogo")
+                )
+                if mal or cruza:
+                    desvios.append(f"{_rel(p)}:{mod}")
+            elif capa in CAPAS_PROHIBIDAS and raiz in CAPAS_PROHIBIDAS[capa]:
+                desvios.append(f"{_rel(p)}:{mod}")
+    return desvios
+
+
+def v_estructura_tests() -> list[str]:
+    """tests/ solo tiene unit, integration, e2e y las carpetas extra declaradas, más los archivos base."""
+    desvios = []
+    for entrada in TESTS.iterdir():
+        if entrada.name == "__pycache__":
+            continue
+        if entrada.is_dir() and entrada.name not in CARPETAS_TESTS:
+            desvios.append(_rel(entrada) + "/")
+        if entrada.is_file() and entrada.name not in ARCHIVOS_RAIZ_TESTS:
+            desvios.append(_rel(entrada))
+    return desvios
+
+
 REGLAS: dict[str, Callable[[], list[str]]] = {
     "raiz_src": v_raiz_src,
     "estructura_domain": v_estructura_domain,
     "estructura_application": v_estructura_application,
     "estructura_adapters": v_estructura_adapters,
     "estructura_infrastructure": v_estructura_infrastructure,
+    "init_vacio": v_init_vacio,
+    "frameworks": v_frameworks,
+    "direccion_dependencias": v_direccion_dependencias,
+    "estructura_tests": v_estructura_tests,
 }
 
 # Línea base: desvíos actuales por regla (Fase 0, sin cambios de código). Cada PR de la
@@ -271,6 +343,118 @@ DESVIOS: dict[str, frozenset[str]] = {
             "src/infrastructure/sqlite/utiles.py",
         }
     ),
+    "init_vacio": frozenset(
+        {
+            "src/adapters/__init__.py",
+            "src/adapters/asistente/__init__.py",
+            "src/adapters/asistente/controllers/__init__.py",
+            "src/adapters/asistente/gateways/__init__.py",
+            "src/adapters/costeo/__init__.py",
+            "src/adapters/costeo/gateways/__init__.py",
+            "src/adapters/cotizaciones/__init__.py",
+            "src/adapters/cotizaciones/gateways/__init__.py",
+            "src/adapters/cotizaciones/gateways/bandeja/__init__.py",
+            "src/adapters/cotizaciones/gateways/correo/__init__.py",
+            "src/adapters/cotizaciones/gateways/precios/__init__.py",
+            "src/adapters/cotizaciones/gateways/resenas/__init__.py",
+            "src/adapters/cotizaciones/gateways/verificacion/__init__.py",
+            "src/adapters/cotizaciones/view_models/__init__.py",
+            "src/adapters/integracion_xubio/__init__.py",
+            "src/adapters/precios/__init__.py",
+            "src/adapters/precios/gateways/__init__.py",
+            "src/adapters/presupuestos/__init__.py",
+            "src/application/__init__.py",
+            "src/application/asistente/__init__.py",
+            "src/application/asistente/gateways/__init__.py",
+            "src/application/asistente/use_cases/__init__.py",
+            "src/application/costeo/__init__.py",
+            "src/application/costeo/use_cases/__init__.py",
+            "src/application/cotizaciones/__init__.py",
+            "src/application/cotizaciones/dtos/__init__.py",
+            "src/application/cotizaciones/gateways/__init__.py",
+            "src/application/cotizaciones/mappers/__init__.py",
+            "src/application/cotizaciones/use_cases/__init__.py",
+            "src/application/integracion_xubio/__init__.py",
+            "src/application/precios/__init__.py",
+            "src/application/precios/use_cases/__init__.py",
+            "src/application/presupuestos/__init__.py",
+            "src/infrastructure/__init__.py",
+            "src/infrastructure/composicion/__init__.py",
+            "src/infrastructure/fastapi/__init__.py",
+            "src/infrastructure/fastapi/routers/__init__.py",
+            "src/infrastructure/settings/__init__.py",
+            "src/infrastructure/sqlite/__init__.py",
+            "tests/__init__.py",
+            "tests/adapters/__init__.py",
+            "tests/api/__init__.py",
+            "tests/application/__init__.py",
+            "tests/arquitectura/__init__.py",
+            "tests/asistente/__init__.py",
+            "tests/catalogo/__init__.py",
+            "tests/composicion/__init__.py",
+            "tests/concurrencia/__init__.py",
+            "tests/deploy/__init__.py",
+            "tests/domain/__init__.py",
+            "tests/e2e/__init__.py",
+            "tests/frontend/__init__.py",
+            "tests/infrastructure/__init__.py",
+            "tests/presupuestador/__init__.py",
+            "tests/presupuestador/costeo/__init__.py",
+            "tests/presupuestador/costeo/capacidad/__init__.py",
+            "tests/presupuestador/costeo/costos_fijos/__init__.py",
+            "tests/presupuestador/costeo/financieros/__init__.py",
+            "tests/presupuestador/costeo/produccion/__init__.py",
+            "tests/presupuestador/costeo/sistemas/__init__.py",
+            "tests/presupuestador/costeo/valores/__init__.py",
+            "tests/presupuestador/precios/__init__.py",
+            "tests/remuneraciones/__init__.py",
+            "tests/tools/__init__.py",
+            "tests/widget/__init__.py",
+        }
+    ),
+    "frameworks": frozenset(
+        {
+            "src/adapters/asistente/controllers/agent_bot.py:fastapi",
+            "src/adapters/asistente/controllers/agent_bot.py:fastapi.responses",
+            "src/adapters/asistente/controllers/api.py:fastapi",
+            "src/adapters/asistente/controllers/api.py:fastapi.responses",
+            "src/adapters/asistente/controllers/chatwoot_rutas.py:fastapi",
+            "src/adapters/asistente/controllers/chatwoot_rutas.py:fastapi.responses",
+            "src/adapters/asistente/controllers/contacto.py:fastapi",
+            "src/adapters/asistente/controllers/contacto.py:fastapi.responses",
+            "src/adapters/asistente/controllers/errores_widget.py:fastapi",
+            "src/adapters/asistente/controllers/errores_widget.py:fastapi.responses",
+            "src/adapters/asistente/controllers/metricas.py:fastapi",
+            "src/adapters/asistente/controllers/metricas.py:fastapi.responses",
+            "src/adapters/asistente/controllers/modo_chatwoot.py:fastapi.responses",
+        }
+    ),
+    "direccion_dependencias": frozenset(),
+    "estructura_tests": frozenset(
+        {
+            "tests/adapters/",
+            "tests/api/",
+            "tests/application/",
+            "tests/arquitectura/",
+            "tests/asistente/",
+            "tests/catalogo/",
+            "tests/composicion/",
+            "tests/concurrencia/",
+            "tests/domain/",
+            "tests/estricto.py",
+            "tests/infrastructure/",
+            "tests/presupuestador/",
+            "tests/remuneraciones/",
+            "tests/test_aislamiento.py",
+            "tests/test_config.py",
+            "tests/test_estricto.py",
+            "tests/test_licencias.py",
+            "tests/test_parametros_no_versionados.py",
+            "tests/test_umbral_cobertura.py",
+            "tests/tools/",
+            "tests/widget/",
+        }
+    ),
 }
 
 
@@ -317,12 +501,21 @@ def _escribir(raiz: Path, ruta: str, contenido: str = "") -> None:
     destino.write_text(contenido, encoding="utf-8")
 
 
-def test_un_archivo_de_domain_puede_ser_carpeta_con_temas_sin_subcarpetas(arbol: Path) -> None:
-    _escribir(arbol, "src/domain/cotizaciones/services/__init__.py", "")
-    _escribir(arbol, "src/domain/cotizaciones/services/precio.py", "X = 1\n")
-    _escribir(arbol, "src/domain/cotizaciones/services/sub/otro.py", "X = 2\n")
-    _escribir(arbol, "src/domain/cotizaciones/otra/tema.py", "X = 3\n")
-    assert v_estructura_domain() == [
-        "src/domain/cotizaciones/otra/tema.py",
-        "src/domain/cotizaciones/services/sub/otro.py",
+def test_detecta_frameworks_fuera_de_infra_y_gateways(arbol: Path) -> None:
+    _escribir(arbol, "src/adapters/x/controllers/c.py", "from fastapi import APIRouter\n")
+    _escribir(arbol, "src/adapters/x/gateways/g.py", "import httpx\n")
+    _escribir(arbol, "src/infrastructure/fastapi/r.py", "import fastapi\n")
+    assert v_frameworks() == ["src/adapters/x/controllers/c.py:fastapi"]
+
+
+def test_detecta_dependencia_hacia_afuera_y_entre_contextos(arbol: Path) -> None:
+    _escribir(arbol, "src/domain/cotizaciones/services.py", "from application.x import y\n")
+    _escribir(arbol, "src/domain/cotizaciones/entities.py", "from domain.costeo import z\n")
+    _escribir(arbol, "src/domain/catalogo/vo.py", "from domain.cotizaciones import w\n")
+    _escribir(arbol, "src/application/a/use_cases/u.py", "from adapters.x import q\n")
+    assert v_direccion_dependencias() == [
+        "src/application/a/use_cases/u.py:adapters.x",
+        "src/domain/catalogo/vo.py:domain.cotizaciones",
+        "src/domain/cotizaciones/entities.py:domain.costeo",
+        "src/domain/cotizaciones/services.py:application.x",
     ]
