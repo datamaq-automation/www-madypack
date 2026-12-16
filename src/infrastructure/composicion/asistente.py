@@ -201,4 +201,5 @@ def router_asistente(
         extraer_ip=extraer_ip,
         agente_bot=_construir_agente_bot(ajustes),
         secreto_agent_bot=ajustes.chatwoot_agent_bot_secret.get_secret_value(),
+        politica=_politica_whatsapp(ajustes),
     )

@@ -121,3 +121,49 @@ def test_tras_derivar_el_bot_sigue_en_conversacion_nueva_y_repite_el_enlace() ->
     assert _atender(motor, buzon, responder, estados, "otra vez el precio") is True
     assert motor.iniciados == 1  # conversación nueva del motor, sin saludo
     assert responder.enviados[1] == ENLACE  # sin pedir nombre, email ni celular
+
+
+def test_endpoint_con_politica_manda_el_enlace_por_la_firma_valida() -> None:
+    import hashlib
+    import hmac
+    import json
+    import time
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from adapters.asistente.controllers.api import crear_router_asistente
+    from adapters.asistente.gateways.faq_yaml import cargar_textos
+
+    secreto = "secreto-de-prueba"
+    motor, buzon, responder = _entorno([_Turno("derivar_fuera_de_catalogo", "derivada")])
+    app = FastAPI()
+    app.include_router(
+        crear_router_asistente(
+            motor,  # type: ignore[arg-type]
+            lambda _r, _t: None,
+            cargar_textos(),
+            chatwoot=buzon,
+            agente_bot=responder,
+            secreto_agent_bot=secreto,
+            politica=_politica(),
+        )
+    )
+    cuerpo = json.dumps(_visitante_en("cw-1")).encode()
+    ts = str(int(time.time()))
+    firma = (
+        "sha256="
+        + hmac.new(secreto.encode(), f"{ts}.".encode() + cuerpo, hashlib.sha256).hexdigest()
+    )
+    resp = TestClient(app).post(
+        "/api/asistente/agent-bot",
+        content=cuerpo,
+        headers={"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": firma},
+    )
+    assert resp.json() == {"ok": True, "respondio": True}
+    assert responder.enviados[0].endswith(f"\n{ENLACE}")
+    assert responder.etiquetas == [ETIQUETA_WHATSAPP]
+
+
+def _visitante_en(remota: str) -> dict[str, Any]:
+    return {**_visitante(), "conversation": {"id": remota}}
