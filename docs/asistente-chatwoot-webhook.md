@@ -241,7 +241,8 @@ memoria de cada proceso:
   - `asistente_bot_estados`: estado del Agent Bot por conversación.
   - `asistente_contadores`: contadores de las métricas.
 - **Cómo llega la respuesta al widget:** el widget la lee por polling de la base, así que funciona aunque el evento
-  haya llegado a otro worker. El WebSocket es un atajo cuando el evento cae en el mismo worker.
+  haya llegado a otro worker. El WebSocket revisa la base cada segundo (`INTERVALO_ENTREGA_WS_SEG`) y entrega lo nuevo;
+  el aviso en memoria solo lo despierta antes, si el evento cae en el mismo worker.
 - **Revertir:** `DROP TABLE` de las cuatro tablas. No toca las cotizaciones ni las conversaciones del asistente.
 
 ## Métricas internas del Agent Bot

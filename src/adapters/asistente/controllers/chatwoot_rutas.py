@@ -5,6 +5,7 @@ WebSocket (T9a: el aviso al widget sigue el atajo de WS; el polling lee la base 
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 from typing import Annotated
@@ -16,6 +17,22 @@ from adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
 from application.asistente.gateways.chatwoot import CanalChatwoot
 
 log = logging.getLogger("asistente.api")
+
+# Cada cuánto el WebSocket revisa la base compartida por mensajes nuevos (T9b). La notificación en
+# memoria solo despierta el ciclo: el worker que atiende el webhook puede no ser el que tiene el WS.
+INTERVALO_ENTREGA_WS_SEG = 1.0
+
+
+async def _enviar_nuevos(
+    websocket: WebSocket, chatwoot: CanalChatwoot | None, id_: str, cursor: int
+) -> int:
+    """Envía los mensajes de operador desde `cursor`, leídos de la base."""
+    if chatwoot is None:
+        return cursor
+    nuevos, siguiente = chatwoot.mensajes_operador(id_, desde=cursor)
+    for mensaje in nuevos:
+        await websocket.send_json({"id": mensaje.id, "texto": mensaje.contenido})
+    return siguiente
 
 
 class NotificadorWs:
@@ -72,13 +89,11 @@ def registrar_rutas_chatwoot(
         log.info("asistente ws conectado sesion=%s desde=%d", id_[:8], max(0, desde))
         cola = notificador.suscribir(id_)
         try:
-            if chatwoot is not None:
-                nuevos, _ = chatwoot.mensajes_operador(id_, desde=max(0, desde))
-                for m in nuevos:
-                    await websocket.send_json({"id": m.id, "texto": m.contenido})
+            cursor = await _enviar_nuevos(websocket, chatwoot, id_, max(0, desde))
             while True:
-                payload = await cola.get()
-                await websocket.send_json(payload)
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(cola.get(), timeout=INTERVALO_ENTREGA_WS_SEG)
+                cursor = await _enviar_nuevos(websocket, chatwoot, id_, cursor)
         except WebSocketDisconnect:
             pass
         finally:
