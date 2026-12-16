@@ -7,9 +7,9 @@
     </svg>
     <span class="mp-sr-only">Abrir chat de consulta</span>
   </button>
-  <div id="mp-asistente-panel" class="mp-asistente__panel" hidden>
+  <div id="mp-asistente-panel" class="mp-asistente__panel" role="dialog" aria-modal="false" aria-labelledby="mp-asistente-titulo" hidden>
     <div class="mp-asistente__head">
-      <strong class="mp-asistente__titulo">Chat MadyPack</strong>
+      <strong id="mp-asistente-titulo" class="mp-asistente__titulo">Chat MadyPack</strong>
       <button type="button" class="mp-asistente__cerrar" aria-label="Cerrar chat">×</button>
     </div>
     <div class="mp-asistente__mensajes" aria-live="polite"></div>
