@@ -8,7 +8,12 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from domain.asistente.cfg import GramaticaCFG, NodoSintactico, ProduccionCFG, parsear_cfg
+from application.asistente.gateways.cfg import (
+    GramaticaCFG,
+    NodoSintactico,
+    ProduccionCFG,
+    parsear_cfg,
+)
 
 
 @dataclass(frozen=True, slots=True)

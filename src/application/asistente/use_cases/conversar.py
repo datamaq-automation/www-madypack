@@ -15,14 +15,14 @@ from dataclasses import dataclass, fields, replace
 from typing import Final
 
 from application.asistente.gateways.cotizador import CotizadorDePedido
+from application.asistente.gateways.dcg import parsear_dcg
+from application.asistente.gateways.ir_grafos import combinar_ranking
+from application.asistente.gateways.ir_vectorial import MotorVectorial
+from application.asistente.gateways.ngrams import ClasificadorNGrams
 from application.asistente.gateways.reloj import Reloj
-from domain.asistente.dcg import parsear_dcg
+from application.asistente.gateways.segmentacion import segmentar_oraciones
 from domain.asistente.entities import Conversacion, Paso
-from domain.asistente.ir_grafos import combinar_ranking
-from domain.asistente.ir_vectorial import MotorVectorial
-from domain.asistente.ngrams import ClasificadorNGrams
 from domain.asistente.repositories import RepositorioConversaciones
-from domain.asistente.segmentacion import segmentar_oraciones
 from domain.asistente.services import (
     IndiceFaq,
     Lexico,

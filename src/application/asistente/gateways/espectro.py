@@ -7,7 +7,7 @@ import cmath
 import math
 from collections.abc import Sequence
 
-from domain.asistente.habla import SenalAudio, enmarcar
+from application.asistente.gateways.habla import SenalAudio, enmarcar
 
 _EPSILON = 1e-12
 

@@ -17,6 +17,7 @@ from adapters.asistente.gateways.agent_bot_http import AdaptadorAgentBotHttp
 from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
 from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
 from application.asistente.gateways.chatwoot import CanalChatwoot
+from application.asistente.gateways.hmm import ClasificadorHMM
 from application.asistente.use_cases.conversar import Conversar
 from application.asistente.use_cases.registrar_lead import (
     RegistradorCotizacion,
@@ -36,7 +37,6 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     RegistrarCotizacion,
 )
-from domain.asistente.hmm import ClasificadorHMM
 from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios

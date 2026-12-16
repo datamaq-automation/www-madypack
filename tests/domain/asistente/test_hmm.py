@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.asistente.hmm import (
+from application.asistente.gateways.hmm import (
     ClasificadorHMM,
     EstadoGaussiano,
     ModeloHMM,

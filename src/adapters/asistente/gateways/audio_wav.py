@@ -7,7 +7,7 @@ import struct
 import wave
 from pathlib import Path
 
-from domain.asistente.habla import SenalAudio
+from application.asistente.gateways.habla import SenalAudio
 
 _ESCALA_PCM16 = 32768.0
 _MAX_PCM16 = 32767

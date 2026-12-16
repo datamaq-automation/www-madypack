@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 
 from adapters.asistente.gateways.audio_wav import guardar_wav
-from domain.asistente.hmm import ClasificadorHMM
-from domain.asistente.sintesis import sintetizar_vocal
+from application.asistente.gateways.hmm import ClasificadorHMM
+from application.asistente.gateways.sintesis import sintetizar_vocal
 from tools import aula_taller
 
 

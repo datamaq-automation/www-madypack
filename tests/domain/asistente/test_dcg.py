@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from domain.asistente.dcg import RasgosPedido, parsear_dcg, unificar_rasgos
+from application.asistente.gateways.dcg import RasgosPedido, parsear_dcg, unificar_rasgos
 
 
 def test_dcg_construye_slots_con_negacion_y_colores() -> None:

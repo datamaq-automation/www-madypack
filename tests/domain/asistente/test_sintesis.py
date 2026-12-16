@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from domain.asistente.espectro import magnitud_espectro
-from domain.asistente.sintesis import (
+from application.asistente.gateways.espectro import magnitud_espectro
+from application.asistente.gateways.sintesis import (
     FORMANTES_VOCALES,
     aplicar_resonador,
     fuente_glotico,

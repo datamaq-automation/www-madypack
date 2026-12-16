@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
-from domain.asistente.cfg import NodoSintactico, gramatica_pedidos, parsear_cfg
+from application.asistente.gateways.cfg import NodoSintactico, gramatica_pedidos, parsear_cfg
 from domain.asistente.services import medida_del_catalogo
 from domain.asistente.value_objects import PATRON_MEDIDA, Slots, leer_medida, sin_tildes
 from domain.catalogo.value_objects import LOGOS, MANIJAS, PAPELES

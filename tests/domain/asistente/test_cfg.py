@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from domain.asistente.cfg import gramatica_pedidos, parsear_cfg
+from application.asistente.gateways.cfg import gramatica_pedidos, parsear_cfg
 
 
 def test_parsea_pedido_completo_y_conserva_hojas() -> None:

@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from domain.asistente.morfologia import (
+from application.asistente.gateways.morfologia import (
     analizar_morfologia,
     analizar_semantica,
     lematizar,

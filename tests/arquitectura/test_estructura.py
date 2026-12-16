@@ -135,16 +135,6 @@ PLANTILLA_DOMINIO = frozenset(
         "exceptions.py",
     }
 )
-SECCION_EXCEPCIONES = "## Excepciones de nombre en domain"
-
-
-def excepciones_de_nombre() -> frozenset[str]:
-    """Pares `contexto/archivo.py` documentados en la sección de excepciones, con su motivo."""
-    texto = DOC.read_text(encoding="utf-8")
-    if SECCION_EXCEPCIONES not in texto:
-        pytest.fail(f"falta la sección «{SECCION_EXCEPCIONES}» en {DOC.name}")
-    seccion = texto.split(SECCION_EXCEPCIONES, 1)[1].split("\n## ", 1)[0]
-    return frozenset(re.findall(r"^- `([\w/]+\.py)`:", seccion, flags=re.MULTILINE))
 
 
 def _archivos_de_dominio(contexto: str) -> list[str]:
@@ -160,36 +150,68 @@ def _contextos_de_dominio() -> list[str]:
     )
 
 
-def _no_conformes(contexto: str) -> list[str]:
-    excepciones = excepciones_de_nombre()
-    return [
-        archivo
-        for archivo in _archivos_de_dominio(contexto)
-        if archivo not in PLANTILLA_DOMINIO and f"{contexto}/{archivo}" not in excepciones
-    ]
-
-
-def _marca_contexto(contexto: str) -> list[pytest.MarkDecorator]:
-    # Transición: un contexto sin migrar queda como xfail (strict) hasta que sus archivos cumplan.
-    if not _no_conformes(contexto):
-        return []
-    return [
-        pytest.mark.xfail(
-            strict=True,
-            reason=f"domain/{contexto} tiene archivos fuera de la plantilla (migración pendiente)",
-        )
-    ]
-
-
-@pytest.mark.parametrize(
-    "contexto",
-    [pytest.param(c, marks=_marca_contexto(c), id=c) for c in _contextos_de_dominio()],
-)
-def test_los_archivos_de_domain_usan_los_nombres_de_la_plantilla(contexto: str) -> None:
-    assert _no_conformes(contexto) == [], (
-        f"domain/{contexto} tiene archivos con nombre fuera de la plantilla; renombrarlos o "
-        f"documentarlos en «{SECCION_EXCEPCIONES}» de {DOC.name}"
+def _infracciones_raiz_domain(raiz_domain: Path) -> list[str]:
+    errores: list[str] = []
+    archivos_sueltos = sorted(
+        p.name for p in raiz_domain.iterdir() if p.is_file() and p.name != "__init__.py"
     )
+    if archivos_sueltos:
+        errores.append(f"archivos sueltos fuera de bounded contexts: {archivos_sueltos}")
+    init_raiz = raiz_domain / "__init__.py"
+    if not init_raiz.is_file():
+        errores.append("falta __init__.py en la raíz de domain")
+    elif init_raiz.stat().st_size != 0:
+        errores.append(f"domain/__init__.py pesa {init_raiz.stat().st_size} bytes (debe ser 0)")
+    return errores
+
+
+def _infracciones_contexto_domain(carpeta: Path) -> list[str]:
+    errores: list[str] = []
+    subdirectorios = sorted(
+        p.name for p in carpeta.iterdir() if p.is_dir() and p.name != "__pycache__"
+    )
+    if subdirectorios:
+        errores.append(f"domain/{carpeta.name} tiene subdirectorios: {subdirectorios}")
+    init_ctx = carpeta / "__init__.py"
+    if not init_ctx.is_file():
+        errores.append(f"falta domain/{carpeta.name}/__init__.py")
+    elif init_ctx.stat().st_size != 0:
+        errores.append(
+            f"domain/{carpeta.name}/__init__.py pesa {init_ctx.stat().st_size} bytes (debe ser 0)"
+        )
+    no_conformes = sorted(
+        str(p.relative_to(carpeta))
+        for p in carpeta.rglob("*.py")
+        if "__pycache__" not in p.parts
+        and p.relative_to(carpeta).as_posix() not in PLANTILLA_DOMINIO
+    )
+    if no_conformes:
+        errores.append(f"domain/{carpeta.name} tiene archivos fuera de plantilla: {no_conformes}")
+    return errores
+
+
+def test_raiz_de_domain_solo_tiene_init_vacio_y_contextos() -> None:
+    assert _infracciones_raiz_domain(SRC / "domain") == []
+
+
+@pytest.mark.parametrize("contexto", _contextos_de_dominio())
+def test_los_archivos_de_domain_usan_los_nombres_de_la_plantilla(contexto: str) -> None:
+    assert _infracciones_contexto_domain(SRC / "domain" / contexto) == []
+
+
+def test_la_regla_detecta_desviaciones_en_estructura_de_domain(tmp_path: Path) -> None:
+    raiz = tmp_path / "domain"
+    raiz.mkdir()
+    (raiz / "__init__.py").write_text("# no vacio\n", encoding="utf-8")
+    (raiz / "suelto.py").write_text("", encoding="utf-8")
+    ctx = raiz / "pedidos"
+    ctx.mkdir()
+    (ctx / "__init__.py").write_text("x = 1\n", encoding="utf-8")
+    (ctx / "extra.py").write_text("", encoding="utf-8")
+    (ctx / "sub").mkdir()
+
+    errores = _infracciones_raiz_domain(raiz) + _infracciones_contexto_domain(ctx)
+    assert len(errores) == 5
 
 
 _SUBCARPETAS_APPLICATION = frozenset({"use_cases", "dtos", "mappers", "gateways"})
