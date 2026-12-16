@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from adapters.asistente.controllers.agent_bot import PoliticaWhatsApp, registrar_agent_bot_si_hay
 from adapters.asistente.controllers.contacto import registrar_ruta_contacto
+from adapters.asistente.controllers.metricas import registrar_metricas
 from adapters.asistente.controllers.modo_chatwoot import (
     inicio_chatwoot,
     mensaje_chatwoot,
@@ -105,10 +106,12 @@ def crear_router_asistente(
     agente_bot: ResponderAgentBot | None = None,
     secreto_agent_bot: str = "",
     politica: PoliticaWhatsApp | None = None,
+    metricas_token: str = "",
 ) -> APIRouter:
     textos = dict(textos or {})
     router = APIRouter(prefix="/api/asistente")
     notificador = _NotificadorWs()
+    registrar_metricas(router, metricas_token)
 
     @router.post("/conversaciones")
     def nueva(

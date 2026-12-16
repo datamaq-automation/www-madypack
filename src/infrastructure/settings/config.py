@@ -68,6 +68,8 @@ class Ajustes(BaseSettings):
     chatwoot_agent_bot_secret: SecretStr = SecretStr("")
     chatwoot_bot_token: SecretStr = SecretStr("")
     chatwoot_account_id: str = ""
+    # Token de la ruta interna /api/asistente/metricas (vacío: no se monta).
+    asistente_metricas_token: SecretStr = SecretStr("")
     # Motivos de derivación que dan el enlace de WhatsApp de ventas (lista separada por comas).
     # Los demás motivos derivan al proveedor tercerizado, sin enlace. El dueño decide la lista.
     asistente_motivos_whatsapp: str = (
