@@ -36,7 +36,22 @@ export function crearVistaCotizacion({
     },
     mostrarErrorHtml(html) {
       status.className = 'mp-form__status mp-form__status--error';
-      status.innerHTML = html;
+      const texto = String(html || '');
+      const m = /<a\s+href="([^"]+)"([^>]*)>([^<]+)<\/a>/.exec(texto);
+      if (!m) {
+        status.textContent = texto;
+        return;
+      }
+      const nodos = [doc.createTextNode(texto.slice(0, m.index))];
+      const enlace = doc.createElement('a');
+      enlace.href = m[1];
+      if (m[2].includes('_blank')) {
+        enlace.target = '_blank';
+        enlace.rel = 'noopener';
+      }
+      enlace.textContent = m[3];
+      nodos.push(enlace, doc.createTextNode(texto.slice(m.index + m[0].length)));
+      status.replaceChildren(...nodos);
     },
     actualizarTotal(total, filled, minTotal) {
       if (!filled) {

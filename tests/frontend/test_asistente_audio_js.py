@@ -101,3 +101,8 @@ def test_boton_audio_respeta_configuracion(habilitado: bool, esperado_oculto: bo
         "url": "/api/asistente/conversaciones/s-1/audio",
         "metodo": "POST_AUDIO",
     }
+
+
+def test_static_js_no_usa_inner_html() -> None:
+    for archivo in (RAIZ_REPO / "static" / "js").rglob("*.js"):
+        assert "innerHTML" not in archivo.read_text(encoding="utf-8"), str(archivo)

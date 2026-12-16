@@ -16,6 +16,7 @@ export function montar(doc, conversacion) {
   const botones = raiz.querySelector('.mp-asistente__opciones');
   const form = raiz.querySelector('form');
   const campo = form.querySelector('input');
+  const submitBtn = form.querySelector('button[type="submit"]');
   const audioInput = form.querySelector('.mp-asistente__audio-input');
   const audioBtn = form.querySelector('.mp-asistente__audio-btn');
   abrir.hidden = false;
@@ -38,10 +39,23 @@ export function montar(doc, conversacion) {
     p.className = 'mp-asistente__burbuja ' + clase;
     p.textContent = texto;
     lista.appendChild(p);
+    if (typeof lista.scrollTop === 'number' && typeof lista.scrollHeight === 'number') {
+      lista.scrollTop = lista.scrollHeight;
+    }
+  }
+  let enviando = false;
+  function fijarOcupado(estado) {
+    enviando = estado;
+    campo.disabled = estado;
+    if (submitBtn) submitBtn.disabled = estado;
+    if (audioBtn) audioBtn.disabled = estado;
   }
   function mostrar(r) {
     botones.replaceChildren();
-    if (r.error) return;
+    if (!r || r.error) {
+      burbuja('No pudimos procesar tu consulta. Probá de nuevo en un momento.', 'mp-asistente__burbuja--asistente');
+      return;
+    }
     if (r.estado === 'cierre' && !leadRegistrado && conversacion.id) {
       leadRegistrado = true;
       registrar('lead_asistente', { transaction_id: String(conversacion.id), form_name: 'asistente' });
@@ -57,8 +71,14 @@ export function montar(doc, conversacion) {
     }
   }
   async function enviar(texto) {
-    burbuja(texto, 'mp-asistente__burbuja--cliente');
-    mostrar(await conversacion.decir(texto));
+    if (enviando) return;
+    fijarOcupado(true);
+    try {
+      burbuja(texto, 'mp-asistente__burbuja--cliente');
+      mostrar(await conversacion.decir(texto));
+    } finally {
+      fijarOcupado(false);
+    }
   }
   function conToken(listo) {
     const clave = (globalThis.MP_FORMULARIO || {}).turnstileSitekey || '';
@@ -135,9 +155,14 @@ export function montar(doc, conversacion) {
     audioInput.addEventListener('change', async () => {
       const archivo = audioInput.files && audioInput.files[0];
       audioInput.value = '';
-      if (!archivo) return;
-      burbuja('[Audio enviado]', 'mp-asistente__burbuja--usuario');
-      mostrar(await conversacion.enviarAudio(archivo));
+      if (!archivo || enviando) return;
+      fijarOcupado(true);
+      try {
+        burbuja('[Audio enviado]', 'mp-asistente__burbuja--usuario');
+        mostrar(await conversacion.enviarAudio(archivo));
+      } finally {
+        fijarOcupado(false);
+      }
     });
   }
   return { enviar };
