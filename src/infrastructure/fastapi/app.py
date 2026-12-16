@@ -26,6 +26,7 @@ from adapters.cotizaciones.gateways.resenas.google_places import (
     SinResenas,
 )
 from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
+from application.cotizaciones.dtos import Registro
 from application.cotizaciones.gateways import (
     ConfiguracionDePrecios,
     Correo,
@@ -213,6 +214,14 @@ def crear_app(
     return app
 
 
+def _espejar_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] | None:
+    if not (ajustes.chatwoot_url and ajustes.chatwoot_inbox_id):
+        return None
+    modulo = importlib.import_module("infrastructure.composicion.asistente")
+    espejo: Callable[[Registro], None] | None = modulo.espejo_formulario_chatwoot(ajustes)
+    return espejo
+
+
 def _caso(
     ajustes: Ajustes,
     repo: RepositorioCotizaciones,
@@ -232,6 +241,7 @@ def _caso(
         ),
         verificador=construir_verificador(ajustes),
         despachador=despachador,
+        al_registrar=_espejar_formulario_chatwoot(ajustes),
     )
 
 

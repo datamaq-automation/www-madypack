@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
 from tests.api.test_rutas import _ajustes, _cliente
 
 
@@ -144,3 +146,34 @@ def test_contacto_asistente_errores_404_y_409(tmp_path: Path) -> None:
         ).status_code
         == 409
     )
+
+
+def test_chatwoot_http_actualizar_contacto_envia_patch() -> None:
+    llamadas: list[tuple[str, str, dict[str, Any]]] = []
+
+    def transporte(req: Any, _timeout: float) -> tuple[int, bytes]:
+        payload = json.loads(req.data.decode("utf-8"))
+        llamadas.append((req.get_method(), req.full_url, payload))
+        if req.full_url.endswith("/contacts"):
+            return 200, b'{"source_id": "src-1"}'
+        if req.full_url.endswith("/conversations"):
+            return 200, b'{"id": 99}'
+        return 200, b"{}"
+
+    cw = AdaptadorChatwootHttp("https://cw.ejemplo.test", "inbox-1", transporte=transporte)
+    cw.actualizar_contacto(
+        "form-10",
+        nombre="Ana",
+        email="ana@ejemplo.test",
+        celular="1155550000",
+        atributos={"canal_entrada": "formulario", "cotizacion_id": 10},
+    )
+
+    metodos = [(m, u.split("/inbox-1")[1]) for m, u, _ in llamadas]
+    assert metodos == [
+        ("POST", "/contacts"),
+        ("POST", "/contacts/src-1/conversations"),
+        ("PATCH", "/contacts/src-1"),
+    ]
+    assert llamadas[-1][2]["email"] == "ana@ejemplo.test"
+    assert llamadas[-1][2]["custom_attributes"]["cotizacion_id"] == 10

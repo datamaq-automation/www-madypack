@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -31,6 +32,18 @@ class CanalChatwoot(Protocol):
         """Adjunta un clip WAV en la conversación de Chatwoot para escucha del asesor."""
         ...
 
+    def actualizar_contacto(
+        self,
+        sesion_id: str,
+        *,
+        nombre: str,
+        email: str,
+        celular: str,
+        atributos: Mapping[str, object] | None = None,
+    ) -> None:
+        """Actualiza los datos de contacto y atributos de la sesión en Chatwoot."""
+        ...
+
     def registrar_mensaje_operador(
         self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str
     ) -> str | None:
@@ -52,6 +65,7 @@ class BuzonChatwootEnMemoria:
         self.remota_a_sesion: dict[str, str] = {}
         self.enviados: list[tuple[str, str, str]] = []
         self.audios: list[tuple[str, str, bytes]] = []
+        self.contactos: dict[str, dict[str, object]] = {}
         self._entrantes: dict[str, list[MensajeOperador]] = {}
         self._vistos: set[str] = set()
 
@@ -70,6 +84,22 @@ class BuzonChatwootEnMemoria:
     def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
         if audio_wav:
             self.audios.append((sesion_id, nombre, audio_wav))
+
+    def actualizar_contacto(
+        self,
+        sesion_id: str,
+        *,
+        nombre: str,
+        email: str,
+        celular: str,
+        atributos: Mapping[str, object] | None = None,
+    ) -> None:
+        self.contactos[sesion_id] = {
+            "nombre": nombre,
+            "email": email,
+            "celular": celular,
+            "atributos": dict(atributos or {}),
+        }
 
     def registrar_mensaje_operador(
         self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str

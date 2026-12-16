@@ -8,7 +8,7 @@ import hmac
 import json
 import logging
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
@@ -49,17 +49,20 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
         self._timeout = timeout_seg
         self._source_por_sesion: dict[str, str] = {}
 
-    def _post(self, ruta: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _solicitar(self, metodo: str, ruta: str, payload: dict[str, Any]) -> dict[str, Any]:
         url = f"{self._base}/public/api/v1/inboxes/{self._inbox}{ruta}"
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json", "Accept": "application/json"},
-            method="POST",
+            method=metodo,
         )
         _, cuerpo = self._transporte(req, self._timeout)
         datos: dict[str, Any] = json.loads(cuerpo.decode("utf-8"))
         return datos
+
+    def _post(self, ruta: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._solicitar("POST", ruta, payload)
 
     def iniciar_conversacion(self, sesion_id: str) -> str | None:
         if not self._base or not self._inbox:
@@ -124,3 +127,34 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
             self._transporte(req, self._timeout)
         except Exception:
             log.exception("chatwoot: error al adjuntar audio a la conversación %s", remota_id)
+
+    def actualizar_contacto(
+        self,
+        sesion_id: str,
+        *,
+        nombre: str,
+        email: str,
+        celular: str,
+        atributos: Mapping[str, object] | None = None,
+    ) -> None:
+        super().actualizar_contacto(
+            sesion_id, nombre=nombre, email=email, celular=celular, atributos=atributos
+        )
+        if not self._base or not self._inbox:
+            return
+        source_id = self._source_por_sesion.get(sesion_id)
+        if not source_id:
+            self.iniciar_conversacion(sesion_id)
+            source_id = self._source_por_sesion.get(sesion_id)
+        if not source_id:
+            return
+        payload: dict[str, Any] = {
+            "name": nombre,
+            "email": email,
+            "phone_number": celular,
+            "custom_attributes": dict(atributos or {}),
+        }
+        try:
+            self._solicitar("PATCH", f"/contacts/{source_id}", payload)
+        except Exception:
+            log.exception("chatwoot: error al actualizar contacto de la sesión %s", sesion_id)

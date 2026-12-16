@@ -129,6 +129,7 @@ class RegistrarCotizacion:
         estimador: EstimarValorConversion | None = None,
         verificador: VerificadorHumano | None = None,
         despachador: Despachador | None = None,
+        al_registrar: Callable[[Registro], None] | None = None,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
@@ -141,6 +142,7 @@ class RegistrarCotizacion:
         self._verificador = verificador
         # Sin despachador, el envío corre en la misma llamada (las pruebas y el comando de reenvío).
         self._despachador = despachador
+        self._al_registrar = al_registrar
         self._envio = EnviadorDeMails(repositorio, correo, reloj, politica)
 
     def ejecutar(self, entrada: Entrada) -> Resultado:
@@ -210,6 +212,9 @@ class RegistrarCotizacion:
         # La respuesta no espera al SMTP (#179): la cotización ya está guardada y el envío queda
         # en el despachador. Si el mail falla, la fila sigue "pendiente" para reenviar-pendientes.
         self._despachar(lambda: self._envio.pendientes(registro))
+        if creada and self._al_registrar is not None:
+            al_registrar = self._al_registrar
+            self._despachar(lambda: al_registrar(registro))
         return self._exito(registro)
 
     def _despachar(self, trabajo: Callable[[], None]) -> None:

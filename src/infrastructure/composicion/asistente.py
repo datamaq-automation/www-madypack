@@ -20,6 +20,7 @@ from application.asistente.use_cases.registrar_lead import (
     RegistrarLeadAsistente,
     ResultadoCotizacionExterna,
 )
+from application.cotizaciones.dtos import Registro
 from application.cotizaciones.gateways import (
     FuentePrecios,
     Reloj,
@@ -73,6 +74,35 @@ def _adaptar_registrador(caso: RegistrarCotizacion) -> RegistradorCotizacion:
         )
 
     return registrar
+
+
+def espejo_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] | None:
+    chatwoot = _construir_chatwoot(ajustes)
+    if chatwoot is None:
+        return None
+
+    def espejar(registro: Registro) -> None:
+        if registro.canal_entrada != "formulario":
+            return
+        sesion_id = f"form-{registro.id}"
+        chatwoot.actualizar_contacto(
+            sesion_id,
+            nombre=registro.cotizacion.nombre,
+            email=registro.cotizacion.email,
+            celular=registro.cotizacion.celular,
+            atributos={
+                "canal_entrada": "formulario",
+                "cotizacion_id": registro.id,
+                "empresa": registro.cotizacion.empresa,
+            },
+        )
+        chatwoot.enviar_mensaje(
+            sesion_id,
+            f"Nueva cotización web #{registro.id} ({len(registro.cotizacion.bolsas)} ítem/s)",
+            tipo="incoming",
+        )
+
+    return espejar
 
 
 def router_asistente(
