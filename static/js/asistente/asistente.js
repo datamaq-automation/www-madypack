@@ -6,6 +6,7 @@ import { crearGrabador } from './audio.js';
 import { crearConversacion, pedirJson } from './cliente.js';
 import { atribucionDesdeUrl, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
+import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto } from '../medicion/whatsapp-madybot.js';
 
 export { crearConversacion };
 
@@ -41,11 +42,30 @@ export function montar(doc, conversacion) {
     if (!texto) return;
     const p = doc.createElement('p');
     p.className = 'mp-asistente__burbuja ' + clase;
-    p.textContent = texto;
+    const partes = partesDelTexto(texto);
+    if (partes.some((parte) => parte.tipo === 'enlace')) {
+      for (const parte of partes) {
+        p.appendChild(parte.tipo === 'texto' ? doc.createTextNode(parte.valor) : enlaceWhatsapp(parte.valor));
+      }
+    } else {
+      p.textContent = texto;
+    }
     lista.appendChild(p);
     if (typeof lista.scrollTop === 'number' && typeof lista.scrollHeight === 'number') {
       lista.scrollTop = lista.scrollHeight;
     }
+  }
+  /* Enlace de WhatsApp de ventas dentro del chat. Solo el de MadyBot se mide (T7). */
+  function enlaceWhatsapp(href) {
+    const a = doc.createElement('a');
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = href;
+    if (esEnlaceDeMadybot(href)) {
+      a.addEventListener('click', () => registrar(EVENTO_WHATSAPP_MADYBOT, { motivo: motivoDelEnlace(href) }));
+    }
+    return a;
   }
   function burbujaAudio(archivo) {
     if (typeof globalThis.URL === 'undefined' || typeof globalThis.URL.createObjectURL !== 'function') {

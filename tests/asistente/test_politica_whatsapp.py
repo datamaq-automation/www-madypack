@@ -27,10 +27,13 @@ def test_motivos_se_configuran_sin_tocar_codigo() -> None:
 
 
 def test_enlace_usa_el_numero_de_ventas_y_lleva_la_referencia() -> None:
-    enlace = _politica_whatsapp(Ajustes(_env_file=None, ENTORNO="dev")).enlace("42")  # type: ignore[call-arg]
+    enlace = _politica_whatsapp(Ajustes(_env_file=None, ENTORNO="dev")).enlace(  # type: ignore[call-arg]
+        "42", "fuera_de_catalogo"
+    )
     partes = urlparse(enlace)
     consulta = parse_qs(partes.query)
     assert partes.netloc == "api.whatsapp.com"
     assert consulta["phone"] == [WHATSAPP_NUMERO]
     assert "ref. MadyBot 42" in consulta["text"][0]
     assert consulta["utm_source"] == ["madybot"]
+    assert consulta["utm_content"] == ["fuera_de_catalogo"]

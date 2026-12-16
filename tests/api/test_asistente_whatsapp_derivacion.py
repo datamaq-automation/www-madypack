@@ -73,7 +73,7 @@ def _entorno(turnos: list[_Turno]) -> tuple[_Motor, BuzonChatwootEnMemoria, _Res
 
 
 def _politica() -> PoliticaWhatsApp:
-    return PoliticaWhatsApp(motivos=MOTIVOS, enlace=lambda _ref: ENLACE)
+    return PoliticaWhatsApp(motivos=MOTIVOS, enlace=lambda _ref, _motivo: ENLACE)
 
 
 def _atender(
