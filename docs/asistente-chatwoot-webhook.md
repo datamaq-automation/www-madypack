@@ -205,17 +205,23 @@ conversación. El estado vive en memoria (ver «Reinicio del servicio»).
 
 ### Reinicio del servicio (estado de la conversación)
 
-Estado de este punto: **pendiente de implementar**. Hoy el estado (qué conversación de Chatwoot corresponde a qué
-sesión del motor, si está silenciada o ya derivada) vive en memoria. Un reinicio lo pierde.
+El estado del bot por conversación (la sesión del motor, si ya se derivó, si está silenciada) vive en memoria. Un
+reinicio lo pierde, y **no se persiste en el sitio**: la fuente de verdad son las etiquetas de la conversación en
+Chatwoot (`derivado_whatsapp`, `atiende_agente`).
 
-Decisión tomada, para implementar antes de producción:
+Qué hace el servicio cuando llega un mensaje de una conversación sin estado en memoria:
 
-- **No se persiste el estado en el sitio.** La fuente de verdad son las etiquetas y los atributos de la conversación
-  en Chatwoot (`derivado_whatsapp`, `atiende_agente`).
-- Cuando llega un mensaje de una conversación que no está en memoria, se crea una sesión nueva del motor **sin repetir
-  el saludo**. Antes de contestar, se lee la conversación en Chatwoot (`GET /api/v1/accounts/<id>/conversations/<conv>`,
-  a verificar contra la versión 4.20.1 al implementar) y, si tiene `atiende_agente`, el bot calla; si tiene
-  `derivado_whatsapp`, la sesión arranca como ya derivada, para que una pregunta nueva siga atendida y el pedido de
-  contacto repita el enlace.
-- Lo que se pierde en un reinicio es el texto de la conversación previa en el motor. Chatwoot conserva el historial.
+1. Lee las etiquetas de la conversación en Chatwoot (`GET /api/v1/accounts/<id>/conversations/<conv>`, campo `labels`).
+2. Arma el estado: `atiende_agente` → el bot calla; `derivado_whatsapp` → el enlace ya se mandó, así que el pedido de
+   contacto repite el enlace sin pedir datos otra vez; sin etiquetas → conversación normal.
+3. Abre una **sesión nueva del motor sin saludo** (el saludo no se manda). El historial de la conversación queda en
+   Chatwoot, no en el motor.
+4. Si **no se pueden leer las etiquetas** (Chatwoot caído, error de red), el bot **no contesta ese mensaje** y no
+   guarda nada: el siguiente mensaje vuelve a intentarlo. Se prefiere el silencio a contestar sobre una conversación
+   que puede estar atendida por una persona.
 
+Límites conocidos:
+
+- El enlace repetido tras un reinicio lleva `utm_content=desconocido`, porque el motivo de la derivación no está en las
+  etiquetas. El enlace y el número de ventas son los mismos.
+- Una conversación que se derivó antes del reinicio y pide cotización de nuevo arranca como conversación nueva del motor.

@@ -104,16 +104,15 @@ def procesar_evento(
     if datos is None:
         return False
     remota_id, contenido = datos
-    sesion = chatwoot.remota_a_sesion.get(remota_id)
-    if sesion is None:
-        return False
     if politica is None:
+        sesion = chatwoot.remota_a_sesion.get(remota_id)
+        if sesion is None:
+            return False
         return _atender_sin_politica(
             remota_id, sesion, contenido, conversar, chatwoot, responder, textos, notificador
         )
     return _atender_con_politica(
         remota_id,
-        sesion,
         contenido,
         estados if estados is not None else {},
         conversar,
@@ -173,9 +172,34 @@ def _atender_sin_politica(
     return _publicar(remota_id, sesion, texto, responder, chatwoot, notificador)
 
 
+def _estado_de(
+    remota_id: str,
+    sesion_conocida: str | None,
+    estados: dict[str, EstadoBot],
+    conversar: Conversar,
+    responder: ResponderAgentBot,
+) -> EstadoBot | None:
+    """Estado de la conversación. Sin estado en memoria, arma uno: con la sesión que ya conoce la
+    bandeja o, tras un reinicio, una sesión nueva del motor sin saludo, con las etiquetas
+    de Chatwoot.
+    Si no se pueden leer las etiquetas, devuelve None: el bot no contesta ese mensaje y no guarda
+    nada, así el siguiente lo reintenta."""
+    if remota_id in estados:
+        return estados[remota_id]
+    etiquetas = responder.leer_etiquetas(remota_id)
+    if etiquetas is None:
+        return None
+    estado = EstadoBot(
+        motor=sesion_conocida or conversar.iniciar().id,
+        wa_enviado=ETIQUETA_WHATSAPP in etiquetas,
+        silenciada=ETIQUETA_HUMANO in etiquetas,
+    )
+    estados[remota_id] = estado
+    return estado
+
+
 def _atender_con_politica(
     remota_id: str,
-    sesion: str,
     contenido: str,
     estados: dict[str, EstadoBot],
     conversar: Conversar,
@@ -185,9 +209,11 @@ def _atender_con_politica(
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp,
 ) -> bool:
-    estado = estados.setdefault(remota_id, EstadoBot(sesion))
-    if estado.silenciada:
+    sesion_conocida = chatwoot.remota_a_sesion.get(remota_id)
+    estado = _estado_de(remota_id, sesion_conocida, estados, conversar, responder)
+    if estado is None or estado.silenciada:
         return False
+    sesion = sesion_conocida or estado.motor
     if estado.cerrada:
         estado.motor = conversar.iniciar().id
         estado.cerrada = False

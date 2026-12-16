@@ -59,6 +59,9 @@ class _Responder:
     def etiquetar(self, _conversacion_remota_id: str, _etiqueta: str) -> None:
         pass
 
+    def leer_etiquetas(self, _conversacion_remota_id: str) -> frozenset[str] | None:
+        return frozenset()
+
 
 class _Notificador:
     def notificar(self, _sesion_id: str, _payload: dict[str, str]) -> None:

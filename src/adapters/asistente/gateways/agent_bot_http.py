@@ -64,6 +64,25 @@ class AdaptadorAgentBotHttp:
                 "agent bot: no se pudo etiquetar la conversación %s", conversacion_remota_id
             )
 
+    def leer_etiquetas(self, conversacion_remota_id: str) -> frozenset[str] | None:
+        """GET .../conversations/{id}: el detalle trae `labels` (Chatwoot 4.20.1)."""
+        url = f"{self._base}/api/v1/accounts/{self._cuenta}/conversations/{conversacion_remota_id}"
+        req = urllib.request.Request(
+            url,
+            headers={**CABECERAS_BASE, "api_access_token": self._token},
+            method="GET",
+        )
+        try:
+            _, respuesta = self._transporte(req, self._timeout)
+            datos = json.loads(respuesta.decode("utf-8"))
+            return frozenset(str(e) for e in datos.get("labels") or [])
+        except Exception:
+            log.exception(
+                "agent bot: no se pudieron leer las etiquetas de la conversación %s",
+                conversacion_remota_id,
+            )
+            return None
+
     def responder(self, conversacion_remota_id: str, contenido: str) -> str | None:
         if not contenido:
             return None

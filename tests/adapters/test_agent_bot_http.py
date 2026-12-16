@@ -40,3 +40,19 @@ def test_responder_devuelve_none_si_falla_el_transporte() -> None:
 
     adaptador = AdaptadorAgentBotHttp("https://chat.ejemplo.test", "9", "t", transporte=roto)
     assert adaptador.responder("cw-7", "Hola") is None
+
+
+def test_leer_etiquetas_devuelve_las_labels_de_la_conversacion() -> None:
+    cuerpo = json.dumps({"id": 5, "labels": ["derivado_whatsapp", "otra"]}).encode("utf-8")
+    adaptador = AdaptadorAgentBotHttp(
+        "https://chat.test", "1", "tok", transporte=lambda _req, _t: (200, cuerpo)
+    )
+    assert adaptador.leer_etiquetas("5") == frozenset({"derivado_whatsapp", "otra"})
+
+
+def test_leer_etiquetas_ante_un_error_devuelve_none() -> None:
+    def caido(_req: urllib.request.Request, _t: float) -> tuple[int, bytes]:
+        raise OSError("sin respuesta")
+
+    adaptador = AdaptadorAgentBotHttp("https://chat.test", "1", "tok", transporte=caido)
+    assert adaptador.leer_etiquetas("5") is None
