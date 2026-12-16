@@ -100,7 +100,6 @@ como xfail; una que existe lo pasa.
 - `src/main.py`
 - `src/domain/precios/`
 - `src/domain/presupuestos/`
-- `src/domain/integracion_xubio/`
 - `src/domain/remuneraciones/`
 - `src/application/asistente/`
 - `src/application/cotizaciones/`
