@@ -36,6 +36,7 @@ def _texto_del_turno(turno: Turno, textos: dict[str, str]) -> str:
 
 # Clave del motor → motivo de la lista configurable (ASISTENTE_MOTIVOS_WHATSAPP).
 ETIQUETA_WHATSAPP = "derivado_whatsapp"
+ETIQUETA_HUMANO = "atiende_agente"
 TEXTO_CONTACTO = "estado_contacto"
 MOTIVO_POR_CLAVE = {
     "derivar_pedido_del_cliente": "pedido_cliente",
@@ -75,6 +76,8 @@ class EstadoBot:
     wa_enviado: bool = False
     # El motor llegó a derivada o cierre: el próximo mensaje arranca una conversación nueva.
     cerrada: bool = False
+    # Un agente humano escribió en la conversación: el bot calla en ella.
+    silenciada: bool = False
 
 
 def procesar_evento(
@@ -93,12 +96,13 @@ def procesar_evento(
     Con `politica`: al derivar por un motivo de la lista manda el enlace de ventas y la etiqueta,
     y sigue atendiendo en una conversación nueva del motor.
     """
-    if not _es_mensaje_del_visitante(evento):
+    if _es_saliente_humano(evento):
+        _silenciar(evento, responder, estados if estados is not None else {})
         return False
-    remota_id = str((evento.get("conversation") or {}).get("id", ""))
-    contenido = str(evento.get("content") or "").strip()
-    if not remota_id or not contenido:
+    datos = _mensaje_del_visitante(evento)
+    if datos is None:
         return False
+    remota_id, contenido = datos
     sesion = chatwoot.remota_a_sesion.get(remota_id)
     if sesion is None:
         return False
@@ -106,12 +110,11 @@ def procesar_evento(
         return _atender_sin_politica(
             remota_id, sesion, contenido, conversar, chatwoot, responder, textos, notificador
         )
-    estado = (estados if estados is not None else {}).setdefault(remota_id, EstadoBot(sesion))
     return _atender_con_politica(
         remota_id,
         sesion,
         contenido,
-        estado,
+        estados if estados is not None else {},
         conversar,
         chatwoot,
         responder,
@@ -119,6 +122,35 @@ def procesar_evento(
         notificador,
         politica,
     )
+
+
+def _mensaje_del_visitante(evento: dict[str, Any]) -> tuple[str, str] | None:
+    """(conversación, texto) de un mensaje del visitante, o None si no lo es o está vacío."""
+    if not _es_mensaje_del_visitante(evento):
+        return None
+    remota_id = str((evento.get("conversation") or {}).get("id", ""))
+    contenido = str(evento.get("content") or "").strip()
+    return (remota_id, contenido) if remota_id and contenido else None
+
+
+def _es_saliente_humano(evento: dict[str, Any]) -> bool:
+    return (
+        evento.get("event") == "message_created"
+        and evento.get("message_type") == "outgoing"
+        and (evento.get("sender") or {}).get("type") == "user"
+    )
+
+
+def _silenciar(
+    evento: dict[str, Any], responder: ResponderAgentBot, estados: dict[str, EstadoBot]
+) -> None:
+    remota_id = str((evento.get("conversation") or {}).get("id", ""))
+    if not remota_id:
+        return
+    estado = estados.setdefault(remota_id, EstadoBot(motor=""))
+    if not estado.silenciada:
+        estado.silenciada = True
+        responder.etiquetar(remota_id, ETIQUETA_HUMANO)
 
 
 def _atender_sin_politica(
@@ -144,7 +176,7 @@ def _atender_con_politica(
     remota_id: str,
     sesion: str,
     contenido: str,
-    estado: EstadoBot,
+    estados: dict[str, EstadoBot],
     conversar: Conversar,
     chatwoot: CanalChatwoot,
     responder: ResponderAgentBot,
@@ -152,6 +184,9 @@ def _atender_con_politica(
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp,
 ) -> bool:
+    estado = estados.setdefault(remota_id, EstadoBot(sesion))
+    if estado.silenciada:
+        return False
     if estado.cerrada:
         estado.motor = conversar.iniciar().id
         estado.cerrada = False
