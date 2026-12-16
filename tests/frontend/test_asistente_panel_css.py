@@ -29,8 +29,25 @@ def test_cabecera_del_panel_no_se_encoge() -> None:
     assert "flex-shrink: 0" in _regla(".mp-asistente__head")
 
 
-def test_area_de_mensajes_tiene_alto_minimo_y_crece() -> None:
+def test_el_panel_es_columna_con_overflow_oculto() -> None:
+    panel = _regla(".mp-asistente__panel")
+    assert "display: flex" in panel
+    assert "flex-direction: column" in panel
+    assert "overflow: hidden" in panel, "el panel no puede tener overflow visible"
+
+
+def test_las_opciones_tienen_alto_maximo_y_scroll_propio() -> None:
+    opciones = _regla(".mp-asistente__opciones")
+    assert re.search(r"max-height:\s*\d+%", opciones), "las opciones necesitan max-height"
+    assert "overflow-y: auto" in opciones
+
+
+def test_el_formulario_no_se_encoge_y_queda_al_pie() -> None:
+    assert "flex-shrink: 0" in _regla(".mp-asistente__form")
+
+
+def test_area_de_mensajes_comparte_el_alto_y_hace_scroll() -> None:
     mensajes = _regla(".mp-asistente__mensajes")
-    assert "min-height: 120px" in mensajes
-    assert "flex: 1 1 auto" in mensajes
+    assert "flex: 1 1 0" in mensajes
+    assert "min-height: 0" in mensajes
     assert "overflow-y: auto" in mensajes
