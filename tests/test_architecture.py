@@ -44,6 +44,9 @@ EXCEPCIONES: tuple[str, ...] = (
 )
 
 
+CARPETAS_DOMINIO = frozenset(
+    {"entities", "value_objects", "services", "repositories", "ports", "events", "exceptions"}
+)
 PLANTILLA_DOMINIO = frozenset(
     {
         "entities.py",
@@ -52,6 +55,7 @@ PLANTILLA_DOMINIO = frozenset(
         "repositories.py",
         "events.py",
         "exceptions.py",
+        "ports.py",
     }
 )
 
@@ -130,7 +134,9 @@ def v_raiz_src() -> list[str]:
 
 
 def v_estructura_domain() -> list[str]:
-    """domain/<contexto>/ solo tiene los archivos de la plantilla, sin subcarpetas."""
+    """domain/<contexto>/ tiene los archivos de la plantilla. Un archivo que crece a más de 400
+    líneas pasa a carpeta del mismo nombre (services.py -> services/), con archivos por tema
+    adentro y sin subcarpetas."""
     desvios = []
     for p in _src():
         partes = _partes(p)
@@ -139,7 +145,8 @@ def v_estructura_domain() -> list[str]:
         if (
             (len(partes) == 2 and p.name != "__init__.py")
             or (len(partes) == 3 and p.name not in PLANTILLA_DOMINIO | {"__init__.py"})
-            or len(partes) > 3
+            or (len(partes) == 4 and partes[2] not in CARPETAS_DOMINIO)
+            or len(partes) > 4
         ):
             desvios.append(_rel(p))
     return desvios
@@ -182,7 +189,7 @@ def v_estructura_adapters() -> list[str]:
 def v_estructura_infrastructure() -> list[str]:
     """infrastructure: fastapi/{routers,dependencies}, {sqlite,mysql}/{models,repositories}."""
     permitidos_por_carpeta = {
-        "fastapi": frozenset({"routers", "dependencies.py", "__init__.py"}),
+        "fastapi": frozenset({"routers", "dependencies.py", "dependencies", "__init__.py"}),
         "sqlite": frozenset({"models", "repositories", "__init__.py"}),
         "mysql": frozenset({"models", "repositories", "__init__.py"}),
         "settings": None,
@@ -201,6 +208,9 @@ def v_estructura_infrastructure() -> list[str]:
             continue
         permitidos = permitidos_por_carpeta[partes[1]]
         if permitidos is not None and partes[2] not in permitidos:
+            desvios.append(_rel(p))
+        elif partes[2] == "dependencies" and len(partes) > 4:
+            # dependencies/ tiene un archivo por contexto, sin subcarpetas.
             desvios.append(_rel(p))
     return desvios
 
@@ -305,3 +315,14 @@ def _escribir(raiz: Path, ruta: str, contenido: str = "") -> None:
     destino = raiz / ruta
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(contenido, encoding="utf-8")
+
+
+def test_un_archivo_de_domain_puede_ser_carpeta_con_temas_sin_subcarpetas(arbol: Path) -> None:
+    _escribir(arbol, "src/domain/cotizaciones/services/__init__.py", "")
+    _escribir(arbol, "src/domain/cotizaciones/services/precio.py", "X = 1\n")
+    _escribir(arbol, "src/domain/cotizaciones/services/sub/otro.py", "X = 2\n")
+    _escribir(arbol, "src/domain/cotizaciones/otra/tema.py", "X = 3\n")
+    assert v_estructura_domain() == [
+        "src/domain/cotizaciones/otra/tema.py",
+        "src/domain/cotizaciones/services/sub/otro.py",
+    ]
