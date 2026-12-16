@@ -8,6 +8,7 @@
 #   rige para las URL de ProxyPass).
 # - Requiere mod_ssl, mod_proxy, mod_proxy_http, mod_headers, mod_auth_basic, mod_authz_user,
 #   mod_mime, mod_deflate, mod_expires y mod_rewrite (los bloques opcionales se activan solo si el módulo está cargado).
+#   Además mod_setenvif (access log sin el token del webhook) y mod_proxy_wstunnel (WebSocket del asistente).
 # - Redirecciones de WordPress: el mismo archivo que en producción (deploy/redirecciones-apache.conf.ejemplo),
 #   en su propia ruta de staging. Sin este Include, staging responde 503 a los .php y lleva la consulta de los
 #   anuncios después del ancla (#contacto?gclid=…), lo que corrige el archivo.
@@ -74,6 +75,13 @@
     # y PROXIES_CONFIABLES=127.0.0.1,::1. El puerto 8002 solo escucha en loopback.
     ProxyRequests Off
     ProxyPreserveHost On
+    # El token del webhook de Chatwoot va en la ruta (/api/asistente/webhook/chatwoot/<token>): el access log
+    # no la registra. Los CustomLog de madypack (los del vhost real, ver el encabezado) llevan al final
+    # «env=!webhook_chatwoot», por ejemplo: CustomLog <ruta-del-access-log> combined_cip env=!webhook_chatwoot
+    SetEnvIf Request_URI "^/api/asistente/webhook/" webhook_chatwoot
+    # WebSocket del asistente (solo con ASISTENTE_WEBSOCKET_HABILITADO=true; si no, el cliente cae a polling).
+    # Requiere mod_proxy_wstunnel. Va ANTES de ProxyPass /api/, que solo maneja HTTP. Mismo puerto que el backend.
+    ProxyPassMatch "^(/api/asistente/conversaciones/[^/]+/ws)$" "ws://127.0.0.1:8002$1"
     ProxyPass        /api/       http://127.0.0.1:8002/api/
     ProxyPassReverse /api/       http://127.0.0.1:8002/api/
     RequestHeader set X-Forwarded-Proto "https"
