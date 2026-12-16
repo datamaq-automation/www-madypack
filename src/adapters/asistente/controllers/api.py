@@ -269,9 +269,17 @@ def _procesar_webhook_chatwoot(
     except (UnicodeDecodeError, json.JSONDecodeError):
         return JSONResponse({"ok": False}, status_code=400)
     if datos is None:
+        log.info("asistente webhook bandeja sin mensaje de operador conversacion=-")
         return JSONResponse({"ok": True, "registrado": False})
     remota_id, contenido, mensaje_id = datos
     sesion_id = chatwoot.registrar_mensaje_operador(remota_id, contenido, mensaje_id=mensaje_id)
+    # Sin contenido: solo la correlación conversacion (Chatwoot) ↔ sesion (widget).
+    log.info(
+        "asistente webhook bandeja registrado=%s conversacion=%s sesion=%s",
+        sesion_id is not None,
+        remota_id,
+        sesion_id[:8] if sesion_id else "-",
+    )
     if sesion_id is not None:
         notificador.notificar(sesion_id, {"id": mensaje_id, "texto": contenido})
     return JSONResponse({"ok": True, "registrado": sesion_id is not None})

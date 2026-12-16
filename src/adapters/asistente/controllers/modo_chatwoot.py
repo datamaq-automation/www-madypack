@@ -15,7 +15,8 @@ log = logging.getLogger("asistente")
 
 def inicio_chatwoot(chatwoot: CanalChatwoot, id_: str) -> JSONResponse:
     """Modo Chatwoot: el sitio no responde por su cuenta; atiende un operador."""
-    chatwoot.iniciar_conversacion(id_)
+    remota = chatwoot.iniciar_conversacion(id_)
+    log.info("asistente chatwoot inicio sesion=%s conversacion=%s", id_[:8], remota or "-")
     return respuesta_sin_bot(id_)
 
 
@@ -27,6 +28,8 @@ def mensaje_chatwoot(
         log.warning("asistente sesion no encontrada sesion=%s", id_[:8])
         return JSONResponse({"ok": False}, status_code=404)
     chatwoot.enviar_mensaje(id_, texto, tipo="incoming")
+    remota = next((r for r, s in chatwoot.remota_a_sesion.items() if s == id_), "-")
+    log.info("asistente chatwoot mensaje sesion=%s conversacion=%s", id_[:8], remota)
     return respuesta_sin_bot(id_)
 
 
