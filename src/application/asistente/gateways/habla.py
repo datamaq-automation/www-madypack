@@ -7,7 +7,7 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Protocol
 
-from domain.asistente.value_objects import SenalAudio
+from domain.asistente.value_objects import SenalAudio as SenalAudio
 
 
 class FuenteAudio(Protocol):
