@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+/* Transporte de mensajes del operador (WebSocket con fallback a polling HTTP). */
+
+import { BASE_ASISTENTE } from './cliente.js';
+
+export function crearTransporte({ conversacion, estaOculto, alMensaje, alAudioHabilitado }) {
+  let cursorOperador = 0;
+  let temporizador = null;
+  let socket = null;
+
+  async function consultarOperador() {
+    if (typeof conversacion.mensajesOperador !== 'function' || estaOculto()) return;
+    const res = await conversacion.mensajesOperador(cursorOperador);
+    cursorOperador = res.siguiente;
+    for (const m of res.mensajes) alMensaje(m.texto);
+  }
+
+  function iniciarPolling() {
+    if (temporizador !== null) return;
+    temporizador = setInterval(consultarOperador, 4000);
+    if (temporizador && typeof temporizador.unref === 'function') temporizador.unref();
+  }
+
+  async function iniciar() {
+    if (socket !== null || temporizador !== null) return;
+    let usarWs = false;
+    if (typeof globalThis.fetch === 'function') {
+      try {
+        const cfgResp = await globalThis.fetch('/api/configuracion', { headers: { Accept: 'application/json' } });
+        const cfg = await cfgResp.json();
+        usarWs = Boolean(cfg.asistente_websocket);
+        if (cfg.audio_habilitado) alAudioHabilitado();
+      } catch { /* fallback a polling */ }
+    }
+    if (!usarWs || !conversacion.id || typeof globalThis.WebSocket !== 'function' || typeof globalThis.location === 'undefined') {
+      iniciarPolling();
+      return;
+    }
+    const proto = globalThis.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const urlWs = proto + '//' + globalThis.location.host + BASE_ASISTENTE + '/'
+      + encodeURIComponent(conversacion.id) + '/ws?desde=' + encodeURIComponent(String(cursorOperador));
+    try {
+      socket = new globalThis.WebSocket(urlWs);
+      socket.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg && msg.texto) {
+            cursorOperador += 1;
+            alMensaje(msg.texto);
+          }
+        } catch { /* mensaje mal formado ignorado */ }
+      };
+      socket.onerror = () => { if (socket) socket.close(); };
+      socket.onclose = () => { socket = null; iniciarPolling(); };
+    } catch {
+      socket = null;
+      iniciarPolling();
+    }
+  }
+
+  return { iniciar };
+}

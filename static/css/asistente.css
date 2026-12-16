@@ -13,7 +13,7 @@
 @media (prefers-reduced-motion: reduce) {
   .mp-asistente__abrir, .mp-asistente__abrir:hover { transition: none; transform: none; }
 }
-.mp-asistente__abrir[hidden], .mp-asistente__panel[hidden], .mp-asistente__verificacion[hidden] { display: none; }
+.mp-asistente [hidden] { display: none; }
 .mp-asistente__panel {
   position: fixed; right: 24px; bottom: 96px; z-index: 41;
   display: flex; flex-direction: column; gap: 10px;
@@ -41,5 +41,4 @@
 .mp-asistente__opciones { display: flex; flex-wrap: wrap; gap: 6px; }
 .mp-asistente__form { display: flex; gap: 8px; }
 .mp-asistente__form input { flex: 1; min-width: 0; }
-.mp-asistente__audio-btn[hidden] { display: none; }
 .mp-asistente__audio-btn { padding: 8px 10px; font-size: 0.85rem; }
