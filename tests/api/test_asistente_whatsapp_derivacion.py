@@ -42,6 +42,7 @@ class _Responder:
     def __init__(self) -> None:
         self.enviados: list[str] = []
         self.etiquetas: list[str] = []
+        self.etiquetas_actuales: frozenset[str] | None = frozenset()
 
     def responder(self, _remota: str, contenido: str) -> str | None:
         self.enviados.append(contenido)
@@ -49,6 +50,9 @@ class _Responder:
 
     def etiquetar(self, _remota: str, etiqueta: str) -> None:
         self.etiquetas.append(etiqueta)
+
+    def leer_etiquetas(self, _remota: str) -> frozenset[str] | None:
+        return self.etiquetas_actuales
 
 
 class _Notificador:
@@ -189,3 +193,51 @@ def test_agente_humano_silencia_la_conversacion_con_etiqueta() -> None:
     assert _atender(motor, buzon, responder, estados, "¿siguen ahí?") is False
     assert responder.etiquetas == ["atiende_agente"]
     assert responder.enviados == []
+
+
+def _tras_reinicio(
+    turnos: list[_Turno], etiquetas: frozenset[str] | None
+) -> tuple[_Motor, BuzonChatwootEnMemoria, _Responder]:
+    """Como tras un reinicio: el buzón no conoce la conversación; Chatwoot sí tiene etiquetas."""
+    responder = _Responder()
+    responder.etiquetas_actuales = etiquetas
+    return _Motor(turnos), BuzonChatwootEnMemoria(), responder
+
+
+def test_reinicio_con_derivado_no_saluda_y_repite_el_enlace_al_pedir_contacto() -> None:
+    motor, buzon, responder = _tras_reinicio(
+        [_Turno("estado_contacto", "contacto")], frozenset({ETIQUETA_WHATSAPP})
+    )
+    assert _atender(motor, buzon, responder, {}, "quiero que me contacten") is True
+    assert responder.enviados == [ENLACE]  # sin saludo y sin pedir datos otra vez
+    assert motor.iniciados == 1  # sesión nueva del motor, la que hace falta para responder
+
+
+def test_reinicio_con_atiende_agente_calla_y_no_guarda_nada_que_responda() -> None:
+    motor, buzon, responder = _tras_reinicio([], frozenset({"atiende_agente"}))
+    estados: dict[str, EstadoBot] = {}
+    assert _atender(motor, buzon, responder, estados, "¿hay alguien?") is False
+    assert _atender(motor, buzon, responder, estados, "sigo esperando") is False
+    assert responder.enviados == []
+    assert estados["cw-1"].silenciada is True
+
+
+def test_reinicio_sin_etiquetas_atiende_con_normalidad() -> None:
+    motor, buzon, responder = _tras_reinicio(
+        [_Turno("derivar_fuera_de_catalogo", "derivada")], frozenset()
+    )
+    assert _atender(motor, buzon, responder, {}) is True
+    assert responder.enviados == [f"Te derivo.\n{ENLACE}"]
+    assert responder.etiquetas == [ETIQUETA_WHATSAPP]
+
+
+def test_si_no_se_pueden_leer_las_etiquetas_no_contesta_y_reintenta() -> None:
+    motor, buzon, responder = _tras_reinicio(
+        [_Turno("derivar_fuera_de_catalogo", "derivada")], None
+    )
+    estados: dict[str, EstadoBot] = {}
+    assert _atender(motor, buzon, responder, estados) is False
+    assert responder.enviados == []
+    assert estados == {}  # nada guardado: el próximo mensaje vuelve a leer las etiquetas
+    responder.etiquetas_actuales = frozenset()
+    assert _atender(motor, buzon, responder, estados) is True

@@ -136,3 +136,7 @@ class ResponderAgentBot(Protocol):
     def etiquetar(self, conversacion_remota_id: str, etiqueta: str) -> None:
         """Agrega una etiqueta a la conversación (estado del bot que sobrevive reinicios)."""
         ...
+
+    def leer_etiquetas(self, conversacion_remota_id: str) -> frozenset[str] | None:
+        """Etiquetas actuales de la conversación, o None si no se pudieron leer."""
+        ...
