@@ -57,14 +57,14 @@ Parámetros que necesita el costeador (fuera del repo, `PARAMETROS_COSTOS_RUTA`)
 
 ## 7. Riesgos
 - El token viaja en la cabecera de una conexión a loopback; si `XUBIO_API_URL` apunta a otro host, la validación de arranque debe rechazarlo (solo https o loopback).
-- Una lista parcial (algunos productos sin precio) deja esas bolsas sin valor: aceptable, pero debe verse en `/api/salud` (combinaciones con valor).
+- Una lista parcial (algunos productos sin precio) deja esas bolsas sin valor: aceptable, pero debe verse en `/api/health` (combinaciones con valor).
 - Cambiar de `producto_id` a `codigo` cambia `correspondencia_xubio.json` y `PreciosXubio`: hay que migrar también sus tests.
 - La copia en el servidor puede no estar activa (dato de DevOps); ningún paso de este documento la toca.
 
 ## 8. Estado de la implementación (fuente `xubio`)
 - Implementada en la composición: `MADYPACK_FUENTE_PRECIOS=xubio`, con `XUBIO_API_URL` y `XUBIO_API_TOKEN` juntas. Opcional: `XUBIO_API_TIMEOUT_SEG` (por defecto 2 s, entre 0,1 y 5).
 - La correspondencia (`correspondencia_xubio.json`) se indexa por **`codigo`** (`BOLSA-001`…`BOLSA-080`) y apunta a la lista `9101` de la copia. El `producto_id` es informativo.
-- `iva` null: la lista no se usa (no hay precios). Sin lista o con caída: el valor queda null y `/api/salud` lo informa.
+- `iva` null: la lista no se usa (no hay precios). Sin lista o con caída: el valor queda null y `/api/health` lo informa.
 - Validación al arrancar: ambas variables presentes; URL https, o http solo a loopback; timeout en rango. Si no, la fuente cae a `sin_precios` con el motivo en el log. El token nunca se muestra.
 
 ## 9. Pasos finales de activación (orden)
@@ -75,9 +75,9 @@ Todo paso que toca un servidor requiere OK previo del dueño. Los valores reales
    `curl -sS -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $XUBIO_API_TOKEN" http://127.0.0.1:<puerto>/v1/listas-precio/9101`
    Esperado: `200`.
 3. **Staging primero**: en el entorno de staging, `MADYPACK_FUENTE_PRECIOS=xubio`, `XUBIO_API_URL=http://127.0.0.1:<puerto>`, `XUBIO_API_TOKEN` (cargado por el dueño, nunca por chat). Reiniciar el servicio.
-   Verificar: `curl -4 -sS http://127.0.0.1:<puerto_staging>/api/salud` debe mostrar `precios.combinaciones_con_valor: 80` y `consulta: "ok"`. Enviar una cotización de prueba con datos ficticios: la respuesta trae `valor_estimado` entero, múltiplo de 100.
-4. **Caída**: detener la copia (o apuntar a un puerto cerrado) y enviar una cotización de prueba: responde `ok:true`, la cotización se guarda sin valor, y `/api/salud` muestra `consulta: "sin_respuesta"`. Volver a levantar la copia.
-5. **Producción**: mismo orden, con `scripts/desplegar-produccion.sh`, después de staging y con OK del dueño. Verificar con `curl -4` a la portada y a `/api/salud` (loopback) antes y después.
+   Verificar: `curl -4 -sS http://127.0.0.1:<puerto_staging>/api/health` debe mostrar `precios.combinaciones_con_valor: 80` y `consulta: "ok"`. Enviar una cotización de prueba con datos ficticios: la respuesta trae `valor_estimado` entero, múltiplo de 100.
+4. **Caída**: detener la copia (o apuntar a un puerto cerrado) y enviar una cotización de prueba: responde `ok:true`, la cotización se guarda sin valor, y `/api/health` muestra `consulta: "sin_respuesta"`. Volver a levantar la copia.
+5. **Producción**: mismo orden, con `scripts/desplegar-produccion.sh`, después de staging y con OK del dueño. Verificar con `curl -4` a la portada y a `/api/health` (loopback) antes y después.
 6. **Rollback**: quitar `MADYPACK_FUENTE_PRECIOS` (vuelve a `sin_precios`) y reiniciar. No requiere redespliegue. Verificar `precios.fuente: "sin_precios"`.
 
 ## 10. Lo que no cambia con esta fuente

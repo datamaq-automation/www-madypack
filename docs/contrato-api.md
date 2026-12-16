@@ -70,7 +70,8 @@ Estado del frontend: `frontend/index.html` envía a `/api/cotizaciones`.
 ### 0.4 Flujo de ramas y despliegue
 
 - `develop` → staging (futuro). `main` → producción (futuro, sin diseño todavía).
-- `GET /api/salud` responde `{"estado": "ok", "commit": "<hash>"}`. El hash sale de la variable `COMMIT`
+- `GET /api/health` responde `{"estado": "ok", "commit": "<hash>"}`. El hash sale de la variable `COMMIT`
+  La ruta de salud anterior (con «salud» en el nombre) se retiró en la release 2026-12-16: no hay alias.
   o del archivo `VERSION` del paquete; si falta, `desconocida`. No expone rutas ni versiones de librerías.
 - El despliegue está en `deploy/` como borrador para DevOps (ver `deploy/LEEME.md`). Nada se aplica en ningún servidor.
 
