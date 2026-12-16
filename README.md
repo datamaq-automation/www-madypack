@@ -37,7 +37,7 @@ El script crea `backend/.venv`, instala las dependencias solo si cambiaron y cop
 
 Rutas útiles con el backend levantado:
 
-- `GET /api/salud`: estado del servicio.
+- `GET /api/health`: estado del servicio.
 - `GET /api/medidas`: catálogo del formulario (medidas, manijas, papeles, logos, cantidad mínima).
 - `POST /api/cotizaciones`: recibe el formulario (`multipart/form-data`).
 
@@ -121,7 +121,7 @@ Con `ENTORNO=prod`, `SERVIR_FRONTEND` queda en false. El backend escucha solo en
   producción sigue siendo WordPress.
 - El borrador de despliegue (instalador, unidad systemd, vhost de ejemplo, clave restringida) está en
   `deploy/`. Ver `deploy/LEEME.md`: qué prepara DevOps, qué se probó y qué no está verificado.
-- `/api/salud` devuelve el commit desplegado (`COMMIT` o el archivo `VERSION` del paquete).
+- `/api/health` devuelve el commit desplegado (`COMMIT` o el archivo `VERSION` del paquete).
 
 ## Despliegue (staging, borrador)
 

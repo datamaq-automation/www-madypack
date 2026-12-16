@@ -2,7 +2,7 @@
 
 Estado: **lista de pasos, sin ejecutar**. Sin secretos ni valores: los valores los carga el dueño en el servidor.
 Todo paso que toca el servidor lleva la marca **[requiere OK del dueño]** y lo ejecuta DevOps. madypack.com.ar es
-producción: antes y después de cada cambio, `curl -4` a `https://madypack.com.ar/` y a `/api/salud`.
+producción: antes y después de cada cambio, `curl -4` a `https://madypack.com.ar/` y a `/api/health`.
 
 ## 0. Qué se despliega
 - Código (en `develop`/`main` según el PR): dominio y caso de uso del valor, columna `valor_estimado`, respuesta del
@@ -31,9 +31,9 @@ producción: antes y después de cada cambio, `curl -4` a `https://madypack.com.
    para contar una conversión por `transaction_id`. Se revisa en la cuenta de Ads (lo hace el dueño).
 
 ## 2. Despliegue del código (staging primero)
-1. Antes: `curl -4 -I` a staging y a `/api/salud`; anotar el commit activo. **[requiere OK del dueño]** el envío.
+1. Antes: `curl -4 -I` a staging y a `/api/health`; anotar el commit activo. **[requiere OK del dueño]** el envío.
 2. Enviar el release con `scripts/desplegar-staging.sh` (exige `--sha256-instalador`). **[requiere OK del dueño]**
-3. Después: `curl -4` a `/api/salud` y a la portada; el release activo es el pedido.
+3. Después: `curl -4` a `/api/health` y a la portada; el release activo es el pedido.
 4. Verificaciones en staging, sin cargar aún las variables de Xubio:
    - Un envío de prueba (datos ficticios) responde `{ok:true, valor_estimado:null, id_transaccion}` y se guarda sin valor.
    - El formulario se ve y envía igual que antes.
@@ -51,7 +51,7 @@ producción: antes y después de cada cambio, `curl -4` a `https://madypack.com.
    - **Caída de `xubio-api`**: detener la instancia (o apuntar a un puerto cerrado) y enviar el formulario: responde
      `ok:true`, la cotización se guarda sin valor y el mail sale igual. Volver a levantarla. **[requiere OK del dueño]**
    - Mail y respuesta del POST sin demora notable (el timeout de la estimación es de 2 s).
-3. `curl -4` a `/api/salud` y a la portada después del reinicio.
+3. `curl -4` a `/api/health` y a la portada después del reinicio.
 
 ## 4. Verificación en Google Ads
 1. En el navegador (con consentimiento aceptado y `?probar-medicion=1` en staging) enviar el formulario de prueba.
@@ -70,4 +70,4 @@ producción: antes y después de cada cambio, `curl -4` a `https://madypack.com.
 - **Base**: la columna `valor_estimado` es nullable y no se borra; revertirla es `DROP COLUMN valor_estimado`, no
   necesario para volver atrás.
 - **Export**: si el lector falla con v3, volver al release anterior; los archivos v3 ya escritos no se reescriben.
-- Después de cualquier rollback: `curl -4` a `/api/salud` y a la portada, y un envío de prueba.
+- Después de cualquier rollback: `curl -4` a `/api/health` y a la portada, y un envío de prueba.

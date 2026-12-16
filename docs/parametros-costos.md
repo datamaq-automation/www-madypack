@@ -29,7 +29,7 @@ margen viven en un archivo YAML **que nunca se versiona**. En el repo solo hay u
 ## Qué no se hace
 - No se versiona: `.gitignore` ignora `parametros-costos*.yaml`/`.yml`, y `tests/test_parametros_no_versionados.py` falla
   si un archivo con ese nombre o con claves de costos (salvo el ejemplo, sin números) entra al repo.
-- No sale en logs, en `/api/salud` ni en el export. El paquete del release (`scripts/empaquetar.sh`) usa `git archive`: solo
+- No sale en logs, en `/api/health` ni en el export. El paquete del release (`scripts/empaquetar.sh`) usa `git archive`: solo
   lleva lo versionado, así que el archivo real no viaja en el release.
 - **Respaldo:** el archivo forma parte de lo que se respalda del dueño (copia cifrada, mismo criterio que
   `docs/estado-respaldo.md`), porque sin él no se pueden recalcular los precios. El respaldo tampoco muestra su contenido.
