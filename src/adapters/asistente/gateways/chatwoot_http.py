@@ -14,6 +14,10 @@ from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 
 log = logging.getLogger("asistente.chatwoot")
 Transporte = Callable[[urllib.request.Request, float], tuple[int, bytes]]
+# Cloudflare (zona de madypack) bloquea el User-Agent por defecto de urllib («Python-urllib/3.x»)
+# con 403 y «error code 1010». Todas las requests del adaptador mandan este User-Agent propio.
+USER_AGENT = "MadyPack-asistente (+https://madypack.com.ar)"
+CABECERAS_BASE = {"User-Agent": USER_AGENT, "Accept": "application/json"}
 
 
 def _transporte_urllib(req: urllib.request.Request, timeout: float) -> tuple[int, bytes]:
@@ -57,7 +61,7 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            headers={**CABECERAS_BASE, "Content-Type": "application/json"},
             method=metodo,
         )
         _, cuerpo = self._transporte(req, self._timeout)
@@ -121,8 +125,8 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
             url,
             data=cuerpo,
             headers={
+                **CABECERAS_BASE,
                 "Content-Type": f"multipart/form-data; boundary={frontera}",
-                "Accept": "application/json",
             },
             method="POST",
         )

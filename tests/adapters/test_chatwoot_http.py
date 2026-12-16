@@ -7,6 +7,7 @@ import json
 import urllib.request
 
 from adapters.asistente.gateways.chatwoot_http import (
+    USER_AGENT,
     AdaptadorChatwootHttp,
     verificar_token_webhook,
 )
@@ -63,3 +64,32 @@ def test_adaptador_http_crea_contacto_anonimo_conversacion_y_mensajes() -> None:
     mensajes, cursor = adaptador.mensajes_operador("sesion-1", desde=0)
     assert len(mensajes) == 1 and mensajes[0].contenido == "Te ayudo" and cursor == 1
     assert adaptador.mensajes_operador("sesion-1", desde=cursor) == ([], 1)
+
+
+def test_requests_del_adaptador_mandan_user_agent_propio() -> None:
+    """Cloudflare bloquea «Python-urllib/3.x» con 403 (error 1010) en chat.madypack.com.ar.
+
+    Todas las requests salientes del adaptador, JSON y subida de audio, llevan un User-Agent propio.
+    """
+    cabeceras: list[dict[str, str]] = []
+
+    def transporte_falso(req: urllib.request.Request, _timeout: float) -> tuple[int, bytes]:
+        cabeceras.append({k.lower(): v for k, v in req.header_items()})
+        if req.full_url.endswith("/contacts"):
+            return 200, json.dumps({"source_id": "src-1"}).encode("utf-8")
+        if req.full_url.endswith("/conversations"):
+            return 200, json.dumps({"id": 5}).encode("utf-8")
+        return 200, json.dumps({"id": 1}).encode("utf-8")
+
+    adaptador = AdaptadorChatwootHttp(
+        "https://chat.ejemplo.test", "inbox-1", transporte=transporte_falso
+    )
+    adaptador.iniciar_conversacion("sesion-ua")
+    adaptador.enviar_mensaje("sesion-ua", "Hola")
+    adaptador.enviar_audio("sesion-ua", b"RIFFfake")
+
+    assert len(cabeceras) == 4
+    for h in cabeceras:
+        assert h["user-agent"] == USER_AGENT
+        assert not h["user-agent"].startswith("Python-urllib")
+        assert h["accept"] == "application/json"
