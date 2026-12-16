@@ -26,9 +26,11 @@ from fastapi import APIRouter, Body, Query, Request, WebSocket, WebSocketDisconn
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
+from adapters.asistente.controllers.contacto import registrar_ruta_contacto
 from adapters.asistente.gateways.chatwoot_http import verificar_firma_webhook
 from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Conversar, Turno
+from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistente
 from domain.asistente.espectro import extraer_mfcc
 from domain.asistente.habla import SenalAudio
 from domain.asistente.hmm import ClasificadorHMM
@@ -92,6 +94,8 @@ def crear_router_asistente(
     audio_habilitado: bool = False,
     modelo_audio: ClasificadorHMM | None = None,
     umbral_audio: float = 0.65,
+    registrar_lead: RegistrarLeadAsistente | None = None,
+    extraer_ip: Callable[[Request], str] | None = None,
 ) -> APIRouter:
     textos = dict(textos or {})
     router = APIRouter(prefix="/api/asistente")
@@ -123,6 +127,9 @@ def crear_router_asistente(
         return _json(turno, textos)
 
     _registrar_rutas_chatwoot(router, chatwoot, secreto_webhook, notificador, websocket_habilitado)
+    if registrar_lead is not None:
+        obtener_ip = extraer_ip or (lambda req: req.client.host if req.client else "")
+        registrar_ruta_contacto(router, registrar_lead, obtener_ip, _json, textos)
     if audio_habilitado:
         _registrar_ruta_audio(router, conversar, textos, chatwoot, modelo_audio, umbral_audio)
     return router

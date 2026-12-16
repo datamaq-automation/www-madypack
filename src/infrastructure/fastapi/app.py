@@ -201,6 +201,7 @@ def crear_app(
                 crear_hash_ip(_secreto(ajustes)),
                 construir_verificador(ajustes),
                 ip_config,
+                registrar_cotizacion=caso,
             )
         )
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).

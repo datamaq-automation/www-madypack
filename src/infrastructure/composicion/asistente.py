@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -15,13 +15,22 @@ from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
 from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
 from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Conversar
+from application.asistente.use_cases.registrar_lead import (
+    RegistradorCotizacion,
+    RegistrarLeadAsistente,
+    ResultadoCotizacionExterna,
+)
 from application.cotizaciones.gateways import (
     FuentePrecios,
     Reloj,
     RepositorioCotizaciones,
     VerificadorHumano,
 )
-from application.cotizaciones.use_cases.registrar_cotizacion import VENTANA_LIMITE
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    VENTANA_LIMITE,
+    Entrada,
+    RegistrarCotizacion,
+)
 from domain.asistente.hmm import ClasificadorHMM
 from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
@@ -54,6 +63,18 @@ def _cargar_modelo_audio(ajustes: Ajustes) -> ClasificadorHMM | None:
     return ClasificadorHMM.desde_dict(datos["modelo"])
 
 
+def _adaptar_registrador(caso: RegistrarCotizacion) -> RegistradorCotizacion:
+    def registrar(datos: Mapping[str, str], ip: str) -> ResultadoCotizacionExterna:
+        res = caso.ejecutar(
+            Entrada(datos=datos, ip=ip, tiempo_relleno_ms=5000, canal_entrada="asistente")
+        )
+        return ResultadoCotizacionExterna(
+            ok=res.ok, codigo=res.codigo, id=res.id, errores=res.errores
+        )
+
+    return registrar
+
+
 def router_asistente(
     ajustes: Ajustes,
     repo: RepositorioCotizaciones,
@@ -62,22 +83,25 @@ def router_asistente(
     hash_ip: Callable[[str], str],
     verificador: VerificadorHumano | None,
     ip_config: IpConfig,
+    registrar_cotizacion: RegistrarCotizacion | None = None,
 ) -> APIRouter:
     conversaciones = RepositorioConversacionesSQLite(
         ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, PLAZO_ASISTENTE_MESES)
     )
+    cotizador = CotizadorConFuentePrecios(precios)
     # Modo conservador (#314): solo reglas deterministas (sin n-grams ni IR probabilístico).
-    conversar = Conversar(
-        conversaciones, CotizadorConFuentePrecios(precios), reloj, faq=cargar_faq()
-    )
+    conversar = Conversar(conversaciones, cotizador, reloj, faq=cargar_faq())
 
-    def admitir(request: Request, token: str) -> int | None:
-        ip = ip_del_cliente(
+    def extraer_ip(request: Request) -> str:
+        return ip_del_cliente(
             request.client.host if request.client else "",
             request.headers.get("x-forwarded-for"),
             ip_config.confiar_proxy,
             ip_config.proxies,
         )
+
+    def admitir(request: Request, token: str) -> int | None:
+        ip = extraer_ip(request)
         ahora = reloj.ahora()
         clave = hash_ip(clave_de_limite(ip)) + CLAVE_ASISTENTE
         intentos = repo.registrar_intento_y_contar(clave, ahora, ahora - VENTANA_LIMITE)
@@ -89,6 +113,13 @@ def router_asistente(
         return None
 
     modelo_audio = _cargar_modelo_audio(ajustes)
+    registrar_lead = (
+        RegistrarLeadAsistente(
+            conversaciones, cotizador, reloj, _adaptar_registrador(registrar_cotizacion)
+        )
+        if registrar_cotizacion is not None
+        else None
+    )
     return crear_router_asistente(
         conversar,
         admitir,
@@ -99,4 +130,6 @@ def router_asistente(
         audio_habilitado=modelo_audio is not None,
         modelo_audio=modelo_audio,
         umbral_audio=ajustes.asistente_audio_umbral_confianza,
+        registrar_lead=registrar_lead,
+        extraer_ip=extraer_ip,
     )
