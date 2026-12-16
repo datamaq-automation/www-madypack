@@ -111,19 +111,20 @@ def crear_router_asistente(
             log.warning("asistente inicio rechazado codigo=%s", rechazo)
             return JSONResponse({"ok": False}, status_code=rechazo)
         turno = conversar.iniciar()
-        _log_turno("inicio", turno, textos)
         if chatwoot is not None:
-            chatwoot.iniciar_conversacion(turno.id)
+            return _inicio_chatwoot(chatwoot, turno.id)
+        _log_turno("inicio", turno, textos)
         return _json(turno, textos)
 
     @router.post("/conversaciones/{id_}/mensajes")
     def mensaje(id_: str, datos: Mensaje) -> JSONResponse:
+        if chatwoot is not None:
+            return _mensaje_chatwoot(conversar, chatwoot, id_, datos.texto)
         turno = conversar.mensaje(id_, datos.texto)
         if turno is None:
             log.warning("asistente sesion no encontrada sesion=%s", id_[:8])
             return JSONResponse({"ok": False}, status_code=404)
         _log_turno("turno", turno, textos)
-        _espejar_en_chatwoot(chatwoot, textos, id_, datos.texto, turno)
         return _json(turno, textos)
 
     _registrar_rutas_chatwoot(router, chatwoot, secreto_webhook, notificador, websocket_habilitado)
@@ -157,23 +158,6 @@ class _NotificadorWs:
     def notificar(self, sesion_id: str, payload: dict[str, str]) -> None:
         for cola in self._colas.get(sesion_id, ()):
             cola.put_nowait(payload)
-
-
-def _espejar_en_chatwoot(
-    chatwoot: CanalChatwoot | None,
-    textos: Mapping[str, str],
-    id_: str,
-    texto_cliente: str,
-    turno: Turno,
-) -> None:
-    if chatwoot is None:
-        return
-    chatwoot.enviar_mensaje(id_, texto_cliente, tipo="incoming")
-    respuesta_texto = textos.get(turno.respuesta.clave, "").replace(
-        "{dato}", turno.respuesta.dato or ""
-    )
-    if respuesta_texto:
-        chatwoot.enviar_mensaje(id_, respuesta_texto, tipo="outgoing")
 
 
 def _registrar_rutas_chatwoot(
@@ -281,6 +265,35 @@ def _procesar_webhook_chatwoot(
     return JSONResponse({"ok": True, "registrado": sesion_id is not None})
 
 
+def _inicio_chatwoot(chatwoot: CanalChatwoot, id_: str) -> JSONResponse:
+    """Modo Chatwoot: el sitio no responde por su cuenta; atiende un operador."""
+    chatwoot.iniciar_conversacion(id_)
+    return _respuesta_sin_bot(id_)
+
+
+def _mensaje_chatwoot(
+    conversar: Conversar, chatwoot: CanalChatwoot, id_: str, texto: str
+) -> JSONResponse:
+    """Modo Chatwoot: el mensaje va solo a la bandeja (incoming). MadyBot no responde."""
+    if conversar.estado_actual(id_) is None:
+        log.warning("asistente sesion no encontrada sesion=%s", id_[:8])
+        return JSONResponse({"ok": False}, status_code=404)
+    chatwoot.enviar_mensaje(id_, texto, tipo="incoming")
+    return _respuesta_sin_bot(id_)
+
+
+def _respuesta_sin_bot(id_: str) -> JSONResponse:
+    """Modo Chatwoot: sin texto ni opciones del bot. El operador responde por polling o WS."""
+    return JSONResponse(
+        {
+            "ok": True,
+            "id": id_,
+            "estado": "chatwoot",
+            "respuesta": {"clave": "", "opciones": [], "dato": None, "texto": ""},
+        }
+    )
+
+
 def _json(turno: Turno, textos: Mapping[str, str]) -> JSONResponse:
     r = turno.respuesta
     texto = textos.get(r.clave, "").replace("{dato}", r.dato or "")
@@ -353,6 +366,9 @@ def _procesar_audio(
     estado = conversar.estado_actual(id_)
     if estado is None:
         return JSONResponse({"ok": False}, status_code=404)
+    if chatwoot is not None:
+        chatwoot.enviar_audio(id_, crudo)
+        return _respuesta_sin_bot(id_)
     clasificado = _clasificar_audio_wav(crudo, modelo_audio)
     if clasificado is None:
         return JSONResponse({"ok": False}, status_code=422)
@@ -367,9 +383,6 @@ def _procesar_audio(
     if turno is None:
         return JSONResponse({"ok": False}, status_code=404)
     _log_turno("audio", turno, textos)
-    _espejar_en_chatwoot(chatwoot, textos, id_, etiqueta, turno)
-    if turno.estado == "derivada" and chatwoot is not None:
-        chatwoot.enviar_audio(id_, crudo)
     return _json(turno, textos)
 
 

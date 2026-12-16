@@ -46,7 +46,7 @@ def _modelo_prueba() -> ClasificadorHMM:
 
 
 def _app_audio(
-    tmp_path: Path, *, umbral: float = 0.65
+    tmp_path: Path, *, umbral: float = 0.65, con_chatwoot: bool = False
 ) -> tuple[TestClient, BuzonChatwootEnMemoria]:
     app = FastAPI()
     buzon = BuzonChatwootEnMemoria()
@@ -62,7 +62,7 @@ def _app_audio(
             conversar,
             lambda _r, _t: None,
             textos,
-            chatwoot=buzon,
+            chatwoot=buzon if con_chatwoot else None,
             audio_habilitado=True,
             modelo_audio=_modelo_prueba(),
             umbral_audio=umbral,
@@ -80,7 +80,7 @@ def test_audio_apagado_por_defecto_da_404(tmp_path: Path) -> None:
     assert resp.status_code == 404
 
 
-def test_audio_alta_confianza_avanza_y_deriva_a_chatwoot(tmp_path: Path) -> None:
+def test_audio_alta_confianza_avanza_y_deriva_en_modo_local(tmp_path: Path) -> None:
     cliente, buzon = _app_audio(tmp_path, umbral=0.65)
     id_ = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
 
@@ -96,6 +96,21 @@ def test_audio_alta_confianza_avanza_y_deriva_a_chatwoot(tmp_path: Path) -> None
     )
     assert deriva.status_code == 200
     assert deriva.json()["estado"] == "derivada"
+    # Sin Chatwoot no hay bandeja: el audio no sale del sitio.
+    assert buzon.audios == []
+
+
+def test_audio_en_modo_chatwoot_va_a_la_bandeja_sin_respuesta_del_bot(tmp_path: Path) -> None:
+    """Modo Chatwoot: el audio se reenvía a la bandeja y el bot no responde ni clasifica."""
+    cliente, buzon = _app_audio(tmp_path, con_chatwoot=True)
+    id_ = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
+    resp = cliente.post(
+        f"/api/asistente/conversaciones/{id_}/audio", content=_wav_bytes(tmp_path, "a")
+    )
+    assert resp.status_code == 200
+    assert resp.json()["estado"] == "chatwoot"
+    assert resp.json()["respuesta"]["texto"] == ""
+    assert resp.json()["respuesta"]["opciones"] == []
     assert len(buzon.audios) == 1 and buzon.audios[0][0] == id_
 
 

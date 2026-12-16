@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Modo del asistente con Chatwoot (T6a): con bandeja, el sitio no responde por su cuenta."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from adapters.asistente.controllers.api import crear_router_asistente
+from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from application.asistente.use_cases.conversar import Conversar
+from domain.asistente.entities import Conversacion
+from domain.asistente.value_objects import Slots
+from infrastructure.fastapi.app import _config_publica
+from infrastructure.settings.config import Ajustes
+
+TEXTOS = {"bienvenida": "Hola, soy MadyBot", "preguntar_medida": "¿Qué medida?"}
+
+
+class _Repo:
+    def __init__(self) -> None:
+        self.datos: dict[str, Conversacion] = {}
+
+    def guardar(self, id: str, conversacion: Conversacion, _momento: datetime) -> None:
+        self.datos[id] = conversacion
+
+    def obtener(self, id: str) -> Conversacion | None:
+        return self.datos.get(id)
+
+    def registrar_no_entendido(self, _mensaje: str, _momento: datetime) -> None:
+        return None
+
+
+class _Cotizador:
+    def precio(self, _slots: Slots) -> Decimal | None:
+        return None
+
+
+class _Reloj:
+    def ahora(self) -> datetime:
+        return datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
+
+
+def _cliente(con_chatwoot: bool) -> tuple[TestClient, BuzonChatwootEnMemoria]:
+    buzon = BuzonChatwootEnMemoria()
+    conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None)
+    app = FastAPI()
+    app.include_router(
+        crear_router_asistente(
+            conversar,
+            lambda _r, _t: None,
+            dict(TEXTOS),
+            chatwoot=buzon if con_chatwoot else None,
+            secreto_webhook="",
+        )
+    )
+    return TestClient(app), buzon
+
+
+def test_sin_chatwoot_el_saludo_y_la_respuesta_son_de_madybot() -> None:
+    cliente, buzon = _cliente(con_chatwoot=False)
+    inicio = cliente.post("/api/asistente/conversaciones", json={})
+    assert inicio.json()["respuesta"]["texto"] == "Hola, soy MadyBot"
+    id_ = inicio.json()["id"]
+    resp = cliente.post(f"/api/asistente/conversaciones/{id_}/mensajes", json={"texto": "hola"})
+    assert resp.json()["estado"] != "chatwoot"
+    assert resp.json()["respuesta"]["clave"]  # MadyBot contesta con una clave de su diálogo
+    assert buzon.conversaciones == {} and buzon.enviados == []
+
+
+def test_con_chatwoot_el_saludo_no_tiene_texto_del_bot() -> None:
+    cliente, buzon = _cliente(con_chatwoot=True)
+    inicio = cliente.post("/api/asistente/conversaciones", json={}).json()
+    assert inicio["estado"] == "chatwoot"
+    assert inicio["respuesta"]["texto"] == ""
+    assert inicio["respuesta"]["opciones"] == []
+    assert inicio["id"] in buzon.conversaciones
+
+
+def test_con_chatwoot_el_mensaje_va_solo_como_incoming_sin_respuesta_local() -> None:
+    cliente, buzon = _cliente(con_chatwoot=True)
+    id_ = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
+    resp = cliente.post(f"/api/asistente/conversaciones/{id_}/mensajes", json={"texto": "hola"})
+    assert resp.status_code == 200
+    cuerpo = resp.json()
+    assert cuerpo["estado"] == "chatwoot"
+    assert cuerpo["respuesta"]["texto"] == "" and cuerpo["respuesta"]["opciones"] == []
+    # Solo entra el mensaje del visitante. No sale ninguna respuesta del bot (outgoing).
+    assert buzon.enviados == [(id_, "incoming", "hola")]
+
+
+def test_con_chatwoot_un_id_desconocido_da_404() -> None:
+    cliente, _ = _cliente(con_chatwoot=True)
+    resp = cliente.post("/api/asistente/conversaciones/no-existe/mensajes", json={"texto": "hola"})
+    assert resp.status_code == 404
+
+
+def test_configuracion_publica_expone_el_modo() -> None:
+    con = Ajustes(
+        _env_file=None,  # type: ignore[call-arg]
+        ENTORNO="dev",
+        CHATWOOT_URL="https://chat.ejemplo.test",
+        CHATWOOT_INBOX_ID="inbox-1",
+    )
+    sin = Ajustes(_env_file=None, ENTORNO="dev")  # type: ignore[call-arg]
+    assert _config_publica(con)["modo_asistente"] == "chatwoot"
+    assert _config_publica(con)["chatwoot_activo"] is True
+    assert _config_publica(sin)["modo_asistente"] == "local"
+    assert _config_publica(sin)["chatwoot_activo"] is False
