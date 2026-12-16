@@ -100,6 +100,8 @@ def test_token_invalido_no_aparece_en_los_logs_propios(caplog: pytest.LogCapture
         )
     )
     cliente = TestClient(app)
+    # La app pone el filtro en los manejadores raíz (configurar_logging); aquí, en el de caplog.
+    caplog.handler.addFilter(FiltroTokenWebhook())
     with caplog.at_level(logging.DEBUG):
         assert (
             cliente.post("/api/asistente/webhook/chatwoot/otro-token", content=b"{}").status_code
@@ -111,3 +113,43 @@ def test_token_invalido_no_aparece_en_los_logs_propios(caplog: pytest.LogCapture
     for registro in caplog.records:
         assert TOKEN not in registro.getMessage(), registro.name
         assert TOKEN not in str(registro.args)
+
+
+def _registro_de_acceso(ruta: str) -> logging.LogRecord:
+    """Registro igual al de uvicorn.access: args es una tupla de 5 valores."""
+    return logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        __file__,
+        1,
+        '%s - "%s %s HTTP/%s" %d',
+        ("203.0.113.9:5000", "POST", ruta, "1.1", 401),
+        None,
+    )
+
+
+def test_el_formateador_real_de_uvicorn_acepta_la_linea_enmascarada() -> None:
+    from uvicorn.logging import AccessFormatter
+
+    registro = _registro_de_acceso(f"/api/asistente/webhook/chatwoot/{TOKEN}")
+    assert FiltroTokenWebhook().filter(registro) is True
+    assert isinstance(registro.args, tuple) and len(registro.args) == 5
+    salida = AccessFormatter('%(client_addr)s - "%(request_line)s" %(status_code)s').format(
+        registro
+    )
+    assert TOKEN not in salida
+    assert '"POST /api/asistente/webhook/chatwoot/*** HTTP/1.1" 401' in salida
+
+
+def test_un_log_de_la_app_con_el_token_en_el_mensaje_tambien_se_enmascara() -> None:
+    registro = logging.LogRecord(
+        "asistente",
+        logging.INFO,
+        __file__,
+        1,
+        f"ruta /api/asistente/webhook/chatwoot/{TOKEN}",
+        (),
+        None,
+    )
+    assert FiltroTokenWebhook().filter(registro) is True
+    assert TOKEN not in registro.getMessage()
