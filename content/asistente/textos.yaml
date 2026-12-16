@@ -28,7 +28,7 @@ derivar_bajo_el_minimo: "Nuestro pedido mínimo es de 1.000 unidades. Los pedido
 derivar_sin_precio: "Para ese pedido puntual te va a responder un asesor con el presupuesto exacto."
 derivar_no_entiende: "No terminé de entender tu mensaje; te derivo con un asesor para ayudarte mejor."
 estado_precio: "Ya calculamos tu estimación. Podés dejarnos tus datos de contacto para avanzar."
-estado_contacto: "¡Perfecto! Antes de pasarte el valor estimado, dejanos tu nombre, teléfono o email para que te contacte un asesor."
+estado_contacto: "¡Perfecto! Antes de pasarte el valor estimado, dejanos tu nombre, email y celular para que te contacte un asesor."
 estado_cierre: "Esta conversación ya fue cerrada. Si querés cotizar otro pedido, abrí una nueva."
 estado_derivada: "Tu consulta ya fue derivada a un asesor comercial."
 limite_mensajes: "Alcanzamos el límite de mensajes de esta sesión. Te derivamos con un asesor para continuar."
