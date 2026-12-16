@@ -121,3 +121,28 @@ def test_la_repeticion_no_recalcula_el_valor_guardado() -> None:
     assert primera.id == segunda.id
     (guardado,) = repo.registros.values()
     assert guardado.valor_estimado == Decimal("200000")
+
+
+def test_bolsa_incompleta_registra_causa_en_info_sin_warning_ni_datos_personales(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    repo = RepositorioEnMemoria()
+    datos_incompletos = {
+        **DATOS,
+        "bolsas[0][cantidad]": "1000",
+        "bolsas[0][papel]": "",
+        "bolsas[0][medida]": "",
+    }
+    entrada = Entrada(datos=datos_incompletos, ip="203.0.113.7", tiempo_relleno_ms=5000)
+
+    with caplog.at_level(logging.INFO):
+        resultado = _caso(repo, PreciosFalsos({COMBINACION: Decimal("100")})).ejecutar(entrada)
+
+    assert resultado.ok
+    (guardado,) = repo.registros.values()
+    assert guardado.valor_estimado is None
+    assert not any(r.levelno >= logging.WARNING and "estimar" in r.message for r in caplog.records)
+    assert any(
+        r.levelno == logging.INFO and "fuera de catálogo" in r.message for r in caplog.records
+    )
+    assert "ana@ejemplo.test" not in caplog.text

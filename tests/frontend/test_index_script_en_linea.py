@@ -22,9 +22,7 @@ from domain.catalogo.value_objects import (
 
 RAIZ = Path(__file__).resolve().parents[2]
 INDEX = (RAIZ / "public" / "index.html").read_text(encoding="utf-8")
-DOMINIO = (RAIZ / "public" / "assets" / "js" / "cotizacion" / "dominio.js").read_text(
-    encoding="utf-8"
-)
+DOMINIO = (RAIZ / "static" / "js" / "cotizacion" / "dominio.js").read_text(encoding="utf-8")
 
 
 def _scripts_en_linea() -> list[str]:
@@ -32,21 +30,19 @@ def _scripts_en_linea() -> list[str]:
     return [s for s in abiertos if s.strip()]
 
 
-def test_hay_dos_scripts_en_linea_el_del_tema_y_el_principal() -> None:
+def test_hay_un_solo_script_en_linea_el_del_tema() -> None:
     scripts = _scripts_en_linea()
-    assert len(scripts) == 2, (
-        "cambió la cantidad de scripts en línea: actualizar docs/inventario-js-index.md"
-    )
+    assert len(scripts) == 1, "solo debe quedar el script síncrono del tema en <head>"
     assert "madypack-theme" in scripts[0]
-    assert "mp-form" in scripts[1]
 
 
-def test_limites_del_pedido_en_linea_igualan_a_dominio_y_catalogo() -> None:
-    principal = _scripts_en_linea()[1]
-    en_linea = re.search(r"MIN_TOTAL = (\d+)", principal)
-    assert en_linea is not None
-    minimo = int(en_linea.group(1))
-    # El máximo de líneas ya no está en el script en línea: lo toma lineas.js desde dominio.js.
+def test_limites_del_pedido_en_validacion_igualan_a_dominio_y_catalogo() -> None:
+    validacion = (RAIZ / "static" / "js" / "cotizacion" / "validacion.js").read_text(
+        encoding="utf-8"
+    )
+    en_validacion = re.search(r"MIN_TOTAL_PEDIDO = (\d+)", validacion)
+    assert en_validacion is not None
+    minimo = int(en_validacion.group(1))
     dominio_max = re.search(r"MAX_LINEAS = (\d+)", DOMINIO)
     dominio_min = re.search(r"MINIMO_TOTAL = (\d+)", DOMINIO)
     assert dominio_max is not None and dominio_min is not None
@@ -60,7 +56,8 @@ def test_las_opciones_del_selector_igualan_al_catalogo() -> None:
 
 
 def test_el_evento_pedido_lleva_id_transaccion_y_valor_estimado() -> None:
-    llamada = re.search(r"mpTrack\('pedido', \{(.*?)\}\)", _scripts_en_linea()[1], flags=re.S)
+    envio = (RAIZ / "static" / "js" / "cotizacion" / "envio.js").read_text(encoding="utf-8")
+    llamada = re.search(r"track\('pedido', \{(.*?)\}\)", envio, flags=re.S)
     assert llamada is not None
     campos = llamada.group(1)
     for esperado in (
@@ -75,10 +72,10 @@ def test_el_evento_pedido_lleva_id_transaccion_y_valor_estimado() -> None:
 
 
 def test_el_envio_mide_solo_si_el_servidor_respondio_ok() -> None:
-    principal = _scripts_en_linea()[1]
-    assert principal.index("if (!(data && data.ok))") < principal.index("mpTrack('pedido'")
+    envio = (RAIZ / "static" / "js" / "cotizacion" / "envio.js").read_text(encoding="utf-8")
+    assert envio.index("if (!(data && data.ok))") < envio.index("track('pedido'")
 
 
 def test_el_tiempo_antispam_se_calcula_al_enviar() -> None:
-    principal = _scripts_en_linea()[1]
-    assert "started.value = String(Date.now() - startTime)" in principal
+    envio = (RAIZ / "static" / "js" / "cotizacion" / "envio.js").read_text(encoding="utf-8")
+    assert "started.value = String(Date.now() - startTime)" in envio

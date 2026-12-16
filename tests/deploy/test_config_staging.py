@@ -14,7 +14,7 @@ DEPLOY = Path(__file__).resolve().parents[2] / "deploy"
 # resuelve el código): COMMIT sale del archivo VERSION del paquete; RUTA_FRONTEND es fija.
 # IS_CTA_ASISTIDO, CTA_ASISTIDO y CTA_FILTRO son nombres viejos que hacen fallar el arranque: el
 # ejemplo no los lleva.
-NO_EN_ENTORNO = {"COMMIT", "RUTA_FRONTEND", "IS_CTA_ASISTIDO", "CTA_ASISTIDO", "CTA_FILTRO"}
+NO_EN_ENTORNO = {"COMMIT", "RUTA_FRONTEND", "RUTA_STATIC"}
 
 
 def _nombre_de_entorno(nombre: str, campo: FieldInfo) -> str:

@@ -243,7 +243,7 @@ Con `TURNSTILE_SECRET`:
   opcionales). HEAD no cuenta. No se guarda IP, hash ni contenido. Si el conteo falla, la redirección sigue.
 
 ### 4.8 Asistente «Cotizá online» (SPEC 20)
-Solo existe con `ASISTENTE_HABILITADO=true` (por defecto está apagado y las rutas dan 404). Solo JSON.
+Solo existe con `ES_WHATSAPP=false` (por defecto `ES_WHATSAPP=true` y las rutas dan 404). Solo JSON.
 - `POST /api/asistente/conversaciones` con `{"token": "<cf-turnstile-response>"}`. Límite de
   `LIMITE_CONVERSACIONES_HORA` por IP, en una clave aparte de la del formulario: 429 al superarlo. Con Turnstile
   configurado, un token inválido da 422 y si Cloudflare no responde se deja pasar.
@@ -251,11 +251,19 @@ Solo existe con `ASISTENTE_HABILITADO=true` (por defecto está apagado y las rut
 - `POST /api/asistente/conversaciones/{id}/mensajes` con `{"texto": "..."}` (de 1 a 500 caracteres; si no, 422).
   Un id desconocido o ya purgado da 404. Después de 30 mensajes la respuesta es `limite_mensajes` y la conversación
   no avanza.
+- `POST /api/asistente/conversaciones/{id}/audio` (solo si `ASISTENTE_AUDIO_MODELO_RUTA` está configurado, si no 404): recibe un clip
+  WAV PCM 16-bit (hasta 1 MiB) en memoria. Si la confianza supera el umbral configurado avanza directo; si queda por
+  debajo devuelve `confirmar_audio` para confirmar. Al derivar, el clip se reenvía a Chatwoot para escucha del asesor.
 - `respuesta` es `{"clave", "opciones", "dato"}`: una clave fija (`preguntar_medida`, `confirmar`, `precio`,
   `derivar_<motivo>`…), las opciones del catálogo para los botones y un dato (resumen del pedido o precio sin IVA).
   Nunca repite el texto del cliente. Los textos que ve el cliente salen de las claves y los aprueba el dueño.
 - Guarda la conversación sin texto libre y los mensajes no entendidos enmascarados. Entran en la purga diaria
   (12 meses).
+- Reglas comerciales del asistente:
+  - **Orden contacto → valor estimado:** tras confirmar el pedido, primero solicita datos de contacto (`confirmacion → contacto`) y luego informa el valor estimado (`contacto → precio → cierre`).
+  - **Mínimo de 1.000 unidades:** aplica también a bolsas impresas con logo (confirmado por el dueño). Los pedidos menores a 1.000 unidades se tercerizan a un proveedor autorizado.
+  - **Demora de entrega:** se informa al cliente un plazo estimado de 30 días (confirmado por el dueño).
+  - **Modo conservador en producción (#314):** la composición pública (`router_asistente`) opera únicamente con reglas deterministas (`Lexico` + `IndiceFaq`), manteniendo apagados `clasificador_ngrams`, `motor_vectorial` y PageRank/HITS para priorizar la derivación a un asesor ante mensajes ambiguos.
 
 ## 5. Antispam
 

@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Adaptador HTTP para la Public Client API de Chatwoot y verificación de webhooks."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import logging
+import urllib.request
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+
+log = logging.getLogger("asistente.chatwoot")
+Transporte = Callable[[urllib.request.Request, float], tuple[int, bytes]]
+
+
+def _transporte_urllib(req: urllib.request.Request, timeout: float) -> tuple[int, bytes]:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return int(resp.status), resp.read()
+
+
+def verificar_firma_webhook(cuerpo: bytes, firma: str, secreto: str) -> bool:
+    """Valida la firma HMAC-SHA256 del webhook de Chatwoot en tiempo constante."""
+    if not secreto or not firma:
+        return False
+    limpia = firma.removeprefix("sha256=").strip()
+    esperada = hmac.new(secreto.encode("utf-8"), cuerpo, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(limpia, esperada)
+
+
+class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
+    """Conecta sesiones anónimas del asistente con la Public Client API de Chatwoot."""
+
+    def __init__(
+        self,
+        base_url: str,
+        inbox_identifier: str,
+        *,
+        transporte: Transporte = _transporte_urllib,
+        timeout_seg: float = 5.0,
+    ) -> None:
+        super().__init__()
+        self._base = base_url.rstrip("/")
+        self._inbox = inbox_identifier
+        self._transporte = transporte
+        self._timeout = timeout_seg
+        self._source_por_sesion: dict[str, str] = {}
+
+    def _solicitar(self, metodo: str, ruta: str, payload: dict[str, Any]) -> dict[str, Any]:
+        url = f"{self._base}/public/api/v1/inboxes/{self._inbox}{ruta}"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            method=metodo,
+        )
+        _, cuerpo = self._transporte(req, self._timeout)
+        datos: dict[str, Any] = json.loads(cuerpo.decode("utf-8"))
+        return datos
+
+    def _post(self, ruta: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._solicitar("POST", ruta, payload)
+
+    def iniciar_conversacion(self, sesion_id: str) -> str | None:
+        if not self._base or not self._inbox:
+            return None
+        try:
+            contacto = self._post("/contacts", {"identifier": sesion_id, "name": "Visitante"})
+            source_id = str(contacto["source_id"])
+            conv = self._post(f"/contacts/{source_id}/conversations", {"custom_attributes": {}})
+            remota_id = str(conv["id"])
+        except Exception:
+            log.exception("chatwoot: no se pudo iniciar la conversación remota")
+            return None
+        self._source_por_sesion[sesion_id] = source_id
+        self.conversaciones[sesion_id] = remota_id
+        self.remota_a_sesion[remota_id] = sesion_id
+        return remota_id
+
+    def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> None:
+        if not contenido:
+            return
+        source_id = self._source_por_sesion.get(sesion_id)
+        remota_id = self.conversaciones.get(sesion_id)
+        if not source_id or not remota_id:
+            return
+        try:
+            self._post(
+                f"/contacts/{source_id}/conversations/{remota_id}/messages",
+                {"content": contenido, "echo_id": f"{tipo}:{sesion_id}"},
+            )
+        except Exception:
+            log.exception("chatwoot: error al enviar mensaje a la conversación %s", remota_id)
+
+    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
+        if not audio_wav:
+            return
+        source_id = self._source_por_sesion.get(sesion_id)
+        remota_id = self.conversaciones.get(sesion_id)
+        if not source_id or not remota_id:
+            return
+        frontera = "----MadyPackAudioBoundary"
+        cuerpo = (
+            (
+                f"--{frontera}\r\n"
+                f'Content-Disposition: form-data; name="attachments[]"; filename="{nombre}"\r\n'
+                "Content-Type: audio/wav\r\n\r\n"
+            ).encode()
+            + audio_wav
+            + f"\r\n--{frontera}--\r\n".encode()
+        )
+        ruta = f"/contacts/{source_id}/conversations/{remota_id}/messages"
+        url = f"{self._base}/public/api/v1/inboxes/{self._inbox}{ruta}"
+        req = urllib.request.Request(
+            url,
+            data=cuerpo,
+            headers={
+                "Content-Type": f"multipart/form-data; boundary={frontera}",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            self._transporte(req, self._timeout)
+        except Exception:
+            log.exception("chatwoot: error al adjuntar audio a la conversación %s", remota_id)
+
+    def actualizar_contacto(
+        self,
+        sesion_id: str,
+        *,
+        nombre: str,
+        email: str,
+        celular: str,
+        atributos: Mapping[str, object] | None = None,
+    ) -> None:
+        super().actualizar_contacto(
+            sesion_id, nombre=nombre, email=email, celular=celular, atributos=atributos
+        )
+        if not self._base or not self._inbox:
+            return
+        source_id = self._source_por_sesion.get(sesion_id)
+        if not source_id:
+            self.iniciar_conversacion(sesion_id)
+            source_id = self._source_por_sesion.get(sesion_id)
+        if not source_id:
+            return
+        payload: dict[str, Any] = {
+            "name": nombre,
+            "email": email,
+            "phone_number": celular,
+            "custom_attributes": dict(atributos or {}),
+        }
+        try:
+            self._solicitar("PATCH", f"/contacts/{source_id}", payload)
+        except Exception:
+            log.exception("chatwoot: error al actualizar contacto de la sesión %s", sesion_id)

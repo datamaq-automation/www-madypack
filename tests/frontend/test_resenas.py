@@ -10,6 +10,9 @@ from pathlib import Path
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 HTML = (RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8")
+OPINIONES_JS = (RAIZ_REPO / "static" / "js" / "opiniones" / "opiniones.js").read_text(
+    encoding="utf-8"
+)
 
 
 def test_la_seccion_de_resenas_esta_oculta() -> None:
@@ -17,4 +20,4 @@ def test_la_seccion_de_resenas_esta_oculta() -> None:
 
 
 def test_el_script_no_pide_resenas_con_la_seccion_oculta() -> None:
-    assert "box.closest('[hidden]')" in HTML
+    assert "box.closest('[hidden]')" in OPINIONES_JS

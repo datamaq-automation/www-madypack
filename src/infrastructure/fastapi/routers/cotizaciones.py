@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Mapping
-from dataclasses import asdict, replace
+from collections.abc import Callable, Mapping
+from dataclasses import asdict
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request
@@ -16,7 +16,7 @@ from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
 from adapters.cotizaciones.view_models.presentacion import PRESENTACION_VIGENTE
-from application.cotizaciones.dtos import CanalEntrada, Resultado
+from application.cotizaciones.dtos import Resultado
 from application.cotizaciones.gateways import FuenteResenas
 from application.cotizaciones.mappers.mensajes import url_whatsapp
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
@@ -53,14 +53,6 @@ def _respuesta_json(resultado: Resultado) -> JSONResponse:
     return JSONResponse(cuerpo, status_code=resultado.codigo, headers=cabeceras or None)
 
 
-# Sección de la página a la que vuelve el camino sin JavaScript, según el canal.
-_ANCLA: dict[CanalEntrada, str] = {
-    "formulario": "cotizar",
-    "correo": "escribinos",
-    "asistente": "cotizar",
-}
-
-
 def motivo_de_error(resultado: Resultado) -> str:
     """Motivo del rechazo para el camino sin JavaScript. Solo el código de motivo, nunca datos."""
     if resultado.codigo == 429:
@@ -92,7 +84,6 @@ async def _recibir_cotizacion(
     caso: RegistrarCotizacion,
     ip_config: IpConfig,
     idempotency_key: str | None,
-    canal: CanalEntrada = "formulario",
 ) -> Response:
     """Lógica del formulario de /api/cotizaciones: validación, antispam, idempotencia y contador por
     hora. El caso de uso (SMTP y SQLite, bloqueantes) corre en el threadpool: un correo lento no
@@ -101,11 +92,11 @@ async def _recibir_cotizacion(
     if isinstance(formulario, Response):
         return formulario
     datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
-    entrada = replace(_entrada(request, datos, idempotency_key, ip_config), canal_entrada=canal)
+    entrada = _entrada(request, datos, idempotency_key, ip_config)
     resultado = await run_in_threadpool(caso.ejecutar, entrada)
     if _quiere_json(request):
         return _respuesta_json(resultado)
-    return _respuesta_sin_js(resultado, _ANCLA[canal])
+    return _respuesta_sin_js(resultado)
 
 
 async def _leer_formulario(request: Request) -> FormData | Response:
@@ -158,12 +149,12 @@ def crear_router(
     precios: Mapping[str, object] | None = None,
     clics: ContarClicWhatsapp | None = None,
     configuracion: Mapping[str, object] | None = None,
-    consultas: bool = False,
+    verificar_db: Callable[[], bool] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
-    _rutas_publicas(router, commit, resenas, precios, configuracion)
+    _rutas_publicas(router, commit, resenas, precios, configuracion, verificar_db)
     _rutas_de_redireccion(router, clics)
-    _rutas_de_cotizacion(router, caso, ip_config, consultas)
+    _rutas_de_cotizacion(router, caso, ip_config)
     return router
 
 
@@ -173,17 +164,20 @@ def _rutas_publicas(
     resenas: FuenteResenas | None,
     precios: Mapping[str, object] | None,
     configuracion: Mapping[str, object] | None,
+    verificar_db: Callable[[], bool] | None = None,
 ) -> None:
-    @router.api_route("/salud", methods=["GET", "HEAD"])
-    def salud() -> dict[str, object]:
+    @router.api_route("/health", methods=["GET", "HEAD"])
+    def salud() -> Response:
         # Solo lo necesario para verificar un despliegue: sin rutas ni versiones de librerías.
         # `precios`: qué fuente está activa y cuántas combinaciones tienen precio. Sin costos.
-        return {"estado": "ok", "commit": commit, "precios": dict(precios or {})}
+        if verificar_db is not None and not verificar_db():
+            return JSONResponse({"estado": "no_disponible", "commit": commit}, status_code=503)
+        return JSONResponse({"estado": "ok", "commit": commit, "precios": dict(precios or {})})
 
     @router.api_route("/configuracion", methods=["GET", "HEAD"])
     def configuracion_del_sitio() -> dict[str, object]:
         """Lo que el frontend necesita del backend para el CTA. Sin token ni secretos."""
-        return dict(configuracion or {"widget": None})
+        return dict(configuracion or {})
 
     @router.api_route("/resenas", methods=["GET", "HEAD"])
     def resenas_de_google() -> dict[str, object]:
@@ -226,9 +220,7 @@ def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsapp | None) -
         return RedirectResponse(url_whatsapp(), status_code=302)
 
 
-def _rutas_de_cotizacion(
-    router: APIRouter, caso: RegistrarCotizacion, ip_config: IpConfig, consultas: bool
-) -> None:
+def _rutas_de_cotizacion(router: APIRouter, caso: RegistrarCotizacion, ip_config: IpConfig) -> None:
     @router.post("/cotizaciones")
     async def crear_cotizacion(
         request: Request,
@@ -238,20 +230,6 @@ def _rutas_de_cotizacion(
         if rechazo is not None:
             return rechazo
         return await _recibir_cotizacion(request, caso, ip_config, idempotency_key)
-
-    if not consultas:
-        return  # «Escribinos» solo existe en el modo asistido del CTA (ES_WHATSAPP=false)
-
-    @router.post("/consultas")
-    async def crear_consulta(
-        request: Request,
-        idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
-    ) -> Response:
-        # «Escribinos» (SPEC 20): las mismas protecciones que /cotizaciones, canal «correo».
-        rechazo = _rechazo_de_otro_sitio(request, "escribinos")
-        if rechazo is not None:
-            return rechazo
-        return await _recibir_cotizacion(request, caso, ip_config, idempotency_key, "correo")
 
 
 def _rechazo_de_otro_sitio(request: Request, ancla: str) -> Response | None:

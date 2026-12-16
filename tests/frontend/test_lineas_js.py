@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-COTIZACION = RAIZ_REPO / "public" / "assets" / "js" / "cotizacion"
+COTIZACION = RAIZ_REPO / "static" / "js" / "cotizacion"
 
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="node no está instalado")

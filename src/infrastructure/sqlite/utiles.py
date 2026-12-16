@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import json
+import logging
 import os
 import sqlite3
 import stat
@@ -25,62 +26,6 @@ from application.cotizaciones.dtos import (
     Registro,
 )
 from domain.cotizaciones.value_objects import Atribucion, Cotizacion, LineaBolsa
-
-_ESQUEMA: Final = """
-CREATE TABLE IF NOT EXISTS cotizaciones (
-    id                     INTEGER PRIMARY KEY AUTOINCREMENT,
-    clave                  TEXT    NOT NULL UNIQUE,
-    creada_en              TEXT    NOT NULL,
-    nombre                 TEXT    NOT NULL,
-    empresa                TEXT    NOT NULL,
-    email                  TEXT    NOT NULL,
-    celular                TEXT    NOT NULL,
-    cantidad               INTEGER NOT NULL,
-    tamano                 TEXT    NOT NULL,
-    manija                 TEXT    NOT NULL,
-    papel                  TEXT    NOT NULL,
-    logo                   TEXT    NOT NULL,
-    comentarios            TEXT    NOT NULL,
-    acepta_promociones     INTEGER NOT NULL CHECK (acepta_promociones IN (0, 1)),
-    consentimiento_at      TEXT    NOT NULL,
-    consentimiento_version TEXT    NOT NULL,
-    estado_mail            TEXT    NOT NULL CHECK (estado_mail IN ('pendiente', 'enviado')),
-    estado_confirmacion    TEXT    NOT NULL CHECK (
-        estado_confirmacion IN ('pendiente', 'enviada', 'fallida', 'no_aplica')),
-    ip_hash                TEXT    NOT NULL,
-    retencion_hasta        TEXT,
-    reclamo_mail_hasta     TEXT,
-    reclamo_confirmacion_hasta TEXT,
-    intentos_mail          INTEGER NOT NULL DEFAULT 0,
-    intentos_confirmacion  INTEGER NOT NULL DEFAULT 0,
-    origen                 TEXT    NOT NULL DEFAULT 'sin-marcar',
-    bolsas                 TEXT    NOT NULL DEFAULT '',
-    fuente                 TEXT    NOT NULL DEFAULT '',
-    medio                  TEXT    NOT NULL DEFAULT '',
-    campana                TEXT    NOT NULL DEFAULT '',
-    pagina_entrada         TEXT    NOT NULL DEFAULT '',
-    gclid                  TEXT    NOT NULL DEFAULT ''
-);
-CREATE TABLE IF NOT EXISTS intentos (
-    ip_hash TEXT    NOT NULL,
-    marca   INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS intentos_ip_marca ON intentos (ip_hash, marca);
-CREATE TABLE IF NOT EXISTS rechazos (
-    dia      TEXT    NOT NULL,
-    motivo   TEXT    NOT NULL,
-    cantidad INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (dia, motivo)
-);
-"""
-
-_COLUMNAS: Final = (
-    "id, clave, creada_en, nombre, empresa, email, celular, cantidad, tamano, manija, papel, "
-    "logo, comentarios, acepta_promociones, consentimiento_at, consentimiento_version, "
-    "estado_mail, estado_confirmacion, ip_hash, origen, bolsas, "
-    "fuente, medio, campana, pagina_entrada, gclid, valor_estimado, "
-    "estado_comercial, primera_respuesta_en, version_precios"
-)
 
 
 def _modo_privado(ruta: Path) -> None:
@@ -121,8 +66,22 @@ def _directorio_privado(directorio: Path) -> None:
 # Si se agotan, el error sube y la API responde 500 (el cliente puede reintentar).
 _INTENTOS_BLOQUEO: Final = 3
 _ESPERAS_BLOQUEO: Final = (0.05, 0.1)
+_log = logging.getLogger("cotizaciones")
 
 # Reintentos de inicialización si dos procesos crean/migran la base simultáneamente.
+
+
+def sqlite_disponible(ruta: Path, espera_ms: int = 2_000) -> bool:
+    """Chequeo liviano de conectividad SQLite para /api/health (#208)."""
+    try:
+        con = sqlite3.connect(ruta, timeout=espera_ms / 1000)
+        try:
+            con.execute("SELECT 1").fetchone()
+        finally:
+            con.close()
+        return True
+    except sqlite3.Error:
+        return False
 
 
 def _es_bloqueo(error: sqlite3.OperationalError) -> bool:
@@ -142,6 +101,12 @@ def _con_reintento_si_bloqueada[**P, R](metodo: Callable[P, R]) -> Callable[P, R
             except sqlite3.OperationalError as error:
                 if not _es_bloqueo(error) or intento == _INTENTOS_BLOQUEO - 1:
                     raise
+                _log.warning(
+                    "sqlite bloqueada en %s, reintento=%s/%s",
+                    metodo.__name__,
+                    intento + 1,
+                    _INTENTOS_BLOQUEO,
+                )
                 time.sleep(_ESPERAS_BLOQUEO[intento])
         raise AssertionError("inalcanzable")
 

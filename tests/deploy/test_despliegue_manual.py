@@ -5,7 +5,7 @@ empaquetar.sh -> desplegar-staging.sh -> ssh simulado -> wrapper-ssh.sh -> insta
 
 El ssh es un doble: ejecuta el wrapper real con las variables que authorized_keys fija en el
 command= (env -i PATH=... MADY_INCOMING=... MADY_INSTALADOR=...). El instalador corre con un
-entorno que fija un doble de sudo. systemctl y /api/salud son dobles locales. Nada toca un
+entorno que fija un doble de sudo. systemctl y /api/health son dobles locales. Nada toca un
 servidor real."""
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from pathlib import Path
 import pytest
 
 from tests.deploy.comando_forzado import adaptar_a_prueba, leer_command
+from tests.deploy.venv_doble import prepopular_venv
 
 RAIZ = Path(__file__).resolve().parents[2]
 EMPAQUETAR = RAIZ / "scripts" / "empaquetar.sh"
@@ -74,7 +75,7 @@ export MADY_CONSERVAR="3"
 export MADY_PYTHON="{python}"
 export MADY_SYSTEMCTL="{systemctl}"
 export MADY_USAR_SUDO="0"
-export MADY_SALUD_URL="http://127.0.0.1:{puerto}/api/salud"
+export MADY_SALUD_URL="http://127.0.0.1:{puerto}/api/health"
 export MADY_ESPERA="0"
 export MADY_REINTENTOS="2"
 export FAKE_LOG="{log}"
@@ -100,6 +101,7 @@ def entorno(tmp_path: Path):  # type: ignore[no-untyped-def]
     raiz = tmp_path / "staging"
     incoming = raiz / "incoming"
     incoming.mkdir(parents=True)
+    prepopular_venv(raiz, (RAIZ / "requirements" / "requirements.txt").read_bytes())
     servido = tmp_path / "servido.txt"
     servido.write_text("", encoding="utf-8")
     log = tmp_path / "systemctl.log"
@@ -110,7 +112,7 @@ def entorno(tmp_path: Path):  # type: ignore[no-untyped-def]
 
     class Salud(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            if self.path != "/api/salud":
+            if self.path != "/api/health":
                 self.send_response(404)
                 self.end_headers()
                 return

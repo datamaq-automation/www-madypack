@@ -52,13 +52,31 @@ def modo_desde_es_whatsapp(valor: str | None) -> str:
     return "directo" if valor == "true" else "asistido"
 
 
-def publicar(origen: Path, destino: Path, modo: str) -> int:
-    """Copia `origen` a `destino` y resuelve los bloques mp-cta de cada .html al `modo`."""
+def version_commit(raiz: Path) -> str:
+    """Primeros 7 dígitos del commit HEAD o 'dev' si git no está disponible."""
+    try:
+        salida = subprocess.check_output(
+            ["git", "rev-parse", "--short=7", "HEAD"],
+            cwd=raiz,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "dev"
+    return salida or "dev"
+
+
+def publicar(origen: Path, destino: Path, modo: str, version: str | None = None) -> int:
+    """Copia `origen` a `destino`, resuelve mp-cta y reemplaza __VERSION__ en cada .html."""
     if not origen.is_dir():
         raise ErrorPublicacion(f"no existe la carpeta de origen {origen}")
     if destino.exists():
         shutil.rmtree(destino)
     shutil.copytree(origen, destino)
+    estaticos = origen.parent / "static"
+    if estaticos.is_dir() and not (destino / "assets").exists():
+        shutil.copytree(estaticos, destino / "assets")
+    version_final = version if version is not None else version_commit(origen.parent)
     programa = programa_awk()
     paginas = sorted(destino.rglob("*.html"))
     for pagina in paginas:
@@ -72,7 +90,7 @@ def publicar(origen: Path, destino: Path, modo: str) -> int:
         if "mp-cta" in resuelto:
             sin_resolver = pagina.relative_to(destino)
             raise ErrorPublicacion(f"quedan marcas mp-cta sin resolver en {sin_resolver}")
-        pagina.write_text(resuelto, encoding="utf-8")
+        pagina.write_text(resuelto.replace("__VERSION__", version_final), encoding="utf-8")
     return len(paginas)
 
 

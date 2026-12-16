@@ -26,6 +26,7 @@ from adapters.cotizaciones.gateways.resenas.google_places import (
     SinResenas,
 )
 from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
+from application.cotizaciones.dtos import Registro
 from application.cotizaciones.gateways import (
     ConfiguracionDePrecios,
     Correo,
@@ -39,12 +40,14 @@ from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, Estr
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
-from domain.cotizaciones.services import configuracion_publica, widget_del_sitio
-from domain.cotizaciones.value_objects import Widget
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
 from infrastructure.fastapi.despachador import DespachadorEnHilos
-from infrastructure.fastapi.endurecimiento import LimiteCuerpo, NoGuardarEnCache
+from infrastructure.fastapi.endurecimiento import (
+    LimiteCuerpo,
+    NoGuardarEnCache,
+    RequestIdMiddleware,
+)
 from infrastructure.fastapi.ip_cliente import IpConfig, parsear_redes
 from infrastructure.fastapi.routers.cotizaciones import crear_router
 from infrastructure.operacion.reloj import RelojSistema
@@ -52,6 +55,7 @@ from infrastructure.operacion.version import commit_desplegado
 from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
 from infrastructure.settings.logger import configurar_logging
 from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.utiles import sqlite_disponible
 
 log = logging.getLogger("cotizaciones")
 
@@ -136,15 +140,16 @@ def _ip_config(ajustes: Ajustes) -> IpConfig:
     )
 
 
-def _widget(ajustes: Ajustes) -> Widget | None:
-    widget, aviso_widget = widget_del_sitio(
-        ajustes.cta_asistido,
-        ajustes.chatwoot_url,
-        ajustes.chatwoot_token.get_secret_value(),
-    )
-    if aviso_widget:
-        log.warning("widget de chat: %s", aviso_widget)
-    return widget
+def _config_publica(ajustes: Ajustes) -> dict[str, object]:
+    return {
+        "asistente_websocket": ajustes.asistente_websocket_habilitado,
+        "chatwoot_activo": bool(ajustes.chatwoot_url and ajustes.chatwoot_inbox_id),
+        "audio_habilitado": bool(ajustes.asistente_audio_modelo_ruta),
+    }
+
+
+def _verificador_db(repo: RepositorioCotizaciones) -> Callable[[], bool] | None:
+    return partial(sqlite_disponible, repo._ruta) if isinstance(repo, RepositorioSQLite) else None
 
 
 def crear_app(
@@ -174,7 +179,6 @@ def crear_app(
     )
     commit = commit_desplegado(ajustes.commit, RAIZ_REPO / "VERSION")
     ip_config = _ip_config(ajustes)
-    widget = _widget(ajustes)
     app.include_router(
         crear_router(
             caso,
@@ -183,11 +187,11 @@ def crear_app(
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
             clics=ContarClicWhatsapp(repo, reloj),
-            consultas=ajustes.cta_asistido,
-            configuracion=configuracion_publica(widget),
+            configuracion=_config_publica(ajustes),
+            verificar_db=_verificador_db(repo),
         )
     )
-    if ajustes.asistente_habilitado:
+    if ajustes.es_whatsapp is False:
         modulo_asistente = importlib.import_module("infrastructure.composicion.asistente")
         app.include_router(
             modulo_asistente.router_asistente(
@@ -198,14 +202,24 @@ def crear_app(
                 crear_hash_ip(_secreto(ajustes)),
                 construir_verificador(ajustes),
                 ip_config,
+                registrar_cotizacion=caso,
             )
         )
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
+    app.add_middleware(RequestIdMiddleware)
     app.add_exception_handler(Exception, _error_interno)
     _montar_frontend(app, ajustes)
     return app
+
+
+def _espejar_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] | None:
+    if not (ajustes.chatwoot_url and ajustes.chatwoot_inbox_id):
+        return None
+    modulo = importlib.import_module("infrastructure.composicion.asistente")
+    espejo: Callable[[Registro], None] | None = modulo.espejo_formulario_chatwoot(ajustes)
+    return espejo
 
 
 def _caso(
@@ -227,6 +241,7 @@ def _caso(
         ),
         verificador=construir_verificador(ajustes),
         despachador=despachador,
+        al_registrar=_espejar_formulario_chatwoot(ajustes),
     )
 
 
@@ -243,13 +258,14 @@ def _politica(ajustes: Ajustes) -> Politica:
         origen=ajustes.origen_cotizaciones,
         limite_por_hora_sin_verificacion=ajustes.limite_envios_hora_sin_verificacion,
         alicuota_iva=ajustes.alicuota_iva,
-        consulta_exige_necesidad=ajustes.cta_asistido,
-        entrega_whatsapp_por_correo=(ajustes.cta_asistido and ajustes.mail_whatsapp_consultas),
+        modo_cta=ajustes.modo_cta,
     )
 
 
 def _montar_frontend(app: FastAPI, ajustes: Ajustes) -> None:
     if ajustes.sirve_frontend:
+        if ajustes.ruta_static.is_dir():
+            app.mount("/assets", StaticFiles(directory=ajustes.ruta_static), name="assets")
         if ajustes.ruta_frontend.is_dir():
             app.mount("/", StaticFiles(directory=ajustes.ruta_frontend, html=True), name="web")
         else:

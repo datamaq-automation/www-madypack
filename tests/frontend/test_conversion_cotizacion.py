@@ -13,22 +13,22 @@ import re
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-INDEX = RAIZ / "public" / "index.html"
+ENVIO_JS = RAIZ / "static" / "js" / "cotizacion" / "envio.js"
 
 GUARDA = re.compile(
     r"if \(data\.id_transaccion === null \|\| data\.id_transaccion === undefined\) \{"
-    r".*?return;\s*\}\s*mpTrack\('pedido'",
+    r".*?return undefined;\s*\}\s*track\('pedido'",
     re.S,
 )
-RECHAZO = "if (!(data && data.ok)) { mpTrack('generate_lead_error'"
+RECHAZO = "if (!(data && data.ok)) {"
 
 
 def test_el_evento_pedido_va_detras_de_la_guarda_de_cotizacion_guardada() -> None:
-    texto = INDEX.read_text(encoding="utf-8")
-    assert texto.count("mpTrack('pedido'") == 1
-    assert GUARDA.search(texto), "mpTrack('pedido') sin la guarda de id_transaccion"
+    texto = ENVIO_JS.read_text(encoding="utf-8")
+    assert texto.count("track('pedido'") == 1
+    assert GUARDA.search(texto), "track('pedido') sin la guarda de id_transaccion"
 
 
 def test_el_rechazo_del_servidor_sigue_cortando_antes_del_evento() -> None:
-    texto = INDEX.read_text(encoding="utf-8")
-    assert texto.index(RECHAZO) < texto.index("mpTrack('pedido'")
+    texto = ENVIO_JS.read_text(encoding="utf-8")
+    assert texto.index(RECHAZO) < texto.index("track('pedido'")

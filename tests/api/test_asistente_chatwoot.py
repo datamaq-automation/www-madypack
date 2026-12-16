@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Integración HTTP del asistente con CanalChatwoot, webhook firmado y polling."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from adapters.asistente.controllers.api import crear_router_asistente
+from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from application.asistente.use_cases.conversar import Conversar
+from domain.asistente.entities import Conversacion
+from domain.asistente.value_objects import Slots
+
+
+class _RepoMemoria:
+    def __init__(self) -> None:
+        self.datos: dict[str, Conversacion] = {}
+
+    def guardar(self, id: str, conversacion: Conversacion, _momento: datetime) -> None:
+        self.datos[id] = conversacion
+
+    def obtener(self, id: str) -> Conversacion | None:
+        return self.datos.get(id)
+
+    def registrar_no_entendido(self, _mensaje: str, _momento: datetime) -> None:
+        return None
+
+
+class _CotizadorFijo:
+    def precio(self, _slots: Slots) -> Decimal | None:
+        return None
+
+
+class _RelojFijo:
+    def __init__(self, momento: datetime) -> None:
+        self._momento = momento
+
+    def ahora(self) -> datetime:
+        return self._momento
+
+
+def _cliente(secreto: str = "secreto-cw") -> tuple[TestClient, BuzonChatwootEnMemoria]:
+    reloj = _RelojFijo(datetime(2026, 12, 15, 12, 0, tzinfo=UTC))
+    conversar = Conversar(_RepoMemoria(), _CotizadorFijo(), reloj, faq=None)
+    buzon = BuzonChatwootEnMemoria()
+    app = FastAPI()
+    app.include_router(
+        crear_router_asistente(
+            conversar,
+            lambda _r, _t: None,
+            {"saludo": "Hola"},
+            chatwoot=buzon,
+            secreto_webhook=secreto,
+        )
+    )
+    return TestClient(app), buzon
+
+
+def test_flujo_chatwoot_espejo_webhook_y_polling() -> None:
+    cliente, buzon = _cliente("secreto-cw")
+    inicio = cliente.post("/api/asistente/conversaciones", json={"token": ""})
+    assert inicio.status_code == 200
+    sesion_id = inicio.json()["id"]
+    remota_id = buzon.conversaciones[sesion_id]
+
+    r_msg = cliente.post(
+        f"/api/asistente/conversaciones/{sesion_id}/mensajes", json={"texto": "hola"}
+    )
+    assert r_msg.status_code == 200
+    assert (sesion_id, "incoming", "hola") in buzon.enviados
+
+    cuerpo = json.dumps(
+        {
+            "event": "message_created",
+            "id": 501,
+            "message_type": "outgoing",
+            "content": "Soy un asesor",
+            "conversation": {"id": remota_id},
+            "sender": {"type": "user"},
+        }
+    ).encode("utf-8")
+
+    mal_firmado = cliente.post(
+        "/api/asistente/webhook/chatwoot",
+        content=cuerpo,
+        headers={"X-Chatwoot-Signature": "invalida", "Content-Type": "application/json"},
+    )
+    assert mal_firmado.status_code == 401
+
+    firma = hmac.new(b"secreto-cw", cuerpo, hashlib.sha256).hexdigest()
+    bien_firmado = cliente.post(
+        "/api/asistente/webhook/chatwoot",
+        content=cuerpo,
+        headers={"X-Chatwoot-Signature": f"sha256={firma}", "Content-Type": "application/json"},
+    )
+    assert bien_firmado.status_code == 200 and bien_firmado.json() == {
+        "ok": True,
+        "registrado": True,
+    }
+
+    poll_1 = cliente.get(f"/api/asistente/conversaciones/{sesion_id}/mensajes?desde=0")
+    assert poll_1.status_code == 200
+    assert poll_1.json() == {
+        "ok": True,
+        "mensajes": [{"id": "501", "texto": "Soy un asesor"}],
+        "siguiente": 1,
+    }
+    poll_2 = cliente.get(f"/api/asistente/conversaciones/{sesion_id}/mensajes?desde=1")
+    assert poll_2.json() == {"ok": True, "mensajes": [], "siguiente": 1}

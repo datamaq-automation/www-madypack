@@ -65,7 +65,7 @@ def test_ninguna_ruta_get_publica_devuelve_costos_ni_margenes(tmp_path: Path) ->
         assert not prohibidas, f"{ruta} expone claves de costo o margen: {prohibidas}"
 
 
-@pytest.mark.parametrize("ruta", ["/api/salud", "/api/medidas"])
+@pytest.mark.parametrize("ruta", ["/api/health", "/api/medidas"])
 def test_las_rutas_de_datos_publicos_responden_json_sin_costos(tmp_path: Path, ruta: str) -> None:
     cliente, _, _ = _cliente(tmp_path)
     cuerpo = cliente.get(ruta).json()

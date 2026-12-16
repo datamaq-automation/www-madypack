@@ -8,9 +8,11 @@ from __future__ import annotations
 from pathlib import Path
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-HTML = (RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8")
-INICIO = HTML.index("Origen de la visita (SPEC 08)")
-BLOQUE = HTML[INICIO : HTML.index("Líneas del pedido", INICIO)]
+VALIDACION_JS = (RAIZ_REPO / "static" / "js" / "cotizacion" / "validacion.js").read_text(
+    encoding="utf-8"
+)
+INICIO = VALIDACION_JS.index("export function construirOrigen")
+BLOQUE = VALIDACION_JS[INICIO : VALIDACION_JS.index("export function construirHtmlFallo", INICIO)]
 
 
 def test_el_script_arma_los_campos_del_origen() -> None:
@@ -26,8 +28,8 @@ def test_el_script_arma_los_campos_del_origen() -> None:
 
 
 def test_el_referrer_solo_manda_el_sitio_externo() -> None:
-    assert "new URL(document.referrer).hostname" in BLOQUE
-    assert "host !== location.hostname" in BLOQUE
+    assert "new URL(referrer).hostname" in BLOQUE
+    assert "host !== hostname" in BLOQUE
 
 
 def test_el_origen_no_se_guarda_en_el_navegador() -> None:

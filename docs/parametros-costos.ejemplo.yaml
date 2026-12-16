@@ -13,14 +13,14 @@ calidad_por_tirada:                     # Q (0 a 1): fracción del papel que ter
   - {menos_de_bolsas: PENDIENTE, q: PENDIENTE}
   - {menos_de_bolsas: null, q: PENDIENTE}   # el último tramo siempre sin límite
 
-maquinas:
+maquinas:                                # Mano de obra y tiempos de máquina: los carga Administración (#115)
   confeccionadora-1:                    # nombre de la máquina; repetir el bloque por cada una
-    costo_hora_variable: PENDIENTE      # $ por hora de operación que varía con la producción
-    costo_hora_fijo: PENDIENTE          # $ por hora de operación fija (solo costo estándar)
-    velocidad_ideal_por_hora: PENDIENTE # bolsas por hora a toda máquina
-    disponibilidad: PENDIENTE           # A, de 0 a 1
-    performance: PENDIENTE              # P, de 0 a 1
-    horas_de_preparacion: PENDIENTE     # horas por tirada
+    costo_hora_variable: PENDIENTE      # $ por hora de operación que varía con la producción (Administración)
+    costo_hora_fijo: PENDIENTE          # $ por hora de operación fija (solo costo estándar; Administración)
+    velocidad_ideal_por_hora: PENDIENTE # bolsas por hora a toda máquina (Administración)
+    disponibilidad: PENDIENTE           # A, de 0 a 1 (Administración)
+    performance: PENDIENTE              # P, de 0 a 1 (Administración)
+    horas_de_preparacion: PENDIENTE     # horas por tirada (Administración)
 
 pegamento:
   solapa: {cobertura_g_m2: PENDIENTE, precio_del_kilo: PENDIENTE}  # g/m2 y $/kg
@@ -46,3 +46,14 @@ valores_lista:
   "lista/margen_piso": PENDIENTE
   "lista/margen_techo": PENDIENTE
   # "lista/base/<papel>/<medida>/<gramaje>": $ por bolsa sin manija ni logo
+
+# Corte tercerizado (E1) por kg de papel comprado (#114); lo carga Administración.
+corte_tercerizado_e1:
+  unidad: por_kg
+  tarifa_por_kg: PENDIENTE
+
+# Gastos fijos mensuales en tres grupos (#62, #115): los carga Administración / Contador.
+gastos_fijos:
+  mano_de_obra: PENDIENTE               # $ mensuales de mano de obra indirecta (Contador)
+  electricidad: PENDIENTE               # $ mensuales de electricidad (Contador)
+  administrativos: PENDIENTE            # $ mensuales administrativos y estructura (Contador)

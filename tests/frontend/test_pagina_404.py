@@ -37,7 +37,12 @@ def test_rutas_absolutas_porque_se_sirve_desde_cualquier_url() -> None:
 def test_enlaces_internos_apuntan_a_archivos_que_existen() -> None:
     for ruta in re.findall(r'(?:href|src)="(/[^"?#]*)', _html()):
         archivo = "index.html" if ruta == "/" else ruta.lstrip("/")
-        assert (RAIZ_REPO / "public" / archivo).is_file(), ruta
+        destino = (
+            RAIZ_REPO / "static" / archivo.removeprefix("assets/")
+            if archivo.startswith("assets/")
+            else RAIZ_REPO / "public" / archivo
+        )
+        assert destino.is_file(), ruta
 
 
 def test_no_esta_en_el_sitemap() -> None:

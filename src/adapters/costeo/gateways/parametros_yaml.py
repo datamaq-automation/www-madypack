@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import stat
 from collections.abc import Mapping
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,7 @@ from adapters.costeo.gateways.parametros_combinacion_json import (
     ParametrosDeCombinacionJson,
 )
 from adapters.costeo.gateways.parametros_json import ParametrosJson
+from domain.costeo.value_objects import GrupoDeCosto
 
 VARIABLE_DE_RUTA = "PARAMETROS_COSTOS_RUTA"
 SECCIONES = frozenset(
@@ -33,6 +35,8 @@ SECCIONES = frozenset(
         "catalogo",
         "precios",
         "valores_lista",
+        "corte_tercerizado_e1",
+        "gastos_fijos",
     }
 )
 
@@ -74,3 +78,53 @@ def leer_parametros(ruta: Path) -> dict[str, Any]:
 def cargar_costeo(datos: dict[str, Any]) -> tuple[ParametrosJson, ParametrosDeCombinacionJson]:
     """Parámetros del costeador y de las combinaciones; falla con el nombre del parámetro."""
     return ParametrosJson(datos), ParametrosDeCombinacionJson(datos)
+
+
+def cargar_tarifa_corte_e1(datos: dict[str, Any]) -> Decimal | None:
+    """Tarifa del corte tercerizado E1 (por kg). Devuelve None si falta o está PENDIENTE."""
+    seccion = datos.get("corte_tercerizado_e1")
+    if seccion is None:
+        return None
+    if not isinstance(seccion, dict):
+        raise ValueError("la sección 'corte_tercerizado_e1' debe ser un mapa")
+    unidad = seccion.get("unidad", "por_kg")
+    if unidad != "por_kg":
+        raise ValueError("la unidad de 'corte_tercerizado_e1' debe ser 'por_kg'")
+    valor = seccion.get("tarifa_por_kg")
+    if valor is None or valor == "PENDIENTE":
+        return None
+    try:
+        tarifa = Decimal(str(valor))
+    except InvalidOperation:
+        raise ValueError("el parámetro 'corte_tercerizado_e1.tarifa_por_kg' es inválido") from None
+    if tarifa < 0:
+        raise ValueError("el parámetro 'corte_tercerizado_e1.tarifa_por_kg' no puede ser negativo")
+    return tarifa
+
+
+CLAVES_GASTOS_FIJOS: dict[GrupoDeCosto, str] = {
+    grupo: f"gastos_fijos/{grupo.value}" for grupo in GrupoDeCosto
+}
+
+
+def cargar_gastos_fijos(datos: dict[str, Any]) -> dict[GrupoDeCosto, Decimal]:
+    """Gastos fijos mensuales del contador en tres grupos; rechaza PENDIENTE y negativos."""
+    seccion = datos.get("gastos_fijos")
+    if not isinstance(seccion, dict):
+        raise ValueError("falta la sección 'gastos_fijos'")
+    resultado: dict[GrupoDeCosto, Decimal] = {}
+    for grupo in GrupoDeCosto:
+        clave = grupo.value
+        valor = seccion.get(clave)
+        if valor == "PENDIENTE":
+            raise ValueError(f"el parámetro 'gastos_fijos.{clave}' está PENDIENTE")
+        try:
+            monto = Decimal(str(valor)) if valor is not None else None
+        except InvalidOperation:
+            raise ValueError(f"el parámetro 'gastos_fijos.{clave}' es inválido") from None
+        if monto is None:
+            raise ValueError(f"falta el parámetro 'gastos_fijos.{clave}'")
+        if monto < 0:
+            raise ValueError(f"el parámetro 'gastos_fijos.{clave}' no puede ser negativo")
+        resultado[grupo] = monto
+    return resultado

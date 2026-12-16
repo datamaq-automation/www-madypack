@@ -127,7 +127,7 @@ class VerificadorHumano(Protocol):
 
 class ConfiguracionDePrecios(Protocol):
     """Lo que devuelve el constructor de precios de la raíz de composición: la fuente activa y un
-    resumen sin costos ni márgenes para /api/salud."""
+    resumen sin costos ni márgenes para /api/health."""
 
     precios: FuentePrecios
 

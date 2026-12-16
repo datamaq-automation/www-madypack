@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """HEAD de las rutas GET de la API: mismo status y cabeceras que GET, cuerpo vacío.
 
-Antes, FastAPI registraba solo GET: HEAD daba 404 en /api/salud, /api/resenas, /api/medidas y
+Antes, FastAPI registraba solo GET: HEAD daba 404 en /api/health, /api/resenas, /api/medidas y
 /api/whatsapp, y un monitor o `curl -I` veía un falso 404. /api/cotizaciones es solo POST.
 """
 
@@ -17,9 +17,9 @@ from infrastructure.fastapi.app import crear_app
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
 
-RUTAS_GET = ["/api/salud", "/api/resenas", "/api/medidas", "/api/whatsapp"]
-# La fecha cambia entre requests; el resto de las cabeceras tiene que ser idéntico.
-CABECERAS_VARIABLES = {"date"}
+RUTAS_GET = ["/api/health", "/api/resenas", "/api/medidas", "/api/whatsapp"]
+# La fecha y el request-id cambian entre requests; el resto de las cabeceras tiene que ser idéntico.
+CABECERAS_VARIABLES = {"date", "x-request-id"}
 
 
 def _ajustes(tmp_path: Path, **cambios: Any) -> Ajustes:
@@ -58,7 +58,7 @@ def test_head_no_trae_cuerpo(tmp_path: Path, ruta: str) -> None:
 
 
 def test_get_de_salud_sigue_igual(tmp_path: Path) -> None:
-    respuesta = _cliente(tmp_path).get("/api/salud")
+    respuesta = _cliente(tmp_path).get("/api/health")
     assert respuesta.status_code == 200
     assert respuesta.json()["estado"] == "ok"
 

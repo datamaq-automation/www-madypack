@@ -124,7 +124,7 @@ def test_el_instalador_de_produccion_lee_la_config_de_etc_madypack() -> None:
 
 def test_el_ejemplo_trae_el_servicio_y_el_puerto_que_confirmo_devops() -> None:
     """madypack.service escucha en 127.0.0.1:8001 (ExecStart). Si el puerto del ejemplo no coincide
-    con el de la unidad, el chequeo de /api/salud del instalador nunca ve el commit nuevo."""
+    con el de la unidad, el chequeo de /api/health del instalador nunca ve el commit nuevo."""
     texto = _config()
     assert re.search(r"^MADY_SERVICIO=madypack\.service$", texto, flags=re.MULTILINE)
     assert re.search(r"^MADY_PUERTO=8001$", texto, flags=re.MULTILINE)
@@ -153,17 +153,20 @@ def test_el_ejemplo_completo_pasa_toda_la_validacion_del_instalador(tmp_path: Pa
     assert f"no hay release {COMMIT}" in resultado.stderr, resultado.stderr
 
 
-def test_medicion_de_produccion_refleja_el_servidor() -> None:
-    """La plantilla refleja el servidor: las cinco de medición con los IDs públicos y GTM y Clarity
-    comentadas (inactivas)."""
+def test_medicion_de_produccion_es_solo_gtm() -> None:
+    """Desde el 07/12 la medición va solo por GTM: GA4, Ads y Meta comentadas (no duplicar datos),
+    y GTM y Clarity también comentadas en la plantilla."""
     efectivas = _efectivas(INSTALAR_ENV_PRODUCCION)
     asignadas = {
         linea.split("=", 1)[0]: linea.split("=", 1)[1] for linea in efectivas if "=" in linea
     }
-    assert asignadas["MADY_GA4"] == "G-ZTLJP9L1W3"
-    assert asignadas["MADY_META_PIXEL"] == "323105700566871"
-    assert asignadas["MADY_GOOGLE_ADS"] == "AW-18011221976"
-    assert asignadas["MADY_ADS_CONVERSION"] == "2OQxCKTHq5kcENjftYxD"
-    assert asignadas["MADY_ADS_CONVERSION_FORMULARIO"] == "oLqGCN21qJkcENjftYxD"
-    for variable in ("MADY_GTM", "MADY_CLARITY"):
+    for variable in (
+        "MADY_GA4",
+        "MADY_META_PIXEL",
+        "MADY_GOOGLE_ADS",
+        "MADY_ADS_CONVERSION",
+        "MADY_ADS_CONVERSION_FORMULARIO",
+        "MADY_GTM",
+        "MADY_CLARITY",
+    ):
         assert variable not in asignadas, variable

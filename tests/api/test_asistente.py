@@ -16,7 +16,7 @@ URL = "/api/asistente/conversaciones"
 
 
 def _con_asistente(tmp_path: Path, **cambios: Any) -> TestClient:
-    ajustes = _ajustes(tmp_path, asistente_habilitado=True, **cambios)
+    ajustes = _ajustes(tmp_path, es_whatsapp=False, **cambios)
     return _cliente(tmp_path, ajustes=ajustes)[0]
 
 
@@ -39,18 +39,19 @@ def test_una_conversacion_de_punta_a_punta_sin_precio_deriva(tmp_path: Path) -> 
     cliente = _con_asistente(tmp_path)
     inicio = cliente.post(URL, json={}).json()
     assert inicio["ok"] is True
-    assert inicio["respuesta"] == {
-        "clave": "bienvenida",
-        "opciones": [],
-        "dato": None,
-        "texto": "",  # textos.yaml vacío hasta la aprobación del dueño
-    }
+    assert inicio["respuesta"]["clave"] == "bienvenida"
+    assert inicio["respuesta"]["opciones"] == []
+    assert inicio["respuesta"]["dato"] is None
+    assert isinstance(inicio["respuesta"]["texto"], str)
+    assert inicio["respuesta"]["texto"] != ""
     id_ = inicio["id"]
     pedido = _decir(cliente, id_, "2000 bolsas blancas 22x30 con manija sin logo").json()
     assert (pedido["estado"], pedido["respuesta"]["clave"]) == ("confirmacion", "confirmar")
     assert pedido["respuesta"]["opciones"] == ["si", "no"]
-    # Sin fuente de precios configurada (pruebas): el pedido confirmado se deriva.
-    cierre = _decir(cliente, id_, "si").json()
+    # Primero pide contacto; luego intenta calcular el precio y deriva si no hay fuente.
+    contacto = _decir(cliente, id_, "si").json()
+    assert (contacto["estado"], contacto["respuesta"]["clave"]) == ("contacto", "estado_contacto")
+    cierre = _decir(cliente, id_, "Ana 11 5555-0000").json()
     assert (cierre["estado"], cierre["respuesta"]["clave"]) == ("derivada", "derivar_sin_precio")
 
 
@@ -162,3 +163,34 @@ def test_el_texto_sale_de_textos_yaml_con_el_dato() -> None:
     )
     sin_texto = _decir(cliente, inicio["id"], "no").json()
     assert sin_texto["respuesta"]["texto"] == ""
+
+
+def test_observabilidad_loguea_turnos_sin_pii_y_avisa_texto_vacio(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    import logging
+
+    cliente = _con_asistente(tmp_path)
+    with caplog.at_level(logging.INFO, logger="asistente.api"):
+        id_ = _iniciar(cliente)
+        _decir(cliente, id_, "quiero 500 bolsas kraft soy ana@ejemplo.test")
+        cliente.post(f"{URL}/inexistente/mensajes", json={"texto": "hola"})
+
+    registros = "\n".join(r.message for r in caplog.records)
+    assert "asistente inicio" in registros
+    assert "asistente turno" in registros
+    assert "texto_vacio=False" in registros
+    assert "asistente sesion no encontrada" in registros
+    assert "ana@ejemplo.test" not in registros
+    assert "500 bolsas kraft" not in registros
+
+
+def test_modo_conservador_deriva_ambiguedad_y_plazo_informa_30_dias(tmp_path: Path) -> None:
+    cliente = _con_asistente(tmp_path)
+    id_ = _iniciar(cliente)
+    plazo = _decir(cliente, id_, "cual es el plazo de entrega?").json()
+    assert plazo["respuesta"]["clave"] == "faq_plazos"
+    assert "30 días" in plazo["respuesta"]["texto"]
+    for _ in range(3):
+        ultimo = _decir(cliente, id_, "zzzz texto ambiguo").json()
+    assert (ultimo["estado"], ultimo["respuesta"]["clave"]) == ("derivada", "derivar_no_entiende")

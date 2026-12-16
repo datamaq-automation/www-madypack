@@ -63,8 +63,9 @@ def test_los_dos_modos_se_distinguen_en_la_portada(tmp_path: Path) -> None:
     herramienta.publicar(PUBLIC, asistido, "asistido")
     texto_directo = (directo / "index.html").read_text(encoding="utf-8")
     texto_asistido = (asistido / "index.html").read_text(encoding="utf-8")
-    assert "js-whatsapp" in texto_directo
-    assert "js-whatsapp" not in texto_asistido
+    assert "mp-wa-float" in texto_directo
+    assert "mp-wa-float" not in texto_asistido
+    assert 'id="mp-asistente"' in texto_asistido
     assert texto_directo != texto_asistido
 
 
@@ -78,3 +79,19 @@ def test_publicar_no_modifica_public(tmp_path: Path) -> None:
 def test_un_origen_inexistente_aborta(tmp_path: Path) -> None:
     with pytest.raises(herramienta.ErrorPublicacion):
         herramienta.publicar(tmp_path / "no-existe", tmp_path / "destino", "directo")
+
+
+def test_reemplaza_version_por_commit_corto_sin_tocar_public(tmp_path: Path) -> None:
+    destino = tmp_path / "public-dev"
+    herramienta.publicar(PUBLIC, destino, "directo")
+    esperada = herramienta.version_commit(RAIZ)
+    assert len(esperada) == 7
+    assert esperada != "__VERSION__"
+    index_dev = (destino / "index.html").read_text(encoding="utf-8")
+    assert "__VERSION__" not in index_dev
+    assert f"?v={esperada}" in index_dev
+    assert "__VERSION__" in (PUBLIC / "index.html").read_text(encoding="utf-8")
+
+
+def test_version_commit_hace_fallback_a_dev_si_falla_git(tmp_path: Path) -> None:
+    assert herramienta.version_commit(tmp_path) == "dev"

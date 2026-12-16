@@ -1,0 +1,28 @@
+<!-- ============================== RESEÑAS DE GOOGLE ============================== -->
+<!-- Oculta hasta tener reseñas reales (decisión del dueño, Issue #28). Para reactivarla, quitar "hidden". -->
+<section class="mp-testimonials" id="opiniones" aria-labelledby="mp-testimonios-title" hidden>
+  <div class="mp-container">
+    <header class="mp-testimonials__head">
+      <p class="mp-eyebrow">Testimonios</p>
+      <h2 class="mp-h2" id="mp-testimonios-title">Lo que dicen nuestros clientes</h2>
+    </header>
+
+    <!-- =====================================================================
+         RESEÑAS DE GOOGLE
+         El backend entrega las reseñas en JSON en la ruta de data-endpoint
+         (formato en RESENAS-BACKEND.md). Si la ruta no responde o no trae
+         reseñas, queda visible el link a la ficha de Google de abajo.
+         ===================================================================== -->
+    <div class="mp-reviews" data-endpoint="/api/resenas" aria-live="polite">
+      <p class="mp-reviews__summary" hidden></p>
+      <ul class="mp-reviews__list" hidden></ul>
+      <p class="mp-reviews__more">
+        <a class="mp-btn mp-btn--secondary js-reviews-link" href="https://share.google/4HPCdqUAiNZYLWYwg" target="_blank" rel="noopener">
+          Ver reseñas en Google <span class="mp-btn__arrow" aria-hidden="true">→</span>
+          <span class="mp-sr-only">(se abre en una pestaña nueva)</span>
+        </a>
+      </p>
+    </div>
+  </div>
+</section>
+

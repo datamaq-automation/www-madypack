@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-DOMINIO = RAIZ_REPO / "public" / "assets" / "js" / "cotizacion" / "dominio.js"
+DOMINIO = RAIZ_REPO / "static" / "js" / "cotizacion" / "dominio.js"
 
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="node no está instalado")

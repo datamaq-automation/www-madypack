@@ -3,21 +3,36 @@
 
 from __future__ import annotations
 
+import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from pathlib import Path
 
 from fastapi import APIRouter, Request
 
 from adapters.asistente.controllers.api import crear_router_asistente
+from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
 from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
+from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Conversar
+from application.asistente.use_cases.registrar_lead import (
+    RegistradorCotizacion,
+    RegistrarLeadAsistente,
+    ResultadoCotizacionExterna,
+)
+from application.cotizaciones.dtos import Registro
 from application.cotizaciones.gateways import (
     FuentePrecios,
     Reloj,
     RepositorioCotizaciones,
     VerificadorHumano,
 )
-from application.cotizaciones.use_cases.registrar_cotizacion import VENTANA_LIMITE
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    VENTANA_LIMITE,
+    Entrada,
+    RegistrarCotizacion,
+)
+from domain.asistente.hmm import ClasificadorHMM
 from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
@@ -29,6 +44,67 @@ log = logging.getLogger("asistente")
 CLAVE_ASISTENTE = "|asistente"
 
 
+def _construir_chatwoot(ajustes: Ajustes) -> CanalChatwoot | None:
+    if not ajustes.chatwoot_url and not ajustes.chatwoot_inbox_id:
+        return None
+    if not ajustes.chatwoot_url or not ajustes.chatwoot_inbox_id:
+        log.warning("CHATWOOT_URL o CHATWOOT_INBOX_ID incompleto: usando asistente interno")
+        return None
+    return AdaptadorChatwootHttp(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id)
+
+
+def _cargar_modelo_audio(ajustes: Ajustes) -> ClasificadorHMM | None:
+    if not ajustes.asistente_audio_modelo_ruta:
+        return None
+    ruta = Path(ajustes.asistente_audio_modelo_ruta)
+    if not ruta.is_file():
+        log.warning("ASISTENTE_AUDIO_MODELO_RUTA inexistente: %s", ruta)
+        return None
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    return ClasificadorHMM.desde_dict(datos["modelo"])
+
+
+def _adaptar_registrador(caso: RegistrarCotizacion) -> RegistradorCotizacion:
+    def registrar(datos: Mapping[str, str], ip: str) -> ResultadoCotizacionExterna:
+        res = caso.ejecutar(
+            Entrada(datos=datos, ip=ip, tiempo_relleno_ms=5000, canal_entrada="asistente")
+        )
+        return ResultadoCotizacionExterna(
+            ok=res.ok, codigo=res.codigo, id=res.id, errores=res.errores
+        )
+
+    return registrar
+
+
+def espejo_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] | None:
+    chatwoot = _construir_chatwoot(ajustes)
+    if chatwoot is None:
+        return None
+
+    def espejar(registro: Registro) -> None:
+        if registro.canal_entrada != "formulario":
+            return
+        sesion_id = f"form-{registro.id}"
+        chatwoot.actualizar_contacto(
+            sesion_id,
+            nombre=registro.cotizacion.nombre,
+            email=registro.cotizacion.email,
+            celular=registro.cotizacion.celular,
+            atributos={
+                "canal_entrada": "formulario",
+                "cotizacion_id": registro.id,
+                "empresa": registro.cotizacion.empresa,
+            },
+        )
+        chatwoot.enviar_mensaje(
+            sesion_id,
+            f"Nueva cotización web #{registro.id} ({len(registro.cotizacion.bolsas)} ítem/s)",
+            tipo="incoming",
+        )
+
+    return espejar
+
+
 def router_asistente(
     ajustes: Ajustes,
     repo: RepositorioCotizaciones,
@@ -37,21 +113,25 @@ def router_asistente(
     hash_ip: Callable[[str], str],
     verificador: VerificadorHumano | None,
     ip_config: IpConfig,
+    registrar_cotizacion: RegistrarCotizacion | None = None,
 ) -> APIRouter:
     conversaciones = RepositorioConversacionesSQLite(
         ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, PLAZO_ASISTENTE_MESES)
     )
-    conversar = Conversar(
-        conversaciones, CotizadorConFuentePrecios(precios), reloj, faq=cargar_faq()
-    )
+    cotizador = CotizadorConFuentePrecios(precios)
+    # Modo conservador (#314): solo reglas deterministas (sin n-grams ni IR probabilístico).
+    conversar = Conversar(conversaciones, cotizador, reloj, faq=cargar_faq())
 
-    def admitir(request: Request, token: str) -> int | None:
-        ip = ip_del_cliente(
+    def extraer_ip(request: Request) -> str:
+        return ip_del_cliente(
             request.client.host if request.client else "",
             request.headers.get("x-forwarded-for"),
             ip_config.confiar_proxy,
             ip_config.proxies,
         )
+
+    def admitir(request: Request, token: str) -> int | None:
+        ip = extraer_ip(request)
         ahora = reloj.ahora()
         clave = hash_ip(clave_de_limite(ip)) + CLAVE_ASISTENTE
         intentos = repo.registrar_intento_y_contar(clave, ahora, ahora - VENTANA_LIMITE)
@@ -62,4 +142,24 @@ def router_asistente(
             return 422
         return None
 
-    return crear_router_asistente(conversar, admitir, cargar_textos())
+    modelo_audio = _cargar_modelo_audio(ajustes)
+    registrar_lead = (
+        RegistrarLeadAsistente(
+            conversaciones, cotizador, reloj, _adaptar_registrador(registrar_cotizacion)
+        )
+        if registrar_cotizacion is not None
+        else None
+    )
+    return crear_router_asistente(
+        conversar,
+        admitir,
+        cargar_textos(),
+        chatwoot=_construir_chatwoot(ajustes),
+        secreto_webhook=ajustes.chatwoot_webhook_secret.get_secret_value(),
+        websocket_habilitado=ajustes.asistente_websocket_habilitado,
+        audio_habilitado=modelo_audio is not None,
+        modelo_audio=modelo_audio,
+        umbral_audio=ajustes.asistente_audio_umbral_confianza,
+        registrar_lead=registrar_lead,
+        extraer_ip=extraer_ip,
+    )

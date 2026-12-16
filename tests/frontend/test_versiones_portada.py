@@ -10,9 +10,10 @@ import json
 import re
 from pathlib import Path
 
-FRONTEND = Path(__file__).resolve().parents[2] / "public"
+RAIZ = Path(__file__).resolve().parents[2]
+FRONTEND = RAIZ / "public"
 INDEX = (FRONTEND / "index.html").read_text(encoding="utf-8")
-MEDICION = (FRONTEND / "assets" / "js" / "medicion" / "medicion.js").read_text(encoding="utf-8")
+MEDICION = (RAIZ / "static" / "js" / "medicion" / "medicion.js").read_text(encoding="utf-8")
 RECURSO_LOCAL = re.compile(r'(?:href|src)="(assets/[^"]+\.(?:css|js))(\?[^"]*)?"')
 
 
@@ -27,20 +28,24 @@ def test_import_map_lleva_consentimiento_a_la_version_del_commit() -> None:
     bloque = re.search(r'<script type="importmap">(.*?)</script>', INDEX, flags=re.DOTALL)
     assert bloque, "falta el import map de consentimiento.js"
     mapa = json.loads(bloque.group(1))["imports"]
-    ruta = "/assets/js/medicion/consentimiento.js"
-    ruta_valor = "/assets/js/medicion/valor.js"
-    ruta_dominio = "/assets/js/cotizacion/dominio.js"
-    ruta_lineas = "/assets/js/cotizacion/lineas.js"
-    ruta_formulario = "/assets/js/cotizacion/formulario.js"
-    ruta_depuracion = "/assets/js/medicion/depuracion.js"
-    assert mapa == {
-        ruta: ruta + "?v=__VERSION__",
-        ruta_valor: ruta_valor + "?v=__VERSION__",
-        ruta_depuracion: ruta_depuracion + "?v=__VERSION__",
-        ruta_dominio: ruta_dominio + "?v=__VERSION__",
-        ruta_lineas: ruta_lineas + "?v=__VERSION__",
-        ruta_formulario: ruta_formulario + "?v=__VERSION__",
-    }
+    esperados = [
+        "/assets/js/medicion/consentimiento.js",
+        "/assets/js/medicion/valor.js",
+        "/assets/js/medicion/depuracion.js",
+        "/assets/js/cotizacion/dominio.js",
+        "/assets/js/cotizacion/lineas.js",
+        "/assets/js/cotizacion/formulario.js",
+        "/assets/js/cotizacion/validacion.js",
+        "/assets/js/cotizacion/vista.js",
+        "/assets/js/cotizacion/verificacion.js",
+        "/assets/js/cotizacion/envio.js",
+        "/assets/js/cotizacion/arranque.js",
+        "/assets/js/sitio/tema.js",
+        "/assets/js/sitio/menu.js",
+        "/assets/js/opiniones/dominio.js",
+        "/assets/js/opiniones/opiniones.js",
+    ]
+    assert mapa == {ruta: ruta + "?v=__VERSION__" for ruta in esperados}
 
 
 def test_import_map_va_antes_de_los_modulos() -> None:

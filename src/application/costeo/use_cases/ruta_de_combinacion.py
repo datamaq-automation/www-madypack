@@ -15,9 +15,39 @@ from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from domain.catalogo.value_objects import Combinacion
-from domain.costeo.services import costo_de_ruta
+from domain.catalogo.services import ancho_de_bobina_cm
+from domain.catalogo.value_objects import Combinacion, FormatoBolsa
+from domain.costeo.repositories import ParametrosDeCosteo
+from domain.costeo.services import (
+    costo_de_ruta,
+    papel_comprado_g,
+    redondear_dinero,
+)
 from domain.costeo.value_objects import Ruta
+
+RUTAS_CON_CORTE_E1 = frozenset({"R1", "R2", "R5"})
+UNIDAD_CORTE_E1 = "por_kg"
+_G_POR_KG = Decimal(1000)
+
+
+def costo_corte_e1(
+    formato: FormatoBolsa,
+    parametros: ParametrosDeCosteo,
+    bolsas: int,
+    tarifa_por_kg: Decimal | None,
+    bobina_cm: Decimal | None = None,
+) -> Decimal | None:
+    """Costo por bolsa del corte tercerizado (E1, por kg de papel comprado), o None si está
+    pendiente. Afecta a R1, R2 y R5; nunca inventa un valor."""
+    if tarifa_por_kg is None:
+        return None
+    if tarifa_por_kg < 0:
+        raise ValueError("la tarifa de corte E1 por kg no puede ser negativa")
+    if bobina_cm is None:
+        bobina_cm = ancho_de_bobina_cm(formato, parametros.solapa_cm())
+    gramos = papel_comprado_g(formato, bobina_cm, parametros.calidad(bolsas))
+    return redondear_dinero(gramos / _G_POR_KG * tarifa_por_kg)
+
 
 CON_MANIJA = "Con manija"
 CON_LOGO = "Con logo"
@@ -47,10 +77,14 @@ def costo_de_bolsa_por_ruta(
     combinacion: Combinacion,
     fecha: date,
     rutas: RepositorioDeRutasLectura,
+    *,
+    corte_e1_por_bolsa: Decimal | None = None,
 ) -> Decimal | None:
     """Costo por bolsa de la combinación: el de su ruta por defecto. None si falta algo."""
     ruta = rutas.ruta_vigente(nombre_ruta_por_defecto(combinacion), fecha)
     if ruta is None:
         return None
     costos = {e.nombre: rutas.costo_etapa_vigente(e.nombre, fecha) for e in ruta.etapas}
+    if ruta.nombre in RUTAS_CON_CORTE_E1 and "cortado" in costos and costos["cortado"] is None:
+        costos["cortado"] = corte_e1_por_bolsa
     return costo_de_ruta(ruta, costos)

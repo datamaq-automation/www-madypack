@@ -1,9 +1,0 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Filtro del CTA activo (MADY_CTA_FILTRO=true, épica #474): solo se enlaza desde el bloque del modo «filtro» de index.html.
-   Con false este archivo no se carga. */
-.mp-escribinos { padding: 64px 0; }
-.mp-escribinos__form { display: grid; gap: 8px; max-width: 560px; }
-.mp-escribinos__form .mp-btn { justify-self: start; margin-top: 8px; }
-
-/* Con el filtro activo el formulario «Pedí tu cotización» va oculto (hidden): «Escribinos» es el único. */
-.mp-quote-form[hidden] { display: none; }

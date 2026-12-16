@@ -12,10 +12,8 @@ from pathlib import Path
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 HTML = (RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8")
-CONFIG = (RAIZ_REPO / "public" / "assets" / "js" / "medicion-config.js").read_text(encoding="utf-8")
-MODULO = (RAIZ_REPO / "public" / "assets" / "js" / "medicion" / "medicion.js").read_text(
-    encoding="utf-8"
-)
+CONFIG = (RAIZ_REPO / "static" / "js" / "medicion-config.js").read_text(encoding="utf-8")
+MODULO = (RAIZ_REPO / "static" / "js" / "medicion" / "medicion.js").read_text(encoding="utf-8")
 
 FORMATOS = {
     "ga4": r"G-[A-Z0-9]+",
@@ -91,11 +89,15 @@ def test_la_medicion_es_un_modulo_y_index_lo_carga_con_version() -> None:
     assert (
         '<script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>' in HTML
     )
-    assert "window.mpTrack = window.mpTrack || function () {};" in HTML
+    assert (
+        '<script type="module" src="assets/js/cotizacion/arranque.js?v=__VERSION__"></script>'
+        in HTML
+    )
 
 
 def test_el_envio_exitoso_registra_el_pedido() -> None:
-    assert "mpTrack('pedido'," in HTML
+    envio = (RAIZ_REPO / "static" / "js" / "cotizacion" / "envio.js").read_text(encoding="utf-8")
+    assert "track('pedido'," in envio
 
 
 def test_gtm_no_tiene_noscript_porque_cargaria_sin_consentimiento() -> None:

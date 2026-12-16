@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
-COTIZACION = RAIZ_REPO / "public" / "assets" / "js" / "cotizacion"
+COTIZACION = RAIZ_REPO / "static" / "js" / "cotizacion"
 INDEX = (RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8")
 
 NODE = shutil.which("node") or ""
@@ -137,11 +137,10 @@ def test_el_mensaje_de_minimo_lleva_el_total_y_el_enlace(tmp_path: Path) -> None
 
 
 def test_index_usa_el_modulo_y_no_repite_las_reglas() -> None:
-    # Carga dinámica dentro de try (el listener de envío no depende del import): mismo módulo.
-    assert (
-        'await import("/assets/js/cotizacion/formulario.js")' in INDEX
-        and "textoMinimo, esTotalBajo } = await import" in INDEX
-    )
+    arranque = (COTIZACION / "arranque.js").read_text(encoding="utf-8")
+    vista = (COTIZACION / "vista.js").read_text(encoding="utf-8")
+    assert "from './formulario.js'" in arranque
+    assert "from './formulario.js'" in vista
     assert (
         '"/assets/js/cotizacion/formulario.js":"/assets/js/cotizacion/formulario.js?v=__VERSION__"'
         in INDEX
@@ -171,16 +170,14 @@ def test_el_modulo_da_lo_mismo_que_las_reglas_en_linea_de_antes(tmp_path: Path) 
     assert resultado["fallas"] == []
 
 
-def test_el_script_modulo_de_index_es_sintacticamente_valido(tmp_path: Path) -> None:
-    """El `import` quedó en el único `<script type="module">` en línea: si no parsea, el formulario
-    no arranca. Se comprueba con `node --check` sobre ese bloque."""
+def test_index_no_tiene_script_module_en_linea_y_arranque_es_valido() -> None:
+    """Tras #190 no queda `<script type="module">` en línea; arranque.js parsea en Node."""
     import re
 
-    bloques = re.findall(r'<script type="module">(.*?)</script>', INDEX, re.S)
-    assert len(bloques) == 1
-    (tmp_path / "inline.mjs").write_text(bloques[0], encoding="utf-8")
+    bloques = re.findall(r"<script type=\"module\">(.*?)</script>", INDEX, re.S)
+    assert bloques == []
     resultado = subprocess.run(
-        [NODE, "--check", str(tmp_path / "inline.mjs")],
+        [NODE, "--check", str(COTIZACION / "arranque.js")],
         capture_output=True,
         text=True,
         timeout=30,

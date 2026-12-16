@@ -12,6 +12,8 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from domain.cotizaciones.modo_cta import ModoCta, modo_cta_desde_es_whatsapp
+
 # src/infrastructure/settings/config.py -> raíz del repo
 RAIZ_REPO = Path(__file__).resolve().parents[3]
 RUTA_ENV = RAIZ_REPO
@@ -27,6 +29,7 @@ class Ajustes(BaseSettings):
     entorno: Literal["dev", "prod"] = "prod"
     servir_frontend: bool | None = None
     ruta_frontend: Path = RAIZ_REPO / "public"
+    ruta_static: Path = RAIZ_REPO / "static"
     ruta_base_datos: Path = RAIZ_REPO / "datos" / "madypack.db"
 
     secreto_ip: SecretStr = SecretStr("")
@@ -40,9 +43,7 @@ class Ajustes(BaseSettings):
     # Plazo de retención de los datos personales de las cotizaciones, en meses (SPEC 14; el dueño
     # confirmó 12 el 26/11/2026). Se fija en cada fila al guardarla. Ver docs/retencion-plazos.md.
     retencion_cotizaciones_meses: int = Field(default=12, ge=1)
-    # Asistente «Cotizá online» (SPEC 20). Apagado: no se montan sus rutas. Encenderlo en
-    # producción lo decide el dueño (texto público y privacidad pendientes).
-    asistente_habilitado: bool = False
+    # Asistente «Cotizá online» (SPEC 20). Se monta automáticamente con ES_WHATSAPP=false.
     limite_conversaciones_hora: int = Field(default=10, ge=1)
 
     # Modo del CTA del sitio (épica #474, #580; nombre del dueño, 12/12/2026). ES_WHATSAPP,
@@ -50,18 +51,15 @@ class Ajustes(BaseSettings):
     # (chat widget, «asistido»). Solo «true» o «false» en minúsculas (vacío = ausente = true); otro
     # valor hace fallar el arranque. Debe coincidir con ES_WHATSAPP del instalador (instalar.env).
     es_whatsapp: bool | None = Field(default=None, validation_alias="ES_WHATSAPP")
-    # Los nombres viejos NO se traducen: traducirlos invertiría el valor sin que nadie lo note.
-    # Si aparecen en el entorno, el arranque falla y dice cuál es el nombre nuevo.
-    cta_nombre_viejo_is: str | None = Field(default=None, validation_alias="IS_CTA_ASISTIDO")
-    cta_nombre_viejo_cta: str | None = Field(default=None, validation_alias="CTA_ASISTIDO")
-    # CTA_FILTRO se retiró: se declara solo para fallar con un mensaje claro si sigue en el .env
-    # (sin esto, la variable se ignoraría y el modo quedaría sin avisar).
-    cta_filtro_retirado: str | None = Field(default=None, validation_alias="CTA_FILTRO")
-    # Widget de chat (Chatwoot), solo en modo asistido. Sin URL o sin token, no se monta.
+    # Transporte del chat: false = polling HTTP (por defecto); true = WebSocket con fallback.
+    asistente_websocket_habilitado: bool = False
+    # Audio WAV en el asistente: vacío por defecto (solo texto); con ruta válida activa audio.
+    asistente_audio_umbral_confianza: float = Field(default=0.65, ge=0.0, le=1.0)
+    asistente_audio_modelo_ruta: str = ""
+    # Integración con Chatwoot API: vacíos por defecto (fallback 100 % interno en www-madypack).
     chatwoot_url: str = ""
-    chatwoot_token: SecretStr = SecretStr("")
-    # Correo con el WhatsApp tras el filtro. Apagado hasta el OK del dueño (es texto público).
-    mail_whatsapp_consultas: bool = False
+    chatwoot_inbox_id: str = ""
+    chatwoot_webhook_secret: SecretStr = SecretStr("")
 
     mail_habilitado: bool = False
     mail_confirmacion: bool = True
@@ -178,27 +176,15 @@ class Ajustes(BaseSettings):
             return True
         raise ValueError("ES_WHATSAPP debe ser true o false")
 
-    @model_validator(mode="after")
-    def _cta_nombres_viejos(self) -> Ajustes:
-        # Un nombre viejo, aunque esté vacío, hace fallar el arranque: no se traduce, porque
-        # traducirlo invertiría el valor sin que nadie lo note (decisión del dueño, 12/12/2026).
-        if self.cta_filtro_retirado is not None:
-            raise ValueError("CTA_FILTRO se retiró: renombrala a ES_WHATSAPP en el .env")
-        for nombre, valor in (
-            ("IS_CTA_ASISTIDO", self.cta_nombre_viejo_is),
-            ("CTA_ASISTIDO", self.cta_nombre_viejo_cta),
-        ):
-            if valor is not None:
-                raise ValueError(
-                    f"{nombre} es el nombre viejo del modo del CTA: renombrala a ES_WHATSAPP "
-                    "(true = WhatsApp directo, false = Chatwoot) y revisá su valor"
-                )
-        return self
+    @property
+    def modo_cta(self) -> ModoCta:
+        """Modo de CTA de dominio traducido desde ES_WHATSAPP."""
+        return modo_cta_desde_es_whatsapp(self.es_whatsapp)
 
     @property
     def cta_asistido(self) -> bool:
         """True si el CTA va a Chatwoot (ES_WHATSAPP=false). Ausente o true: WhatsApp directo."""
-        return self.es_whatsapp is False
+        return self.modo_cta.es_asistido
 
     @field_validator("servir_frontend", mode="before")
     @classmethod

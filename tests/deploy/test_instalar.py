@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Pruebas de deploy/instalar.sh en una carpeta temporal. No toca servicios ni servidores reales:
-systemctl y /api/salud son dobles locales."""
+systemctl y /api/health son dobles locales."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -19,6 +20,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
+
+from tests.deploy.venv_doble import prepopular_venv
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 INSTALAR = RAIZ_REPO / "deploy" / "instalar.sh"
@@ -53,6 +56,7 @@ def entorno(tmp_path: Path) -> Iterator[Entorno]:
     raiz = tmp_path / "staging"
     incoming = raiz / "incoming"
     incoming.mkdir(parents=True)
+    prepopular_venv(raiz)
     servido = tmp_path / "servido.txt"
     servido.write_text("", encoding="utf-8")
     systemctl = tmp_path / "systemctl"
@@ -61,7 +65,7 @@ def entorno(tmp_path: Path) -> Iterator[Entorno]:
 
     class Salud(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            if self.path != "/api/salud":
+            if self.path != "/api/health":
                 self.send_response(404)
                 self.end_headers()
                 return
@@ -341,7 +345,7 @@ def test_argumentos_maliciosos_salen_con_uso(
         {"MADY_SERVICIO": "../otro"},
         {"MADY_SERVICIO": "madypack-staging"},
         {"MADY_PUERTO": "abc"},
-        {"MADY_SALUD_URL": "http://ejemplo.test/api/salud"},
+        {"MADY_SALUD_URL": "http://ejemplo.test/api/health"},
         {"MADY_CONSERVAR": "0"},
         {"MADY_USAR_SUDO": "si"},
     ],
@@ -1425,3 +1429,13 @@ def test_bloques_cta_tambien_con_marcas_de_comentario_js(entorno: Entorno, syste
     _paquete(entorno, A, extra={"public/index.html": js})
     assert _instalar(entorno, A, systemctl, INDEXABLE="true", ES_WHATSAPP="false").returncode == 0
     assert _index_instalado(entorno) == b"<script>\nvar a = 2;\n</script>\n" + ROBOTS
+
+
+def test_crea_venv_desde_cero_si_no_existe(entorno: Entorno, systemctl: Path) -> None:
+    """Ejercita la creación real de venv y verificación de requisitos en instalar.sh."""
+    shutil.rmtree(entorno.raiz / "venv")
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0
+    assert "== creando venv" in resultado.stdout
+    assert (entorno.raiz / "venv" / "bin" / "python").is_file()

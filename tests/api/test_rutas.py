@@ -69,7 +69,7 @@ def _filas(ajustes: Ajustes) -> list[tuple[Any, ...]]:
 
 def test_salud(tmp_path: Path) -> None:
     cliente, _, _ = _cliente(tmp_path)
-    respuesta = cliente.get("/api/salud")
+    respuesta = cliente.get("/api/health")
     assert respuesta.status_code == 200
     assert respuesta.json()["estado"] == "ok"
 
@@ -77,7 +77,7 @@ def test_salud(tmp_path: Path) -> None:
 def test_salud_informa_el_commit_y_el_resumen_de_precios_sin_costos(tmp_path: Path) -> None:
     ajustes = _ajustes(tmp_path, commit="abcdef1234567890abcdef1234567890abcdef12")
     cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
-    datos = cliente.get("/api/salud").json()
+    datos = cliente.get("/api/health").json()
     assert datos == {
         "estado": "ok",
         "commit": "abcdef1234567890abcdef1234567890abcdef12",
@@ -342,7 +342,7 @@ def test_frontend_no_se_sirve_en_produccion_por_defecto(tmp_path: Path) -> None:
     (tmp_path / "public" / "index.html").write_text("<h1>web</h1>", encoding="utf-8")
     cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
     assert cliente.get("/").status_code == 404
-    assert cliente.get("/api/salud").status_code == 200
+    assert cliente.get("/api/health").status_code == 200
 
 
 def test_frontend_se_sirve_con_el_flag_en_dev(tmp_path: Path) -> None:
@@ -351,13 +351,13 @@ def test_frontend_se_sirve_con_el_flag_en_dev(tmp_path: Path) -> None:
     cliente, _, _ = _cliente(tmp_path)
     respuesta = cliente.get("/")
     assert respuesta.status_code == 200 and "web" in respuesta.text
-    assert cliente.get("/api/salud").json()["estado"] == "ok"
+    assert cliente.get("/api/health").json()["estado"] == "ok"
 
 
 def test_repositorio_inyectable(tmp_path: Path) -> None:
     repo = RepositorioSQLite(tmp_path / "otro.db")
     app = crear_app(_ajustes(tmp_path), repositorio=repo, reloj=RelojFijo())
-    assert TestClient(app).get("/api/salud").status_code == 200
+    assert TestClient(app).get("/api/health").status_code == 200
 
 
 def test_cotizacion_guarda_origen_por_defecto(tmp_path: Path) -> None:
