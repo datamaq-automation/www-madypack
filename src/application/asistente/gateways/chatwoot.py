@@ -20,6 +20,11 @@ class MensajeOperador:
 class CanalChatwoot(Protocol):
     """Puerto para sincronizar conversaciones del asistente con Chatwoot."""
 
+    @property
+    def remota_a_sesion(self) -> Mapping[str, str]:
+        """Conversación de Chatwoot → sesión del asistente (solo lectura)."""
+        ...
+
     def iniciar_conversacion(self, sesion_id: str) -> str | None:
         """Crea contacto anónimo y conversación en Chatwoot; devuelve el id remoto."""
         ...
@@ -119,3 +124,11 @@ class BuzonChatwootEnMemoria:
         lista = self._entrantes.get(sesion_id, [])
         inicio = max(0, min(desde, len(lista)))
         return list(lista[inicio:]), len(lista)
+
+
+class ResponderAgentBot(Protocol):
+    """Puerto por el que MadyBot, como Agent Bot, responde en una conversación de Chatwoot."""
+
+    def responder(self, conversacion_remota_id: str, contenido: str) -> str | None:
+        """Publica la respuesta del bot y devuelve el id del mensaje creado, o None si falló."""
+        ...

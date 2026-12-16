@@ -11,6 +11,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 
 from adapters.asistente.controllers.api import crear_router_asistente
+from adapters.asistente.gateways.agent_bot_http import AdaptadorAgentBotHttp
 from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
 from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
 from application.asistente.gateways.chatwoot import CanalChatwoot
@@ -51,6 +52,16 @@ def _construir_chatwoot(ajustes: Ajustes) -> CanalChatwoot | None:
         log.warning("CHATWOOT_URL o CHATWOOT_INBOX_ID incompleto: usando asistente interno")
         return None
     return AdaptadorChatwootHttp(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id)
+
+
+def _construir_agente_bot(ajustes: Ajustes) -> AdaptadorAgentBotHttp | None:
+    if not (ajustes.chatwoot_url and ajustes.chatwoot_account_id and ajustes.chatwoot_bot_token):
+        return None
+    return AdaptadorAgentBotHttp(
+        ajustes.chatwoot_url,
+        ajustes.chatwoot_account_id,
+        ajustes.chatwoot_bot_token.get_secret_value(),
+    )
 
 
 def _cargar_modelo_audio(ajustes: Ajustes) -> ClasificadorHMM | None:
@@ -162,4 +173,6 @@ def router_asistente(
         umbral_audio=ajustes.asistente_audio_umbral_confianza,
         registrar_lead=registrar_lead,
         extraer_ip=extraer_ip,
+        agente_bot=_construir_agente_bot(ajustes),
+        secreto_agent_bot=ajustes.chatwoot_agent_bot_secret.get_secret_value(),
     )
