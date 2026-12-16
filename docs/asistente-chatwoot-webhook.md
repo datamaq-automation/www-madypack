@@ -1,7 +1,11 @@
 # Webhook de Chatwoot para el asistente
 
-Chatwoot avisa a MadyPack cuando un operador responde en la bandeja API. El receptor es
-`POST /api/asistente/webhook/chatwoot/<token>`.
+Hay dos entradas de Chatwoot hacia MadyPack:
+
+- **Bandeja API** (secciones de esta página hasta «Pruebas locales»): Chatwoot avisa cuando un operador
+  responde en la bandeja. Receptor: `POST /api/asistente/webhook/chatwoot/<token>`.
+- **Agent Bot (MadyBot)**: Chatwoot le manda cada mensaje del visitante al bot y el bot responde. Receptor:
+  `POST /api/asistente/agent-bot`, sin token en la URL. Se describe en la sección «Agent Bot (MadyBot)».
 
 ## El secreto es obligatorio
 
@@ -111,3 +115,107 @@ Pasos:
 
 Al terminar: cortar ngrok (Ctrl+C), borrar `<token-pruebas>` de la Webhook URL de la bandeja de pruebas y
 no reutilizar ese token en staging ni producción.
+
+## Agent Bot (MadyBot)
+
+En Chatwoot 4.20.1, MadyBot es un **Agent Bot**: recibe cada mensaje del visitante por webhook y responde por la
+Application API. Receptor: `POST /api/asistente/agent-bot`. La ruta **no lleva token en la URL**: la autenticación es
+la firma de Chatwoot.
+
+### Variables
+
+| Variable | Qué es | Dónde está |
+|---|---|---|
+| `CHATWOOT_AGENT_BOT_SECRET` | *Webhook Secret* del Agent Bot. Firma cada webhook (HMAC-SHA256). | Servidor, cargado desde la base de Chatwoot; no se muestra ni se envía por chat. |
+| `CHATWOOT_BOT_TOKEN` | *Access token* del Agent Bot. MadyPack lo usa para responder por la API (`api_access_token`). | Servidor. |
+| `CHATWOOT_ACCOUNT_ID` | Id de la cuenta de Chatwoot. Aparece en la URL del panel (`/app/accounts/<id>/...`). | Servidor. |
+| `CHATWOOT_URL` | URL de Chatwoot (`https://chat.madypack.com.ar`). | Servidor. |
+
+La ruta **solo se monta si `CHATWOOT_AGENT_BOT_SECRET` tiene valor**. Sin secreto, `POST /api/asistente/agent-bot`
+da 404. Con secreto y una firma inválida, da 401. La firma se verifica sobre el cuerpo crudo, con una ventana de
+300 segundos contra el encabezado `X-Chatwoot-Timestamp`.
+
+### Cómo se crea el Agent Bot en Chatwoot
+
+1. En Chatwoot, entrar a la configuración de la cuenta y abrir la sección de **Agent Bots**. Crear uno nuevo.
+2. Completar:
+   - **Name**: el nombre que ve el visitante, por ejemplo `MadyBot`.
+   - **Description**: una línea, por ejemplo «Asistente de cotizaciones de Madypack».
+   - **Webhook URL** (en Chatwoot, el campo `outgoing_url`):
+
+         https://<host de MadyPack>/api/asistente/agent-bot
+
+3. Guardar. Chatwoot genera el **Access token** (`CHATWOOT_BOT_TOKEN`) y el **Webhook Secret**
+   (`CHATWOOT_AGENT_BOT_SECRET`). Cargar los dos en el servidor, junto con `CHATWOOT_ACCOUNT_ID`, sin copiarlos a
+   chats, al repo ni a capturas.
+
+### Cómo se asigna a una bandeja
+
+1. En Chatwoot, abrir la **bandeja** (inbox) del sitio, entrar a sus **Configuraciones** y buscar **Bot Configuration**.
+2. Elegir el Agent Bot creado. Desde ese momento, los mensajes entrantes de la bandeja van al bot.
+3. Para pasar una conversación a un agente humano, el agente la toma en Chatwoot. MadyBot deja de responder en esa
+   conversación (ver «Silencio cuando atiende un agente»).
+
+### Rotación de los dos secretos
+
+Hacer la rotación en un solo paso y reiniciar el servicio. Entre la regeneración en Chatwoot y el reinicio, los
+mensajes fallan (401 por firma, o respuestas que no salen).
+
+**Access token (`CHATWOOT_BOT_TOKEN`):**
+
+1. En Chatwoot, en el Agent Bot, regenerar el **Access token** (el equivalente a `reset_access_token` de la API).
+2. Cargar el token nuevo en el servidor como `CHATWOOT_BOT_TOKEN`. No se muestra ni se envía por chat.
+3. Reiniciar el servicio de MadyPack.
+4. Verificar: un mensaje de prueba del sitio tiene que tener respuesta del bot. El token anterior deja de funcionar al
+   regenerarlo.
+
+**Webhook Secret (`CHATWOOT_AGENT_BOT_SECRET`):**
+
+1. En Chatwoot, en el Agent Bot, regenerar el **Webhook Secret** (`reset_secret`).
+2. Cargar el valor nuevo en el servidor como `CHATWOOT_AGENT_BOT_SECRET`.
+3. Reiniciar el servicio.
+4. Verificar: un mensaje de prueba tiene que llegar y responderse. Un 401 en el log indica que el secreto del servidor
+   no es el que Chatwoot está usando.
+
+Hacer las dos rotaciones por separado, para que una falla no tape a la otra.
+
+### Derivación a WhatsApp de ventas
+
+Cuando el asistente no puede cotizar sola una consulta, deriva a WhatsApp. Reglas:
+
+- **Motivos que derivan** (`ASISTENTE_MOTIVOS_WHATSAPP`): `precio_con_datos`, `fuera_de_catalogo`, `sin_precio`,
+  `no_entiende`, `pedido_cliente`. Si el motivo no está en la lista, el bot no deriva por ese motivo.
+- **Menos de 1.000 unidades** (motivo `bajo_el_minimo`): van al proveedor tercero, **sin enlace**. Ese motivo no está en
+  la lista por defecto, así que no manda enlace de WhatsApp.
+- **Enlace**: va al número de ventas de `WHATSAPP_NUMERO` (el mismo de las cotizaciones). Lleva el mensaje precargado,
+  la referencia de la conversación (`ref. MadyBot <id>`, sin datos personales), `utm_source=madybot` y
+  `utm_content=<motivo>`.
+- **Etiqueta**: al derivar, la conversación recibe la etiqueta `derivado_whatsapp`. **La conversación queda abierta.**
+- **Después de derivar, el bot sigue atendiendo** (preguntas frecuentes y cotizaciones nuevas). Si el visitante vuelve a
+  pedir contacto, el bot repite el mismo enlace sin volver a pedir datos. Si el motor llega a derivada o cierre, la
+  próxima consulta arranca una conversación nueva del motor.
+- **Evento de medición** (T7): el clic en ese enlace empuja `whatsapp_madybot` al dataLayer con su motivo, solo con
+  consentimiento (ver `docs/medicion-gtm.md`).
+
+### Silencio cuando atiende un agente
+
+Si un agente humano escribe en la conversación (mensaje saliente de un usuario de Chatwoot), MadyBot calla en esa
+conversación: pone la etiqueta `atiende_agente` y no responde más a los mensajes del visitante. El silencio es por
+conversación. El estado vive en memoria (ver «Reinicio del servicio»).
+
+### Reinicio del servicio (estado de la conversación)
+
+Estado de este punto: **pendiente de implementar**. Hoy el estado (qué conversación de Chatwoot corresponde a qué
+sesión del motor, si está silenciada o ya derivada) vive en memoria. Un reinicio lo pierde.
+
+Decisión tomada, para implementar antes de producción:
+
+- **No se persiste el estado en el sitio.** La fuente de verdad son las etiquetas y los atributos de la conversación
+  en Chatwoot (`derivado_whatsapp`, `atiende_agente`).
+- Cuando llega un mensaje de una conversación que no está en memoria, se crea una sesión nueva del motor **sin repetir
+  el saludo**. Antes de contestar, se lee la conversación en Chatwoot (`GET /api/v1/accounts/<id>/conversations/<conv>`,
+  a verificar contra la versión 4.20.1 al implementar) y, si tiene `atiende_agente`, el bot calla; si tiene
+  `derivado_whatsapp`, la sesión arranca como ya derivada, para que una pregunta nueva siga atendida y el pedido de
+  contacto repita el enlace.
+- Lo que se pierde en un reinicio es el texto de la conversación previa en el motor. Chatwoot conserva el historial.
+
