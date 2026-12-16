@@ -154,3 +154,52 @@ def test_la_purga_no_falla_si_la_base_no_tiene_estas_tablas(tmp_path: Path) -> N
         purgar_estado_chatwoot(tmp_path / "no-existe.sqlite", AHORA, CORTE_12_MESES, simular=False)
         == 0
     )
+
+
+_ESQUEMA_ANTERIOR = """
+CREATE TABLE asistente_chatwoot_vinculos (
+    sesion_id TEXT PRIMARY KEY, remota_id TEXT NOT NULL UNIQUE, source_id TEXT NOT NULL);
+CREATE TABLE asistente_chatwoot_entrantes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, sesion_id TEXT NOT NULL,
+    mensaje_id TEXT NOT NULL UNIQUE, contenido TEXT NOT NULL);
+CREATE TABLE asistente_bot_estados (remota_id TEXT PRIMARY KEY, datos TEXT NOT NULL);
+CREATE TABLE asistente_contadores (clave TEXT PRIMARY KEY, valor INTEGER NOT NULL);
+"""
+
+
+def test_varios_procesos_migran_a_la_vez_una_base_del_esquema_anterior(tmp_path: Path) -> None:
+    """Regresión: dos workers arrancaban sobre la base de staging y uno fallaba con
+    «duplicate column name: actualizado_en» al agregar la columna dos veces."""
+    ruta = tmp_path / "anterior.sqlite"
+    con = sqlite3.connect(ruta)
+    con.executescript(_ESQUEMA_ANTERIOR)
+    con.commit()
+    con.close()
+
+    entorno = {**os.environ, "PYTHONPATH": str(RAIZ / "src")}
+    script = (
+        "import sys\nfrom pathlib import Path\n"
+        "from infrastructure.sqlite.chatwoot import EstadoChatwootSQLite\n"
+        "EstadoChatwootSQLite(Path(sys.argv[1]))\n"
+    )
+    procesos = [
+        subprocess.Popen(
+            [sys.executable, "-c", script, str(ruta)],
+            env=entorno,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        for _ in range(8)
+    ]
+    errores = [p.communicate(timeout=120)[1] for p in procesos]
+    assert [p.returncode for p in procesos] == [0] * 8, errores
+
+    con = sqlite3.connect(ruta)
+    for tabla in (
+        "asistente_chatwoot_vinculos",
+        "asistente_chatwoot_entrantes",
+        "asistente_bot_estados",
+    ):
+        columnas = {fila[1] for fila in con.execute(f"PRAGMA table_info({tabla})")}
+        assert "actualizado_en" in columnas, tabla
+    con.close()
