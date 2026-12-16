@@ -112,6 +112,26 @@ def _partes(ruta: Path) -> tuple[str, ...]:
     return ruta.relative_to(SRC).parts
 
 
+def _es_excepcion(clase: ast.ClassDef) -> bool:
+    """Una excepción no es un gateway ni un caso de uso: se excluye de las reglas de sufijo."""
+    if clase.name.endswith(("Error", "Exception", "Invalida", "Invalido")):
+        return True
+    for base in clase.bases:
+        nombre = base.attr if isinstance(base, ast.Attribute) else getattr(base, "id", "")
+        if nombre.endswith(("Error", "Exception")):
+            return True
+    return False
+
+
+def _clases_publicas(ruta: Path) -> list[ast.ClassDef]:
+    arbol = ast.parse(ruta.read_text(encoding="utf-8"))
+    return [
+        n
+        for n in arbol.body
+        if isinstance(n, ast.ClassDef) and not n.name.startswith("_") and not _es_excepcion(n)
+    ]
+
+
 def _modulos_importados(ruta: Path) -> set[str]:
     arbol = ast.parse(ruta.read_text(encoding="utf-8"))
     mods: set[str] = set()
@@ -270,6 +290,87 @@ def v_direccion_dependencias() -> list[str]:
     return desvios
 
 
+def _sufijo(carpeta: str, sufijos: tuple[str, ...], capa: str = "") -> list[str]:
+    desvios = []
+    for p in _src():
+        partes = _partes(p)
+        if partes[0] != capa or carpeta not in partes:
+            continue
+        for clase in _clases_publicas(p):
+            if not clase.name.endswith(sufijos):
+                desvios.append(f"{_rel(p)}:{clase.name}")
+    return desvios
+
+
+def v_sufijo_usecase() -> list[str]:
+    """Las clases de use_cases terminan en UseCase."""
+    return [d for d in _sufijo("use_cases", ("UseCase",), "application")]
+
+
+def v_execute_usecase() -> list[str]:
+    """Todo caso de uso es una clase con método execute (y no una función suelta)."""
+    desvios = []
+    for p in _src():
+        partes = _partes(p)
+        if partes[0] != "application" or "use_cases" not in partes:
+            continue
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in arbol.body:
+            if isinstance(nodo, ast.FunctionDef) and not nodo.name.startswith("_"):
+                desvios.append(f"{_rel(p)}:{nodo.name}() (función, no clase)")
+            if isinstance(nodo, ast.ClassDef) and not nodo.name.startswith("_"):
+                metodos = {m.name for m in nodo.body if isinstance(m, ast.FunctionDef)}
+                if "execute" not in metodos:
+                    desvios.append(f"{_rel(p)}:{nodo.name} sin execute")
+    return desvios
+
+
+def v_sufijo_dto() -> list[str]:
+    """Los DTO de dtos/ terminan en Request o Response."""
+    desvios = []
+    for p in _src():
+        partes = _partes(p)
+        if partes[0] != "application" or "dtos" not in partes:
+            continue
+        for clase in _clases_publicas(p):
+            if not clase.name.endswith(("Request", "Response")):
+                desvios.append(f"{_rel(p)}:{clase.name}")
+    return desvios
+
+
+def v_sufijo_mapper() -> list[str]:
+    """Las clases de mappers/ terminan en Mapper."""
+    return _sufijo("mappers", ("Mapper",), "application")
+
+
+def v_sufijo_controller() -> list[str]:
+    """Las clases de adapters/<ctx>/controllers terminan en Controller."""
+    return _sufijo("controllers", ("Controller",), "adapters")
+
+
+def v_sufijo_presenter() -> list[str]:
+    """Las clases de adapters/<ctx>/presenters terminan en Presenter."""
+    return _sufijo("presenters", ("Presenter",), "adapters")
+
+
+def v_sufijo_gateway() -> list[str]:
+    """Las clases de adapters/<ctx>/gateways terminan en Gateway."""
+    return _sufijo("gateways", ("Gateway",), "adapters")
+
+
+def v_sufijo_repository() -> list[str]:
+    """Las interfaces de domain/<ctx>/repositories.py terminan en Repository o Gateway."""
+    desvios = []
+    for p in _src():
+        partes = _partes(p)
+        if partes[0] != "domain" or p.name != "repositories.py":
+            continue
+        for clase in _clases_publicas(p):
+            if not clase.name.endswith(("Repository", "Gateway")):
+                desvios.append(f"{_rel(p)}:{clase.name}")
+    return desvios
+
+
 def v_estructura_tests() -> list[str]:
     """tests/ solo tiene unit, integration, e2e y las carpetas extra declaradas, más los archivos base."""
     desvios = []
@@ -293,6 +394,14 @@ REGLAS: dict[str, Callable[[], list[str]]] = {
     "frameworks": v_frameworks,
     "direccion_dependencias": v_direccion_dependencias,
     "estructura_tests": v_estructura_tests,
+    "sufijo_usecase": v_sufijo_usecase,
+    "execute_usecase": v_execute_usecase,
+    "sufijo_dto": v_sufijo_dto,
+    "sufijo_mapper": v_sufijo_mapper,
+    "sufijo_controller": v_sufijo_controller,
+    "sufijo_presenter": v_sufijo_presenter,
+    "sufijo_gateway": v_sufijo_gateway,
+    "sufijo_repository": v_sufijo_repository,
 }
 
 # Línea base: desvíos actuales por regla (Fase 0, sin cambios de código). Cada PR de la
@@ -455,6 +564,169 @@ DESVIOS: dict[str, frozenset[str]] = {
             "tests/widget/",
         }
     ),
+    "sufijo_usecase": frozenset(
+        {
+            "src/application/asistente/use_cases/conversar.py:Conversar",
+            "src/application/asistente/use_cases/conversar.py:Turno",
+            "src/application/asistente/use_cases/registrar_lead.py:RegistrarLeadAsistente",
+            "src/application/asistente/use_cases/registrar_lead.py:ResultadoCotizacionExterna",
+            "src/application/asistente/use_cases/registrar_lead.py:ResultadoLead",
+            "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion",
+            "src/application/costeo/use_cases/ruta_de_combinacion.py:RepositorioDeRutasLectura",
+            "src/application/cotizaciones/use_cases/clics_whatsapp.py:ContarClicWhatsapp",
+            "src/application/cotizaciones/use_cases/clientes_presupuestos.py:Cliente",
+            "src/application/cotizaciones/use_cases/clientes_presupuestos.py:ClientesPort",
+            "src/application/cotizaciones/use_cases/clientes_presupuestos.py:LineaDePresupuesto",
+            "src/application/cotizaciones/use_cases/clientes_presupuestos.py:Presupuesto",
+            "src/application/cotizaciones/use_cases/clientes_presupuestos.py:PresupuestosPort",
+            "src/application/cotizaciones/use_cases/envio_mails.py:EnviadorDeMails",
+            "src/application/cotizaciones/use_cases/estimar_valor.py:EstimarValorConversion",
+            "src/application/cotizaciones/use_cases/reenviar_pendientes.py:ReenviarPendientes",
+            "src/application/cotizaciones/use_cases/reenviar_pendientes.py:Resumen",
+            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Entrada",
+            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Politica",
+            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:RegistrarCotizacion",
+            "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen",
+            "src/application/precios/use_cases/valores_de_lista.py:ConRespaldo",
+            "src/application/precios/use_cases/valores_de_lista.py:FuenteDeValores",
+            "src/application/precios/use_cases/valores_de_lista.py:MargenDeLista",
+            "src/application/precios/use_cases/valores_de_lista.py:ValoresDeLista",
+        }
+    ),
+    "execute_usecase": frozenset(
+        {
+            "src/application/asistente/use_cases/conversar.py:Conversar sin execute",
+            "src/application/asistente/use_cases/conversar.py:Turno sin execute",
+            "src/application/asistente/use_cases/registrar_lead.py:RegistrarLeadAsistente sin execute",
+            "src/application/asistente/use_cases/registrar_lead.py:ResultadoCotizacionExterna sin execute",
+            "src/application/asistente/use_cases/registrar_lead.py:ResultadoLead sin execute",
+            "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion sin execute",
+            "src/application/costeo/use_cases/costo_de_combinacion.py:formato_de_combinacion() (función, no clase)",
+            "src/application/costeo/use_cases/ruta_de_combinacion.py:RepositorioDeRutasLectura sin execute",
+            "src/application/costeo/use_cases/ruta_de_combinacion.py:costo_corte_e1() (función, no clase)",
+            "src/application/costeo/use_cases/ruta_de_combinacion.py:costo_de_bolsa_por_ruta() (función, no clase)",
+            "src/application/costeo/use_cases/ruta_de_combinacion.py:nombre_ruta_por_defecto() (función, no clase)",
+            "src/application/cotizaciones/use_cases/clics_whatsapp.py:ContarClicWhatsapp sin execute",
+            "src/application/cotizaciones/use_cases/clientes_presupuestos.py:Cliente sin execute",
+            "src/application/cotizaciones/use_cases/clientes_presupuestos.py:ClientesPort sin execute",
+            "src/application/cotizaciones/use_cases/clientes_presupuestos.py:LineaDePresupuesto sin execute",
+            "src/application/cotizaciones/use_cases/clientes_presupuestos.py:Presupuesto sin execute",
+            "src/application/cotizaciones/use_cases/clientes_presupuestos.py:PresupuestosPort sin execute",
+            "src/application/cotizaciones/use_cases/envio_mails.py:EnviadorDeMails sin execute",
+            "src/application/cotizaciones/use_cases/envio_mails.py:confirmacion_permitida() (función, no clase)",
+            "src/application/cotizaciones/use_cases/estimar_valor.py:CanalSinEstrategia sin execute",
+            "src/application/cotizaciones/use_cases/estimar_valor.py:EstimarValorConversion sin execute",
+            "src/application/cotizaciones/use_cases/reenviar_pendientes.py:ReenviarPendientes sin execute",
+            "src/application/cotizaciones/use_cases/reenviar_pendientes.py:Resumen sin execute",
+            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Entrada sin execute",
+            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Politica sin execute",
+            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:RegistrarCotizacion sin execute",
+            "src/application/precios/use_cases/lista_intercambio.py:generar_lista() (función, no clase)",
+            "src/application/precios/use_cases/lista_intercambio.py:precios_por_codigo() (función, no clase)",
+            "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen sin execute",
+            "src/application/precios/use_cases/valores_de_lista.py:ConRespaldo sin execute",
+            "src/application/precios/use_cases/valores_de_lista.py:FuenteDeValores sin execute",
+            "src/application/precios/use_cases/valores_de_lista.py:MargenDeLista sin execute",
+            "src/application/precios/use_cases/valores_de_lista.py:ValorDeListaInvalido sin execute",
+            "src/application/precios/use_cases/valores_de_lista.py:ValoresDeLista sin execute",
+            "src/application/precios/use_cases/valores_de_lista.py:bases_del_catalogo() (función, no clase)",
+            "src/application/precios/use_cases/valores_de_lista.py:clave_base() (función, no clase)",
+            "src/application/precios/use_cases/valores_de_lista.py:claves_de_lista() (función, no clase)",
+            "src/application/precios/use_cases/valores_de_lista.py:leer_valores_de_lista() (función, no clase)",
+            "src/application/precios/use_cases/valores_de_lista.py:validar_contenido() (función, no clase)",
+            "src/application/precios/use_cases/valores_de_lista.py:version_de_valores() (función, no clase)",
+        }
+    ),
+    "sufijo_dto": frozenset(
+        {
+            "src/application/cotizaciones/dtos/cotizacion.py:Mensaje",
+            "src/application/cotizaciones/dtos/cotizacion.py:Registro",
+            "src/application/cotizaciones/dtos/cotizacion.py:Resultado",
+        }
+    ),
+    "sufijo_mapper": frozenset(),
+    "sufijo_controller": frozenset(
+        {
+            "src/adapters/asistente/controllers/agent_bot.py:PoliticaWhatsApp",
+            "src/adapters/asistente/controllers/api.py:Mensaje",
+            "src/adapters/asistente/controllers/api.py:NuevaConversacion",
+            "src/adapters/asistente/controllers/chatwoot_rutas.py:NotificadorWs",
+            "src/adapters/asistente/controllers/contacto.py:ContactoAsistente",
+            "src/adapters/asistente/controllers/decision_agent_bot.py:Decision",
+            "src/adapters/asistente/controllers/estados_bot.py:AlmacenDatosBot",
+            "src/adapters/asistente/controllers/estados_bot.py:EstadoBot",
+            "src/adapters/asistente/controllers/estados_bot.py:EstadoCompartidoBot",
+            "src/adapters/asistente/controllers/estados_bot.py:EstadosBot",
+            "src/adapters/asistente/controllers/estados_bot.py:EstadosBotMemoria",
+            "src/adapters/asistente/controllers/estados_bot.py:EstadosBotSobreAlmacen",
+            "src/adapters/asistente/controllers/metricas.py:AlmacenContadores",
+            "src/adapters/asistente/controllers/metricas.py:Contadores",
+        }
+    ),
+    "sufijo_presenter": frozenset(),
+    "sufijo_gateway": frozenset(
+        {
+            "src/adapters/asistente/gateways/agent_bot_http.py:AdaptadorAgentBotHttp",
+            "src/adapters/asistente/gateways/audio_wav.py:AdaptadorAudioWav",
+            "src/adapters/asistente/gateways/chatwoot_http.py:AdaptadorChatwootHttp",
+            "src/adapters/costeo/gateways/config_mysql.py:ConfiguracionMysql",
+            "src/adapters/costeo/gateways/gastos_xubio.py:ClienteAsientosXubio",
+            "src/adapters/costeo/gateways/gastos_xubio.py:FuenteDeGastosXubio",
+            "src/adapters/costeo/gateways/gastos_xubio.py:NoAutorizado",
+            "src/adapters/costeo/gateways/parametros_combinacion_json.py:ParametrosDeCombinacionJson",
+            "src/adapters/costeo/gateways/parametros_json.py:ParametrosJson",
+            "src/adapters/costeo/gateways/produccion_csv.py:ProduccionDesdeCsv",
+            "src/adapters/costeo/gateways/repositorio_rutas.py:RepositorioDeRutas",
+            "src/adapters/costeo/gateways/repositorio_valores_memoria.py:RepositorioDeValoresEnMemoria",
+            "src/adapters/costeo/gateways/repositorio_valores_sql.py:RepositorioDeValoresSQL",
+            "src/adapters/cotizaciones/gateways/bandeja/memoria.py:BandejaDeSalidaEnMemoria",
+            "src/adapters/cotizaciones/gateways/correo/smtp.py:CorreoSMTP",
+            "src/adapters/cotizaciones/gateways/precios/cliente_xubio_oficial.py:ClienteXubioOficialHttp",
+            "src/adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia",
+            "src/adapters/cotizaciones/gateways/precios/precios_xubio.py:ClienteXubioHttp",
+            "src/adapters/cotizaciones/gateways/precios/precios_xubio.py:PreciosXubio",
+            "src/adapters/cotizaciones/gateways/precios/sin_precios.py:SinPrecios",
+            "src/adapters/cotizaciones/gateways/resenas/google_places.py:ClientePlacesHttp",
+            "src/adapters/cotizaciones/gateways/resenas/google_places.py:ResenasGooglePlaces",
+            "src/adapters/cotizaciones/gateways/resenas/google_places.py:SinResenas",
+            "src/adapters/cotizaciones/gateways/verificacion/turnstile.py:VerificadorTurnstile",
+            "src/adapters/cotizaciones/gateways/xubio/clientes_http.py:ClienteLeido",
+            "src/adapters/cotizaciones/gateways/xubio/clientes_http.py:ClientesXubioHttp",
+            "src/adapters/cotizaciones/gateways/xubio/clientes_presupuestos_memoria.py:ClientesEnMemoria",
+            "src/adapters/cotizaciones/gateways/xubio/clientes_presupuestos_memoria.py:PresupuestosEnMemoria",
+            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:LineaParaXubio",
+            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:MaestroFaltante",
+            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:PresupuestoParaXubio",
+            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:PresupuestosXubioHttp",
+            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:ProductoParaPresupuesto",
+            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:Supuestos",
+            "src/adapters/precios/gateways/parametros_precios.py:ParametrosDePrecios",
+            "src/adapters/precios/gateways/productos_xubio.py:ProductosXubioHttp",
+            "src/adapters/precios/gateways/referencias.py:ReferenciaAutomatica",
+            "src/adapters/precios/gateways/referencias.py:ReferenciaManual",
+            "src/adapters/precios/gateways/stock_xubio.py:StockXubioHttp",
+            "src/adapters/precios/gateways/valores_lista.py:ValoresEnMemoria",
+        }
+    ),
+    "sufijo_repository": frozenset(
+        {
+            "src/domain/asistente/repositories.py:RepositorioConversaciones",
+            "src/domain/costeo/repositories.py:FuenteDeGastos",
+            "src/domain/costeo/repositories.py:FuenteDeGastosFinancieros",
+            "src/domain/costeo/repositories.py:ParametrosDeCombinacion",
+            "src/domain/costeo/repositories.py:ParametrosDeCosteo",
+            "src/domain/costeo/repositories.py:ParametrosDeManoDeObra",
+            "src/domain/costeo/repositories.py:ParametrosDePegamento",
+            "src/domain/costeo/repositories.py:ParametrosDelCosteador",
+            "src/domain/costeo/repositories.py:PoliticaDeCapacidadNormal",
+            "src/domain/costeo/repositories.py:ProduccionHistorica",
+            "src/domain/costeo/repositories.py:RepositorioDeValores",
+            "src/domain/costeo/repositories.py:SistemaDeCosto",
+            "src/domain/precios/repositories.py:ProductosPort",
+            "src/domain/precios/repositories.py:StockPort",
+            "src/domain/remuneraciones/repositories.py:FuenteDeSalarios",
+        }
+    ),
 }
 
 
@@ -519,3 +791,24 @@ def test_detecta_dependencia_hacia_afuera_y_entre_contextos(arbol: Path) -> None
         "src/domain/cotizaciones/entities.py:domain.costeo",
         "src/domain/cotizaciones/services.py:application.x",
     ]
+
+
+def test_detecta_init_con_contenido_y_sufijos_mal_nombrados(arbol: Path) -> None:
+    _escribir(arbol, "src/adapters/x/__init__.py", "# cabecera\n")
+    _escribir(arbol, "src/adapters/x/controllers/c.py", "class Ruta:\n    pass\n")
+    _escribir(
+        arbol, "src/application/x/use_cases/u.py", "class Hace:\n    def execute(self): ...\n"
+    )
+    assert v_init_vacio() == ["src/adapters/x/__init__.py"]
+    assert v_sufijo_controller() == ["src/adapters/x/controllers/c.py:Ruta"]
+    assert v_sufijo_usecase() == ["src/application/x/use_cases/u.py:Hace"]
+    assert v_execute_usecase() == []
+
+
+def test_las_excepciones_no_cuentan_como_gateways(arbol: Path) -> None:
+    _escribir(
+        arbol,
+        "src/adapters/x/gateways/g.py",
+        "class ErrorDeGateway(Exception):\n    pass\n\nclass FuenteXGateway:\n    pass\n",
+    )
+    assert v_sufijo_gateway() == []
