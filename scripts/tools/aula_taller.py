@@ -183,6 +183,45 @@ def ejecutar_reconocimiento(carpeta: Path) -> dict[str, object]:
     }
 
 
+def ejecutar_entrenar_voz(
+    carpeta: Path, salida_modelo: Path, umbral_confianza: float = 0.65
+) -> dict[str, object]:
+    """Entrena un ClasificadorHMM sobre .wav, calibra umbral y exporta JSON."""
+    corpus = _cargar_corpus_wav(carpeta)
+    aciertos, sobre_umbral, aciertos_umbral = 0, 0, 0
+    total = 0
+    for etiqueta, lista in corpus.items():
+        for idx, muestra in enumerate(lista):
+            resto = [m for j, m in enumerate(lista) if j != idx] or lista
+            train = {**corpus, etiqueta: resto}
+            clf_cv = ClasificadorHMM(
+                {k: entrenar_hmm_izquierda_derecha(k, v, n_estados=3) for k, v in train.items()}
+            )
+            pred = clf_cv.predecir_con_confianza(muestra)
+            total += 1
+            if pred.etiqueta == etiqueta:
+                aciertos += 1
+            if pred.confianza >= umbral_confianza:
+                sobre_umbral += 1
+                if pred.etiqueta == etiqueta:
+                    aciertos_umbral += 1
+    modelo_final = ClasificadorHMM(
+        {k: entrenar_hmm_izquierda_derecha(k, v, n_estados=3) for k, v in corpus.items()}
+    )
+    salida_modelo.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"umbral_confianza": umbral_confianza, "modelo": modelo_final.a_dict()}
+    salida_modelo.write_text(json.dumps(payload, indent=2, ensure_ascii=False), "utf-8")
+    return {
+        "modelo_json": str(salida_modelo),
+        "clases": sorted(corpus),
+        "total_audios": total,
+        "umbral_confianza": umbral_confianza,
+        "exactitud_cv": round(aciertos / total, 4),
+        "cobertura_sobre_umbral": round(sobre_umbral / total, 4),
+        "exactitud_sobre_umbral": round(aciertos_umbral / sobre_umbral, 4) if sobre_umbral else 0.0,
+    }
+
+
 def _construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Laboratorio aula-taller (sin LLMs)")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -205,6 +244,11 @@ def _construir_parser() -> argparse.ArgumentParser:
 
     p_rec = sub.add_parser("reconocer", help="Evalúa DTW vs HMM sobre carpetas <etiqueta>/*.wav")
     p_rec.add_argument("--carpeta", type=Path, required=True)
+
+    p_ent = sub.add_parser("entrenar-voz", help="Entrena HMM con .wav y exporta JSON")
+    p_ent.add_argument("--carpeta", type=Path, required=True)
+    p_ent.add_argument("--salida", type=Path, required=True)
+    p_ent.add_argument("--umbral", type=float, default=0.65)
     return parser
 
 
@@ -217,6 +261,8 @@ def _despachar(args: argparse.Namespace) -> dict[str, object]:
         return ejecutar_sintesis(args.vocal, args.f0, args.duracion, args.salida)
     if args.comando == "reconocer":
         return ejecutar_reconocimiento(args.carpeta)
+    if args.comando == "entrenar-voz":
+        return ejecutar_entrenar_voz(args.carpeta, args.salida, args.umbral)
     resultado = ejecutar_audio(args.frecuencia, args.salida)
     if args.reporte is not None:
         args.reporte.parent.mkdir(parents=True, exist_ok=True)
