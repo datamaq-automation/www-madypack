@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 _LOG_CERO = -1e18
 _VAR_MIN = 1e-6
@@ -165,6 +166,41 @@ def entrenar_hmm_izquierda_derecha(
 
 
 @dataclass(frozen=True, slots=True)
+class PrediccionHMM:
+    """Resultado de clasificación acústica con confianza normalizada en [0, 1]."""
+
+    etiqueta: str
+    confianza: float
+
+
+def _modelo_a_dict(modelo: ModeloHMM) -> dict[str, Any]:
+    return {
+        "estados": [
+            {"nombre": e.nombre, "medias": list(e.medias), "varianzas": list(e.varianzas)}
+            for e in modelo.estados
+        ],
+        "inicial": dict(modelo.inicial),
+        "transicion": {k: dict(v) for k, v in modelo.transicion.items()},
+    }
+
+
+def _modelo_desde_dict(datos: Mapping[str, Any]) -> ModeloHMM:
+    estados = tuple(
+        EstadoGaussiano(
+            str(e["nombre"]),
+            tuple(float(x) for x in e["medias"]),
+            tuple(float(x) for x in e["varianzas"]),
+        )
+        for e in datos["estados"]
+    )
+    inicial = {str(k): float(v) for k, v in datos["inicial"].items()}
+    transicion = {
+        str(k): {str(d): float(p) for d, p in v.items()} for k, v in datos["transicion"].items()
+    }
+    return ModeloHMM(estados, inicial, transicion)
+
+
+@dataclass(frozen=True, slots=True)
 class ClasificadorHMM:
     """Clasificador de palabras aisladas por máxima verosimilitud (Viterbi)."""
 
@@ -179,3 +215,20 @@ class ClasificadorHMM:
     def predecir(self, observaciones: Sequence[Sequence[float]]) -> str:
         puntajes = self.puntuar(observaciones)
         return max(puntajes, key=lambda k: puntajes[k])
+
+    def predecir_con_confianza(self, observaciones: Sequence[Sequence[float]]) -> PrediccionHMM:
+        puntajes = self.puntuar(observaciones)
+        n = max(1, len(observaciones))
+        escalados = {k: v / n for k, v in puntajes.items()}
+        mejor = max(escalados, key=lambda k: escalados[k])
+        tope = escalados[mejor]
+        pesos = {k: math.exp(max(-50.0, v - tope)) for k, v in escalados.items()}
+        suma = sum(pesos.values())
+        return PrediccionHMM(etiqueta=mejor, confianza=pesos[mejor] / suma if suma else 1.0)
+
+    def a_dict(self) -> dict[str, Any]:
+        return {k: _modelo_a_dict(m) for k, m in self.modelos.items()}
+
+    @classmethod
+    def desde_dict(cls, datos: Mapping[str, Any]) -> ClasificadorHMM:
+        return cls({str(k): _modelo_desde_dict(v) for k, v in datos.items()})

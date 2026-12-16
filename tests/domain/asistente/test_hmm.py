@@ -45,6 +45,13 @@ def test_clasificador_hmm_distingue_palabras_sinteticas() -> None:
     assert clf.predecir([(0.1, 1.0), (1.1, 2.1), (2.2, 3.0), (2.9, 4.0)]) == "subida"
     assert clf.predecir([(3.1, 3.9), (2.0, 3.1), (1.0, 2.0), (0.1, 1.0)]) == "bajada"
 
+    pred = clf.predecir_con_confianza([(0.1, 1.0), (1.1, 2.1), (2.2, 3.0), (2.9, 4.0)])
+    assert pred.etiqueta == "subida"
+    assert pred.confianza > 0.9
+
+    reconstruido = ClasificadorHMM.desde_dict(clf.a_dict())
+    assert reconstruido.predecir([(3.1, 3.9), (2.0, 3.1), (1.0, 2.0), (0.1, 1.0)]) == "bajada"
+
 
 def test_validaciones_de_dimension_y_entradas_vacias() -> None:
     estado = EstadoGaussiano("s0", (0.0,), (1.0,))
