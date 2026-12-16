@@ -201,13 +201,13 @@ Cuando el asistente no puede cotizar sola una consulta, deriva a WhatsApp. Regla
 
 Si un agente humano escribe en la conversación (mensaje saliente de un usuario de Chatwoot), MadyBot calla en esa
 conversación: pone la etiqueta `atiende_agente` y no responde más a los mensajes del visitante. El silencio es por
-conversación. El estado vive en memoria (ver «Reinicio del servicio»).
+conversación. El estado está en la base compartida (ver «Estado compartido entre procesos»).
 
 ### Reinicio del servicio (estado de la conversación)
 
-El estado del bot por conversación (la sesión del motor, si ya se derivó, si está silenciada) vive en memoria. Un
-reinicio lo pierde, y **no se persiste en el sitio**: la fuente de verdad son las etiquetas de la conversación en
-Chatwoot (`derivado_whatsapp`, `atiende_agente`).
+El estado del bot por conversación (la sesión del motor, si ya se derivó, si está silenciada) está en la base SQLite
+compartida desde T9a, así que sobrevive a los reinicios y lo ven todos los workers. Las etiquetas de la conversación en
+Chatwoot (`derivado_whatsapp`, `atiende_agente`) siguen siendo la fuente de respaldo si el estado no está en la base.
 
 Qué hace el servicio cuando llega un mensaje de una conversación sin estado en memoria:
 
@@ -226,16 +226,34 @@ Límites conocidos:
   etiquetas. El enlace y el número de ventas son los mismos.
 - Una conversación que se derivó antes del reinicio y pide cotización de nuevo arranca como conversación nueva del motor.
 
+## Estado compartido entre procesos (T9a)
+
+El asistente puede correr con varios workers de uvicorn (por ejemplo, 2 en staging). Para que cualquiera de ellos
+atienda cualquier paso de la conversación, el estado de Chatwoot vive en la base SQLite del asistente, no en la
+memoria de cada proceso:
+
+- **Dónde vive la base:** `RUTA_BASE_DATOS` (por defecto `datos/madypack.db`). Es la misma base de cotizaciones y del
+  asistente; no hace falta otra.
+- **Tablas nuevas y aditivas:**
+  - `asistente_chatwoot_vinculos`: sesión ↔ conversación de Chatwoot ↔ contacto.
+  - `asistente_chatwoot_entrantes`: mensajes de operador pendientes para el widget. Un mensaje se guarda una sola vez
+    aunque llegue dos veces (dedupe por el id del mensaje de Chatwoot).
+  - `asistente_bot_estados`: estado del Agent Bot por conversación.
+  - `asistente_contadores`: contadores de las métricas.
+- **Cómo llega la respuesta al widget:** el widget la lee por polling de la base, así que funciona aunque el evento
+  haya llegado a otro worker. El WebSocket es un atajo cuando el evento cae en el mismo worker.
+- **Revertir:** `DROP TABLE` de las cuatro tablas. No toca las cotizaciones ni las conversaciones del asistente.
+
 ## Métricas internas del Agent Bot
 
-`GET /api/asistente/metricas` devuelve contadores en memoria del proceso: eventos recibidos, respondidos,
-errores de Chatwoot y eventos ignorados por motivo. No tiene datos personales ni texto de mensajes.
+`GET /api/asistente/metricas` devuelve contadores que suman todos los workers (viven en la base compartida): eventos
+recibidos, respondidos, errores de Chatwoot y eventos ignorados por motivo. No tiene datos personales ni texto de mensajes.
 
 - **Cerrada por defecto:** sin `ASISTENTE_METRICAS_TOKEN` la ruta no se monta (404).
 - **Acceso:** cabecera `x-metricas-token` con el valor de `ASISTENTE_METRICAS_TOKEN`. Un token incorrecto responde
   404, para no revelar que la ruta existe. No hay que dejarla públicamente accesible: el token va solo en el servidor.
 - **Rotación:** generar un valor nuevo (`openssl rand -hex 32`), cargarlo como `ASISTENTE_METRICAS_TOKEN`, reiniciar.
-- **Reinicio:** los contadores vuelven a cero. El detalle por línea (decisión y motivo) está en el log, con el id de
+- **Reinicio:** los contadores se conservan, porque están en la base. El detalle por línea (decisión y motivo) está en el log, con el id de
   conversación de Chatwoot.
 
 ## Errores técnicos del widget
