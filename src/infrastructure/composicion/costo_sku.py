@@ -15,20 +15,20 @@ from itertools import product
 
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.costeo.services import costo_de_variante
-from domain.precios.margen import (
+from domain.precios.services import (
+    gramaje_de_combinacion,
+    sku_de_combinacion,
+)
+from domain.precios.value_objects import (
     MARGEN_MAXIMO,
     MARGEN_MINIMO,
     ParametrosDeMargen,
+    Sku,
     con_iva,
     precio_con_piso_de_contribucion,
     precio_de_sku,
     precio_neto,
 )
-from domain.precios.services import (
-    gramaje_de_combinacion,
-    sku_de_combinacion,
-)
-from domain.precios.value_objects import Sku
 
 __all__ = [
     "MARGEN_MAXIMO",

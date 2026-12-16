@@ -42,8 +42,8 @@ from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMails
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from domain.cotizaciones.exceptions import ErroresDeValidacion
-from domain.cotizaciones.modo_cta import ModoCta
 from domain.cotizaciones.services import (
+    ModoCta,
     atribucion_desde,
     clave_de_limite,
     validar_consulta,

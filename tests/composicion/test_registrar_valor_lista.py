@@ -24,7 +24,7 @@ from application.precios.use_cases.valores_de_lista import (
     clave_base,
     claves_de_lista,
 )
-from domain.precios.margen import MARGEN_MAXIMO
+from domain.precios.value_objects import MARGEN_MAXIMO
 from infrastructure.composicion.registrar_valor_lista import main
 
 DESDE = "2026-12-01"
