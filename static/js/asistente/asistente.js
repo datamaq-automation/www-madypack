@@ -4,6 +4,7 @@
 import { esClaveTurnstileValida } from '../cotizacion/validacion.js';
 import { crearGrabador } from './audio.js';
 import { crearConversacion, pedirJson } from './cliente.js';
+import { atribucionDesdeUrl, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
 
 export { crearConversacion };
@@ -82,6 +83,17 @@ export function montar(doc, conversacion) {
       registrar('lead_asistente', { transaction_id: String(conversacion.id), form_name: 'asistente' });
     }
     burbuja(r.texto, 'mp-asistente__burbuja--asistente');
+    if (r.estado === 'contacto' && typeof conversacion.enviarContacto === 'function') {
+      renderizarFormularioContacto(doc, botones, async (datos) => {
+        const res = await conversacion.enviarContacto({
+          ...atribucionDesdeUrl(globalThis.location),
+          ...datos,
+        });
+        if (res && !res.error) mostrar(res);
+        return res;
+      });
+      return;
+    }
     for (const opcion of r.opciones) {
       const b = doc.createElement('button');
       b.type = 'button';

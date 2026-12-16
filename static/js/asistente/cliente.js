@@ -31,6 +31,23 @@ export function crearConversacion(pedir) {
       const url = BASE_ASISTENTE + '/' + encodeURIComponent(id) + '/audio';
       return respuesta(await pedir(url, archivo, 'POST_AUDIO'));
     },
+    async enviarContacto(datos) {
+      if (!datos || id === null) {
+        return { error: true, texto: '', opciones: [], estado: null, errores: [] };
+      }
+      const url = BASE_ASISTENTE + '/' + encodeURIComponent(id) + '/contacto';
+      const res = await pedir(url, datos);
+      if (!res || res.ok !== true) {
+        return {
+          error: true,
+          texto: '',
+          opciones: [],
+          estado: 'contacto',
+          errores: Array.isArray(res && res.errores) ? res.errores : [],
+        };
+      }
+      return respuesta(res);
+    },
     async mensajesOperador(desde = 0) {
       if (id === null) return { mensajes: [], siguiente: desde };
       const url = BASE_ASISTENTE + '/' + encodeURIComponent(id) + '/mensajes?desde=' + encodeURIComponent(String(desde));
