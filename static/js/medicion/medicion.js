@@ -30,6 +30,8 @@ const EVENTOS = {
   /* Asistente (MadyBot): solo GA4 y dataLayer, separados de generate_lead (que es solo del formulario). */
   lead_asistente: { ga: 'lead_asistente' },
   asistente_abierto: { ga: 'asistente_abierto' },
+  /* Clic en el enlace de WhatsApp de ventas que manda MadyBot (T7). El motivo va en datos.motivo. */
+  whatsapp_madybot: { ga: 'whatsapp_madybot' },
 };
 
 function leerConsentimiento() {

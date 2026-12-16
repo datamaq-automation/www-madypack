@@ -52,7 +52,7 @@ class PoliticaWhatsApp:
     """Qué motivos dan el enlace de WhatsApp de ventas, y cómo se arma el enlace (ref → URL)."""
 
     motivos: frozenset[str]
-    enlace: Callable[[str], str]
+    enlace: Callable[[str, str], str]
 
 
 def _es_mensaje_del_visitante(evento: dict[str, Any]) -> bool:
@@ -74,6 +74,7 @@ class EstadoBot:
 
     motor: str
     wa_enviado: bool = False
+    motivo_wa: str = "desconocido"
     # El motor llegó a derivada o cierre: el próximo mensaje arranca una conversación nueva.
     cerrada: bool = False
     # Un agente humano escribió en la conversación: el bot calla en ella.
@@ -194,15 +195,17 @@ def _atender_con_politica(
     if turno is None:
         return False
     estado.cerrada = turno.estado in ("derivada", "cierre")
-    enlace = politica.enlace(remota_id)
     if turno.respuesta.clave == TEXTO_CONTACTO and estado.wa_enviado:
-        # Ya se derivó a WhatsApp: no se piden los datos otra vez, se repite el enlace.
+        # Ya se derivó a WhatsApp: no se piden datos otra vez; se repite el enlace del mismo motivo.
         estado.cerrada = True
+        enlace = politica.enlace(remota_id, estado.motivo_wa)
         return _publicar(remota_id, sesion, enlace, responder, chatwoot, notificador)
     texto = _texto_del_turno(turno, textos)
     motivo = MOTIVO_POR_CLAVE.get(turno.respuesta.clave)
     if motivo is not None and motivo in politica.motivos:
         estado.wa_enviado = True
+        estado.motivo_wa = motivo
+        enlace = politica.enlace(remota_id, motivo)
         return _publicar(
             remota_id,
             sesion,

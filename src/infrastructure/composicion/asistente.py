@@ -67,9 +67,10 @@ def _construir_agente_bot(ajustes: Ajustes) -> AdaptadorAgentBotHttp | None:
     )
 
 
-def _enlace_whatsapp_ventas(ref: str) -> str:
-    """Enlace al WhatsApp de ventas con el mensaje precargado y la referencia de la conversación
-    (sin datos personales). Mismo número que url_whatsapp()."""
+def _enlace_whatsapp_ventas(ref: str, motivo: str) -> str:
+    """Enlace al WhatsApp de ventas con el mensaje precargado, la referencia de la conversación
+    (sin datos personales) y el motivo de la derivación (utm_content).
+    Mismo número que url_whatsapp()."""
     consulta = urlencode(
         {
             "phone": WHATSAPP_NUMERO,
@@ -77,6 +78,7 @@ def _enlace_whatsapp_ventas(ref: str) -> str:
             "type": "phone_number",
             "app_absent": "0",
             "utm_source": "madybot",
+            "utm_content": motivo,
         },
         quote_via=quote,
     )
