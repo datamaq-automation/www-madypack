@@ -74,17 +74,27 @@ def _preparar(ruta: Path) -> None:
     _modo_privado(ruta)  # 0600 con datos personales, y también el -wal y el -shm
     with closing(_conectar(ruta)) as con:
         con.execute("PRAGMA journal_mode = WAL")
-        with con:
-            con.executescript(_ESQUEMA)
-            _agregar_actualizado_en(con)
+        con.executescript(_ESQUEMA)
+        _migrar(con)
 
 
-def _agregar_actualizado_en(con: sqlite3.Connection) -> None:
-    """Migración: las tablas creadas antes de T9b (staging) no tienen la columna de fecha."""
-    for tabla in (*TABLAS_DATOS, TABLA_ESTADO):
-        columnas = {fila[1] for fila in con.execute(f"PRAGMA table_info({tabla})")}
-        if "actualizado_en" not in columnas:
-            con.execute(f"ALTER TABLE {tabla} ADD COLUMN actualizado_en TEXT NOT NULL DEFAULT ''")
+def _migrar(con: sqlite3.Connection) -> None:
+    """Agrega `actualizado_en` a las tablas creadas antes (staging). Dos workers arrancan a la vez:
+    la migración va en una transacción `BEGIN IMMEDIATE`, así que el segundo espera al primero y
+    vuelve a mirar las columnas con el lock tomado (si no, intenta agregar la columna dos veces)."""
+    con.isolation_level = None
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        for tabla in (*TABLAS_DATOS, TABLA_ESTADO):
+            columnas = {fila[1] for fila in con.execute(f"PRAGMA table_info({tabla})")}
+            if "actualizado_en" not in columnas:
+                con.execute(
+                    f"ALTER TABLE {tabla} ADD COLUMN actualizado_en TEXT NOT NULL DEFAULT ''"
+                )
+    except sqlite3.Error:
+        con.execute("ROLLBACK")
+        raise
+    con.execute("COMMIT")  # la conexión es solo de arranque: se cierra después
 
 
 class EstadoChatwootSQLite:
