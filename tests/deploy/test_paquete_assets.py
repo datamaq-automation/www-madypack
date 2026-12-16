@@ -119,3 +119,11 @@ def test_el_paquete_real_del_repo_trae_los_assets(tmp_path: Path) -> None:
     miembros = _miembros(tar_gz)
     for requerido in REQUERIDOS:
         assert requerido in miembros, requerido
+
+
+def test_la_puerta_de_staging_busca_el_paquete_en_todas_las_corridas_verdes() -> None:
+    """El paquete sale de la corrida de push; una corrida de pull_request verde puede venir primero
+    sin artefacto. La puerta no debe quedarse con la primera corrida (.[0])."""
+    texto = (RAIZ / ".github/workflows/desplegar-staging.yml").read_text(encoding="utf-8")
+    assert "for run_id in $runs_verdes" in texto
+    assert ".[0]" not in texto
