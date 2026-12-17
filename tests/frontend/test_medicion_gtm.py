@@ -190,7 +190,7 @@ def test_el_bloque_inline_corta_antes_de_registrar_un_fallo() -> None:
     assert "if (!(data && data.ok))" in envio
     assert envio.index("if (!(data && data.ok))") < envio.index("track('pedido', {")
     assert "primero.focus();" in arranque
-    assert "if (verificacion && !verificacion.lista())" in arranque
+    assert "estadoVerificacion === 'cargando'" in arranque
 
 
 def test_por_defecto_el_sitio_no_envia_directo_y_GTM_recibe_el_evento(tmp_path: Path) -> None:
