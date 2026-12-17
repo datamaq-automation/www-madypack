@@ -67,15 +67,6 @@ _BUSCADORES_REFERRER: Final = {
 _REDES_REFERRER: Final = {"facebook.com": "facebook", "instagram.com": "instagram"}
 
 
-@dataclass(frozen=True, slots=True)
-class Atribucion:
-    fuente: str = ""
-    medio: str = ""
-    campana: str = ""
-    pagina_entrada: str = ""
-    gclid: str = ""
-
-
 CANALES: Final[tuple[str, ...]] = ("google_ads", "meta", "ia", "organico", "directo", "otro")
 
 META_FUENTES: Final = frozenset(

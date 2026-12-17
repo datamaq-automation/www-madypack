@@ -10,9 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final, Literal
 
-from application.cotizaciones.dtos import (
-    Registro,
-)
+from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.services import dia_de_negocio, vencimientos
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 from infrastructure.sqlite import esquema

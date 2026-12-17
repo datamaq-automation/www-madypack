@@ -16,7 +16,7 @@ from typing import cast
 
 import pytest
 
-from application.cotizaciones.dtos import Registro
+from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.services import dia_de_ayer
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 from infrastructure.operacion.exportar_cotizaciones import (
@@ -339,7 +339,7 @@ def test_fecha_y_ayer_juntos_son_error_de_uso(
 
 def test_el_export_cuenta_cada_cotizacion_en_su_canal(tmp_path: Path) -> None:
     """Pipeline completo: la fila guardada con su origen aparece en el canal que le corresponde."""
-    from domain.cotizaciones.value_objects import Atribucion
+    from domain.cotizaciones.entities import Atribucion
 
     ruta = tmp_path / "canales.db"
     repo = RepositorioSQLite(ruta)

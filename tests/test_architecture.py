@@ -639,8 +639,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     ),
     "sufijo_dto": frozenset(
         {
-            "src/application/cotizaciones/dtos/cotizacion.py:Mensaje",
-            "src/application/cotizaciones/dtos/cotizacion.py:Registro",
             "src/application/cotizaciones/dtos/cotizacion.py:Resultado",
         }
     ),

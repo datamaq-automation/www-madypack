@@ -11,10 +11,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
-from application.cotizaciones.dtos import Registro, TipoEnvio
 from application.cotizaciones.gateways import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
 from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
 from application.cotizaciones.use_cases.envio_mails import confirmacion_permitida
+from domain.cotizaciones.entities import Registro, TipoEnvio
 
 log = logging.getLogger("cotizaciones.reenvio")
 

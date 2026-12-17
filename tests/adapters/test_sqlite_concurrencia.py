@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from application.cotizaciones.dtos import Registro
+from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from infrastructure.sqlite.utiles import _con_reintento_si_bloqueada

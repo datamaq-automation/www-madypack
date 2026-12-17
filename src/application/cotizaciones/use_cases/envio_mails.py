@@ -13,7 +13,6 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
-from application.cotizaciones.dtos import Mensaje, Registro
 from application.cotizaciones.gateways import (
     Correo,
     ErrorDeEnvio,
@@ -21,6 +20,7 @@ from application.cotizaciones.gateways import (
     RepositorioCotizaciones,
 )
 from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
+from domain.cotizaciones.entities import Mensaje, Registro
 
 if TYPE_CHECKING:
     from application.cotizaciones.use_cases.registrar_cotizacion import Politica

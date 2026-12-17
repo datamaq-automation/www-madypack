@@ -7,7 +7,6 @@ from datetime import timedelta
 
 import pytest
 
-from application.cotizaciones.dtos import Mensaje
 from application.cotizaciones.gateways import Correo, ErrorDeEnvio
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
@@ -15,7 +14,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     RegistrarCotizacion,
 )
 from domain.catalogo.value_objects import MEDIDAS
-from domain.cotizaciones.value_objects import Atribucion
+from domain.cotizaciones.entities import Atribucion, Mensaje
 from tests.application.fakes import (
     CorreoEnMemoria,
     RelojFijo,
