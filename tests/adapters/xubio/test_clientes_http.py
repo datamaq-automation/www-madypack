@@ -8,7 +8,10 @@ from typing import Any
 
 import pytest
 
-from adapters.cotizaciones.gateways.xubio.clientes_http import ClientesXubioHttp, ErrorClientesXubio
+from adapters.cotizaciones.gateways.xubio.clientes_http import (
+    ClientesXubioHttpGateway,
+    ErrorClientesXubio,
+)
 from application.cotizaciones.use_cases.clientes_presupuestos import Cliente
 
 
@@ -37,7 +40,9 @@ def _pagina(registros: list[dict[str, Any]], total: int) -> dict[str, Any]:
     }
 
 
-def _cliente_con_paginas(paginas: list[dict[str, Any]]) -> tuple[ClientesXubioHttp, list[str]]:
+def _cliente_con_paginas(
+    paginas: list[dict[str, Any]],
+) -> tuple[ClientesXubioHttpGateway, list[str]]:
     urls: list[str] = []
     cola = list(paginas)
 
@@ -45,7 +50,9 @@ def _cliente_con_paginas(paginas: list[dict[str, Any]]) -> tuple[ClientesXubioHt
         urls.append(pedido.full_url)
         return _Respuesta(cola.pop(0))
 
-    return ClientesXubioHttp("http://replica.local", "token-prueba", limite=2, abrir=abrir), urls
+    return ClientesXubioHttpGateway(
+        "http://replica.local", "token-prueba", limite=2, abrir=abrir
+    ), urls
 
 
 def test_encuentra_el_cliente_por_cuit_y_devuelve_su_id() -> None:
@@ -91,7 +98,7 @@ def test_un_401_no_muestra_el_token() -> None:
         error = urllib.error.HTTPError("http://x", 401, "m", {}, io.BytesIO(b"{}"))  # type: ignore[arg-type]
         raise error
 
-    cliente = ClientesXubioHttp("http://replica.local", "token-secreto", abrir=abrir)
+    cliente = ClientesXubioHttpGateway("http://replica.local", "token-secreto", abrir=abrir)
     with pytest.raises(ErrorClientesXubio) as info:
         cliente.buscar("20-11111111-1")
     assert "token-secreto" not in str(info.value)

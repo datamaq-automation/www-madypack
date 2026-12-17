@@ -101,7 +101,7 @@ EXCEPCIONES_NOMBRADAS: dict[str, str] = {
     ),
     (
         "adapters/cotizaciones/gateways/xubio/"
-        "clientes_presupuestos_memoria.py:ClientesEnMemoria.buscar"
+        "clientes_presupuestos_memoria.py:ClientesMemoriaGateway.buscar"
     ): ("consulta por identificación del puerto de clientes"),
     "adapters/precios/gateways/valores_lista.py:ValoresMemoriaGateway.contenido": (
         "consulta por clave del puerto de valores de la lista"

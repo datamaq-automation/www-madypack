@@ -69,7 +69,7 @@ class PresupuestoParaXubio:
     maestros: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
 
-class PresupuestosXubioHttp:
+class PresupuestosXubioHttpGateway:
     def __init__(
         self,
         base_url: str,

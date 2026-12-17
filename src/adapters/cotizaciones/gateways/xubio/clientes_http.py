@@ -36,7 +36,7 @@ class ErrorClientesXubio(RuntimeError):
     """La lectura de clientes falló. Nunca muestra el token ni el cuerpo de la respuesta."""
 
 
-class ClientesXubioHttp:
+class ClientesXubioHttpGateway:
     def __init__(
         self,
         base_url: str,

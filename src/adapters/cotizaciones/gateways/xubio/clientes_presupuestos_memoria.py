@@ -6,7 +6,7 @@ from __future__ import annotations
 from application.cotizaciones.use_cases.clientes_presupuestos import Cliente, Presupuesto
 
 
-class ClientesEnMemoria:
+class ClientesMemoriaGateway:
     def __init__(self) -> None:
         self._por_id: dict[str, Cliente] = {}
         self._id_por_identificacion: dict[str, str] = {}
@@ -23,7 +23,7 @@ class ClientesEnMemoria:
         return self._id_por_identificacion.get(identificacion)
 
 
-class PresupuestosEnMemoria:
+class PresupuestosMemoriaGateway:
     """Idempotente por referencia: repetir la misma referencia devuelve el mismo id.
 
     Con la misma referencia y otro contenido es un conflicto: no se reemplaza nada.

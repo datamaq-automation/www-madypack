@@ -16,7 +16,7 @@ from adapters.cotizaciones.gateways.xubio.presupuestos_http import (
     LineaParaXubio,
     MaestroFaltante,
     PresupuestoParaXubio,
-    PresupuestosXubioHttp,
+    PresupuestosXubioHttpGateway,
     ProductoParaPresupuesto,
 )
 
@@ -66,7 +66,7 @@ class _Respuesta:
 
 def _cliente(
     respuesta: Any = None, error: int | None = None
-) -> tuple[PresupuestosXubioHttp, list[dict[str, Any]]]:
+) -> tuple[PresupuestosXubioHttpGateway, list[dict[str, Any]]]:
     enviados: list[dict[str, Any]] = []
 
     def abrir(pedido: Any, timeout: float) -> Any:
@@ -75,7 +75,7 @@ def _cliente(
             raise urllib.error.HTTPError("http://x", error, "m", {}, io.BytesIO(b"{}"))  # type: ignore[arg-type]
         return _Respuesta(respuesta or {"externalId": "sim-presup-1"})
 
-    adaptador = PresupuestosXubioHttp(
+    adaptador = PresupuestosXubioHttpGateway(
         "http://replica.local",
         "token-prueba",
         escrituras_prueba=True,
@@ -86,7 +86,7 @@ def _cliente(
 
 
 def test_sin_la_flag_no_envia_nada() -> None:
-    adaptador = PresupuestosXubioHttp(
+    adaptador = PresupuestosXubioHttpGateway(
         "http://replica.local",
         "t",
         escrituras_prueba=False,
@@ -173,7 +173,7 @@ def test_los_errores_de_la_replica_se_nombran_sin_mostrar_el_cuerpo(
 
 def test_un_maestro_sin_id_o_inexistente_no_envia_un_dato_inventado() -> None:
     tabla = {**MAESTROS, "depósito": {"id": None, "nombre": "x"}}
-    adaptador = PresupuestosXubioHttp(
+    adaptador = PresupuestosXubioHttpGateway(
         "http://replica.local",
         "t",
         escrituras_prueba=True,
@@ -197,7 +197,7 @@ def test_un_producto_sin_productoid_falla_antes_de_enviar() -> None:
 
 def test_un_maestro_sin_los_campos_de_provincia_falla_con_el_nombre_del_faltante() -> None:
     tabla = {**MAESTROS, "provincia": {"provincia_id": 6, "codigo": "SIM-PV"}}
-    adaptador = PresupuestosXubioHttp(
+    adaptador = PresupuestosXubioHttpGateway(
         "http://replica.local",
         "t",
         escrituras_prueba=True,

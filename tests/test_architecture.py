@@ -619,13 +619,9 @@ DESVIOS: dict[str, frozenset[str]] = {
         {
             "src/adapters/costeo/gateways/gastos_xubio.py:NoAutorizado",
             "src/adapters/cotizaciones/gateways/xubio/clientes_http.py:ClienteLeido",
-            "src/adapters/cotizaciones/gateways/xubio/clientes_http.py:ClientesXubioHttp",
-            "src/adapters/cotizaciones/gateways/xubio/clientes_presupuestos_memoria.py:ClientesEnMemoria",
-            "src/adapters/cotizaciones/gateways/xubio/clientes_presupuestos_memoria.py:PresupuestosEnMemoria",
             "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:LineaParaXubio",
             "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:MaestroFaltante",
             "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:PresupuestoParaXubio",
-            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:PresupuestosXubioHttp",
             "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:ProductoParaPresupuesto",
             "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:Supuestos",
         }
