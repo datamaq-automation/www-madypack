@@ -11,6 +11,19 @@ from infrastructure.cli import generar_sitio as cli
 from infrastructure.plantillas import entorno, sitio
 from tests.catalogo.vigente import CATALOGO
 
+HOME_MINIMO = """\
+meta:
+  title: "Título de prueba | MadyPack"
+  description: "Pedido mínimo {cantidad_minima} unidades."
+  url: "https://madypack.com.ar/"
+  og_title: "MadyPack · Prueba"
+  og_description: "Descripción de prueba."
+"""
+
+
+def _escribir_home(tmp_path: Path, contenido: str = HOME_MINIMO) -> None:
+    (tmp_path / "home.yaml").write_text(contenido, encoding="utf-8")
+
 
 def test_renderiza_plantilla_hija_sobre_base(tmp_path: Path) -> None:
     plantillas = tmp_path / "templates"
@@ -49,7 +62,16 @@ def test_pagina_y_generar_todas(tmp_path: Path) -> None:
 def test_base_html_j2_existe_y_es_valida() -> None:
     html = entorno.renderizar(
         "site/base.html.j2",
-        {"plantilla_origen": "site/base.html.j2"},
+        {
+            "plantilla_origen": "site/base.html.j2",
+            "meta": {
+                "title": "Título de prueba | MadyPack",
+                "description": "Descripción de prueba.",
+                "url": "https://madypack.com.ar/",
+                "og_title": "MadyPack · Prueba",
+                "og_description": "Descripción de prueba.",
+            },
+        },
         globales=sitio.globales_del_sitio(),
     )
     assert "<!DOCTYPE html>" in html
@@ -70,6 +92,7 @@ def test_una_tarjeta_con_un_dato_fuera_de_catalogo_no_se_genera(tmp_path: Path) 
     (tmp_path / "catalog-cards.yaml").write_text(
         "tarjetas:\n  - {papel: Papel inventado, manija: Con manija, logo: ''}\n", encoding="utf-8"
     )
+    _escribir_home(tmp_path)
     with pytest.raises(ValueError, match="papel fuera de catálogo"):
         sitio.cargar_datos_inicio(tmp_path)
 
@@ -78,5 +101,6 @@ def test_las_preguntas_toman_el_minimo_del_catalogo(tmp_path: Path) -> None:
     (tmp_path / "faq.yaml").write_text(
         "preguntas:\n  - {pregunta: a, respuesta: 'Desde {cantidad_minima}.'}\n", encoding="utf-8"
     )
+    _escribir_home(tmp_path)
     minimo = sitio.miles(CATALOGO.cantidad_minima)
     assert sitio.cargar_datos_inicio(tmp_path)["preguntas"][0]["respuesta"] == f"Desde {minimo}."
