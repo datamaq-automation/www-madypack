@@ -16,6 +16,7 @@ from infrastructure.composicion.costo_sku import (
     precio_neto,
     precios_por_sku,
 )
+from tests.catalogo.vigente import CATALOGO
 
 PAPEL = "Kraft marrón"
 MEDIDA = "12,5 x 8 x 19 cm"
@@ -85,7 +86,9 @@ def test_un_piso_mayor_que_el_techo_se_rechaza() -> None:
 
 def test_la_lista_tiene_las_88_combinaciones_y_todas_pendientes_sin_costos() -> None:
     precios = precios_por_sku(
-        CostosDeBolsa(base={}, manijas=None, impresion=None, descartables={}), parametros=None
+        CostosDeBolsa(base={}, manijas=None, impresion=None, descartables={}),
+        parametros=None,
+        catalogo=CATALOGO,
     )
     assert len(precios) == 88
     assert all(valor is None for valor in precios.values())
@@ -93,7 +96,7 @@ def test_la_lista_tiene_las_88_combinaciones_y_todas_pendientes_sin_costos() -> 
 
 def test_con_costos_y_margen_la_lista_calcula_precios() -> None:
     costos = _costos(base={(PAPEL, MEDIDA, 100): Decimal("10")})
-    precios = precios_por_sku(costos, MARGEN)
+    precios = precios_por_sku(costos, MARGEN, CATALOGO)
     assert precios["120819M100SML"] == Decimal("13.00")
     assert precios["120819M100CMI"] == Decimal("23.40")
     assert sum(1 for v in precios.values() if v is None) > 0

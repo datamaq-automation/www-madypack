@@ -22,6 +22,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
 from adapters.costeo.gateways.config_mysql import conectar, desde_entorno
 from application.precios.use_cases.lista_intercambio import generar_lista
 from application.precios.use_cases.valores_de_lista import (
@@ -66,13 +67,16 @@ def main(argv: list[str] | None = None) -> int:
 
 def _generar(args: argparse.Namespace, repositorio: ValoresRepository | None) -> int:
     try:
+        catalogo = YamlCatalogoGateway().cargar()
         fuente = armar_fuente(repositorio, args.valores_yaml)
-        valores = leer_valores_de_lista(fuente, args.vigencia_desde)
+        valores = leer_valores_de_lista(fuente, args.vigencia_desde, catalogo)
         costos, margen = a_costos_y_margen(valores)
     except ValueError as error:  # los mensajes nombran la clave o el parámetro, nunca el valor
         print(f"lista_intercambio: {error}", file=sys.stderr)
         return 1
-    precios: dict[str, Decimal | None] = precios_por_sku(costos, parametros=margen)
+    precios: dict[str, Decimal | None] = precios_por_sku(
+        costos, parametros=margen, catalogo=catalogo
+    )
     precios[CARGO] = None
     try:
         resultado = generar_lista(

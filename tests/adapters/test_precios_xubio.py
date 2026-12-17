@@ -16,11 +16,11 @@ from adapters.cotizaciones.gateways.precios.precios_xubio import (
     ErrorListaPrecios,
     PreciosXubioGateway,
 )
-from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad
 from domain.cotizaciones.ports import FuentePreciosGateway
+from tests.catalogo.vigente import CATALOGO
 
-A, B = list(todas_las_combinaciones())[:2]
+A, B = list(CATALOGO.combinaciones())[:2]
 LISTA = {
     "moneda": "ARS",
     "iva": 21,

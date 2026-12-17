@@ -21,9 +21,10 @@ from application.precios.use_cases.valores_de_lista import (
     leer_valores_de_lista,
     version_de_valores,
 )
+from tests.catalogo.vigente import CATALOGO
 
 FECHA = date(2026, 12, 1)
-TERNAS = list(bases_del_catalogo())
+TERNAS = list(bases_del_catalogo(CATALOGO))
 PRIMERA = TERNAS[0]
 
 
@@ -32,7 +33,7 @@ def test_las_ternas_del_catalogo_no_se_repiten() -> None:
 
 
 def test_sin_valores_todo_queda_pendiente_y_nunca_en_cero() -> None:
-    valores = leer_valores_de_lista(ValoresMemoriaGateway(), FECHA)
+    valores = leer_valores_de_lista(ValoresMemoriaGateway(), FECHA, CATALOGO)
     assert set(valores.base) == set(TERNAS)
     assert all(costo is None for costo in valores.base.values())
     assert valores.manijas is None and valores.impresion is None and valores.margen is None
@@ -50,7 +51,7 @@ def test_lee_costos_y_margen_cargados() -> None:
             CLAVE_MARGEN_TECHO: "0.3",
         }
     )
-    valores = leer_valores_de_lista(fuente, FECHA)
+    valores = leer_valores_de_lista(fuente, FECHA, CATALOGO)
     assert valores.base[PRIMERA] == Decimal("12.5")
     assert valores.manijas == Decimal("3") and valores.impresion == Decimal("5")
     assert valores.margen == MargenDeLista(Decimal("0.2"), Decimal("0.1"), Decimal("0.3"))
@@ -59,21 +60,21 @@ def test_lee_costos_y_margen_cargados() -> None:
 
 def test_el_margen_queda_pendiente_si_falta_el_piso_o_el_techo() -> None:
     fuente = ValoresMemoriaGateway({CLAVE_MARGEN: "0.2", CLAVE_MARGEN_TECHO: "0.3"})
-    assert leer_valores_de_lista(fuente, FECHA).margen is None
+    assert leer_valores_de_lista(fuente, FECHA, CATALOGO).margen is None
 
 
 @pytest.mark.parametrize("contenido", ["doce", "-1", "NaN", "Infinity"])
 def test_un_valor_invalido_es_error_y_el_mensaje_no_muestra_el_valor(contenido: str) -> None:
     fuente = ValoresMemoriaGateway({CLAVE_MANIJAS: contenido})
     with pytest.raises(ValorDeListaInvalido, match=CLAVE_MANIJAS) as error:
-        leer_valores_de_lista(fuente, FECHA)
+        leer_valores_de_lista(fuente, FECHA, CATALOGO)
     assert contenido not in str(error.value)
 
 
 def test_el_respaldo_completa_solo_lo_que_falta_en_la_principal() -> None:
     principal = ValoresMemoriaGateway({CLAVE_MANIJAS: "3"})
     respaldo = ValoresMemoriaGateway({CLAVE_MANIJAS: "99", CLAVE_IMPRESION: "5"})
-    valores = leer_valores_de_lista(ConRespaldo(principal, respaldo), FECHA)
+    valores = leer_valores_de_lista(ConRespaldo(principal, respaldo), FECHA, CATALOGO)
     assert valores.manijas == Decimal("3")
     assert valores.impresion == Decimal("5")
 
@@ -111,7 +112,7 @@ def _con_manijas(valor: str) -> ValoresMemoriaGateway:
 
 
 def _version(fuente: ValoresMemoriaGateway, fecha: date = FECHA) -> str:
-    return version_de_valores(leer_valores_de_lista(fuente, fecha), fecha)
+    return version_de_valores(leer_valores_de_lista(fuente, fecha, CATALOGO), fecha)
 
 
 def test_sin_valores_la_version_es_pendiente() -> None:

@@ -14,10 +14,9 @@ from application.costeo.use_cases.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,
 )
-from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Combinacion, Medida
 from domain.costeo.services import Costeador
-from tests.catalogo.vigente import LIMITES, PAPELES
+from tests.catalogo.vigente import CATALOGO, LIMITES, PAPELES
 
 DATOS: dict[str, Any] = {
     "solapa_cm": "3",
@@ -73,7 +72,7 @@ def test_el_formato_sale_de_la_medida_del_catalogo_y_el_ancho_12_pasa_a_12_5() -
 
 def test_las_80_combinaciones_se_pueden_costear_con_todos_los_parametros() -> None:
     costo = _costo()
-    costos = [costo.costo_variable(c, 1000) for c in todas_las_combinaciones()]
+    costos = [costo.costo_variable(c, 1000) for c in CATALOGO.combinaciones()]
     assert len(costos) == 88 and all(c is not None and c > 0 for c in costos)
 
 

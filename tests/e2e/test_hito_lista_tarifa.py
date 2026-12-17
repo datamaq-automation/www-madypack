@@ -17,6 +17,7 @@ from domain.precios.services import gramaje_de_combinacion
 from infrastructure.composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen, precios_por_sku
 from infrastructure.fastapi.ip_cliente import IpConfig
 from infrastructure.fastapi.routers.cotizaciones import crear_router
+from tests.catalogo.vigente import CATALOGO
 
 
 def test_la_lista_completa_de_88_skus_sale_simulada_y_valida() -> None:
@@ -26,7 +27,7 @@ def test_la_lista_completa_de_88_skus_sale_simulada_y_valida() -> None:
     }
     costos = CostosDeBolsa(base=base, manijas=Decimal("3"), impresion=Decimal("5"), descartables={})
     margen = ParametrosDeMargen(margen=Decimal("0"), piso=Decimal("0"), techo=Decimal("0.30"))
-    precios = precios_por_sku(costos, margen)
+    precios = precios_por_sku(costos, margen, CATALOGO)
     assert len(precios) == 88
     assert all(valor is not None and valor > 0 for valor in precios.values())
 
