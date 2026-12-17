@@ -49,12 +49,12 @@ El plan no pide cambiar ningún valor que no esté ya en las plantillas de `depl
 | `MADY_META_PIXEL` | `323105700566871` | instalar.env | **no se carga en el sitio** (diseño vigente): Meta se configura en GTM-WGDHKRW8 |
 | `MADY_GOOGLE_ADS` | `AW-18011221976` | instalar.env | **no se carga en el sitio** (diseño vigente): las conversiones de Ads se disparan desde GTM-WGDHKRW8 |
 | `MADY_ADS_CONVERSION` / `MADY_ADS_CONVERSION_FORMULARIO` | etiquetas de conversión de WhatsApp y del formulario | instalar.env | ya activas (DevOps, 11/11: definidas con valor, solo nombres verificados) |
-| `MADY_GTM` | `GTM-WGDHKRW8` | instalar.env | **única vía de medición del sitio** (`gtm` en el `medicion-config.js` publicado). Es el contenedor que carga GA4, Ads y Meta |
+| `MADY_GTM` | `GTM-WGDHKRW8` | instalar.env | **única vía de medición del sitio** (`gtm` en el `medicion-config.js` publicado). Es el contenedor que carga GA4, Ads y Meta. En la plantilla `deploy/instalar.env.produccion.ejemplo` queda comentada: `test_medicion_de_produccion_es_solo_gtm` exige que GTM esté comentada en la plantilla |
 | `MADY_CLARITY` | comentada | instalar.env | fuera de este release |
 | `MADY_RAMA` / `MADY_CONSOLA` | `main` / `0` | instalar.env | ya en la plantilla |
 
 Medición (diseño vigente): GTM es la única vía de medición del sitio. El contenedor `GTM-WGDHKRW8` carga GA4, Google Ads y Meta; el sitio no carga esas etiquetas directas, porque duplicarían eventos. Verificado el 17/12 con GET público: `medicion-config.js` trae solo `gtm`. Clarity queda fuera de este release.
-La plantilla `deploy/instalar.env.produccion.ejemplo` refleja este diseño: `MADY_GTM` activa y GA4, Meta y Ads comentados.
+La plantilla `deploy/instalar.env.produccion.ejemplo` refleja este diseño: GA4, Meta, Ads y GTM comentados, como exige el test `test_medicion_de_produccion_es_solo_gtm`.
 
 ## 3. Esquema y datos
 
