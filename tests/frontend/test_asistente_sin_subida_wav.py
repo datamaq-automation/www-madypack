@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-PLANTILLA = (RAIZ / "templates/sitio/sections/asistente.html.j2").read_text(encoding="utf-8")
+PLANTILLA = (RAIZ / "templates/site/sections/assistant.html.j2").read_text(encoding="utf-8")
 INDEX = (RAIZ / "public/index.html").read_text(encoding="utf-8")
 
 

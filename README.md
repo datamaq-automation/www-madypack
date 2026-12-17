@@ -9,7 +9,7 @@ Sitio estático y backend FastAPI del formulario de cotización.
 public/          sitio publicado; los .html se generan desde templates/
 templates/       plantillas Jinja2 del sitio
 static/          CSS, JavaScript, fuentes e imágenes
-content/, data/  textos y datos del sitio
+data/             textos y datos del sitio
 src/             backend: domain, application, adapters, infrastructure
 tests/           pruebas
 requirements/    dependencias fijadas

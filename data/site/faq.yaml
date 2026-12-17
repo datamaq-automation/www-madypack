@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Única fuente de verdad para las FAQ visibles y el JSON-LD FAQPage.
-# {cantidad_minima} se reemplaza por el valor de data/catalogo.yaml.
+# {cantidad_minima} se reemplaza por el valor de data/catalog.yaml.
 preguntas:
   - pregunta: "¿Cuál es el pedido mínimo?"
     respuesta: "El pedido mínimo es de {cantidad_minima} unidades."

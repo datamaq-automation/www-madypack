@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Preguntas frecuentes del asistente (SPEC 20, §5).
 # Cada entrada define un id y las formas en que un cliente la consulta.
-# La respuesta visible sale de textos.yaml bajo la clave «faq_<id>».
+# La respuesta visible sale de texts.yaml bajo la clave «faq_<id>».
 umbral: 0.35
 preguntas:
   - id: pedido_minimo
