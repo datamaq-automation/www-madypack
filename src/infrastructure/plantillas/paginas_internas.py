@@ -40,6 +40,8 @@ class PaginaInterna:
     parrafos: tuple[str, ...]
     preguntas: tuple[dict[str, str], ...] = ()
     preseleccion: Mapping[str, str] | None = field(default=None)
+    # Texto del enlace desde la portada. None: la portada no enlaza a esta página.
+    en_portada: str | None = None
 
     @property
     def archivo(self) -> str:
@@ -94,6 +96,23 @@ def _preseleccion(valor: Any, ruta: Path, catalogo: Catalogo) -> Mapping[str, st
     return tarjeta
 
 
+def _en_portada(valor: Any, ruta: Path) -> str | None:
+    if valor is None:
+        return None
+    if not isinstance(valor, str) or not valor.strip():
+        raise ValueError(f"en_portada en {ruta} debe ser el texto del enlace")
+    return valor
+
+
+def enlaces_en_portada(paginas: list[PaginaInterna]) -> list[dict[str, str]]:
+    """Enlaces de la portada: solo de las páginas publicadas que lo piden en su YAML."""
+    return [
+        {"href": "/" + p.archivo, "texto": p.en_portada}
+        for p in paginas
+        if p.publicada and p.en_portada
+    ]
+
+
 def leer_pagina(ruta: Path, catalogo: Catalogo) -> PaginaInterna:
     """Lee y valida un YAML de página. Un error nombra el archivo y el dato."""
     datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
@@ -119,6 +138,7 @@ def leer_pagina(ruta: Path, catalogo: Catalogo) -> PaginaInterna:
         parrafos=_lista_de_textos(datos.get("parrafos"), ruta, "parrafos"),
         preguntas=_preguntas(datos.get("preguntas"), ruta),
         preseleccion=_preseleccion(datos.get("preseleccion"), ruta, catalogo),
+        en_portada=_en_portada(datos.get("en_portada"), ruta),
     )
 
 

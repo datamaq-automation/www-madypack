@@ -166,3 +166,36 @@ def test_el_pedido_lleva_page_location_en_la_lista_blanca_de_gtm() -> None:
     envio = (RAIZ_JS / "cotizacion" / "envio.js").read_text(encoding="utf-8")
     assert "'page_location'" in valor
     assert "page_location: location.origin + location.pathname" in envio
+
+
+def test_el_enlace_a_la_portada_solo_sale_si_la_pagina_esta_publicada_y_lo_pide(
+    tmp_path: Path,
+) -> None:
+    carpeta = tmp_path / "pages"
+    _escribir(carpeta, _pagina(publicada=False, en_portada="Bolsas de prueba"))
+    assert pi.enlaces_en_portada(pi.cargar_paginas(carpeta)) == []
+    _escribir(carpeta, _pagina(publicada=True, en_portada="Bolsas de prueba"))
+    enlaces = pi.enlaces_en_portada(pi.cargar_paginas(carpeta))
+    assert enlaces == [{"href": "/bolsas-de-prueba.html", "texto": "Bolsas de prueba"}]
+
+
+def test_sin_en_portada_la_pagina_no_enlaza_desde_la_portada(tmp_path: Path) -> None:
+    carpeta = tmp_path / "pages"
+    _escribir(carpeta, _pagina(publicada=True))
+    assert pi.enlaces_en_portada(pi.cargar_paginas(carpeta)) == []
+
+
+def test_en_portada_vacio_falla_con_el_archivo(tmp_path: Path) -> None:
+    carpeta = tmp_path / "pages"
+    _escribir(carpeta, _pagina(publicada=True, en_portada="  "))
+    with pytest.raises(ValueError, match="en_portada"):
+        pi.cargar_paginas(carpeta)
+
+
+def test_la_portada_con_enlaces_muestra_la_seccion_y_sin_enlaces_no() -> None:
+    enlaces = [{"href": "/bolsas-de-prueba.html", "texto": "Bolsas de prueba"}]
+    con = sitio.renderizar_pagina(generar_sitio._portada_con_enlaces(sitio.PAGINAS[0], enlaces))
+    assert 'href="/bolsas-de-prueba.html">Bolsas de prueba</a>' in con
+    assert "mp-page-links" in con
+    sin = sitio.renderizar_pagina(sitio.PAGINAS[0])
+    assert "mp-page-links" not in sin
