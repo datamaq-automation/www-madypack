@@ -72,15 +72,18 @@
 </script>
 
 {% from "site/components/faq.html.j2" import faq_jsonld -%}
+{% if preguntas | default([]) %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-{% for item in preguntas | default([]) %}{{ faq_jsonld(item) }}{% if not loop.last %},{% endif %}
+{% for item in preguntas %}{{ faq_jsonld(item) }}{% if not loop.last %},{% endif %}
 {% endfor %}  ]
 }
 </script>
+{% endif %}
+{% block datos_estructurados %}{% endblock %}
 
 <!-- Aplica el tema guardado antes de pintar (evita el parpadeo claro→oscuro) -->
 <script>
