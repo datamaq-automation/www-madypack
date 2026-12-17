@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import logging
 
-from application.cotizaciones.gateways import Reloj, RepositorioCotizaciones
+from application.cotizaciones.gateways import Reloj
+from domain.cotizaciones.repositories import CotizacionesRepository
 from domain.cotizaciones.services import canal_de
 
 log = logging.getLogger("cotizaciones")
@@ -18,7 +19,7 @@ _LARGO_MAXIMO = 200
 
 
 class ContarClicWhatsapp:
-    def __init__(self, repositorio: RepositorioCotizaciones, reloj: Reloj) -> None:
+    def __init__(self, repositorio: CotizacionesRepository, reloj: Reloj) -> None:
         self._repo = repositorio
         self._reloj = reloj
 

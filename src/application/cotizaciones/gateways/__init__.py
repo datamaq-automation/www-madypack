@@ -11,9 +11,6 @@ from application.cotizaciones.gateways.puertos import (
     Despachador as Despachador,
 )
 from application.cotizaciones.gateways.puertos import (
-    ErrorDeEnvio as ErrorDeEnvio,
-)
-from application.cotizaciones.gateways.puertos import (
     EstrategiaValor as EstrategiaValor,
 )
 from application.cotizaciones.gateways.puertos import (
@@ -24,9 +21,6 @@ from application.cotizaciones.gateways.puertos import (
 )
 from application.cotizaciones.gateways.puertos import (
     Reloj as Reloj,
-)
-from application.cotizaciones.gateways.puertos import (
-    RepositorioCotizaciones as RepositorioCotizaciones,
 )
 from application.cotizaciones.gateways.puertos import (
     VerificadorHumano as VerificadorHumano,

@@ -31,18 +31,13 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from application.cotizaciones.dtos import Resultado
-from application.cotizaciones.gateways import (
-    Correo,
-    Despachador,
-    Reloj,
-    RepositorioCotizaciones,
-    VerificadorHumano,
-)
+from application.cotizaciones.gateways import Correo, Despachador, Reloj, VerificadorHumano
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMails
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from domain.cotizaciones.entities import CanalEntrada, Registro
 from domain.cotizaciones.exceptions import ErroresDeValidacion
+from domain.cotizaciones.repositories import CotizacionesRepository
 from domain.cotizaciones.services import (
     ModoCta,
     atribucion_desde,
@@ -121,7 +116,7 @@ def _validar(entrada: Entrada, politica: Politica) -> Cotizacion:
 class RegistrarCotizacion:
     def __init__(
         self,
-        repositorio: RepositorioCotizaciones,
+        repositorio: CotizacionesRepository,
         correo: Correo | None,
         reloj: Reloj,
         hash_ip: Callable[[str], str],
