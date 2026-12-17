@@ -21,6 +21,7 @@ from application.cotizaciones.use_cases.reenviar_pendientes import (
 from domain.cotizaciones.ports import CorreoGateway
 from infrastructure.fastapi.app import construir_correo
 from infrastructure.operacion.reloj import RelojSistema
+from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from infrastructure.settings.config import Ajustes, cargar_ajustes
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 
@@ -70,6 +71,7 @@ def ejecutar_reenvio(
         lote,
         pausa,
         pausar,
+        renderizar_plantilla=renderizar_plantilla,
     ).execute(confirmar=True)
     return (1 if resumen.fallidos else 0), _texto(resumen)
 

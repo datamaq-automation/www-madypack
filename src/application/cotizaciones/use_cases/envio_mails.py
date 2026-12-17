@@ -13,7 +13,11 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
-from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
+from application.cotizaciones.mappers.mensajes import (
+    RenderizadorPlantilla,
+    mensaje_al_cliente,
+    mensaje_madypack,
+)
 from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Mensaje, Registro
 from domain.cotizaciones.exceptions import ErrorDeEnvio
@@ -54,12 +58,15 @@ class EnviadorDeMailsUseCase:
         correo: CorreoGateway | None,
         reloj: RelojGateway,
         politica: Politica,
+        *,
+        renderizar_plantilla: RenderizadorPlantilla | None = None,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
         self._reloj = reloj
         self._politica = politica
         self._espera = ESPERA_REINTENTO_SEG
+        self._renderizar = renderizar_plantilla
 
     def execute(self, registro: Registro) -> None:
         """Mail a MadyPack y, si salió, la confirmación al cliente. Corre en el despachador. Un
@@ -91,7 +98,8 @@ class EnviadorDeMailsUseCase:
         t0 = time.perf_counter()
         try:
             self._enviar_con_reintento(
-                self._correo, mensaje_madypack(registro, self._politica.destino)
+                self._correo,
+                mensaje_madypack(registro, self._politica.destino, renderizar=self._renderizar),
             )
         except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "mail", exito=False)
@@ -142,7 +150,9 @@ class EnviadorDeMailsUseCase:
             return
         t0 = time.perf_counter()
         try:
-            self._correo.enviar(mensaje_al_cliente(registro, self._politica.respuestas))
+            self._correo.enviar(
+                mensaje_al_cliente(registro, self._politica.respuestas, renderizar=self._renderizar)
+            )
         except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "confirmacion", exito=False)
             log.error(

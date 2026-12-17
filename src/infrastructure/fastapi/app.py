@@ -57,6 +57,7 @@ from infrastructure.fastapi.ip_cliente import IpConfig, parsear_redes
 from infrastructure.fastapi.routers.cotizaciones import crear_router
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.operacion.version import commit_desplegado
+from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
 from infrastructure.settings.logger import configurar_logging
 from infrastructure.sqlite.sqlite import RepositorioSQLite
@@ -269,6 +270,7 @@ def _caso(
         verificador=construir_verificador(ajustes),
         despachador=despachador,
         al_registrar=_espejar_formulario_chatwoot(ajustes),
+        renderizar_plantilla=renderizar_plantilla,
     )
 
 
