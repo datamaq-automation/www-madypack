@@ -1,7 +1,7 @@
 # Despliegue MANUAL a staging de www-madypack. Se dispara solo a mano (Actions → «desplegar a staging» → Run
 # workflow) y solo sobre la rama develop. El environment «staging» exige la aprobación del dueño antes de que
 # el job de despliegue tenga acceso a los secretos. Ver deploy/LEEME.md, «Despliegue a staging».
-# Producción no pasa por acá: sigue con el disparador local (scripts/desplegar-produccion.sh).
+# Producción no pasa por acá: tiene su propio flujo (desplegar-produccion.yml, desde el 14/12/2026).
 name: desplegar a staging
 
 on:
