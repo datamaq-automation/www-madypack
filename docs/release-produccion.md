@@ -1,6 +1,8 @@
 # Plan de release: develop → main (producción)
 
-Estado al 09/11/2026. Producción corre `main` en `5b20fcf`; `develop` está en `65fb361` (18 commits de
+**Versión vigente (17/12/2026):** producción corre `main` en `ca074d8` (release `2026-12-17`, PR #428, etiqueta `v2026.12.17`), desplegada por el dueño. **Versión anterior, para volver atrás:** `cc3b1de` (`v2026.12.14-2`).
+
+Histórico, estado al 09/11/2026. Producción corría `main` en `5b20fcf`; `develop` estaba en `65fb361` (18 commits de
 diferencia, 8 merges). Este documento es un plan: no ejecuta nada. El despliegue lo hace el dueño con
 `scripts/desplegar-produccion.sh` según `deploy/LEEME.md`, sección "Despliegue a producción". Cada paso que
 toca el servidor necesita OK previo del dueño.
@@ -95,7 +97,7 @@ Producción no tiene despliegue automático: el dueño lo dispara desde su PC.
 ## 5. Rollback
 
 - **Código:** `sudo /usr/local/sbin/madypack-install --revertir <COMMIT_ANTERIOR>` (DevOps, con sudo). El
-  instalador conserva los últimos `MADY_CONSERVAR` releases; el anterior es `5b20fcf` (confirmar con
+  instalador conserva los últimos `MADY_CONSERVAR` releases; la versión anterior a `ca074d8` es `cc3b1de` (confirmar con
   `ls /opt/apache/madypack/releases` antes).
 - **Base:** sin migraciones, el rollback no toca datos. Las cotizaciones guardadas con v2 siguen siendo válidas
   para v1.
