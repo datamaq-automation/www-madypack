@@ -10,7 +10,7 @@ from decimal import Decimal
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
@@ -44,10 +44,10 @@ class _RelojFijo:
         return self._momento
 
 
-def _cliente(secreto: str = "secreto-cw") -> tuple[TestClient, BuzonChatwootEnMemoria]:
+def _cliente(secreto: str = "secreto-cw") -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
     reloj = _RelojFijo(datetime(2026, 12, 15, 12, 0, tzinfo=UTC))
     conversar = Conversar(_RepoMemoria(), _CotizadorFijo(), reloj, faq=None)
-    buzon = BuzonChatwootEnMemoria()
+    buzon = BuzonChatwootMemoriaGateway()
     app = FastAPI()
     app.include_router(
         crear_router_asistente(

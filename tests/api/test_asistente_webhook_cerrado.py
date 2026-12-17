@@ -15,7 +15,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
@@ -56,7 +56,7 @@ def _cliente(secreto: str, con_chatwoot: bool) -> TestClient:
             conversar,
             lambda _r, _t: None,
             {"saludo": "Hola"},
-            chatwoot=BuzonChatwootEnMemoria() if con_chatwoot else None,
+            chatwoot=BuzonChatwootMemoriaGateway() if con_chatwoot else None,
             secreto_webhook=secreto,
         )
     )

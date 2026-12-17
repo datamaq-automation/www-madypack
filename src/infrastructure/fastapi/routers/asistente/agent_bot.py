@@ -33,8 +33,8 @@ from adapters.asistente.controllers.estados_bot import (
 )
 from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
 from adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
-from application.asistente.gateways.chatwoot import CanalChatwoot, ResponderAgentBot
 from application.asistente.use_cases.conversar import Conversar, Turno
+from domain.asistente.ports import CanalChatwoot, ResponderAgentBot
 
 log = logging.getLogger("asistente.agent_bot")
 

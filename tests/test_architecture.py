@@ -412,7 +412,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     "estructura_application": frozenset(
         {
             "src/application/asistente/gateways/__init__.py",
-            "src/application/asistente/gateways/chatwoot.py",
         }
     ),
     "estructura_adapters": frozenset(),

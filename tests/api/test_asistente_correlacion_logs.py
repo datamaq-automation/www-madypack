@@ -16,7 +16,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
@@ -51,10 +51,12 @@ class _Reloj:
 
 
 @pytest.fixture
-def cliente_y_buzon(caplog: pytest.LogCaptureFixture) -> tuple[TestClient, BuzonChatwootEnMemoria]:
+def cliente_y_buzon(
+    caplog: pytest.LogCaptureFixture,
+) -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
     caplog.set_level(logging.INFO, logger="asistente")
     conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None)
-    buzon = BuzonChatwootEnMemoria()
+    buzon = BuzonChatwootMemoriaGateway()
     app = FastAPI()
     app.include_router(
         crear_router_asistente(
@@ -65,7 +67,8 @@ def cliente_y_buzon(caplog: pytest.LogCaptureFixture) -> tuple[TestClient, Buzon
 
 
 def test_inicio_y_mensaje_del_widget_quedan_correlacionados_sin_texto(
-    cliente_y_buzon: tuple[TestClient, BuzonChatwootEnMemoria], caplog: pytest.LogCaptureFixture
+    cliente_y_buzon: tuple[TestClient, BuzonChatwootMemoriaGateway],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     cliente, buzon = cliente_y_buzon
     sesion_id = cliente.post("/api/asistente/conversaciones", json={"token": ""}).json()["id"]
@@ -80,7 +83,8 @@ def test_inicio_y_mensaje_del_widget_quedan_correlacionados_sin_texto(
 
 
 def test_webhook_de_bandeja_registra_conversacion_y_sesion_sin_texto(
-    cliente_y_buzon: tuple[TestClient, BuzonChatwootEnMemoria], caplog: pytest.LogCaptureFixture
+    cliente_y_buzon: tuple[TestClient, BuzonChatwootMemoriaGateway],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     cliente, buzon = cliente_y_buzon
     sesion_id = cliente.post("/api/asistente/conversaciones", json={"token": ""}).json()["id"]

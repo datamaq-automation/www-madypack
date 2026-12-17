@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from adapters.asistente.controllers.metricas import ContadoresController
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
@@ -86,7 +86,7 @@ def test_procesar_evento_suma_en_los_contadores_del_agent_bot() -> None:
     }
     motor: Any = None
     procesar_evento(
-        evento, motor, BuzonChatwootEnMemoria(), _Responder(), {}, _Notificador(), contadores=c
+        evento, motor, BuzonChatwootMemoriaGateway(), _Responder(), {}, _Notificador(), contadores=c
     )
     assert c.snapshot()["ignorados_por_motivo"] == {"ignorado_outgoing": 1}
 
@@ -99,7 +99,7 @@ def _app(metricas_token: str) -> TestClient:
             conversar,
             lambda _r, _t: None,
             {"saludo": "Hola"},
-            chatwoot=BuzonChatwootEnMemoria(),
+            chatwoot=BuzonChatwootMemoriaGateway(),
             secreto_webhook="s",
             metricas_token=metricas_token,
         )

@@ -13,8 +13,8 @@ from decimal import Decimal
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
 from adapters.asistente.gateways.faq_yaml import cargar_textos
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
@@ -89,8 +89,8 @@ def _evento(remota: str, **cambios: object) -> dict[str, object]:
     return base
 
 
-def _cliente(responder: _Responder) -> tuple[TestClient, BuzonChatwootEnMemoria]:
-    buzon = BuzonChatwootEnMemoria()
+def _cliente(responder: _Responder) -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
+    buzon = BuzonChatwootMemoriaGateway()
     app = FastAPI()
     app.include_router(
         crear_router_asistente(
@@ -148,7 +148,7 @@ def test_sin_secreto_el_endpoint_no_se_monta() -> None:
             _conversar(),
             lambda _r, _t: None,
             cargar_textos(),
-            chatwoot=BuzonChatwootEnMemoria(),
+            chatwoot=BuzonChatwootMemoriaGateway(),
             agente_bot=_Responder(),
             secreto_agent_bot="",
         )
@@ -158,7 +158,7 @@ def test_sin_secreto_el_endpoint_no_se_monta() -> None:
 
 def test_outgoing_y_mensajes_del_bot_se_ignoran() -> None:
     responder = _Responder()
-    buzon = BuzonChatwootEnMemoria()
+    buzon = BuzonChatwootMemoriaGateway()
     remota = buzon.iniciar_conversacion("sesion-x") or ""
     casos = [
         _evento(remota, message_type="outgoing"),
@@ -178,7 +178,7 @@ def test_conversacion_derivada_no_recibe_respuesta_del_bot() -> None:
         def estado_actual(self, _id: str) -> str:
             return "derivada"
 
-    buzon = BuzonChatwootEnMemoria()
+    buzon = BuzonChatwootMemoriaGateway()
     remota = buzon.iniciar_conversacion("sesion-x") or ""
     responder = _Responder()
     assert not procesar_evento(

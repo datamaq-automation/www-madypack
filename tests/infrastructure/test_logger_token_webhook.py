@@ -12,7 +12,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
@@ -95,7 +95,7 @@ def test_token_invalido_no_aparece_en_los_logs_propios(caplog: pytest.LogCapture
             conversar,
             lambda _r, _t: None,
             {"saludo": "Hola"},
-            chatwoot=BuzonChatwootEnMemoria(),
+            chatwoot=BuzonChatwootMemoriaGateway(),
             secreto_webhook=TOKEN,
         )
     )

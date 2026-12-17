@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from adapters.asistente.gateways.audio_wav import guardar_wav
 from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
 from application.asistente.gateways.espectro import extraer_mfcc
 from application.asistente.gateways.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha
 from application.asistente.gateways.sintesis import sintetizar_vocal
@@ -47,9 +47,9 @@ def _modelo_prueba() -> ClasificadorHMM:
 
 def _app_audio(
     tmp_path: Path, *, umbral: float = 0.65, con_chatwoot: bool = False
-) -> tuple[TestClient, BuzonChatwootEnMemoria]:
+) -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
     app = FastAPI()
-    buzon = BuzonChatwootEnMemoria()
+    buzon = BuzonChatwootMemoriaGateway()
     conversar = Conversar(RepoEnMemoria(), CotizadorFijo(Decimal("1000")), RelojFijo())
     textos = {
         "bienvenida": "Hola",

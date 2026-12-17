@@ -7,8 +7,8 @@ import logging
 
 from fastapi.responses import JSONResponse
 
-from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Conversar
+from domain.asistente.ports import CanalChatwoot
 
 log = logging.getLogger("asistente")
 

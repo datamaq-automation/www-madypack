@@ -10,7 +10,7 @@ from adapters.asistente.controllers.estados_bot import (
     EstadosBotController,
     EstadosBotMemoriaController,
 )
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
 from domain.asistente.value_objects import Respuesta
 from infrastructure.fastapi.routers.asistente.agent_bot import (
     ETIQUETA_WHATSAPP,
@@ -74,8 +74,8 @@ def _visitante(texto: str = "hola") -> dict[str, Any]:
     }
 
 
-def _entorno(turnos: list[_Turno]) -> tuple[_Motor, BuzonChatwootEnMemoria, _Responder]:
-    buzon = BuzonChatwootEnMemoria()
+def _entorno(turnos: list[_Turno]) -> tuple[_Motor, BuzonChatwootMemoriaGateway, _Responder]:
+    buzon = BuzonChatwootMemoriaGateway()
     buzon.iniciar_conversacion("sesion-1")
     return _Motor(turnos), buzon, _Responder()
 
@@ -86,7 +86,7 @@ def _politica() -> PoliticaWhatsApp:
 
 def _atender(
     motor: Any,
-    buzon: BuzonChatwootEnMemoria,
+    buzon: BuzonChatwootMemoriaGateway,
     responder: _Responder,
     estados: EstadosBotController,
     texto: str = "hola",
@@ -201,11 +201,11 @@ def test_agente_humano_silencia_la_conversacion_con_etiqueta() -> None:
 
 def _tras_reinicio(
     turnos: list[_Turno], etiquetas: frozenset[str] | None
-) -> tuple[_Motor, BuzonChatwootEnMemoria, _Responder]:
+) -> tuple[_Motor, BuzonChatwootMemoriaGateway, _Responder]:
     """Como tras un reinicio: el buzón no conoce la conversación; Chatwoot sí tiene etiquetas."""
     responder = _Responder()
     responder.etiquetas_actuales = etiquetas
-    return _Motor(turnos), BuzonChatwootEnMemoria(), responder
+    return _Motor(turnos), BuzonChatwootMemoriaGateway(), responder
 
 
 def test_reinicio_con_derivado_no_saluda_y_repite_el_enlace_al_pedir_contacto() -> None:

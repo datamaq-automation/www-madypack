@@ -10,9 +10,9 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Turno
 from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
+from domain.asistente.ports import CanalChatwoot
 
 log = logging.getLogger("asistente.api")
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from adapters.asistente.controllers.estados_bot import EstadosBotMemoriaController
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
 from domain.asistente.value_objects import Respuesta
 from infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp, procesar_evento
 
@@ -86,8 +86,8 @@ def _payload_webhook_real(texto: str) -> dict[str, Any]:
     }
 
 
-def _buzon_con_sesion() -> BuzonChatwootEnMemoria:
-    buzon = BuzonChatwootEnMemoria()
+def _buzon_con_sesion() -> BuzonChatwootMemoriaGateway:
+    buzon = BuzonChatwootMemoriaGateway()
     buzon.estado.vincular("sesion-1", "555", "sesion-1")
     return buzon
 

@@ -23,7 +23,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Final
 
-from application.asistente.gateways.chatwoot import MensajeOperador
+from domain.asistente.ports import MensajeOperador
 from infrastructure.sqlite.utiles import _modo_privado
 
 _ESPERA_SEG: Final = 10

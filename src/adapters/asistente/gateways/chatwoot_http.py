@@ -11,7 +11,8 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria, EstadoChatwoot
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
+from domain.asistente.ports import EstadoChatwoot
 
 log = logging.getLogger("asistente.chatwoot")
 Transporte = Callable[[urllib.request.Request, float], tuple[int, bytes]]
@@ -69,7 +70,7 @@ def verificar_firma_agent_bot(
     return hmac.compare_digest(f"sha256={mac.hexdigest()}".encode(), firma.encode("utf-8"))
 
 
-class ChatwootHttpGateway(BuzonChatwootEnMemoria):
+class ChatwootHttpGateway(BuzonChatwootMemoriaGateway):
     """Conecta sesiones anónimas del asistente con la Public Client API de Chatwoot."""
 
     def __init__(

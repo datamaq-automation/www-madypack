@@ -14,7 +14,7 @@ from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
 from adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
-from application.asistente.gateways.chatwoot import CanalChatwoot
+from domain.asistente.ports import CanalChatwoot
 
 log = logging.getLogger("asistente.api")
 

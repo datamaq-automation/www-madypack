@@ -9,7 +9,7 @@ from decimal import Decimal
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
@@ -44,8 +44,8 @@ class _Reloj:
         return datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
 
 
-def _cliente(con_chatwoot: bool) -> tuple[TestClient, BuzonChatwootEnMemoria]:
-    buzon = BuzonChatwootEnMemoria()
+def _cliente(con_chatwoot: bool) -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
+    buzon = BuzonChatwootMemoriaGateway()
     conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None)
     app = FastAPI()
     app.include_router(

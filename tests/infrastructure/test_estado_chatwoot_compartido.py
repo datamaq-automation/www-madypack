@@ -18,7 +18,7 @@ from adapters.asistente.controllers.estados_bot import (
 )
 from adapters.asistente.controllers.metricas import ContadoresController
 from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
-from application.asistente.gateways.chatwoot import MensajeOperador
+from domain.asistente.ports import MensajeOperador
 from infrastructure.sqlite.chatwoot import (
     AlmacenEstadosBotSQLite,
     ContadoresSQLite,

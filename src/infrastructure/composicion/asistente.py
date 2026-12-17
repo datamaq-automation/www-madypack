@@ -19,7 +19,6 @@ from adapters.asistente.controllers.metricas import ContadoresController
 from adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
 from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
-from application.asistente.gateways.chatwoot import CanalChatwoot, EstadoChatwoot
 from application.asistente.gateways.hmm import ClasificadorHMM
 from application.asistente.use_cases.conversar import Conversar
 from application.asistente.use_cases.registrar_lead import (
@@ -33,6 +32,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     RegistrarCotizacionUseCase,
 )
+from domain.asistente.ports import CanalChatwoot, EstadoChatwoot
 from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.ports import FuentePreciosGateway, TurnstileGateway
