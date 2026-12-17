@@ -15,6 +15,7 @@ from infrastructure.settings.config import Ajustes
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.adapters.test_correo_smtp import ConexionFalsa
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
+from tests.catalogo.vigente import CATALOGO
 
 CLAVE = "clave-ficticia-no-real-0123456789"
 EMAIL = "ana-ficticia@ejemplo.test"
@@ -41,7 +42,9 @@ def _pendiente(ajustes: Ajustes) -> None:
     """Crea una cotización con el mail sin enviar (como si el SMTP hubiera estado apagado)."""
     repo = RepositorioSQLite(ajustes.ruta_base_datos)
     politica = Politica(100, 0, 600, False, True, "d@ejemplo.test", "r@ejemplo.test", "v")
-    caso = RegistrarCotizacionUseCase(repo, None, RelojFijo(), hash_ip_de_prueba, politica)
+    caso = RegistrarCotizacionUseCase(
+        repo, None, RelojFijo(), hash_ip_de_prueba, politica, catalogo=CATALOGO
+    )
     datos = {"nombre": "Ana Ficticia", "email": EMAIL, "bolsas[0][cantidad]": "2000", "t": "5000"}
     caso.execute(Entrada(datos, "203.0.113.1", 5000))
 

@@ -181,7 +181,7 @@ def crear_app(
     catalogo = catalogo or YamlCatalogoGateway().cargar()
     fuente = fuente_precios or SinConfiguracion(catalogo)
     reloj = reloj or RelojSistema()
-    caso = _caso(ajustes, repo, correo, reloj, fuente, despachador)
+    caso = _caso(ajustes, repo, correo, reloj, fuente, catalogo, despachador)
 
     app = FastAPI(
         title="MadyPack · cotizaciones",
@@ -197,6 +197,7 @@ def crear_app(
             caso,
             ip_config=ip_config,
             commit=commit,
+            catalogo=catalogo,
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
             clics=ContarClicWhatsappUseCase(repo, reloj),
@@ -205,7 +206,7 @@ def crear_app(
         )
     )
     if ajustes.es_whatsapp is False:
-        app.include_router(_router_asistente(ajustes, repo, reloj, fuente, caso))
+        app.include_router(_router_asistente(ajustes, repo, reloj, fuente, catalogo, caso))
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
@@ -220,6 +221,7 @@ def _router_asistente(
     repo: CotizacionesRepository,
     reloj: RelojGateway,
     fuente: ConfiguracionDePreciosGateway | SinConfiguracion,
+    catalogo: Catalogo,
     caso: RegistrarCotizacionUseCase,
 ) -> APIRouter:
     modulo = importlib.import_module("infrastructure.composicion.asistente")
@@ -228,6 +230,7 @@ def _router_asistente(
         repo,
         reloj,
         fuente.precios,
+        catalogo,
         crear_hash_ip(_secreto(ajustes)),
         construir_verificador(ajustes),
         _ip_config(ajustes),
@@ -250,6 +253,7 @@ def _caso(
     correo: CorreoGateway | None,
     reloj: RelojGateway | None,
     fuente: ConfiguracionDePreciosGateway | SinConfiguracion,
+    catalogo: Catalogo,
     despachador: DespachadorGateway | None = None,
 ) -> RegistrarCotizacionUseCase:
     return RegistrarCotizacionUseCase(
@@ -258,6 +262,7 @@ def _caso(
         reloj=reloj or RelojSistema(),
         hash_ip=crear_hash_ip(_secreto(ajustes)),
         politica=_politica(ajustes),
+        catalogo=catalogo,
         estimador=EstimarValorConversionUseCase(
             {CANAL_FORMULARIO: EstrategiaFormularioGateway()}, fuente.precios
         ),

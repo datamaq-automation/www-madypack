@@ -22,6 +22,7 @@ from domain.cotizaciones.entities import Mensaje
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
+from tests.catalogo.vigente import CATALOGO
 
 
 class CorreoConcurrente:
@@ -76,7 +77,9 @@ def test_reenvios_simultaneos_no_mandan_un_mail_dos_veces(tmp_path: Path) -> Non
     base = RepositorioSQLite(ruta)
     reloj = RelojFijo()
     # 6 cotizaciones con el mail sin enviar.
-    crear = RegistrarCotizacionUseCase(base, None, reloj, hash_ip_de_prueba, _politica(False))
+    crear = RegistrarCotizacionUseCase(
+        base, None, reloj, hash_ip_de_prueba, _politica(False), catalogo=CATALOGO
+    )
     for i in range(6):
         crear.execute(Entrada(_datos(f"p{i}@ejemplo.test"), "203.0.113.1", 5000))
 
@@ -125,7 +128,12 @@ def test_peticiones_con_el_mismo_contenido_envian_una_vez(tmp_path: Path) -> Non
 
     def peticion() -> None:
         caso = RegistrarCotizacionUseCase(
-            RepositorioSQLite(ruta), correo, RelojSistema(), hash_ip_de_prueba, _politica(True)
+            RepositorioSQLite(ruta),
+            correo,
+            RelojSistema(),
+            hash_ip_de_prueba,
+            _politica(True),
+            catalogo=CATALOGO,
         )
         barrera.wait()
         resultado = caso.execute(Entrada(datos, "203.0.113.9", 5000))

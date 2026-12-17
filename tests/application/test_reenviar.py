@@ -16,6 +16,7 @@ from tests.application.fakes import (
     RepositorioEnMemoria,
     hash_ip_de_prueba,
 )
+from tests.catalogo.vigente import CATALOGO
 
 DATOS = {
     "nombre": "Ana Ficticia",
@@ -41,7 +42,9 @@ def _politica(mail_habilitado: bool, confirmacion: bool = True) -> Politica:
 
 def _pendiente(repo: RepositorioEnMemoria, reloj: RelojFijo, email: str) -> int:
     """Cotización guardada con el mail sin enviar (MAIL_HABILITADO=false al crearla)."""
-    caso = RegistrarCotizacionUseCase(repo, None, reloj, hash_ip_de_prueba, _politica(False))
+    caso = RegistrarCotizacionUseCase(
+        repo, None, reloj, hash_ip_de_prueba, _politica(False), catalogo=CATALOGO
+    )
     caso.execute(Entrada({**DATOS, "email": email}, "203.0.113.1", 5000))
     return max(r.id or 0 for r in repo.registros.values())
 
@@ -143,7 +146,12 @@ def test_pausa_entre_envios_no_antes_del_primero() -> None:
 def test_confirmacion_fallida_se_reintenta() -> None:
     repo, reloj = RepositorioEnMemoria(), RelojFijo()
     caso = RegistrarCotizacionUseCase(
-        repo, CorreoEnMemoria({"confirmacion"}), reloj, hash_ip_de_prueba, _politica(True)
+        repo,
+        CorreoEnMemoria({"confirmacion"}),
+        reloj,
+        hash_ip_de_prueba,
+        _politica(True),
+        catalogo=CATALOGO,
     )
     caso.execute(Entrada(DATOS, "203.0.113.1", 5000))
     registro = next(iter(repo.registros.values()))
@@ -157,7 +165,9 @@ def test_confirmacion_fallida_se_reintenta() -> None:
 
 def test_reenviar_no_manda_confirmaciones_sobre_el_tope() -> None:
     repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
-    caso = RegistrarCotizacionUseCase(repo, None, reloj, hash_ip_de_prueba, _politica(False))
+    caso = RegistrarCotizacionUseCase(
+        repo, None, reloj, hash_ip_de_prueba, _politica(False), catalogo=CATALOGO
+    )
     for i in range(5):
         caso.execute(
             Entrada(

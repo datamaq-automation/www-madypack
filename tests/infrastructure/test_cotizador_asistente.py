@@ -11,6 +11,7 @@ from domain.asistente.value_objects import Slots
 from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
 from tests.application.fakes import PreciosFalsos
+from tests.catalogo.vigente import CATALOGO
 
 COMBINACION = Combinacion(
     papel="Kraft blanco", manija="Con manija", medida=Medida("22 x 10 x 30 cm"), logo="Sin logo"
@@ -26,18 +27,18 @@ COMPLETOS = Slots(
 
 def test_calcula_el_total_redondeado_con_la_fuente_del_sitio() -> None:
     precios = PreciosFalsos({COMBINACION: Decimal("61.24")})
-    assert CotizadorConFuentePrecios(precios).precio(COMPLETOS) == Decimal(122500)
+    assert CotizadorConFuentePrecios(precios, CATALOGO).precio(COMPLETOS) == Decimal(122500)
     assert precios.consultas == [(COMBINACION, 2000)]
 
 
 def test_sin_precio_para_la_combinacion_da_none() -> None:
-    assert CotizadorConFuentePrecios(PreciosFalsos({})).precio(COMPLETOS) is None
+    assert CotizadorConFuentePrecios(PreciosFalsos({}), CATALOGO).precio(COMPLETOS) is None
 
 
 def test_slots_incompletos_dan_none_sin_consultar() -> None:
     precios = PreciosFalsos({COMBINACION: Decimal(1)})
     incompletos = Slots(cantidad=2000, medida="22 x 10 x 30 cm")
-    assert CotizadorConFuentePrecios(precios).precio(incompletos) is None
+    assert CotizadorConFuentePrecios(precios, CATALOGO).precio(incompletos) is None
     assert precios.consultas == []
 
 
@@ -49,7 +50,7 @@ class FuenteQueFalla:
 
 
 def test_un_error_de_la_fuente_no_se_propaga() -> None:
-    assert CotizadorConFuentePrecios(FuenteQueFalla()).precio(COMPLETOS) is None
+    assert CotizadorConFuentePrecios(FuenteQueFalla(), CATALOGO).precio(COMPLETOS) is None
 
 
 def test_un_valor_fuera_del_catalogo_da_none() -> None:
@@ -60,7 +61,7 @@ def test_un_valor_fuera_del_catalogo_da_none() -> None:
         manija="Con manija",
         logo="Sin logo",
     )
-    assert CotizadorConFuentePrecios(PreciosFalsos({})).precio(raros) is None
+    assert CotizadorConFuentePrecios(PreciosFalsos({}), CATALOGO).precio(raros) is None
 
 
 @pytest.mark.parametrize(
@@ -69,4 +70,4 @@ def test_un_valor_fuera_del_catalogo_da_none() -> None:
 def test_un_precio_unitario_no_utilizable_da_none(unitario: Decimal) -> None:
     # R11: sin centavos, negativo, cero o no finito, el asistente no muestra precio.
     precios = PreciosFalsos({COMBINACION: unitario})
-    assert CotizadorConFuentePrecios(precios).precio(COMPLETOS) is None
+    assert CotizadorConFuentePrecios(precios, CATALOGO).precio(COMPLETOS) is None

@@ -37,6 +37,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
 from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
@@ -44,12 +45,12 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Cantidad, Combinacion
+from domain.catalogo.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 
-CANTIDAD_MINIMA_SINTETICA = 1000
+CATALOGO = YamlCatalogoGateway().cargar()
 PRECIO_DE_PRUEBA = 100
 VERSION_DE_PRUEBA = "sintetica;lista=de-prueba"
 
@@ -103,11 +104,11 @@ def _datos(rng: random.Random, i: int) -> dict[str, str]:
         "novedades": "No",
     }
     for k in range(lineas):
-        datos[f"bolsas[{k}][cantidad]"] = str(rng.randrange(CANTIDAD_MINIMA_SINTETICA, 20001, 100))
-        datos[f"bolsas[{k}][medida]"] = rng.choice(MEDIDAS)
-        datos[f"bolsas[{k}][manija]"] = rng.choice(MANIJAS)
-        datos[f"bolsas[{k}][papel]"] = rng.choice(PAPELES)
-        datos[f"bolsas[{k}][logo]"] = rng.choice(LOGOS)
+        datos[f"bolsas[{k}][cantidad]"] = str(rng.randrange(CATALOGO.cantidad_minima, 20001, 100))
+        datos[f"bolsas[{k}][medida]"] = rng.choice(CATALOGO.medidas)
+        datos[f"bolsas[{k}][manija]"] = rng.choice(CATALOGO.manijas)
+        datos[f"bolsas[{k}][papel]"] = rng.choice(CATALOGO.papeles)
+        datos[f"bolsas[{k}][logo]"] = rng.choice(CATALOGO.logos)
     return datos
 
 
@@ -130,6 +131,7 @@ def _caso(ruta: Path, reloj: RelojDeSerie, con_precio: bool) -> RegistrarCotizac
         reloj,
         _hash_ip,
         _politica(),
+        catalogo=CATALOGO,
         estimador=estimador,
     )
 

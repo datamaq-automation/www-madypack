@@ -13,7 +13,7 @@ import logging
 from decimal import Decimal
 from typing import Protocol
 
-from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
+from domain.catalogo.value_objects import Cantidad, Catalogo
 from domain.cotizaciones.ports import FuentePreciosGateway
 from domain.cotizaciones.services import es_precio_utilizable, redondear_a_centena
 
@@ -34,18 +34,19 @@ class Pedido(Protocol):
 
 
 class CotizadorConFuentePrecios:
-    def __init__(self, precios: FuentePreciosGateway) -> None:
+    def __init__(self, precios: FuentePreciosGateway, catalogo: Catalogo) -> None:
         self._precios = precios
+        self._catalogo = catalogo
 
     def precio(self, slots: Pedido) -> Decimal | None:
         """Total sin IVA redondeado a la centena, como el formulario. Nunca lanza."""
         if None in (slots.cantidad, slots.medida, slots.papel, slots.manija, slots.logo):
             return None
         try:
-            combinacion = Combinacion(
+            combinacion = self._catalogo.combinacion(
                 papel=str(slots.papel),
                 manija=str(slots.manija),
-                medida=Medida(str(slots.medida)),
+                medida=str(slots.medida),
                 logo=str(slots.logo),
             )
             cantidad = Cantidad(int(slots.cantidad or 0))

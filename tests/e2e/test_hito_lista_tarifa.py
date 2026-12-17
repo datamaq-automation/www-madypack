@@ -58,6 +58,7 @@ def test_la_api_publica_no_tiene_rutas_que_devuelvan_costos_o_margenes() -> None
         cast(Any, None),
         ip_config=IpConfig(confiar_proxy=False, proxies=()),
         commit="prueba",
+        catalogo=CATALOGO,
     )
     rutas = {getattr(r, "path", "") for r in router.routes}
     assert rutas, "el router debe tener rutas"

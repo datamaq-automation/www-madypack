@@ -34,6 +34,7 @@ from application.cotizaciones.dtos.cotizacion import CotizacionResponse
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUseCase
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from domain.catalogo.ports import RelojGateway
+from domain.catalogo.value_objects import Catalogo
 from domain.cotizaciones.entities import CANAL_FORMULARIO, CanalEntrada, Registro
 from domain.cotizaciones.exceptions import ErroresDeValidacion
 from domain.cotizaciones.ports import CorreoGateway, DespachadorGateway, TurnstileGateway
@@ -107,10 +108,10 @@ class Entrada:
     canal_entrada: CanalEntrada = "formulario"
 
 
-def _validar(entrada: Entrada, politica: Politica) -> Cotizacion:
+def _validar(entrada: Entrada, politica: Politica, catalogo: Catalogo) -> Cotizacion:
     if entrada.canal_entrada == "correo":
         return validar_consulta(entrada.datos, exigir_necesidad=politica.modo_cta.exige_necesidad)
-    return validar_cotizacion(entrada.datos)
+    return validar_cotizacion(entrada.datos, catalogo)
 
 
 class RegistrarCotizacionUseCase:
@@ -122,6 +123,7 @@ class RegistrarCotizacionUseCase:
         hash_ip: Callable[[str], str],
         politica: Politica,
         *,
+        catalogo: Catalogo,
         estimador: EstimarValorConversionUseCase | None = None,
         verificador: TurnstileGateway | None = None,
         despachador: DespachadorGateway | None = None,
@@ -132,6 +134,7 @@ class RegistrarCotizacionUseCase:
         self._reloj = reloj
         self._hash_ip = hash_ip
         self._politica = politica
+        self._catalogo = catalogo
         # Sin estimador, la cotización se guarda sin valor. El cableado de producción lo pone.
         self._estimador = estimador
         # Sin verificador (sin TURNSTILE_SECRET) no se exige el token: todo sigue como antes.
@@ -154,7 +157,7 @@ class RegistrarCotizacionUseCase:
         consulta = entrada.canal_entrada == "correo"
         t0 = time.perf_counter()
         try:
-            cotizacion = _validar(entrada, p)
+            cotizacion = _validar(entrada, p, self._catalogo)
         except ErroresDeValidacion as exc:
             if "minimo" in exc.campos:
                 self._contar("minimo", ahora)
@@ -315,7 +318,7 @@ class RegistrarCotizacionUseCase:
         if self._estimador is None:
             return None, ""
         try:
-            lineas = cotizacion.lineas_pedido()
+            lineas = cotizacion.lineas_pedido(self._catalogo)
         except ValueError as exc:
             log.info("no se pudo estimar el valor: combinación incompleta (%s)", exc)
             return None, ""
