@@ -114,7 +114,7 @@ El árbol completo y las decisiones de mapeo (`M0`–`M3`) se documentan en `doc
   * Contextos activos: `asistente`, `costeo`, `cotizaciones`, `precios`, `presupuestos`, `integracion_xubio`.
   * Subcarpetas objetivo: `controllers/` (`{X}Controller`), `presenters/` (`{X}Presenter`), `gateways/` (`{Tecnologia}{Servicio}Gateway`), `view_models/`.
 * **Círculo 4 — `src/infrastructure/`:**
-  * `fastapi/` (`app.py`, `routers/`, `endurecimiento.py`, `ip_cliente.py`, etc.), `sqlite/`, `settings/` (`config.py`, `logger.py`), `composicion/`, `operacion/`.
+  * `fastapi/` (`app.py`, `routers/` — incluyendo `routers/asistente/` y `routers/cotizaciones.py` —, `endurecimiento.py`, `ip_cliente.py`, etc.), `mysql/repositories/` (persistencia y migraciones MySQL de `costeo`), `sqlite/`, `settings/` (`config.py`, `logger.py`), `composicion/`, `operacion/`.
 * **Entrypoint:** `src/main.py` (`app = create_app()`).
 * **Pruebas:** `tests/` (`unit`/`domain`/`application`, `adapters`, `api`, `arquitectura`, `composicion`, `concurrencia`, `deploy`, `e2e`, `frontend`, `infrastructure`, `presupuestador`, `remuneraciones`, `test_architecture.py`).
 
@@ -126,7 +126,7 @@ El árbol completo y las decisiones de mapeo (`M0`–`M3`) se documentan en `doc
    * Ningún contexto de negocio importa a otro, salvo `catalogo` (y `infrastructure/composicion/` para cableado).
 2. **Puertos en Dominio:** `repositories.py` (persistencia) y `ports.py` (servicios externos) viven en `src/domain/<ctx>/`.
 3. **Crecimiento y God Components:** Ningún archivo de dominio/aplicación supera las 400 líneas efectivas (`tests/arquitectura/test_god_components.py`); si las supera, se divide en carpeta por tema.
-4. **Licencias vs. `__init__.py`:** Todo `.py` nuevo lleva cabecera `# SPDX-License-Identifier: AGPL-3.0-or-later` (`tests/test_licencias.py`). La regla de `__init__.py` de 0 bytes en `tests/test_architecture.py` se controla con línea base decreciente mientras conviva con la verificación de licencias.
+4. **Licencias e `__init__.py` de 0 bytes:** Todo `.py` nuevo lleva cabecera `# SPDX-License-Identifier: AGPL-3.0-or-later`; `tests/test_licencias.py` exime explícitamente a los `__init__.py` de 0 bytes, por lo que todo `__init__.py` nuevo debe crearse con 0 bytes y los existentes en `DESVIOS["init_vacio"]` corresponden únicamente a deuda previa pendiente de vaciado.
 5. **Excepciones declaradas en `tests/test_architecture.py` (`EXCEPCIONES`):**
    * `src/infrastructure/operacion/`: scripts programados de operación.
    * `src/application/asistente/gateways/` (14 módulos de cálculo NLP/IR): deuda técnica declarada explícitamente.
@@ -138,7 +138,7 @@ El árbol completo y las decisiones de mapeo (`M0`–`M3`) se documentan en `doc
 
 ### 5.1. Validación Arquitectónica y Diseño Limpio
 El repositorio aplica el enfoque de verificación determinista por AST en dos suites complementarias:
-* **`tests/test_architecture.py`:** Valida la plantilla de 4 círculos con una **línea base de desvíos (`DESVIOS`) que solo puede achicarse** (un desvío nuevo falla; uno corregido que permanezca en la lista también falla). Cubre estructura de capas, dirección de dependencias, frameworks, sufijos (`UseCase`, `execute`, `Dto`, `Mapper`, `Controller`, `Presenter`, `Gateway`, `Repository`) e `__init__.py`.
+* **`tests/test_architecture.py`:** Valida la plantilla de 4 círculos con una **línea base de desvíos (`DESVIOS`) que solo puede achicarse** (un desvío nuevo falla; uno corregido que permanezca en la lista también falla). Cubre estructura de capas, dirección de dependencias, frameworks, sufijos (`UseCase`, `execute`, `Request`/`Response`, `Mapper`, `Controller`, `Presenter`, `Gateway`, `Repository`) e `__init__.py`. Actualmente **11 de 17 reglas** están en `0` desvíos (`direccion_dependencias`, `estructura_domain`, `estructura_adapters`, `frameworks`, `raiz_src`, `sufijo_dto`, `sufijo_mapper`, `sufijo_presenter`, `sufijo_gateway`, `sufijo_repository`, `sufijo_controller`).
 * **`tests/arquitectura/`:**
   * `test_dependencias.py` y `test_reglas_lote1.py`: aislamiento de dominio, contextos y `composicion/`.
   * `test_estructura.py`: coincidencia con `docs/estructura-objetivo.md`.
@@ -150,7 +150,7 @@ El repositorio aplica el enfoque de verificación determinista por AST en dos su
 Todo cambio debe superar `./scripts/ci.sh` en local antes de abrir o mergear un PR:
 1. Validación de scripts con `shellcheck`.
 2. Linter y formato con `ruff check .` y `ruff format --check .`.
-3. Análisis estático de tipos estricto con `mypy` (`strict = true` sobre `src` y `tests`, configurado en `pyproject.toml`).
+3. Análisis estático de tipos estricto con `mypy` (`strict = true` sobre `src` y `tests`, configurado en `pyproject.toml`; este repositorio no utiliza `pyrightconfig.json` ni `.vscode/settings.json`).
 4. Suite completa `pytest` en entorno aislado (`env -i`) con `pytest-xdist` y umbral de cobertura >= `93%` (`pyproject.toml` + `tests/test_umbral_cobertura.py`).
 
 ### 5.3. Estándares de Commits y PRs
