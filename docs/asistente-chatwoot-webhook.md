@@ -91,7 +91,6 @@ Pasos:
 3. En el `.env` de la raíz del repo (no versionado):
 
        ES_WHATSAPP=false
-       ASISTENTE_WEBSOCKET_HABILITADO=true
        CHATWOOT_URL=https://chat.madypack.com.ar
        CHATWOOT_INBOX_ID=<id-bandeja-pruebas>
        CHATWOOT_WEBHOOK_SECRET=<token-pruebas>

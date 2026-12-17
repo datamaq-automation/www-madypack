@@ -108,7 +108,7 @@
     # no la registra. Los CustomLog de madypack (los del vhost real, ver el encabezado) llevan al final
     # «env=!webhook_chatwoot», por ejemplo: CustomLog <ruta-del-access-log> combined_cip env=!webhook_chatwoot
     SetEnvIf Request_URI "^/api/asistente/webhook/" webhook_chatwoot
-    # WebSocket del asistente (solo con ASISTENTE_WEBSOCKET_HABILITADO=true; si no, el cliente cae a polling).
+    # WebSocket del asistente (si no conecta, el cliente cae a polling).
     # Requiere mod_proxy_wstunnel. Va ANTES de ProxyPass /api/, que solo maneja HTTP. Mismo puerto que el backend.
     ProxyPassMatch "^(/api/asistente/conversaciones/[^/]+/ws)$" "ws://127.0.0.1:8001$1"
     ProxyPass        /api/       http://127.0.0.1:8001/api/
