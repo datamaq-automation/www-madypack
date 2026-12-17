@@ -12,7 +12,6 @@ producción por mes. Mientras tanto, el dueño carga el agregado mensual en este
 from __future__ import annotations
 
 import csv
-import os
 import stat
 from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
@@ -27,8 +26,8 @@ class ProduccionInvalida(ValueError):
     """El CSV de producción no sirve. El mensaje nombra el problema, nunca los valores."""
 
 
-def ruta_desde_entorno(entorno: Mapping[str, str] | None = None) -> Path:
-    valor = (os.environ if entorno is None else entorno).get(VARIABLE, "").strip()
+def ruta_desde_entorno(entorno: Mapping[str, str]) -> Path:
+    valor = entorno.get(VARIABLE, "").strip()
     if not valor:
         raise ProduccionInvalida(f"falta la variable {VARIABLE}")
     return Path(valor)

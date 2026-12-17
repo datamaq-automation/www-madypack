@@ -45,8 +45,8 @@ class ParametrosInvalidos(ValueError):
     """El archivo de parámetros falta o no sirve. El mensaje nunca incluye valores."""
 
 
-def ruta_desde_entorno(entorno: Mapping[str, str] | None = None) -> Path:
-    valor = (os.environ if entorno is None else entorno).get(VARIABLE_DE_RUTA, "").strip()
+def ruta_desde_entorno(entorno: Mapping[str, str]) -> Path:
+    valor = entorno.get(VARIABLE_DE_RUTA, "").strip()
     if not valor:
         raise ParametrosInvalidos(f"falta la variable de entorno {VARIABLE_DE_RUTA}")
     return Path(valor)
