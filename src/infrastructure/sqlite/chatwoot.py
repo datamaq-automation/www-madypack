@@ -16,6 +16,7 @@ y los mensajes pendientes, al plazo de datos (12 meses). Una fila sin fecha se b
 
 from __future__ import annotations
 
+import fcntl
 import json
 import sqlite3
 from contextlib import closing
@@ -72,10 +73,16 @@ def _conectar(ruta: Path) -> sqlite3.Connection:
 def _preparar(ruta: Path) -> None:
     ruta.parent.mkdir(parents=True, exist_ok=True)
     _modo_privado(ruta)  # 0600 con datos personales, y también el -wal y el -shm
-    with closing(_conectar(ruta)) as con:
-        con.execute("PRAGMA journal_mode = WAL")
-        con.executescript(_ESQUEMA)
-        _migrar(con)
+    # El cambio a WAL no espera busy_timeout: con otro proceso escribiendo falla al instante
+    # («database is locked»). Por eso el arranque entero (modo, esquema y migración) va bajo un
+    # flock: un solo proceso a la vez prepara la base. Los demás esperan y ven el modo ya cambiado.
+    with open(ruta.with_name(ruta.name + ".arranque.lock"), "a") as candado:
+        fcntl.flock(candado, fcntl.LOCK_EX)
+        with closing(_conectar(ruta)) as con:
+            if con.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
+                con.execute("PRAGMA journal_mode = WAL")
+            con.executescript(_ESQUEMA)
+            _migrar(con)
 
 
 def _migrar(con: sqlite3.Connection) -> None:
