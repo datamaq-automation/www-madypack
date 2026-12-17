@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Puertos de servicios externos de cotizaciones: correo, reseñas, verificación humana y despachador."""
+"""Puertos de servicios externos de cotizaciones: correo, reseñas, humano y despachador."""
 
 from __future__ import annotations
 
