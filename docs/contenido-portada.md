@@ -5,3 +5,5 @@
 - **Sección opcional para compras por mayor:** bloque `wholesale` con `title` y `paragraph`. Si no está, no se genera nada.
 - **Cómo regenerar:** `PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio` (escribe `public/index.html` y `public/politica-de-privacidad.html`; no editar `public/` a mano).
 - **Verificar:** el mismo comando con `--verificar` sale en 0 si `public/` está al día.
+
+Las páginas internas (bolsas personalizadas, mayoristas y otras) se agregan con su propio YAML en `data/site/pages/`: ver `docs/paginas.md`.

@@ -5,10 +5,12 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from infrastructure.plantillas.paginas_internas import (
     cargar_paginas,
+    enlaces_en_portada,
     pagina_a_pagina,
     paginas_publicadas,
     url_de_inicio,
@@ -16,10 +18,24 @@ from infrastructure.plantillas.paginas_internas import (
 from infrastructure.plantillas.sitio import PAGINAS, RAIZ_PUBLIC, Pagina, renderizar_pagina
 
 
+def _portada_con_enlaces(portada: Pagina, enlaces: list[dict[str, str]]) -> Pagina:
+    """La portada con los enlaces a páginas internas que lo pidieron. Sin enlaces, no cambia."""
+    datos_base = portada.cargar_datos
+
+    def cargar() -> dict[str, object]:
+        return {**datos_base(), "enlaces_paginas": enlaces}
+
+    return replace(portada, cargar_datos=cargar)
+
+
 def paginas_a_generar() -> list[Pagina]:
     """Las páginas fijas, más cada página interna con `publicada: true` en data/site/pages/."""
     url = url_de_inicio()
-    return [*PAGINAS, *(pagina_a_pagina(p, url) for p in paginas_publicadas())]
+    publicadas = paginas_publicadas()
+    fijas = list(PAGINAS)
+    if enlaces := enlaces_en_portada(publicadas):
+        fijas[0] = _portada_con_enlaces(fijas[0], enlaces)
+    return [*fijas, *(pagina_a_pagina(p, url) for p in publicadas)]
 
 
 def archivos_retirados() -> list[Path]:
