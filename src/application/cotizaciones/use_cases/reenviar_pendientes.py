@@ -11,7 +11,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
-from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
+from application.cotizaciones.mappers.mensajes import (
+    RenderizadorPlantilla,
+    mensaje_al_cliente,
+    mensaje_madypack,
+)
 from application.cotizaciones.use_cases.envio_mails import confirmacion_permitida
 from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Registro, TipoEnvio
@@ -48,6 +52,7 @@ class ReenviarPendientesUseCase:
         pausar: Callable[[float], None],
         *,
         entrega_whatsapp: bool = False,
+        renderizar_plantilla: RenderizadorPlantilla | None = None,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
@@ -60,6 +65,7 @@ class ReenviarPendientesUseCase:
         self._pausar = pausar
         # Correo con el WhatsApp a las consultas de «Escribinos» (ES_WHATSAPP=false, #477).
         self._entrega_whatsapp = entrega_whatsapp
+        self._renderizar = renderizar_plantilla
 
     def execute(self, confirmar: bool) -> Resumen:
         if not confirmar:
@@ -120,9 +126,9 @@ class ReenviarPendientesUseCase:
         if not self._repo.reclamar(id_, tipo, ahora + LEASE, ahora):
             return "omitido"
         mensaje = (
-            mensaje_madypack(registro, self._destino)
+            mensaje_madypack(registro, self._destino, renderizar=self._renderizar)
             if tipo == "mail"
-            else mensaje_al_cliente(registro, self._respuestas)
+            else mensaje_al_cliente(registro, self._respuestas, renderizar=self._renderizar)
         )
         try:
             assert self._correo is not None

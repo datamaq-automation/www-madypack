@@ -31,6 +31,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from application.cotizaciones.dtos.cotizacion import CotizacionResponse
+from application.cotizaciones.mappers.mensajes import RenderizadorPlantilla
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUseCase
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from domain.catalogo.ports import RelojGateway
@@ -128,6 +129,7 @@ class RegistrarCotizacionUseCase:
         verificador: TurnstileGateway | None = None,
         despachador: DespachadorGateway | None = None,
         al_registrar: Callable[[Registro], None] | None = None,
+        renderizar_plantilla: RenderizadorPlantilla | None = None,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
@@ -142,7 +144,9 @@ class RegistrarCotizacionUseCase:
         # Sin despachador, el envío corre en la misma llamada (las pruebas y el comando de reenvío).
         self._despachador = despachador
         self._al_registrar = al_registrar
-        self._envio = EnviadorDeMailsUseCase(repositorio, correo, reloj, politica)
+        self._envio = EnviadorDeMailsUseCase(
+            repositorio, correo, reloj, politica, renderizar_plantilla=renderizar_plantilla
+        )
 
     def execute(self, entrada: Entrada) -> CotizacionResponse:
         inicio_total = time.perf_counter()

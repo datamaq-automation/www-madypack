@@ -1,0 +1,11 @@
+{% from "correos/_macros.html.j2" import tabla_datos, tabla_pedido -%}
+<!DOCTYPE html>
+<html lang="es">
+<body style="font-family:Arial,sans-serif;color:#0f172a;">
+<h2 style="color:#1e3a7b;font-size:20px;">Nueva solicitud de cotización</h2>
+<p style="font-size:13px;color:#4b5563;">Enviada desde la web el {{ fecha }} h · {{ tipos }} · {{ total_texto }} en total</p>
+{{ tabla_pedido(bolsas, total_numero) }}
+{{ tabla_datos(filas) }}
+<p style="font-size:13px;color:#4b5563;">Respondé este mail para contestarle al cliente.</p>
+</body>
+</html>
