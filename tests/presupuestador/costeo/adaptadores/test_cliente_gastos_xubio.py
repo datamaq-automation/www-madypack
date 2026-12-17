@@ -12,7 +12,7 @@ import pytest
 from adapters.costeo.gateways.gastos_xubio import (
     ClienteAsientosXubioGateway,
     ErrorGastosXubio,
-    NoAutorizado,
+    NoAutorizadoError,
 )
 
 
@@ -68,7 +68,7 @@ def test_un_404_es_sin_dato() -> None:
 
 def test_un_401_es_no_autorizado_sin_mostrar_el_cuerpo() -> None:
     cliente, _ = _cliente(_http(401, '{"codigo":"no_autorizado","mensaje":"secreto"}'))
-    with pytest.raises(NoAutorizado) as info:
+    with pytest.raises(NoAutorizadoError) as info:
         cliente.asiento("202601")
     assert "secreto" not in str(info.value)
 

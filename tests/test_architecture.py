@@ -607,7 +607,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     "sufijo_presenter": frozenset(),
     "sufijo_gateway": frozenset(
         {
-            "src/adapters/costeo/gateways/gastos_xubio.py:NoAutorizado",
             "src/adapters/cotizaciones/gateways/xubio/clientes_http.py:ClienteLeido",
             "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:LineaParaXubio",
             "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:MaestroFaltante",
