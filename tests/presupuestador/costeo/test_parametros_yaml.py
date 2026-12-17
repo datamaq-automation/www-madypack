@@ -14,6 +14,7 @@ from adapters.costeo.gateways.parametros_yaml import (
     leer_parametros,
     ruta_desde_entorno,
 )
+from tests.catalogo.vigente import PAPELES
 
 from .test_costo_de_combinacion import DATOS
 
@@ -35,7 +36,7 @@ def test_la_ruta_sale_del_entorno_y_sin_la_variable_falla() -> None:
 
 def test_un_archivo_valido_carga_y_arma_los_parametros(tmp_path: Path) -> None:
     ruta = _escribir(tmp_path, yaml.safe_dump(DATOS, allow_unicode=True))
-    costeo, combinacion = cargar_costeo(leer_parametros(ruta))
+    costeo, combinacion = cargar_costeo(leer_parametros(ruta), PAPELES)
     assert costeo.solapa_cm() == 3 and combinacion.maquina() == "m1"
 
 
@@ -68,11 +69,11 @@ def test_una_seccion_desconocida_se_nombra_pero_no_su_valor(tmp_path: Path) -> N
 def test_un_valor_invalido_nombra_el_parametro_y_no_el_valor() -> None:
     datos: dict[str, Any] = {**DATOS, "solapa_cm": "valor-malo-777"}
     with pytest.raises(ValueError, match="solapa_cm") as error:
-        cargar_costeo(datos)
+        cargar_costeo(datos, PAPELES)
     assert "valor-malo-777" not in str(error.value)
 
 
 def test_el_ejemplo_del_repo_se_rechaza_porque_todo_esta_pendiente() -> None:
     datos = yaml.safe_load(EJEMPLO.read_text(encoding="utf-8"))
     with pytest.raises(ValueError, match="PENDIENTE"):
-        cargar_costeo(datos)
+        cargar_costeo(datos, PAPELES)

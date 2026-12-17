@@ -16,6 +16,7 @@ import yaml
 
 from domain.catalogo.services import todas_las_combinaciones
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
+from tests.catalogo.vigente import CATALOGO
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
 
@@ -28,7 +29,7 @@ def _precios(tmp_path: Path, *, manija: str | None, logo: str | None):  # type: 
     ruta.write_text(yaml.safe_dump(datos, allow_unicode=True), encoding="utf-8")
     if os.name == "posix":
         ruta.chmod(0o600)
-    return precios_desde_archivo(ruta).lista_de_precios()
+    return precios_desde_archivo(ruta, CATALOGO).lista_de_precios()
 
 
 def test_hay_80_combinaciones(tmp_path: Path) -> None:

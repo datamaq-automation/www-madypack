@@ -76,10 +76,10 @@ def leer_parametros(ruta: Path) -> dict[str, Any]:
 
 
 def cargar_costeo(
-    datos: dict[str, Any],
+    datos: dict[str, Any], papeles: tuple[str, ...]
 ) -> tuple[ParametrosJsonGateway, ParametrosDeCombinacionJsonGateway]:
     """Parámetros del costeador y de las combinaciones; falla con el nombre del parámetro."""
-    return ParametrosJsonGateway(datos), ParametrosDeCombinacionJsonGateway(datos)
+    return ParametrosJsonGateway(datos), ParametrosDeCombinacionJsonGateway(datos, papeles)
 
 
 def cargar_tarifa_corte_e1(datos: dict[str, Any]) -> Decimal | None:

@@ -20,6 +20,7 @@ from adapters.costeo.gateways.parametros_yaml import (
 from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
 from application.costeo.use_cases.costo_de_combinacion import CostoDeCombinacion
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
+from domain.catalogo.value_objects import Catalogo
 from domain.costeo.services import Costeador
 
 ORIGEN_VERSION = "costo-mas-margen"
@@ -35,13 +36,13 @@ def version_de(contenido_yaml: bytes, base: str, cargada: date) -> str:
     return f"{ORIGEN_VERSION};base={base};yaml={huella};cargada={cargada.isoformat()}"
 
 
-def precios_desde_archivo(ruta: Path) -> PreciosCostoMasMargen:
+def precios_desde_archivo(ruta: Path, catalogo: Catalogo) -> PreciosCostoMasMargen:
     datos = leer_parametros(ruta)  # valida existencia, permisos y formato con sus mensajes
     # La huella sale de los bytes del archivo: si el archivo cambia, cambia la versión.
     contenido = ruta.read_bytes()
-    costeo, combinacion = cargar_costeo(datos)
+    costeo, combinacion = cargar_costeo(datos, catalogo.papeles)
     precios = ParametrosPreciosGateway.desde_mapa(datos)
-    costos = CostoDeCombinacion(Costeador(costeo), combinacion)
+    costos = CostoDeCombinacion(Costeador(costeo, catalogo.limites), combinacion)
     version = version_de(contenido, precios.base_margen, date.today())
     return PreciosCostoMasMargen(
         costos,
@@ -52,6 +53,8 @@ def precios_desde_archivo(ruta: Path) -> PreciosCostoMasMargen:
     )
 
 
-def precios_desde_entorno(entorno: Mapping[str, str] | None = None) -> PreciosCostoMasMargen:
+def precios_desde_entorno(
+    catalogo: Catalogo, entorno: Mapping[str, str] | None = None
+) -> PreciosCostoMasMargen:
     mapa = os.environ if entorno is None else entorno
-    return precios_desde_archivo(ruta_desde_entorno(mapa))
+    return precios_desde_archivo(ruta_desde_entorno(mapa), catalogo)

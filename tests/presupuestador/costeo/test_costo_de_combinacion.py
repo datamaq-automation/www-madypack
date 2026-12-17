@@ -17,6 +17,7 @@ from application.costeo.use_cases.costo_de_combinacion import (
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Combinacion, Medida
 from domain.costeo.services import Costeador
+from tests.catalogo.vigente import LIMITES, PAPELES
 
 DATOS: dict[str, Any] = {
     "solapa_cm": "3",
@@ -49,7 +50,8 @@ DATOS: dict[str, Any] = {
 def _costo(catalogo: dict[str, Any] | None = None) -> CostoDeCombinacion:
     datos = {**DATOS, "catalogo": {**DATOS["catalogo"], **(catalogo or {})}}
     return CostoDeCombinacion(
-        Costeador(ParametrosJsonGateway(datos)), ParametrosDeCombinacionJsonGateway(datos)
+        Costeador(ParametrosJsonGateway(datos), LIMITES),
+        ParametrosDeCombinacionJsonGateway(datos, PAPELES),
     )
 
 
@@ -105,7 +107,8 @@ def test_una_bolsa_lisa_se_costea_aunque_falten_manija_y_logo() -> None:
 def test_una_bobina_que_no_entra_en_la_maquina_queda_sin_costo() -> None:
     datos = {**DATOS, "ancho_maximo_de_bobina_cm": "40"}
     costo = CostoDeCombinacion(
-        Costeador(ParametrosJsonGateway(datos)), ParametrosDeCombinacionJsonGateway(datos)
+        Costeador(ParametrosJsonGateway(datos), LIMITES),
+        ParametrosDeCombinacionJsonGateway(datos, PAPELES),
     )
     assert costo.costo_variable(_bolsa(), 1000) is None
 
@@ -113,9 +116,11 @@ def test_una_bobina_que_no_entra_en_la_maquina_queda_sin_costo() -> None:
 @pytest.mark.parametrize("falla", [{"gramaje_por_papel": {"Kraft marrón": "100"}}, {"maquina": ""}])
 def test_la_seccion_catalogo_incompleta_falla_al_cargar(falla: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
-        ParametrosDeCombinacionJsonGateway({**DATOS, "catalogo": {**DATOS["catalogo"], **falla}})
+        ParametrosDeCombinacionJsonGateway(
+            {**DATOS, "catalogo": {**DATOS["catalogo"], **falla}}, PAPELES
+        )
 
 
 def test_sin_la_seccion_catalogo_falla_al_cargar() -> None:
     with pytest.raises(ValueError):
-        ParametrosDeCombinacionJsonGateway({"solapa_cm": "3"})
+        ParametrosDeCombinacionJsonGateway({"solapa_cm": "3"}, PAPELES)

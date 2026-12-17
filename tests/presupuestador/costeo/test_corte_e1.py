@@ -25,6 +25,7 @@ from domain.catalogo.value_objects import (
 )
 from domain.costeo.services import costo_de_ruta
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
+from tests.catalogo.vigente import LIMITES
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
 FECHA = date(2026, 12, 14)
@@ -51,7 +52,7 @@ def test_costo_corte_e1_por_kg_escala_con_el_papel_comprado() -> None:
     assert UNIDAD_CORTE_E1 == "por_kg"
     assert {"R1", "R2", "R5"} == RUTAS_CON_CORTE_E1
 
-    costo = costo_corte_e1(formato, parametros, 10000, Decimal("50"))
+    costo = costo_corte_e1(formato, parametros, 10000, Decimal("50"), LIMITES)
     assert costo is not None and costo > 0
 
 
@@ -59,9 +60,9 @@ def test_costo_corte_e1_pendiente_devuelve_none_y_negativo_falla() -> None:
     parametros = ParametrosJsonGateway(DATOS)
     formato = FormatoBolsa.desde_mm(300, 410, 120, 100, "marron")
 
-    assert costo_corte_e1(formato, parametros, 10000, None) is None
+    assert costo_corte_e1(formato, parametros, 10000, None, LIMITES) is None
     with pytest.raises(ValueError, match="negativa"):
-        costo_corte_e1(formato, parametros, 10000, Decimal("-1"))
+        costo_corte_e1(formato, parametros, 10000, Decimal("-1"), LIMITES)
 
 
 def test_cargar_tarifa_corte_e1_valida_y_rechaza_invalidos() -> None:

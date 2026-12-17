@@ -7,6 +7,7 @@ import pytest
 
 from domain.catalogo.value_objects import FormatoBolsa
 from domain.costeo.services import costo_papel, papel_comprado_g, peso_teorico_g, superficie_cm2
+from tests.catalogo.vigente import LIMITES
 
 
 class ParametrosFalsos:
@@ -60,21 +61,21 @@ def test_calidad_invalida(q: str) -> None:
 
 def test_costo_con_bobina_explicita_y_precio_por_color() -> None:
     # 43,12 g / 0,5 = 86,24 g; a 10 por kilo (marrón) y 20 (blanco)
-    assert costo_papel(_formato(300, 100), ParametrosFalsos(), 5000, Decimal(88)) == Decimal(
-        "0.8624"
-    )
     assert costo_papel(
-        _formato(300, 100, "blanco"), ParametrosFalsos(), 5000, Decimal(88)
+        _formato(300, 100), ParametrosFalsos(), 5000, LIMITES, Decimal(88)
+    ) == Decimal("0.8624")
+    assert costo_papel(
+        _formato(300, 100, "blanco"), ParametrosFalsos(), 5000, LIMITES, Decimal(88)
     ) == Decimal("1.7248")
 
 
 def test_costo_sin_bobina_usa_la_solapa_por_defecto() -> None:
     # bobina = 60 + 24 + 3 = 87 -> 87 * 49 = 4263 cm² -> 42,63 g -> 85,26 g con Q 0,5
-    assert costo_papel(_formato(300, 100), ParametrosFalsos(), 5000) == Decimal("0.8526")
+    assert costo_papel(_formato(300, 100), ParametrosFalsos(), 5000, LIMITES) == Decimal("0.8526")
 
 
 def test_la_tirada_chica_tiene_peor_calidad_y_cuesta_mas_papel() -> None:
-    chica = costo_papel(_formato(300, 100), ParametrosFalsos(), 1000, Decimal(88))
+    chica = costo_papel(_formato(300, 100), ParametrosFalsos(), 1000, LIMITES, Decimal(88))
     # 43,12 g / 0,4 = 107,8 g a 10 por kilo
     assert chica == Decimal("1.078")
-    assert chica > costo_papel(_formato(300, 100), ParametrosFalsos(), 5000, Decimal(88))
+    assert chica > costo_papel(_formato(300, 100), ParametrosFalsos(), 5000, LIMITES, Decimal(88))
