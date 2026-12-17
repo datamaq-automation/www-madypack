@@ -65,11 +65,13 @@ printf '%s\n' "$sha" > "$tmp/VERSION"
 # en el servidor antes de reemplazarlo (Issue #68). Va dentro del paquete y en la salida.
 [ -f "$tmp/deploy/instalar.sh" ] || { echo "empaquetar: falta deploy/instalar.sh en el commit" >&2; exit 1; }
 (cd "$tmp" && sha256sum deploy/instalar.sh > instalador.sha256)
-# LASTMOD: fecha real del último commit que tocó cada página (para el lastmod del sitemap).
+# LASTMOD: fecha real del último commit que tocó cada página HTML de public/ (las fijas y las páginas
+# internas publicadas, que se generan y se commitean ahí). Para el lastmod del sitemap.
 # El archivo no se versiona; el generador de indexación lo lee del release. Sin él, no hay lastmod.
 : > "$tmp/LASTMOD"
-for pagina in index.html politica-de-privacidad.html; do
-  fecha="$(git log -1 --format=%cs "$sha" -- "public/$pagina")"
+for ruta in $(git ls-tree --name-only "$sha" public/ | grep -E '\.html$'); do
+  pagina="${ruta#public/}"
+  fecha="$(git log -1 --format=%cs "$sha" -- "$ruta")"
   [ -z "$fecha" ] || printf '%s %s\n' "$pagina" "$fecha" >> "$tmp/LASTMOD"
 done
 
