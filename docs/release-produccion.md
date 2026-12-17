@@ -96,8 +96,10 @@ Producción no tiene despliegue automático: el dueño lo dispara desde su PC.
 
 ## 5. Rollback
 
-- **Código:** `sudo /usr/local/sbin/madypack-install --revertir <COMMIT_ANTERIOR>` (DevOps, con sudo). El
-  instalador conserva los últimos `MADY_CONSERVAR` releases; la versión anterior a `ca074d8` es `cc3b1de` (confirmar con
+- **Código:** `sudo /usr/local/sbin/madypack-install --revertir <COMMIT_ANTERIOR>` (DevOps, con sudo). `<COMMIT_ANTERIOR>`
+  tiene que ser el hash completo de 40 caracteres: `deploy/instalar.sh` rechaza un hash corto (por ejemplo `ca074d8`).
+  Para volver a `ca074d8`: `ca074d845001e7d946356f219d9605d3ac62b667`. El instalador conserva los últimos
+  `MADY_CONSERVAR` releases; la versión anterior a `ca074d8` es `cc3b1de` (confirmar con
   `ls /opt/apache/madypack/releases` antes).
 - **Base:** sin migraciones, el rollback no toca datos. Las cotizaciones guardadas con v2 siguen siendo válidas
   para v1.
