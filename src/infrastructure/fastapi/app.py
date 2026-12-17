@@ -19,13 +19,13 @@ from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from adapters.cotizaciones.gateways.correo.smtp import CorreoSMTP
+from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
 from adapters.cotizaciones.gateways.resenas.google_places import (
-    ClientePlacesHttp,
-    ResenasGooglePlaces,
-    SinResenas,
+    ClientePlacesHttpGateway,
+    ResenasGooglePlacesGateway,
+    SinResenasGateway,
 )
-from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
+from adapters.cotizaciones.gateways.verificacion.turnstile import TurnstileHttpGateway
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
@@ -83,7 +83,7 @@ def _secreto(ajustes: Ajustes) -> bytes:
 def construir_correo(ajustes: Ajustes) -> CorreoGateway | None:
     if not ajustes.mail_habilitado:
         return None
-    return CorreoSMTP(
+    return CorreoSmtpGateway(
         host=ajustes.smtp_host,
         puerto=ajustes.smtp_puerto,
         remitente=ajustes.mail_remitente,
@@ -94,22 +94,22 @@ def construir_correo(ajustes: Ajustes) -> CorreoGateway | None:
 
 
 def construir_fuente_resenas(ajustes: Ajustes) -> FuenteResenasGateway:
-    """Google Places si hay clave y lugar; si no, o si el lugar no sirve, SinResenas.
+    """Google Places si hay clave y lugar; si no, o si el lugar no sirve, SinResenasGateway.
 
     Nunca impide arrancar: sin reseñas el front sigue sin la sección.
     """
     if not ajustes.google_place_id:
-        return SinResenas()
+        return SinResenasGateway()
     try:
-        cliente = ClientePlacesHttp(
+        cliente = ClientePlacesHttpGateway(
             ajustes.google_places_api_key.get_secret_value(),
             ajustes.google_place_id,
             timeout=ajustes.google_places_timeout_seg,
         )
     except ValueError:
-        log.error("GOOGLE_PLACE_ID inválido: se usa SinResenas")
-        return SinResenas()
-    return ResenasGooglePlaces(cliente)
+        log.error("GOOGLE_PLACE_ID inválido: se usa SinResenasGateway")
+        return SinResenasGateway()
+    return ResenasGooglePlacesGateway(cliente)
 
 
 def construir_verificador(ajustes: Ajustes) -> TurnstileGateway | None:
@@ -117,7 +117,7 @@ def construir_verificador(ajustes: Ajustes) -> TurnstileGateway | None:
     secreto = ajustes.turnstile_secret.get_secret_value()
     if not secreto:
         return None
-    return VerificadorTurnstile(secreto, timeout=ajustes.turnstile_timeout_seg)
+    return TurnstileHttpGateway(secreto, timeout=ajustes.turnstile_timeout_seg)
 
 
 async def _error_interno(request: Request, exc: Exception) -> Response:

@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from adapters.cotizaciones.gateways.correo.smtp import CorreoSMTP
+from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
@@ -46,9 +46,11 @@ def _pendiente(ajustes: Ajustes) -> None:
     caso.execute(Entrada(datos, "203.0.113.1", 5000))
 
 
-def _smtp(sesion: list[str], falla: Exception | None = None) -> tuple[CorreoSMTP, ConexionFalsa]:
+def _smtp(
+    sesion: list[str], falla: Exception | None = None
+) -> tuple[CorreoSmtpGateway, ConexionFalsa]:
     conexion = ConexionFalsa(sesion, falla)
-    correo = CorreoSMTP(
+    correo = CorreoSmtpGateway(
         host="vps-ejemplo.test",
         puerto=587,
         remitente="cotizacion@ejemplo.test",

@@ -33,7 +33,7 @@ Veredicto = Literal["valido", "invalido", "no_disponible"]
 _ERRORES_NO_DECIDEN = frozenset({"missing-input-secret", "invalid-input-secret", "internal-error"})
 
 
-class VerificadorTurnstile:
+class TurnstileHttpGateway:
     def __init__(
         self,
         secreto: str,

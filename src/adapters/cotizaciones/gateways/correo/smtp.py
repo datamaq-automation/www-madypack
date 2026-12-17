@@ -14,7 +14,7 @@ from domain.cotizaciones.entities import Mensaje
 from domain.cotizaciones.exceptions import ErrorDeEnvio
 
 
-class CorreoSMTP:
+class CorreoSmtpGateway:
     def __init__(
         self,
         host: str,

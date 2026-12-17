@@ -10,7 +10,7 @@ from domain.cotizaciones.services import a_enviar, confirmar, encolar, registrar
 from domain.cotizaciones.value_objects import Entrada
 
 
-class BandejaDeSalidaEnMemoria:
+class BandejaMemoriaGateway:
     def __init__(self) -> None:
         self._entradas: dict[str, Entrada] = {}
 

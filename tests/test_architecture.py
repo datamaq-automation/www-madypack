@@ -618,17 +618,11 @@ DESVIOS: dict[str, frozenset[str]] = {
     "sufijo_gateway": frozenset(
         {
             "src/adapters/costeo/gateways/gastos_xubio.py:NoAutorizado",
-            "src/adapters/cotizaciones/gateways/bandeja/memoria.py:BandejaDeSalidaEnMemoria",
-            "src/adapters/cotizaciones/gateways/correo/smtp.py:CorreoSMTP",
             "src/adapters/cotizaciones/gateways/precios/cliente_xubio_oficial.py:ClienteXubioOficialHttp",
             "src/adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia",
             "src/adapters/cotizaciones/gateways/precios/precios_xubio.py:ClienteXubioHttp",
             "src/adapters/cotizaciones/gateways/precios/precios_xubio.py:PreciosXubio",
             "src/adapters/cotizaciones/gateways/precios/sin_precios.py:SinPrecios",
-            "src/adapters/cotizaciones/gateways/resenas/google_places.py:ClientePlacesHttp",
-            "src/adapters/cotizaciones/gateways/resenas/google_places.py:ResenasGooglePlaces",
-            "src/adapters/cotizaciones/gateways/resenas/google_places.py:SinResenas",
-            "src/adapters/cotizaciones/gateways/verificacion/turnstile.py:VerificadorTurnstile",
             "src/adapters/cotizaciones/gateways/xubio/clientes_http.py:ClienteLeido",
             "src/adapters/cotizaciones/gateways/xubio/clientes_http.py:ClientesXubioHttp",
             "src/adapters/cotizaciones/gateways/xubio/clientes_presupuestos_memoria.py:ClientesEnMemoria",

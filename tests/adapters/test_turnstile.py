@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from adapters.cotizaciones.gateways.verificacion.turnstile import MAX_TOKEN, VerificadorTurnstile
+from adapters.cotizaciones.gateways.verificacion.turnstile import MAX_TOKEN, TurnstileHttpGateway
 
 SECRETO = "secreto-de-prueba-que-no-debe-verse"
 TOKEN = "token-ficticio-0123456789"
@@ -41,8 +41,8 @@ class _Abrir:
         return _Respuesta(self.crudo or json.dumps(self.cuerpo).encode())
 
 
-def _verificador(abrir: _Abrir) -> VerificadorTurnstile:
-    return VerificadorTurnstile(SECRETO, timeout=1.5, abrir=abrir)
+def _verificador(abrir: _Abrir) -> TurnstileHttpGateway:
+    return TurnstileHttpGateway(SECRETO, timeout=1.5, abrir=abrir)
 
 
 def test_envia_secreto_token_e_ip_por_post_con_timeout_corto() -> None:

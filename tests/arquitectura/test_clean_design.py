@@ -86,7 +86,7 @@ def test_la_herencia_no_supera_la_profundidad_maxima() -> None:
 # Las consultas a un diccionario de un adaptador o de un valor son la API del puerto; los
 # ajustes de margen delegan en el ajuste lineal compartido. Un intermediario nuevo falla.
 EXCEPCIONES_NOMBRADAS: dict[str, str] = {
-    "adapters/cotizaciones/gateways/bandeja/memoria.py:BandejaDeSalidaEnMemoria.obtener": (
+    "adapters/cotizaciones/gateways/bandeja/memoria.py:BandejaMemoriaGateway.obtener": (
         "consulta por clave del puerto de la bandeja"
     ),
     "adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia.codigo": (
