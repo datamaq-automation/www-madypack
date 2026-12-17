@@ -7,7 +7,6 @@ from datetime import timedelta
 
 import pytest
 
-from application.cotizaciones.gateways import Correo
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
@@ -16,6 +15,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
 from domain.catalogo.value_objects import MEDIDAS
 from domain.cotizaciones.entities import Atribucion, Mensaje
 from domain.cotizaciones.exceptions import ErrorDeEnvio
+from domain.cotizaciones.ports import CorreoGateway
 from tests.application.fakes import (
     CorreoEnMemoria,
     RelojFijo,
@@ -54,7 +54,7 @@ def _politica(**cambios: object) -> Politica:
 
 def _caso(
     politica: Politica | None = None,
-    correo: Correo | None = None,
+    correo: CorreoGateway | None = None,
     repo: RepositorioEnMemoria | None = None,
     reloj: RelojFijo | None = None,
 ) -> tuple[RegistrarCotizacion, RepositorioEnMemoria, CorreoEnMemoria | None, RelojFijo]:

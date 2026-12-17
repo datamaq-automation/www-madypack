@@ -26,19 +26,18 @@ from adapters.cotizaciones.gateways.resenas.google_places import (
     SinResenas,
 )
 from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
-from application.cotizaciones.gateways import (
-    ConfiguracionDePrecios,
-    Correo,
-    Despachador,
-    FuenteResenas,
-    Reloj,
-    VerificadorHumano,
-)
+from application.cotizaciones.gateways import ConfiguracionDePrecios, Reloj
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
 from domain.cotizaciones.entities import Registro
+from domain.cotizaciones.ports import (
+    CorreoGateway,
+    DespachadorGateway,
+    FuenteResenasGateway,
+    TurnstileGateway,
+)
 from domain.cotizaciones.repositories import CotizacionesRepository
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
@@ -77,7 +76,7 @@ def _secreto(ajustes: Ajustes) -> bytes:
     return secrets.token_bytes(32)
 
 
-def construir_correo(ajustes: Ajustes) -> Correo | None:
+def construir_correo(ajustes: Ajustes) -> CorreoGateway | None:
     if not ajustes.mail_habilitado:
         return None
     return CorreoSMTP(
@@ -90,7 +89,7 @@ def construir_correo(ajustes: Ajustes) -> Correo | None:
     )
 
 
-def construir_fuente_resenas(ajustes: Ajustes) -> FuenteResenas:
+def construir_fuente_resenas(ajustes: Ajustes) -> FuenteResenasGateway:
     """Google Places si hay clave y lugar; si no, o si el lugar no sirve, SinResenas.
 
     Nunca impide arrancar: sin reseñas el front sigue sin la sección.
@@ -109,7 +108,7 @@ def construir_fuente_resenas(ajustes: Ajustes) -> FuenteResenas:
     return ResenasGooglePlaces(cliente)
 
 
-def construir_verificador(ajustes: Ajustes) -> VerificadorHumano | None:
+def construir_verificador(ajustes: Ajustes) -> TurnstileGateway | None:
     """Turnstile si hay TURNSTILE_SECRET; sin él, None y el token no se exige."""
     secreto = ajustes.turnstile_secret.get_secret_value()
     if not secreto:
@@ -126,7 +125,9 @@ async def _error_interno(request: Request, exc: Exception) -> Response:
 
 
 @asynccontextmanager
-async def _ciclo_de_vida(_app: FastAPI, despachador: Despachador | None) -> AsyncIterator[None]:
+async def _ciclo_de_vida(
+    _app: FastAPI, despachador: DespachadorGateway | None
+) -> AsyncIterator[None]:
     """Al apagar se espera a los envíos en curso (#179). Lo que no alcanza queda pendiente."""
     yield
     if isinstance(despachador, DespachadorEnHilos):
@@ -160,10 +161,10 @@ def crear_app(
     ajustes: Ajustes,
     *,
     repositorio: CotizacionesRepository | None = None,
-    correo: Correo | None = None,
+    correo: CorreoGateway | None = None,
     reloj: Reloj | None = None,
     fuente_precios: ConfiguracionDePrecios | None = None,
-    despachador: Despachador | None = None,
+    despachador: DespachadorGateway | None = None,
 ) -> FastAPI:
     """`fuente_precios` la arma la raíz de composición (`infrastructure.composicion`). Sin ella, los
     valores de las cotizaciones quedan null (SinPrecios), como en las pruebas."""
@@ -229,10 +230,10 @@ def _espejar_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None]
 def _caso(
     ajustes: Ajustes,
     repo: CotizacionesRepository,
-    correo: Correo | None,
+    correo: CorreoGateway | None,
     reloj: Reloj | None,
     fuente: ConfiguracionDePrecios | SinConfiguracion,
-    despachador: Despachador | None = None,
+    despachador: DespachadorGateway | None = None,
 ) -> RegistrarCotizacion:
     return RegistrarCotizacion(
         repositorio=repo,

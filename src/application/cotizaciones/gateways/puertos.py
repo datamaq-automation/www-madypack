@@ -3,27 +3,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal, Protocol
+from typing import Protocol
 
 from domain.catalogo.value_objects import Cantidad, Combinacion
-from domain.cotizaciones.entities import Mensaje
-from domain.cotizaciones.value_objects import LineaPedido, Resenas, ValorEstimado
-
-
-class Correo(Protocol):
-    def enviar(self, mensaje: Mensaje) -> None:
-        """Lanza ErrorDeEnvio si no se pudo entregar al servidor de correo."""
-        ...
-
-
-class Despachador(Protocol):
-    """Ejecuta un trabajo fuera del camino de la respuesta (los envíos de mail). Sin hilos: se
-    llama con el trabajo y vuelve de inmediato. Quien lo implementa decide dónde corre."""
-
-    def despachar(self, trabajo: Callable[[], None]) -> None: ...
+from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 
 
 class Reloj(Protocol):
@@ -49,19 +35,6 @@ class EstrategiaValor(Protocol):
         self, lineas: Sequence[LineaPedido], precios: FuentePrecios
     ) -> ValorEstimado | None:
         """None si no se puede estimar (por ejemplo, falta el precio de una línea)."""
-        ...
-
-
-class FuenteResenas(Protocol):
-    def obtener(self) -> Resenas:
-        """Reseñas públicas para la web. Nunca lanza: sin datos devuelve `Resenas.vacia()`."""
-        ...
-
-
-class VerificadorHumano(Protocol):
-    def verificar(self, token: str, ip: str) -> Literal["valido", "invalido", "no_disponible"]:
-        """Comprueba que quien envía el formulario es una persona. Nunca lanza.
-        "no_disponible": no se pudo decidir (el servicio externo no respondió)."""
         ...
 
 
