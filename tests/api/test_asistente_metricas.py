@@ -17,6 +17,7 @@ from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 from infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
 from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
+from tests.catalogo.vigente import CATALOGO
 
 TOKEN = "token-metricas-de-prueba-0123456789"
 
@@ -92,7 +93,7 @@ def test_procesar_evento_suma_en_los_contadores_del_agent_bot() -> None:
 
 
 def _app(metricas_token: str) -> TestClient:
-    conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None)
+    conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None, catalogo=CATALOGO)
     app = FastAPI()
     app.include_router(
         crear_router_asistente(

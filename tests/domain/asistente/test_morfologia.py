@@ -3,11 +3,16 @@
 
 from __future__ import annotations
 
+from tests.catalogo.vigente import CATALOGO
+
 from application.asistente.gateways.morfologia import (
     analizar_morfologia,
     analizar_semantica,
     lematizar,
 )
+from domain.asistente.services import Lexico
+
+LEXICO = Lexico(CATALOGO)
 
 
 def test_lematizar_reduce_plurales_y_flexiones_del_dominio() -> None:
@@ -19,7 +24,7 @@ def test_lematizar_reduce_plurales_y_flexiones_del_dominio() -> None:
 
 
 def test_analizar_morfologia_etiqueta_categorias_y_rasgos() -> None:
-    tokens = analizar_morfologia("Quiero 500 bolsas blancas sin manija")
+    tokens = analizar_morfologia("Quiero 500 bolsas blancas sin manija", LEXICO)
     por_forma = {t.normalizada: t for t in tokens}
     assert por_forma["quiero"].categoria == "verbo"
     assert por_forma["500"].categoria == "numeral_o_medida"
@@ -32,7 +37,7 @@ def test_analizar_morfologia_etiqueta_categorias_y_rasgos() -> None:
 
 def test_analizar_semantica_extrae_intencion_y_roles() -> None:
     sem = analizar_semantica(
-        "Necesito cotizar 500 bolsas marron 22x10x30 con manija y logo a 2 colores"
+        "Necesito cotizar 500 bolsas marron 22x10x30 con manija y logo a 2 colores", LEXICO
     )
     assert sem.intencion == "cotizar"
     roles = {r.rol: r.valor for r in sem.roles}

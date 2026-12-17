@@ -15,6 +15,7 @@ from domain.asistente.services import IndiceFaq, normalizar
 from domain.asistente.value_objects import REQUERIDOS, PreguntaFrecuente, Slots
 from tests.application.fakes import RelojFijo
 from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
+from tests.catalogo.vigente import CATALOGO
 
 INDICE = IndiceFaq(
     [
@@ -80,7 +81,7 @@ def test_cargar_un_yaml_con_preguntas(tmp_path: Path) -> None:
 
 def test_la_conversacion_responde_la_pregunta_frecuente_sin_cambiar_el_estado() -> None:
     repo = RepoEnMemoria()
-    caso = Conversar(repo, CotizadorFijo(None), RelojFijo(), faq=INDICE)
+    caso = Conversar(repo, CotizadorFijo(None), RelojFijo(), faq=INDICE, catalogo=CATALOGO)
     id_ = caso.iniciar().id
     caso.mensaje(id_, "2000 bolsas")
     turno = caso.mensaje(id_, "hacen envios al interior?")
@@ -90,7 +91,9 @@ def test_la_conversacion_responde_la_pregunta_frecuente_sin_cambiar_el_estado() 
 
 
 def test_los_datos_del_pedido_ganan_sobre_la_pregunta_frecuente() -> None:
-    caso = Conversar(RepoEnMemoria(), CotizadorFijo(None), RelojFijo(), faq=INDICE)
+    caso = Conversar(
+        RepoEnMemoria(), CotizadorFijo(None), RelojFijo(), faq=INDICE, catalogo=CATALOGO
+    )
     turno = caso.mensaje(caso.iniciar().id, "2000 bolsas, hacen envios?")
     assert turno is not None and turno.respuesta.clave == "preguntar_medida"
 

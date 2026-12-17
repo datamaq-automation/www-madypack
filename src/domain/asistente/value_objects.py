@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
 
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import Catalogo
 
 ESTADOS: Final = ("saludo", "pedido", "confirmacion", "precio", "contacto", "cierre", "derivada")
 
@@ -18,13 +18,15 @@ ESTADOS: Final = ("saludo", "pedido", "confirmacion", "precio", "contacto", "cie
 REQUERIDOS: Final = ("cantidad", "medida", "papel", "manija", "logo")
 
 
-OPCIONES: Final[dict[str, tuple[str, ...]]] = {
-    "cantidad": (),
-    "medida": MEDIDAS,
-    "papel": PAPELES,
-    "manija": MANIJAS,
-    "logo": LOGOS,
-}
+def opciones(catalogo: Catalogo) -> dict[str, tuple[str, ...]]:
+    """Opciones que se le muestran al cliente para cada dato del pedido."""
+    return {
+        "cantidad": (),
+        "medida": catalogo.medidas,
+        "papel": catalogo.papeles,
+        "manija": catalogo.manijas,
+        "logo": catalogo.logos,
+    }
 
 
 FALLOS_PARA_DERIVAR: Final = 2
@@ -125,39 +127,37 @@ class TextoNormalizado:
 CATEGORIAS: Final = ("producto", "material", "papel", "manija", "logo", "negacion")
 
 
-_MARRON, _BLANCO = PAPELES
+def formas(catalogo: Catalogo) -> dict[str, Termino]:
+    """Palabras del cliente y el término al que equivalen, con los valores del catálogo."""
+    marron, blanco = catalogo.papeles
+    con_manija, _ = catalogo.manijas
+    sin_logo, con_logo = catalogo.logos
+    return {
+        "bolsa": Termino("producto", "bolsa"),
+        "kraft": Termino("material", "kraft"),
+        "papel": Termino("material", "kraft"),
+        "marron": Termino("papel", marron),
+        "madera": Termino("papel", marron),
+        "natural": Termino("papel", marron),
+        "blanco": Termino("papel", blanco),
+        "manija": Termino("manija", con_manija),
+        "asa": Termino("manija", con_manija),
+        "retorcida": Termino("manija", con_manija),
+        "cordon": Termino("manija", con_manija),
+        "logo": Termino("logo", con_logo),
+        "impreso": Termino("logo", con_logo),
+        "impresion": Termino("logo", con_logo),
+        "estampado": Termino("logo", con_logo),
+        "personalizado": Termino("logo", con_logo),
+        "lisa": Termino("logo", sin_logo),
+        "sin": Termino("negacion", "sin"),
+    }
 
 
-_CON_MANIJA, _SIN_MANIJA = MANIJAS
+def negados(catalogo: Catalogo) -> dict[str, str]:
+    """Lo que se obtiene negando una categoría («sin manija», «sin logo»)."""
+    return {"manija": catalogo.manijas[1], "logo": catalogo.logos[0]}
 
-
-_SIN_LOGO, _CON_LOGO = LOGOS
-
-
-FORMAS: Final[dict[str, Termino]] = {
-    "bolsa": Termino("producto", "bolsa"),
-    "kraft": Termino("material", "kraft"),
-    "papel": Termino("material", "kraft"),
-    "marron": Termino("papel", _MARRON),
-    "madera": Termino("papel", _MARRON),
-    "natural": Termino("papel", _MARRON),
-    "blanco": Termino("papel", _BLANCO),
-    "manija": Termino("manija", _CON_MANIJA),
-    "asa": Termino("manija", _CON_MANIJA),
-    "retorcida": Termino("manija", _CON_MANIJA),
-    "cordon": Termino("manija", _CON_MANIJA),
-    "logo": Termino("logo", _CON_LOGO),
-    "impreso": Termino("logo", _CON_LOGO),
-    "impresion": Termino("logo", _CON_LOGO),
-    "estampado": Termino("logo", _CON_LOGO),
-    "personalizado": Termino("logo", _CON_LOGO),
-    "lisa": Termino("logo", _SIN_LOGO),
-    "sin": Termino("negacion", "sin"),
-}
-
-
-# Lo que se obtiene negando una categoría («sin manija», «sin logo»).
-NEGADOS: Final[dict[str, str]] = {"manija": _SIN_MANIJA, "logo": _SIN_LOGO}
 
 _UNIDADES: Final[dict[str, int]] = {
     "cero": 0,

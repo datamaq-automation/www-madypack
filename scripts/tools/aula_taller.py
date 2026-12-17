@@ -17,6 +17,7 @@ if str(RAIZ / "src") not in sys.path:
     sys.path.insert(0, str(RAIZ / "src"))
 
 from adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav  # noqa: E402
+from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway  # noqa: E402
 from application.asistente.gateways.espectro import (  # noqa: E402
     espectrograma_magnitud,
     extraer_mfcc,
@@ -30,6 +31,7 @@ from application.asistente.gateways.ngrams import ClasificadorNGrams  # noqa: E4
 from application.asistente.gateways.pcfg_evaluacion import evaluar_clasificacion  # noqa: E402
 from application.asistente.gateways.sintesis import sintetizar_vocal  # noqa: E402
 from application.asistente.gateways.traza import inspeccionar_mensaje  # noqa: E402
+from domain.asistente.services import Lexico  # noqa: E402
 
 CORPUS_SINTETICO: Final[tuple[tuple[str, str], ...]] = (
     ("quiero 2000 bolsas blancas 22x30 con manija", "cotizar"),
@@ -58,6 +60,7 @@ def ejecutar_inspeccion(texto: str) -> dict[str, object]:
     motor_vec = MotorVectorial.construir([DocumentoVectorial(id_, doc) for id_, doc in _DOCS_IR])
     traza = inspeccionar_mensaje(
         texto,
+        Lexico(YamlCatalogoGateway().cargar()),
         clasificador_ngrams=clasificador,
         indice_booleano=indice_bool,
         motor_vectorial=motor_vec,

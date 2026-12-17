@@ -191,7 +191,7 @@ def router_asistente(
     )
     cotizador = CotizadorConFuentePrecios(precios, catalogo)
     # Modo conservador (#314): solo reglas deterministas (sin n-grams ni IR probabilístico).
-    conversar = Conversar(conversaciones, cotizador, reloj, faq=cargar_faq())
+    conversar = Conversar(conversaciones, cotizador, reloj, catalogo=catalogo, faq=cargar_faq())
 
     def extraer_ip(request: Request) -> str:
         return ip_del_cliente(

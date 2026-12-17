@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from tests.application.fakes import RelojFijo
 from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
+from tests.catalogo.vigente import CATALOGO
 
 from application.asistente.use_cases.conversar import Conversar
 
@@ -23,6 +24,7 @@ def _caso(
         nuevo_id=lambda: next(ids),
         usar_segmentacion=usar_segmentacion,
         usar_dcg=usar_dcg,
+        catalogo=CATALOGO,
     )
     return caso, repo
 

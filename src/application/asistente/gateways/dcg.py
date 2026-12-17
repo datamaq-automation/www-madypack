@@ -8,20 +8,16 @@ from dataclasses import dataclass
 from typing import Final
 
 from application.asistente.gateways.cfg import NodoSintactico, gramatica_pedidos, parsear_cfg
-from domain.asistente.services import medida_del_catalogo
+from domain.asistente.services import Lexico
 from domain.asistente.value_objects import PATRON_MEDIDA, Slots, leer_medida, sin_tildes
-from domain.catalogo.value_objects import LOGOS, MANIJAS, PAPELES
 
-_MARRON, _BLANCO = PAPELES
-_CON_MANIJA, _SIN_MANIJA = MANIJAS
-_SIN_LOGO, _CON_LOGO = LOGOS
-
-_MAPA_PAPEL: Final[dict[str, str]] = {
-    "marron": _MARRON,
-    "madera": _MARRON,
-    "natural": _MARRON,
-    "blanco": _BLANCO,
-    "blancas": _BLANCO,
+# Posición de cada papel en el catálogo (marrón, blanco).
+_MAPA_PAPEL: Final[dict[str, int]] = {
+    "marron": 0,
+    "madera": 0,
+    "natural": 0,
+    "blanco": 1,
+    "blancas": 1,
 }
 
 
@@ -81,68 +77,77 @@ def unificar_rasgos(a: RasgosPedido, b: RasgosPedido) -> RasgosPedido:
     )
 
 
-def _rasgos_de_atributo(atrib: str, negado: bool) -> RasgosPedido:
+def _rasgos_de_papel(palabra: str, lexico: Lexico) -> RasgosPedido:
+    posicion = _MAPA_PAPEL.get(sin_tildes(palabra.lower()))
+    return RasgosPedido(papel=None if posicion is None else lexico.catalogo.papeles[posicion])
+
+
+def _rasgos_de_atributo(atrib: str, negado: bool, lexico: Lexico) -> RasgosPedido:
+    con_manija, sin_manija = lexico.catalogo.manijas
+    sin_logo, con_logo = lexico.catalogo.logos
     limpio = sin_tildes(atrib.lower())
     if limpio in ("manija", "manijas", "asa"):
-        return RasgosPedido(manija=_SIN_MANIJA if negado else _CON_MANIJA)
+        return RasgosPedido(manija=sin_manija if negado else con_manija)
     if limpio in ("logo", "impresion"):
-        return RasgosPedido(logo=_SIN_LOGO if negado else _CON_LOGO)
+        return RasgosPedido(logo=sin_logo if negado else con_logo)
     return RasgosPedido()
 
 
-def _rasgos_medida(valor: str) -> RasgosPedido:
+def _rasgos_medida(valor: str, lexico: Lexico) -> RasgosPedido:
     coincidencia = PATRON_MEDIDA.search(valor.replace("\u00d7", "x"))
     medida = leer_medida(coincidencia) if coincidencia else None
     if medida is None:
         return RasgosPedido()
-    catalogo = medida_del_catalogo(medida)
+    catalogo = lexico.medida_del_catalogo(medida)
     if catalogo is not None:
         return RasgosPedido(medida=catalogo)
     return RasgosPedido(medida_fuera_de_catalogo=medida.texto())
 
 
-def _mod_colores(valores: list[str], _nodo: NodoSintactico) -> RasgosPedido:
+def _mod_colores(valores: list[str], _nodo: NodoSintactico, lexico: Lexico) -> RasgosPedido:
     if "color" in sin_tildes(valores[2].lower()):
-        return RasgosPedido(colores=int(valores[1]), logo=_CON_LOGO)
+        return RasgosPedido(colores=int(valores[1]), logo=lexico.catalogo.logos[1])
     return RasgosPedido()
 
 
-_MOD_HANDLERS: Final[dict[tuple[str, ...], Callable[[list[str], NodoSintactico], RasgosPedido]]] = {
-    ("MAT",): lambda v, _n: RasgosPedido(papel=_MAPA_PAPEL.get(sin_tildes(v[0].lower()))),
-    ("MED",): lambda v, _n: _rasgos_medida(v[0]),
-    ("PREP_SIN", "ATRIB"): lambda v, _n: _rasgos_de_atributo(v[1], negado=True),
-    ("PREP_CON", "ATRIB"): lambda v, _n: _rasgos_de_atributo(v[1], negado=False),
+_Handler = Callable[[list[str], NodoSintactico, Lexico], RasgosPedido]
+
+_MOD_HANDLERS: Final[dict[tuple[str, ...], _Handler]] = {
+    ("MAT",): lambda v, _n, lx: _rasgos_de_papel(v[0], lx),
+    ("MED",): lambda v, _n, lx: _rasgos_medida(v[0], lx),
+    ("PREP_SIN", "ATRIB"): lambda v, _n, lx: _rasgos_de_atributo(v[1], True, lx),
+    ("PREP_CON", "ATRIB"): lambda v, _n, lx: _rasgos_de_atributo(v[1], False, lx),
     ("PREP_CON", "NUM", "ATRIB"): _mod_colores,
-    ("CONJ", "ATRIB"): lambda v, _n: _rasgos_de_atributo(v[1], negado=False),
-    ("CONJ", "MOD"): lambda _v, n: evaluar_dcg(n.hijos[1]),
+    ("CONJ", "ATRIB"): lambda v, _n, lx: _rasgos_de_atributo(v[1], False, lx),
+    ("CONJ", "MOD"): lambda _v, n, lx: evaluar_dcg(n.hijos[1], lx),
 }
 
 
-def _rasgos_de_mod(nodo: NodoSintactico) -> RasgosPedido:
+def _rasgos_de_mod(nodo: NodoSintactico, lexico: Lexico) -> RasgosPedido:
     simbolos = tuple(h.simbolo for h in nodo.hijos)
     handler = _MOD_HANDLERS.get(simbolos)
     if handler is None:
         return RasgosPedido()
     valores = [h.valor or "" for h in nodo.hijos]
-    return handler(valores, nodo)
+    return handler(valores, nodo, lexico)
 
 
-def evaluar_dcg(nodo: NodoSintactico) -> RasgosPedido:
+def evaluar_dcg(nodo: NodoSintactico, lexico: Lexico) -> RasgosPedido:
     """Evalúa composicionalmente las cláusulas definidas sobre un árbol sintáctico."""
     if nodo.simbolo == "CANTIDAD" and nodo.hijos and nodo.hijos[0].valor:
         return RasgosPedido(cantidad=int(nodo.hijos[0].valor))
     if nodo.simbolo == "MOD":
-        return _rasgos_de_mod(nodo)
+        return _rasgos_de_mod(nodo, lexico)
     acumulado = RasgosPedido()
     for hijo in nodo.hijos:
-        acumulado = unificar_rasgos(acumulado, evaluar_dcg(hijo))
+        acumulado = unificar_rasgos(acumulado, evaluar_dcg(hijo, lexico))
     return acumulado
 
 
-def parsear_dcg(texto: str) -> Slots | None:
+def parsear_dcg(texto: str, lexico: Lexico) -> Slots | None:
     """Analiza `texto` con CFG+DCG y devuelve los `Slots` unificados o `None` si no aplica."""
     palabras = tuple(sin_tildes(texto.lower()).split())
     arboles = parsear_cfg(palabras, gramatica_pedidos())
     if not arboles:
         return None
-    return evaluar_dcg(arboles[0]).a_slots()
+    return evaluar_dcg(arboles[0], lexico).a_slots()

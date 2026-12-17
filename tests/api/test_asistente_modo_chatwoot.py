@@ -16,6 +16,7 @@ from domain.asistente.value_objects import Slots
 from infrastructure.fastapi.app import _config_publica
 from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from infrastructure.settings.config import Ajustes
+from tests.catalogo.vigente import CATALOGO
 
 TEXTOS = {"bienvenida": "Hola, soy MadyBot", "preguntar_medida": "¿Qué medida?"}
 
@@ -46,7 +47,7 @@ class _Reloj:
 
 def _cliente(con_chatwoot: bool) -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
     buzon = BuzonChatwootMemoriaGateway()
-    conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None)
+    conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None, catalogo=CATALOGO)
     app = FastAPI()
     app.include_router(
         crear_router_asistente(

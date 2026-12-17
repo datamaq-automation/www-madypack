@@ -7,21 +7,21 @@ from decimal import Decimal
 
 import pytest
 
-from domain.asistente.services import Lexico, distancia, medida_del_catalogo, normalizar
-from domain.asistente.value_objects import CATEGORIAS, FORMAS, NEGADOS, MedidaEscrita, Termino
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, TEXTOS_ANTERIORES
+from domain.asistente.services import Lexico, distancia, normalizar
+from domain.asistente.value_objects import CATEGORIAS, MedidaEscrita, Termino, formas, negados
+from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
-LEXICO = Lexico()
+LEXICO = Lexico(CATALOGO)
 
 
 def test_cada_valor_del_catalogo_se_puede_pedir() -> None:
-    alcanzables = {t.valor for t in FORMAS.values()} | set(NEGADOS.values())
+    alcanzables = {t.valor for t in formas(CATALOGO).values()} | set(negados(CATALOGO).values())
     assert set(PAPELES) | set(MANIJAS) | set(LOGOS) <= alcanzables
 
 
 def test_los_valores_de_papel_manija_y_logo_son_del_catalogo() -> None:
     catalogo = {"papel": PAPELES, "manija": MANIJAS, "logo": LOGOS}
-    for termino in FORMAS.values():
+    for termino in formas(CATALOGO).values():
         assert termino.categoria in CATEGORIAS
         if termino.categoria in catalogo:
             assert termino.valor in catalogo[termino.categoria]
@@ -58,13 +58,13 @@ def test_lo_que_no_conoce_es_none(palabra: str) -> None:
 
 
 def test_un_empate_entre_candidatos_no_corrige() -> None:
-    lexico = Lexico({"bala": Termino("producto", "a"), "bola": Termino("producto", "b")})
+    lexico = Lexico(CATALOGO, {"bala": Termino("producto", "a"), "bola": Termino("producto", "b")})
     assert lexico.buscar("bila") is None
 
 
 def test_dos_formas_con_la_misma_raiz_y_distinto_termino_fallan() -> None:
     with pytest.raises(ValueError, match="misma raíz"):
-        Lexico({"blanco": Termino("papel", "x"), "blancas": Termino("papel", "y")})
+        Lexico(CATALOGO, {"blanco": Termino("papel", "x"), "blancas": Termino("papel", "y")})
 
 
 @pytest.mark.parametrize(
@@ -77,7 +77,7 @@ def test_distancia(a: str, b: str, esperada: int) -> None:
 
 @pytest.mark.parametrize("medida", MEDIDAS)
 def test_cada_medida_del_catalogo_se_reconoce_escrita_tal_cual(medida: str) -> None:
-    assert medida_del_catalogo(normalizar(medida).medidas[0]) == medida
+    assert LEXICO.medida_del_catalogo(normalizar(medida).medidas[0]) == medida
 
 
 @pytest.mark.parametrize(
@@ -85,18 +85,18 @@ def test_cada_medida_del_catalogo_se_reconoce_escrita_tal_cual(medida: str) -> N
     [
         ("22x30", "22 x 10 x 30 cm"),
         ("16 x 24 cm", "16 x 10 x 24 cm"),
-        *TEXTOS_ANTERIORES.items(),
+        *CATALOGO.textos_anteriores.items(),
         ("220 x 100 x 300 mm", "22 x 10 x 30 cm"),
     ],
 )
 def test_medidas_abreviadas_y_anteriores(escrita: str, esperada: str) -> None:
-    assert medida_del_catalogo(normalizar(escrita).medidas[0]) == esperada
+    assert LEXICO.medida_del_catalogo(normalizar(escrita).medidas[0]) == esperada
 
 
 @pytest.mark.parametrize("escrita", ["30x40", "10 x 22 x 30", "12,5 x 8"])
 def test_medida_que_no_esta_o_es_ambigua_es_none(escrita: str) -> None:
-    assert medida_del_catalogo(normalizar(escrita).medidas[0]) is None
+    assert LEXICO.medida_del_catalogo(normalizar(escrita).medidas[0]) is None
 
 
 def test_dos_valores_que_no_estan_en_el_catalogo_son_none() -> None:
-    assert medida_del_catalogo(MedidaEscrita((Decimal("99"), Decimal("1")))) is None
+    assert LEXICO.medida_del_catalogo(MedidaEscrita((Decimal("99"), Decimal("1")))) is None

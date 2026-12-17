@@ -12,6 +12,7 @@ from application.asistente.gateways.ir_vectorial import MotorVectorial
 from application.asistente.gateways.morfologia import analizar_semantica
 from application.asistente.gateways.ngrams import ClasificadorNGrams
 from application.asistente.gateways.segmentacion import segmentar_oraciones
+from domain.asistente.services import Lexico
 from domain.asistente.value_objects import sin_tildes
 
 
@@ -53,6 +54,7 @@ def _hits_booleano(indice: IndiceBooleano | None, consulta: str) -> tuple[str, .
 
 def inspeccionar_mensaje(
     texto: str,
+    lexico: Lexico,
     *,
     clasificador_ngrams: ClasificadorNGrams | None = None,
     indice_booleano: IndiceBooleano | None = None,
@@ -61,7 +63,7 @@ def inspeccionar_mensaje(
 ) -> TrazaPedagogica:
     """Ejecuta el pipeline NLP/IR completo devolviendo una traza inspeccionable."""
     oraciones = segmentar_oraciones(texto)
-    sem = analizar_semantica(texto)
+    sem = analizar_semantica(texto, lexico)
     morfologia = tuple(asdict(t) for t in sem.tokens)
     roles = tuple({"rol": r.rol, "valor": r.valor} for r in sem.roles)
 
@@ -69,7 +71,7 @@ def inspeccionar_mensaje(
     arboles = parsear_cfg(palabras, gramatica_pedidos())
     arbol_cfg = _serializar_arbol(arboles[0]) if arboles else None
 
-    dcg = parsear_dcg(texto)
+    dcg = parsear_dcg(texto, lexico)
     slots_dcg = asdict(dcg) if dcg is not None else None
     puntajes = clasificador_ngrams.puntuar(texto) if clasificador_ngrams is not None else {}
     hits_bool = _hits_booleano(indice_booleano, consulta_booleana)

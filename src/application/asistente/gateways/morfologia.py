@@ -121,15 +121,14 @@ def _categoria(limpia: str, lema: str, lexico: Lexico) -> str:
     return "sustantivo_o_otro"
 
 
-def analizar_morfologia(texto: str, lexico: Lexico | None = None) -> tuple[TokenMorfologico, ...]:
+def analizar_morfologia(texto: str, lexico: Lexico) -> tuple[TokenMorfologico, ...]:
     """Tokeniza y etiqueta morfológicamente cada palabra del mensaje."""
-    diccionario = lexico or Lexico()
     norm = normalizar(texto)
     resultado: list[TokenMorfologico] = []
     for palabra in norm.palabras:
         limpia = sin_tildes(palabra)
         lema = lematizar(limpia)
-        cat = _categoria(limpia, lema, diccionario)
+        cat = _categoria(limpia, lema, lexico)
         resultado.append(
             TokenMorfologico(
                 forma=palabra,
@@ -145,12 +144,11 @@ def analizar_morfologia(texto: str, lexico: Lexico | None = None) -> tuple[Token
     return tuple(resultado)
 
 
-def analizar_semantica(texto: str, lexico: Lexico | None = None) -> AnalisisSemantico:
+def analizar_semantica(texto: str, lexico: Lexico) -> AnalisisSemantico:
     """Construye la representación semántica intermedia (`intencion`, `roles`, `slots`)."""
-    diccionario = lexico or Lexico()
     norm = normalizar(texto)
-    tokens = analizar_morfologia(texto, diccionario)
-    slots = extraer(norm, diccionario)
+    tokens = analizar_morfologia(texto, lexico)
+    slots = extraer(norm, lexico)
     intencion = clasificar(norm, slots)
     roles: list[RolSemantico] = []
     if slots.cantidad is not None:
