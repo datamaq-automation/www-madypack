@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from infrastructure.operacion.generar_sitio import PAGINA_INICIO, renderizar
+from infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
 
 RAIZ = Path(__file__).resolve().parents[2]
 RAIZ_JS = RAIZ / "static" / "js"
@@ -24,7 +24,7 @@ BLOQUE_IMPORTMAP = re.compile(r'<script type="importmap">(.*?)</script>', re.DOT
 
 
 def _mapa_servido() -> dict[str, str]:
-    html = renderizar(PAGINA_INICIO)
+    html = renderizar_pagina(PAGINAS[0])
     bloque = BLOQUE_IMPORTMAP.search(html)
     assert bloque, "la portada no tiene import map"
     mapa: dict[str, str] = json.loads(bloque.group(1))["imports"]
@@ -48,7 +48,7 @@ def test_todo_import_relativo_de_static_js_tiene_version_en_el_import_map() -> N
 
 
 def test_los_modulos_de_la_portada_van_con_version() -> None:
-    html = renderizar(PAGINA_INICIO)
+    html = renderizar_pagina(PAGINAS[0])
     sin_version = [
         src
         for src in re.findall(r'<script type="module" src="([^"]+)"', html)

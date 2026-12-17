@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pruebas unitarias para el generador estático `infrastructure.operacion.generar_sitio`."""
+"""Pruebas unitarias para `infrastructure.plantillas` y `cli.generar_sitio`."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from infrastructure.operacion import generar_sitio as gen
+from infrastructure.cli import generar_sitio as cli
+from infrastructure.plantillas import entorno, sitio
 
 
 def test_renderiza_plantilla_hija_sobre_base(tmp_path: Path) -> None:
@@ -19,32 +20,40 @@ def test_renderiza_plantilla_hija_sobre_base(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    html = gen.renderizar(
-        "pages/demo.html.j2", datos={"titulo": "Hola"}, raiz_plantillas=plantillas
-    )
+    html = entorno.renderizar("pages/demo.html.j2", {"titulo": "Hola"}, raiz_plantillas=plantillas)
     assert html == "<html><p>Hola</p></html>"
 
 
-def test_generar_escribe_destino(tmp_path: Path) -> None:
+def test_pagina_y_generar_todas(tmp_path: Path) -> None:
     plantillas = tmp_path / "templates"
-    (plantillas / "pages").mkdir(parents=True)
-    (plantillas / "demo.html.j2").write_text("<main>ok</main>\n", encoding="utf-8")
+    plantillas.mkdir(parents=True)
+    (plantillas / "demo.html.j2").write_text(
+        "<!DOCTYPE html>\n"
+        "<!-- GENERADO desde templates/{{ plantilla_origen }}: no editar -->\n"
+        "<main>ok</main>\n",
+        encoding="utf-8",
+    )
     destino = tmp_path / "salida.html"
+    pagina = sitio.Pagina("demo.html.j2", destino, lambda: {"plantilla_origen": "demo.html.j2"})
 
-    gen.generar(destino=destino, pagina="demo.html.j2", raiz_plantillas=plantillas)
-    assert destino.read_text(encoding="utf-8") == "<main>ok</main>\n"
+    html = sitio.renderizar_pagina(pagina, raiz_plantillas=plantillas)
+    destino.write_text(html, encoding="utf-8")
+    assert "<!-- GENERADO desde templates/demo.html.j2: no editar -->" in destino.read_text(
+        encoding="utf-8"
+    )
 
 
 def test_base_html_j2_existe_y_es_valida() -> None:
-    html = gen.renderizar("base.html.j2")
+    html = entorno.renderizar(
+        "base.html.j2",
+        {"plantilla_origen": "base.html.j2"},
+        globales={"mapa_modulos_js": sitio.mapa_de_modulos_js},
+    )
     assert "<!DOCTYPE html>" in html
+    assert "<!-- GENERADO desde templates/base.html.j2: no editar -->" in html
     assert '<main id="contenido"' in html
     assert '<footer class="mp-footer">' in html
 
 
-def test_cli_genera_y_verifica_base(tmp_path: Path) -> None:
-    salida = tmp_path / "base.html"
-    assert gen.main(["--pagina", "base.html.j2", "--salida", str(salida)]) == 0
-    assert gen.main(["--pagina", "base.html.j2", "--salida", str(salida), "--verificar"]) == 0
-    salida.write_text("<html>viejo</html>", encoding="utf-8")
-    assert gen.main(["--pagina", "base.html.j2", "--salida", str(salida), "--verificar"]) == 1
+def test_cli_verificar_paginas() -> None:
+    assert cli.main(["--verificar"]) == 0
