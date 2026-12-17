@@ -20,13 +20,13 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
+from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
 from adapters.cotizaciones.gateways.resenas.google_places import (
     ClientePlacesHttpGateway,
     ResenasGooglePlacesGateway,
     SinResenasGateway,
 )
 from adapters.cotizaciones.gateways.verificacion.turnstile import TurnstileHttpGateway
-from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
@@ -34,7 +34,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     RegistrarCotizacionUseCase,
 )
 from domain.catalogo.ports import RelojGateway
-from domain.cotizaciones.entities import Registro
+from domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
 from domain.cotizaciones.ports import (
     ConfiguracionDePreciosGateway,
     CorreoGateway,
@@ -246,7 +246,7 @@ def _caso(
         hash_ip=crear_hash_ip(_secreto(ajustes)),
         politica=_politica(ajustes),
         estimador=EstimarValorConversionUseCase(
-            {CANAL_FORMULARIO: EstrategiaFormulario()}, fuente.precios
+            {CANAL_FORMULARIO: EstrategiaFormularioGateway()}, fuente.precios
         ),
         verificador=construir_verificador(ajustes),
         despachador=despachador,

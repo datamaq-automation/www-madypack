@@ -4,13 +4,14 @@
 from dataclasses import replace
 from decimal import Decimal
 
+from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
 from adapters.cotizaciones.view_models.presentacion import SoloNeto
-from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
+from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.value_objects import DesgloseIva
 from tests.application.fakes import (
     PreciosFalsos,
@@ -27,7 +28,7 @@ PRECIO_EJEMPLO = Decimal("100")
 def _caso(politica: Politica) -> tuple[RegistrarCotizacionUseCase, RepositorioEnMemoria]:
     repo = RepositorioEnMemoria()
     estimador = EstimarValorConversionUseCase(
-        {CANAL_FORMULARIO: EstrategiaFormulario()},
+        {CANAL_FORMULARIO: EstrategiaFormularioGateway()},
         PreciosFalsos({COMBINACION: PRECIO_EJEMPLO}),
     )
     caso = RegistrarCotizacionUseCase(

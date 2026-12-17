@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
+from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
 from application.cotizaciones.use_cases.estimar_valor import (
     CanalSinEstrategia,
     EstimarValorConversionUseCase,
@@ -20,6 +20,7 @@ from domain.catalogo.value_objects import (
     Combinacion,
     Medida,
 )
+from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.value_objects import LineaPedido
 from tests.application.fakes import PreciosFalsos
 
@@ -29,7 +30,7 @@ def _combinacion(i: int = 0) -> Combinacion:
 
 
 def _estimador(precios: PreciosFalsos) -> EstimarValorConversionUseCase:
-    return EstimarValorConversionUseCase({CANAL_FORMULARIO: EstrategiaFormulario()}, precios)
+    return EstimarValorConversionUseCase({CANAL_FORMULARIO: EstrategiaFormularioGateway()}, precios)
 
 
 def test_suma_cantidad_por_precio_unitario() -> None:

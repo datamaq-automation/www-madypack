@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
+from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
@@ -14,6 +14,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     RegistrarCotizacionUseCase,
 )
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Combinacion, Medida
+from domain.cotizaciones.entities import CANAL_FORMULARIO
 from tests.application.fakes import (
     PreciosFalsos,
     RelojFijo,
@@ -59,7 +60,7 @@ def _caso(repo: RepositorioEnMemoria, precios: object | None) -> RegistrarCotiza
         None
         if precios is None
         else EstimarValorConversionUseCase(
-            {CANAL_FORMULARIO: EstrategiaFormulario()},
+            {CANAL_FORMULARIO: EstrategiaFormularioGateway()},
             precios,  # type: ignore[arg-type]
         )
     )

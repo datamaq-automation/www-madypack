@@ -8,16 +8,15 @@ from collections.abc import Sequence
 from decimal import Decimal
 
 from domain.catalogo.value_objects import Combinacion
+from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.ports import FuentePreciosGateway
 from domain.cotizaciones.services import redondear_a_centena
 from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 
 log = logging.getLogger(__name__)
 
-CANAL_FORMULARIO = "formulario"
 
-
-class EstrategiaFormulario:
+class EstrategiaFormularioGateway:
     """Valor del pedido: suma de cantidad por precio unitario.
 
     Las líneas con cantidad cero no cuentan.

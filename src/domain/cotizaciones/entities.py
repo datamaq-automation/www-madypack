@@ -229,6 +229,7 @@ EstadoComercial = Literal["nueva", "contactada", "cotizada", "ganada", "perdida"
 # Por dónde entró la consulta (SPEC 20). Es otro eje que `canal_de` (atribución: google_ads, meta…).
 # Las filas anteriores a la columna son del formulario, el único canal que existía.
 CanalEntrada = Literal["formulario", "correo", "asistente"]
+CANAL_FORMULARIO: CanalEntrada = "formulario"
 
 
 @dataclass(frozen=True, slots=True)

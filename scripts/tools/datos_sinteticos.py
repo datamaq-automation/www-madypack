@@ -37,7 +37,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
+from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
@@ -45,6 +45,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     RegistrarCotizacionUseCase,
 )
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Cantidad, Combinacion
+from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 
@@ -118,7 +119,7 @@ def _ip(i: int) -> str:
 def _caso(ruta: Path, reloj: RelojDeSerie, con_precio: bool) -> RegistrarCotizacionUseCase:
     estimador = (
         EstimarValorConversionUseCase(
-            {CANAL_FORMULARIO: EstrategiaFormulario()}, FuenteDePruebaSintetica()
+            {CANAL_FORMULARIO: EstrategiaFormularioGateway()}, FuenteDePruebaSintetica()
         )
         if con_precio
         else None

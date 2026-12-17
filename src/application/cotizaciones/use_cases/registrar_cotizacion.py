@@ -31,11 +31,10 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from application.cotizaciones.dtos.cotizacion import CotizacionResponse
-from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUseCase
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from domain.catalogo.ports import RelojGateway
-from domain.cotizaciones.entities import CanalEntrada, Registro
+from domain.cotizaciones.entities import CANAL_FORMULARIO, CanalEntrada, Registro
 from domain.cotizaciones.exceptions import ErroresDeValidacion
 from domain.cotizaciones.ports import CorreoGateway, DespachadorGateway, TurnstileGateway
 from domain.cotizaciones.repositories import CotizacionesRepository
