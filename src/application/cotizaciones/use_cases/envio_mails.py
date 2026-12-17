@@ -13,8 +13,8 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
-from application.cotizaciones.gateways import Reloj
 from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
+from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Mensaje, Registro
 from domain.cotizaciones.exceptions import ErrorDeEnvio
 from domain.cotizaciones.ports import CorreoGateway
@@ -52,7 +52,7 @@ class EnviadorDeMails:
         self,
         repositorio: CotizacionesRepository,
         correo: CorreoGateway | None,
-        reloj: Reloj,
+        reloj: RelojGateway,
         politica: Politica,
     ) -> None:
         self._repo = repositorio

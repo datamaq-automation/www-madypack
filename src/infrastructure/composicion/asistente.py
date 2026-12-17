@@ -26,13 +26,14 @@ from application.asistente.use_cases.registrar_lead import (
     RegistrarLeadAsistente,
     ResultadoCotizacionExterna,
 )
-from application.cotizaciones.gateways import FuentePrecios, Reloj
+from application.cotizaciones.gateways import FuentePrecios
 from application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE, WHATSAPP_NUMERO
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     VENTANA_LIMITE,
     Entrada,
     RegistrarCotizacion,
 )
+from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.ports import TurnstileGateway
 from domain.cotizaciones.repositories import CotizacionesRepository
@@ -153,7 +154,7 @@ def espejo_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] |
 def _registrar_lead(
     conversaciones: RepositorioConversacionesSQLite,
     cotizador: CotizadorConFuentePrecios,
-    reloj: Reloj,
+    reloj: RelojGateway,
     registrar_cotizacion: RegistrarCotizacion | None,
 ) -> RegistrarLeadAsistente | None:
     if registrar_cotizacion is None:
@@ -174,7 +175,7 @@ def _estado_compartido_bot(ruta: Path) -> EstadoCompartidoBot:
 def router_asistente(
     ajustes: Ajustes,
     repo: CotizacionesRepository,
-    reloj: Reloj,
+    reloj: RelojGateway,
     precios: FuentePrecios,
     hash_ip: Callable[[str], str],
     verificador: TurnstileGateway | None,
