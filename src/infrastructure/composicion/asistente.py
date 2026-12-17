@@ -26,7 +26,6 @@ from application.asistente.use_cases.registrar_lead import (
     RegistrarLeadAsistente,
     ResultadoCotizacionExterna,
 )
-from application.cotizaciones.dtos import Registro
 from application.cotizaciones.gateways import (
     FuentePrecios,
     Reloj,
@@ -39,6 +38,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     RegistrarCotizacion,
 )
+from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios

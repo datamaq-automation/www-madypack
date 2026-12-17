@@ -18,6 +18,7 @@ from domain.catalogo.value_objects import (
     MEDIDAS,
     PAPELES,
 )
+from domain.cotizaciones.entities import Atribucion
 from domain.cotizaciones.entities import (
     a_enviar as a_enviar,
 )
@@ -92,7 +93,6 @@ from domain.cotizaciones.value_objects import (
     META_FUENTES,
     PLAZO_DATOS_MESES,
     PLAZO_IP,
-    Atribucion,
     Cotizacion,
     LineaBolsa,
 )

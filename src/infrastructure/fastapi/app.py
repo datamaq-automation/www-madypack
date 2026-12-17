@@ -26,7 +26,6 @@ from adapters.cotizaciones.gateways.resenas.google_places import (
     SinResenas,
 )
 from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
-from application.cotizaciones.dtos import Registro
 from application.cotizaciones.gateways import (
     ConfiguracionDePrecios,
     Correo,
@@ -40,6 +39,7 @@ from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, Estr
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
+from domain.cotizaciones.entities import Registro
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
 from infrastructure.fastapi.despachador import DespachadorEnHilos

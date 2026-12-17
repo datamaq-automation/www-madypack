@@ -26,7 +26,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
 
-from application.cotizaciones.dtos import ESTADOS_COMERCIALES, EstadoComercial
+from application.cotizaciones.dtos import ESTADOS_COMERCIALES
+from domain.cotizaciones.entities import EstadoComercial
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.settings.config import cargar_ajustes
 

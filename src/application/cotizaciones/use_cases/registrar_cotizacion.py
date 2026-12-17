@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from application.cotizaciones.dtos import CanalEntrada, Registro, Resultado
+from application.cotizaciones.dtos import Resultado
 from application.cotizaciones.gateways import (
     Correo,
     Despachador,
@@ -41,6 +41,7 @@ from application.cotizaciones.gateways import (
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMails
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
+from domain.cotizaciones.entities import CanalEntrada, Registro
 from domain.cotizaciones.exceptions import ErroresDeValidacion
 from domain.cotizaciones.services import (
     ModoCta,

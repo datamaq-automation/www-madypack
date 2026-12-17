@@ -12,13 +12,13 @@ import threading
 import time
 from pathlib import Path
 
-from application.cotizaciones.dtos import Mensaje
 from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
     RegistrarCotizacion,
 )
+from domain.cotizaciones.entities import Mensaje
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
