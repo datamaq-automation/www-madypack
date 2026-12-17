@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from application.cotizaciones.dtos import CotizacionResponse
+from application.cotizaciones.dtos.cotizacion import CotizacionResponse
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUseCase
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase

@@ -6,7 +6,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from application.cotizaciones.dtos import ESTADOS_COMERCIALES
+from application.cotizaciones.dtos.cotizacion import ESTADOS_COMERCIALES
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.adapters.test_sqlite import _registro
 

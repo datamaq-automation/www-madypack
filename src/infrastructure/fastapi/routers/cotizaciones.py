@@ -16,7 +16,7 @@ from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
 from adapters.cotizaciones.view_models.presentacion import PRESENTACION_VIGENTE
-from application.cotizaciones.dtos import CotizacionResponse
+from application.cotizaciones.dtos.cotizacion import CotizacionResponse
 from application.cotizaciones.mappers.mensajes import url_whatsapp
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (

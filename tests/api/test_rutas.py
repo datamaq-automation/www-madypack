@@ -12,7 +12,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from application.cotizaciones.dtos import CotizacionResponse
+from application.cotizaciones.dtos.cotizacion import CotizacionResponse
 from domain.catalogo.value_objects import MEDIDAS
 from infrastructure.fastapi.app import crear_app
 from infrastructure.fastapi.despachador import DespachadorEnHilos

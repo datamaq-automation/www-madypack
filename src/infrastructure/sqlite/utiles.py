@@ -17,7 +17,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Final, cast
 
-from application.cotizaciones.dtos import CANALES_ENTRADA
+from application.cotizaciones.dtos.cotizacion import CANALES_ENTRADA
 from domain.cotizaciones.entities import (
     Atribucion,
     CanalEntrada,
