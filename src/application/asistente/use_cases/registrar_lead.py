@@ -70,7 +70,7 @@ def _armar_datos(contacto: Mapping[str, str], conv: Conversacion) -> dict[str, s
     return datos
 
 
-class RegistrarLeadAsistente:
+class RegistrarLeadAsistenteUseCase:
     """Registra el lead del chat en `cotizaciones` (con mails) y avanza el estado del bot."""
 
     def __init__(
@@ -85,7 +85,7 @@ class RegistrarLeadAsistente:
         self._reloj = reloj
         self._registrar = registrar_cotizacion
 
-    def ejecutar(
+    def execute(
         self,
         sesion_id: str,
         contacto: Mapping[str, str],

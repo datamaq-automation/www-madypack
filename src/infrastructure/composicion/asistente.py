@@ -21,7 +21,7 @@ from application.asistente.gateways.hmm import ClasificadorHMM
 from application.asistente.use_cases.conversar import Conversar
 from application.asistente.use_cases.registrar_lead import (
     RegistradorCotizacion,
-    RegistrarLeadAsistente,
+    RegistrarLeadAsistenteUseCase,
     ResultadoCotizacionExterna,
 )
 from application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE, WHATSAPP_NUMERO
@@ -155,10 +155,10 @@ def _registrar_lead(
     cotizador: CotizadorConFuentePrecios,
     reloj: RelojGateway,
     registrar_cotizacion: RegistrarCotizacionUseCase | None,
-) -> RegistrarLeadAsistente | None:
+) -> RegistrarLeadAsistenteUseCase | None:
     if registrar_cotizacion is None:
         return None
-    return RegistrarLeadAsistente(
+    return RegistrarLeadAsistenteUseCase(
         conversaciones, cotizador, reloj, _adaptar_registrador(registrar_cotizacion)
     )
 

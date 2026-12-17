@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from application.asistente.gateways.chatwoot import CanalChatwoot
 from application.asistente.use_cases.conversar import Turno
-from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistente
+from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
 
 log = logging.getLogger("asistente.api")
 
@@ -68,7 +68,7 @@ def _espejar_contacto_chatwoot(
 
 def registrar_ruta_contacto(
     router: APIRouter,
-    registrar_lead: RegistrarLeadAsistente,
+    registrar_lead: RegistrarLeadAsistenteUseCase,
     extraer_ip: Callable[[Request], str],
     responder_json: Callable[[Turno, Mapping[str, str]], JSONResponse],
     textos: Mapping[str, str],
@@ -76,7 +76,7 @@ def registrar_ruta_contacto(
 ) -> None:
     @router.post("/conversaciones/{id_}/contacto")
     def contacto(id_: str, request: Request, datos: ContactoAsistente) -> JSONResponse:
-        resultado = registrar_lead.ejecutar(id_, datos.model_dump(), extraer_ip(request))
+        resultado = registrar_lead.execute(id_, datos.model_dump(), extraer_ip(request))
         if resultado.estado_http != 200 or resultado.turno is None:
             log.warning(
                 "asistente contacto rechazado sesion=%s codigo=%s",

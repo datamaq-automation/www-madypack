@@ -33,7 +33,7 @@ from application.asistente.gateways.chatwoot import CanalChatwoot, ResponderAgen
 from application.asistente.gateways.espectro import extraer_mfcc
 from application.asistente.gateways.hmm import ClasificadorHMM
 from application.asistente.use_cases.conversar import Conversar, Turno
-from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistente
+from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
 from domain.asistente.value_objects import Respuesta, SenalAudio
 from infrastructure.fastapi.routers.asistente.agent_bot import (
     PoliticaWhatsApp,
@@ -110,7 +110,7 @@ def crear_router_asistente(
     audio_habilitado: bool = False,
     modelo_audio: ClasificadorHMM | None = None,
     umbral_audio: float = 0.65,
-    registrar_lead: RegistrarLeadAsistente | None = None,
+    registrar_lead: RegistrarLeadAsistenteUseCase | None = None,
     extraer_ip: Callable[[Request], str] | None = None,
     agente_bot: ResponderAgentBot | None = None,
     secreto_agent_bot: str = "",

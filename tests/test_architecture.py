@@ -542,7 +542,6 @@ DESVIOS: dict[str, frozenset[str]] = {
         {
             "src/application/asistente/use_cases/conversar.py:Conversar",
             "src/application/asistente/use_cases/conversar.py:Turno",
-            "src/application/asistente/use_cases/registrar_lead.py:RegistrarLeadAsistente",
             "src/application/asistente/use_cases/registrar_lead.py:ResultadoCotizacionExterna",
             "src/application/asistente/use_cases/registrar_lead.py:ResultadoLead",
             "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion",
@@ -566,7 +565,6 @@ DESVIOS: dict[str, frozenset[str]] = {
         {
             "src/application/asistente/use_cases/conversar.py:Conversar sin execute",
             "src/application/asistente/use_cases/conversar.py:Turno sin execute",
-            "src/application/asistente/use_cases/registrar_lead.py:RegistrarLeadAsistente sin execute",
             "src/application/asistente/use_cases/registrar_lead.py:ResultadoCotizacionExterna sin execute",
             "src/application/asistente/use_cases/registrar_lead.py:ResultadoLead sin execute",
             "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion sin execute",
