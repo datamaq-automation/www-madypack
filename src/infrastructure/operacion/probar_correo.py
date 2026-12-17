@@ -13,9 +13,9 @@ import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from application.cotizaciones.gateways import Correo
 from domain.cotizaciones.entities import Mensaje
 from domain.cotizaciones.exceptions import ErrorDeEnvio
+from domain.cotizaciones.ports import CorreoGateway
 from infrastructure.fastapi.app import construir_correo
 from infrastructure.settings.config import Ajustes, cargar_ajustes
 
@@ -46,7 +46,9 @@ def mensaje_de_prueba(destinatario: str, responder_a: str) -> Mensaje:
     )
 
 
-def ejecutar_prueba(ajustes: Ajustes, destinatario: str, correo: Correo | None = None) -> int:
+def ejecutar_prueba(
+    ajustes: Ajustes, destinatario: str, correo: CorreoGateway | None = None
+) -> int:
     """Devuelve el código de salida: 0 enviado, 1 falló el envío, 2 uso incorrecto."""
     if not ajustes.mail_habilitado:
         print(

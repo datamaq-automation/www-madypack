@@ -13,10 +13,11 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
-from application.cotizaciones.gateways import Correo, Reloj
+from application.cotizaciones.gateways import Reloj
 from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
 from domain.cotizaciones.entities import Mensaje, Registro
 from domain.cotizaciones.exceptions import ErrorDeEnvio
+from domain.cotizaciones.ports import CorreoGateway
 from domain.cotizaciones.repositories import CotizacionesRepository
 
 if TYPE_CHECKING:
@@ -50,7 +51,7 @@ class EnviadorDeMails:
     def __init__(
         self,
         repositorio: CotizacionesRepository,
-        correo: Correo | None,
+        correo: CorreoGateway | None,
         reloj: Reloj,
         politica: Politica,
     ) -> None:
@@ -112,7 +113,7 @@ class EnviadorDeMails:
         )
         return "enviado"
 
-    def _enviar_con_reintento(self, correo: Correo, mensaje: Mensaje) -> None:
+    def _enviar_con_reintento(self, correo: CorreoGateway, mensaje: Mensaje) -> None:
         """Hasta INTENTOS_MAIL envíos con espera entre ellos; si todos fallan, sube el error."""
         for intento in range(1, INTENTOS_MAIL + 1):
             try:

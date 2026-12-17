@@ -17,11 +17,11 @@ from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
 from adapters.cotizaciones.view_models.presentacion import PRESENTACION_VIGENTE
 from application.cotizaciones.dtos import Resultado
-from application.cotizaciones.gateways import FuenteResenas
 from application.cotizaciones.mappers.mensajes import url_whatsapp
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.registrar_cotizacion import Entrada, RegistrarCotizacion
 from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.cotizaciones.ports import FuenteResenasGateway
 from domain.cotizaciones.value_objects import DesgloseIva, Resenas
 from infrastructure.fastapi.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from infrastructure.fastapi.ip_cliente import IpConfig, ip_del_cliente
@@ -145,7 +145,7 @@ def crear_router(
     caso: RegistrarCotizacion,
     ip_config: IpConfig,
     commit: str,
-    resenas: FuenteResenas | None = None,
+    resenas: FuenteResenasGateway | None = None,
     precios: Mapping[str, object] | None = None,
     clics: ContarClicWhatsapp | None = None,
     configuracion: Mapping[str, object] | None = None,
@@ -161,7 +161,7 @@ def crear_router(
 def _rutas_publicas(
     router: APIRouter,
     commit: str,
-    resenas: FuenteResenas | None,
+    resenas: FuenteResenasGateway | None,
     precios: Mapping[str, object] | None,
     configuracion: Mapping[str, object] | None,
     verificar_db: Callable[[], bool] | None = None,

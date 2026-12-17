@@ -26,7 +26,7 @@ from application.asistente.use_cases.registrar_lead import (
     RegistrarLeadAsistente,
     ResultadoCotizacionExterna,
 )
-from application.cotizaciones.gateways import FuentePrecios, Reloj, VerificadorHumano
+from application.cotizaciones.gateways import FuentePrecios, Reloj
 from application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE, WHATSAPP_NUMERO
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     VENTANA_LIMITE,
@@ -34,6 +34,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     RegistrarCotizacion,
 )
 from domain.cotizaciones.entities import Registro
+from domain.cotizaciones.ports import TurnstileGateway
 from domain.cotizaciones.repositories import CotizacionesRepository
 from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
@@ -176,7 +177,7 @@ def router_asistente(
     reloj: Reloj,
     precios: FuentePrecios,
     hash_ip: Callable[[str], str],
-    verificador: VerificadorHumano | None,
+    verificador: TurnstileGateway | None,
     ip_config: IpConfig,
     registrar_cotizacion: RegistrarCotizacion | None = None,
 ) -> APIRouter:

@@ -14,8 +14,8 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 
-from application.cotizaciones.gateways import Correo
 from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes, Resumen
+from domain.cotizaciones.ports import CorreoGateway
 from infrastructure.fastapi.app import construir_correo
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.settings.config import Ajustes, cargar_ajustes
@@ -27,7 +27,7 @@ def ejecutar_reenvio(
     confirmar: bool,
     lote: int,
     pausa: float,
-    correo: Correo | None = None,
+    correo: CorreoGateway | None = None,
     repositorio: RepositorioSQLite | None = None,
     pausar: Callable[[float], None] = time.sleep,
 ) -> tuple[int, str]:
