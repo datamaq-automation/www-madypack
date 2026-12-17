@@ -11,7 +11,7 @@ from typing import Protocol
 from domain.precios.value_objects import Producto, SaldoStock
 
 
-class ProductosPort(Protocol):
+class ProductosRepository(Protocol):
     def listar(self) -> list[Producto]:
         """Todos los productos de venta que devuelve la fuente."""
         ...
@@ -21,7 +21,7 @@ class ProductosPort(Protocol):
         ...
 
 
-class StockPort(Protocol):
+class StockRepository(Protocol):
     def saldos(self) -> list[SaldoStock]:
         """Todos los saldos que devuelve la fuente, sin filtrar."""
         ...

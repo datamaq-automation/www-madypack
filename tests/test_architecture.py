@@ -669,8 +669,6 @@ DESVIOS: dict[str, frozenset[str]] = {
             "src/domain/costeo/repositories.py:ProduccionHistorica",
             "src/domain/costeo/repositories.py:RepositorioDeValores",
             "src/domain/costeo/repositories.py:SistemaDeCosto",
-            "src/domain/precios/repositories.py:ProductosPort",
-            "src/domain/precios/repositories.py:StockPort",
             "src/domain/remuneraciones/repositories.py:FuenteDeSalarios",
         }
     ),
