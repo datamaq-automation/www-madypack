@@ -605,14 +605,25 @@ DESVIOS: dict[str, frozenset[str]] = {
         }
     ),
     "sufijo_presenter": frozenset(),
-    "sufijo_gateway": frozenset(
+    "sufijo_gateway": frozenset(),
+    "sufijo_repository": frozenset(
         {
-            "src/adapters/cotizaciones/gateways/xubio/clientes_http.py:ClienteLeido",
-            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:LineaParaXubio",
-            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:MaestroFaltante",
-            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:PresupuestoParaXubio",
-            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:ProductoParaPresupuesto",
-            "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:Supuestos",
+            "src/domain/asistente/repositories.py:RepositorioConversaciones",
+            "src/domain/costeo/repositories.py:FuenteDeGastos",
+            "src/domain/costeo/repositories.py:FuenteDeGastosFinancieros",
+            "src/domain/costeo/repositories.py:ParametrosDeCombinacion",
+            "src/domain/costeo/repositories.py:ParametrosDeCosteo",
+            "src/domain/costeo/repositories.py:ParametrosDeManoDeObra",
+            "src/domain/costeo/repositories.py:ParametrosDePegamento",
+            "src/domain/costeo/repositories.py:ParametrosDelCosteador",
+            "src/domain/costeo/repositories.py:PoliticaDeCapacidadNormal",
+            "src/domain/costeo/repositories.py:ProduccionHistorica",
+            "src/domain/costeo/repositories.py:RepositorioDeValores",
+            "src/domain/costeo/repositories.py:SistemaDeCosto",
+            "src/domain/precios/repositories.py:ProductosPort",
+            "src/domain/precios/repositories.py:StockPort",
+            "src/domain/remuneraciones/repositories.py:FuenteDeSalarios",
+>>>>>>> 0cced42 (refactor(cotizaciones): renombrar MaestroFaltanteError y privatizar DTOs internos de xubio)
         }
     ),
     "sufijo_repository": frozenset(),

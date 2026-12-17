@@ -16,7 +16,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from adapters.cotizaciones.gateways.xubio.clientes_http import ClienteLeido
+from adapters.cotizaciones.gateways.xubio.clientes_http import _ClienteLeido
 
 RUTA = "/API/1.1/presupuestoBean"
 CAMPOS_MAESTRO: dict[str, tuple[str, ...]] = {
@@ -29,12 +29,12 @@ class ErrorPresupuestosXubio(RuntimeError):
     """El presupuesto no se pudo escribir o falta un dato. Nunca se envía un dato inventado."""
 
 
-class MaestroFaltante(ErrorPresupuestosXubio):
+class MaestroFaltanteError(ErrorPresupuestosXubio):
     """Un nombre lógico no está en la tabla, no tiene id o le faltan campos."""
 
 
 @dataclass(frozen=True, slots=True)
-class Supuestos:
+class _Supuestos:
     """Valores de negocio sin dato real: supuestos, a confirmar con el dueño y con Xubio real."""
 
     validez_dias: int = 30
@@ -45,7 +45,7 @@ class Supuestos:
 
 
 @dataclass(frozen=True, slots=True)
-class ProductoParaPresupuesto:
+class _ProductoParaPresupuesto:
     """Producto leído de la réplica: productoid, código y nombre (lo que usa el cuerpo)."""
 
     productoid: int | None
@@ -54,17 +54,17 @@ class ProductoParaPresupuesto:
 
 
 @dataclass(frozen=True, slots=True)
-class LineaParaXubio:
-    producto: ProductoParaPresupuesto
+class _LineaParaXubio:
+    producto: _ProductoParaPresupuesto
     cantidad: int
     precio_neto: Decimal
 
 
 @dataclass(frozen=True, slots=True)
-class PresupuestoParaXubio:
+class _PresupuestoParaXubio:
     referencia: str  # externalId: clave de idempotencia
-    cliente: ClienteLeido
-    lineas: tuple[LineaParaXubio, ...]
+    cliente: _ClienteLeido
+    lineas: tuple[_LineaParaXubio, ...]
     fecha: date
     maestros: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
@@ -77,7 +77,7 @@ class PresupuestosXubioHttpGateway:
         *,
         escrituras_prueba: bool,
         maestros: Mapping[str, Mapping[str, Any]],
-        supuestos: Supuestos | None = None,
+        supuestos: _Supuestos | None = None,
         timeout: float = 5.0,
         abrir: Callable[..., Any] = urllib.request.urlopen,
     ) -> None:
@@ -85,11 +85,11 @@ class PresupuestosXubioHttpGateway:
         self._token = token
         self._escrituras = escrituras_prueba
         self._maestros = maestros
-        self._supuestos = supuestos or Supuestos()
+        self._supuestos = supuestos or _Supuestos()
         self._timeout = timeout
         self._abrir = abrir
 
-    def crear(self, presupuesto: PresupuestoParaXubio) -> dict[str, Any]:
+    def crear(self, presupuesto: _PresupuestoParaXubio) -> dict[str, Any]:
         """Envía el presupuesto; devuelve el cuerpo (201 creado, 200 ya existía)."""
         if not self._escrituras:
             raise ErrorPresupuestosXubio(
@@ -114,17 +114,19 @@ class PresupuestosXubioHttpGateway:
         except Exception as error:  # red, JSON: nunca se muestra el token
             raise ErrorPresupuestosXubio(type(error).__name__) from None
 
-    def _maestro(self, presupuesto: PresupuestoParaXubio, nombre: str) -> Mapping[str, Any]:
+    def _maestro(self, presupuesto: _PresupuestoParaXubio, nombre: str) -> Mapping[str, Any]:
         tabla = presupuesto.maestros or self._maestros
         entrada = tabla.get(nombre)
         if entrada is None or (entrada.get("id") is None and entrada.get("provincia_id") is None):
-            raise MaestroFaltante(f"falta el maestro «{nombre}» (sin id en la tabla)")
+            raise MaestroFaltanteError(f"falta el maestro «{nombre}» (sin id en la tabla)")
         faltan = [c for c in CAMPOS_MAESTRO.get(nombre, ()) if entrada.get(c) is None]
         if faltan:
-            raise MaestroFaltante(f"al maestro «{nombre}» le faltan campos: {', '.join(faltan)}")
+            raise MaestroFaltanteError(
+                f"al maestro «{nombre}» le faltan campos: {', '.join(faltan)}"
+            )
         return entrada
 
-    def _cuerpo(self, p: PresupuestoParaXubio) -> dict[str, Any]:
+    def _cuerpo(self, p: _PresupuestoParaXubio) -> dict[str, Any]:
         s = self._supuestos
         pv = self._maestro(p, "punto de venta")
         dep = self._maestro(p, "depósito")
@@ -161,9 +163,9 @@ class PresupuestosXubioHttpGateway:
             "transaccionProductoItems": [self._item(linea, cc) for linea in p.lineas],
         }
 
-    def _item(self, linea: LineaParaXubio, cc: Mapping[str, Any]) -> dict[str, Any]:
+    def _item(self, linea: _LineaParaXubio, cc: Mapping[str, Any]) -> dict[str, Any]:
         if linea.producto.productoid is None:
-            raise MaestroFaltante(f"el producto {linea.producto.codigo} no tiene productoid")
+            raise MaestroFaltanteError(f"el producto {linea.producto.codigo} no tiene productoid")
         importe = (linea.precio_neto * linea.cantidad).quantize(Decimal("0.01"), ROUND_HALF_UP)
         iva = (importe * self._supuestos.alicuota_iva).quantize(Decimal("0.01"), ROUND_HALF_UP)
         pid = linea.producto.productoid
