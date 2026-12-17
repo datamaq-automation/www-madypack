@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Catálogo y parámetros del negocio: única fuente de verdad para el backend, el sitio y el JavaScript.
+# Cambiar un valor es decisión del dueño (lo ve el público). Después, regenerar el sitio:
+#   PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio
+# Lo lee YamlCatalogoGateway, que valida el esquema: si algo no cumple, el backend no arranca.
+
+# Ancho x fuelle x largo, en el texto que ve el cliente.
+medidas:
+  - 12,5 x 8 x 19 cm
+  - 12,5 x 8 x 26 cm
+  - 12,5 x 8 x 40 cm
+  - 12,5 x 8 x 41 cm
+  - 16 x 10 x 24 cm
+  - 22 x 10 x 30 cm
+  - 22 x 10 x 41 cm
+  - 26 x 12 x 36 cm
+  - 28 x 16 x 38 cm
+  - 30 x 12 x 32 cm
+  - 30 x 12 x 41 cm
+
+# Textos anteriores de las medidas «12» (nominal 12 cm). Se aceptan al leer cotizaciones guardadas y en
+# el cálculo; nunca se muestran ni se aceptan como opción nueva. Decisión del dueño, 29/11/2026.
+textos_anteriores:
+  12 x 8 x 19 cm: 12,5 x 8 x 19 cm
+  12 x 8 x 26 cm: 12,5 x 8 x 26 cm
+  12 x 8 x 41 cm: 12,5 x 8 x 41 cm
+
+# El orden importa: es el del formulario, y el asistente toma de acá marrón/blanco y con/sin.
+papeles: [Kraft marrón, Kraft blanco]
+manijas: [Con manija, Sin manija]
+logos: [Sin logo, Con logo]
+
+# Tipos de bolsa por pedido.
+max_bolsas: 10
+# Mínimo de venta, en unidades, sobre el total del pedido. Sin excepciones.
+cantidad_minima: 1000
+
+# Lo que puede fabricar la máquina.
+limites_maquina:
+  anchos_mm: [125, 160, 220, 260, 280, 300]
+  fuelle_minimo_mm: 80
+  fuelle_maximo_mm: 180
+  cutoff_maximo_cm: 53
+  gramajes: [80, 100]
+  colores: [marron, blanco]
+  solapa_minima_cm: 2
+  solapa_maxima_cm: 4
