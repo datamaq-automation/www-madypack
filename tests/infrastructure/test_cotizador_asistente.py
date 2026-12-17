@@ -8,13 +8,16 @@ from decimal import Decimal
 import pytest
 
 from domain.asistente.value_objects import Slots
-from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
+from domain.catalogo.value_objects import Cantidad, Combinacion
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
 from tests.application.fakes import PreciosFalsos
 from tests.catalogo.vigente import CATALOGO
 
-COMBINACION = Combinacion(
-    papel="Kraft blanco", manija="Con manija", medida=Medida("22 x 10 x 30 cm"), logo="Sin logo"
+COMBINACION = CATALOGO.combinacion(
+    papel="Kraft blanco",
+    manija="Con manija",
+    medida="22 x 10 x 30 cm",
+    logo="Sin logo",
 )
 COMPLETOS = Slots(
     cantidad=2000,

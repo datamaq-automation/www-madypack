@@ -7,14 +7,14 @@ from decimal import Decimal
 import pytest
 
 from application.precios.use_cases.lista_intercambio import generar_lista, precios_por_codigo
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Combinacion, Medida
 from domain.precios.events import DatosDeLista
 from domain.precios.exceptions import ListaInvalida
+from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 LISTA = DatosDeLista(9101, "Lista de prueba", date(2026, 12, 1), None, Decimal("21"))
 FECHA = date(2026, 12, 1)
-COMB_A = Combinacion(PAPELES[0], MANIJAS[0], Medida(MEDIDAS[0]), LOGOS[0])
-COMB_B = Combinacion(PAPELES[0], MANIJAS[1], Medida(MEDIDAS[0]), LOGOS[0])
+COMB_A = CATALOGO.combinacion(PAPELES[0], MANIJAS[0], MEDIDAS[0], LOGOS[0])
+COMB_B = CATALOGO.combinacion(PAPELES[0], MANIJAS[1], MEDIDAS[0], LOGOS[0])
 
 
 def _generar(precios: dict[str, Decimal | None], solo_completa: bool = False):  # type: ignore[no-untyped-def]

@@ -11,14 +11,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from domain.catalogo.value_objects import (
-    CANTIDAD_MINIMA,
-    LOGOS,
-    MANIJAS,
-    MAX_BOLSAS,
-    MEDIDAS,
-    PAPELES,
-)
+from tests.catalogo.vigente import CANTIDAD_MINIMA, LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
 
 RAIZ = Path(__file__).resolve().parents[2]
 INDEX = (RAIZ / "public" / "index.html").read_text(encoding="utf-8")

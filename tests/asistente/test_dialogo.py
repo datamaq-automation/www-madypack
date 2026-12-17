@@ -18,8 +18,7 @@ from domain.asistente.services import (
     responder,
 )
 from domain.asistente.value_objects import ESTADOS
-from domain.catalogo.value_objects import MEDIDAS, PAPELES
-from tests.catalogo.vigente import CATALOGO
+from tests.catalogo.vigente import CATALOGO, MEDIDAS, PAPELES
 
 LEXICO = Lexico(CATALOGO)
 COMPLETO = "2000 bolsas blancas 22x30 con manija sin logo"

@@ -12,7 +12,6 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.catalogo.value_objects import MEDIDAS
 from domain.cotizaciones.entities import Atribucion, Mensaje
 from domain.cotizaciones.exceptions import ErrorDeEnvio
 from domain.cotizaciones.ports import CorreoGateway
@@ -22,7 +21,7 @@ from tests.application.fakes import (
     RepositorioEnMemoria,
     hash_ip_de_prueba,
 )
-from tests.catalogo.vigente import CATALOGO
+from tests.catalogo.vigente import CATALOGO, MEDIDAS
 
 DATOS: dict[str, str] = {
     "nombre": "Ana Ficticia",

@@ -13,7 +13,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Combinacion, Medida
+from domain.catalogo.value_objects import Combinacion
 from domain.cotizaciones.entities import CANAL_FORMULARIO
 from tests.application.fakes import (
     PreciosFalsos,
@@ -21,7 +21,7 @@ from tests.application.fakes import (
     RepositorioEnMemoria,
     hash_ip_de_prueba,
 )
-from tests.catalogo.vigente import CATALOGO
+from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 DATOS: dict[str, str] = {
     "nombre": "Ana Ficticia",
@@ -36,7 +36,7 @@ DATOS: dict[str, str] = {
     "mensaje": "Entrega en Pilar",
     "novedades": "Sí",
 }
-COMBINACION = Combinacion(PAPELES[1], MANIJAS[1], Medida(MEDIDAS[1]), LOGOS[1])
+COMBINACION = CATALOGO.combinacion(PAPELES[1], MANIJAS[1], MEDIDAS[1], LOGOS[1])
 POLITICA = Politica(
     limite_por_hora=5,
     tiempo_minimo_ms=3000,
