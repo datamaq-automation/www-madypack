@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Lectura de saldos por GET /API/1.1/productoStock (StockPort), sin parámetros.
+"""Lectura de saldos por GET /API/1.1/productoStock (StockRepository), sin parámetros.
 
 La réplica no aplica fecha ni depósito: no se envían. El cruce por nombre es en cliente.
 Tolera arreglo o paginado (desvío, #149). Un 401 da mensaje claro sin token.
@@ -23,7 +23,7 @@ class ErrorStockXubio(RuntimeError):
     """La lectura de stock falló. Nunca muestra el token ni el cuerpo."""
 
 
-class StockXubioHttp:
+class StockXubioGateway:
     def __init__(
         self,
         base_url: str,

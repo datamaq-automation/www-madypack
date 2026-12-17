@@ -42,9 +42,9 @@ Sin `PRECIOS_CONSTRUCTOR`, la app arranca con `SinConfiguracion` (SinPrecios). A
 
 ## Reglas de arranque
 - **Impide arrancar** (con mensaje que nombra la variable, sin valores): `PRECIOS_CONSTRUCTOR` con otra forma que `modulo:funcion`; un módulo fuera de `infrastructure.composicion`; un módulo, función o atributo que no existe; algo que no es invocable o que exige argumentos; un resultado sin `precios` y `resumen()`; `MADYPACK_FUENTE_PRECIOS` con un nombre desconocido o reservado.
-- **No impide arrancar** (SPEC 09: nunca inventar valores): si la fuente existe pero no sirve (por ejemplo, el YAML de costos falta, tiene permisos abiertos o está mal), se usa `sin_precios`, queda un aviso en el log con el parámetro que falla y `/api/salud` lo muestra como `solicitada`. El valor de cada cotización queda null y la cotización se guarda igual.
+- **No impide arrancar** (SPEC 09: nunca inventar valores): si la fuente existe pero no sirve (por ejemplo, el YAML de costos falta, tiene permisos abiertos o está mal), se usa `sin_precios`, queda un aviso en el log con el parámetro que falla y `/api/health` lo muestra como `solicitada`. El valor de cada cotización queda null y la cotización se guarda igual.
 
-## Observabilidad (`/api/salud`, solo loopback en producción)
+## Observabilidad (`/api/health`, solo loopback en producción)
 ```json
 "precios": {"fuente": "sin_precios", "combinaciones_con_valor": 0, "combinaciones": 80}
 ```

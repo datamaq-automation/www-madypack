@@ -12,13 +12,14 @@ from typing import Any
 import pytest
 import yaml
 
-from adapters.precios.gateways.parametros_precios import ParametrosDePrecios
+from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
+from domain.catalogo.value_objects import Cantidad, Combinacion
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
+from tests.catalogo.vigente import CATALOGO
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
-COMBINACION = Combinacion("Kraft marrón", "Sin manija", Medida("12 x 8 x 19 cm"), "Sin logo")
+COMBINACION = CATALOGO.combinacion("Kraft marrón", "Sin manija", "12 x 8 x 19 cm", "Sin logo")
 
 
 def _datos(base: str | None = None, referencia: int = 1000) -> dict[str, Any]:
@@ -36,17 +37,25 @@ def _archivo(tmp_path: Path, datos: dict[str, Any]) -> Path:
 
 
 def test_sin_base_declarada_el_margen_va_sobre_el_costo_completo() -> None:
-    assert ParametrosDePrecios.desde_mapa(_datos()).base_margen == "completo"
+    assert (
+        ParametrosPreciosGateway.desde_mapa(_datos(), CATALOGO.cantidad_minima).base_margen
+        == "completo"
+    )
 
 
 def test_la_base_variable_se_puede_elegir() -> None:
-    assert ParametrosDePrecios.desde_mapa(_datos("variable")).base_margen == "variable"
+    assert (
+        ParametrosPreciosGateway.desde_mapa(
+            _datos("variable"), CATALOGO.cantidad_minima
+        ).base_margen
+        == "variable"
+    )
 
 
 @pytest.mark.parametrize("malo", ["marginal", "Completo", "", 1])
 def test_una_base_invalida_se_rechaza_nombrando_el_parametro(malo: object) -> None:
     with pytest.raises(ValueError, match="base_margen") as error:
-        ParametrosDePrecios.desde_mapa(_datos(malo))  # type: ignore[arg-type]
+        ParametrosPreciosGateway.desde_mapa(_datos(malo), CATALOGO.cantidad_minima)  # type: ignore[arg-type]
     assert str(malo) == "" or str(malo) not in str(error.value)
 
 
@@ -71,7 +80,7 @@ def test_una_base_desconocida_en_la_fuente_no_arranca() -> None:
 
 
 def test_con_el_archivo_el_precio_sale_del_costo_completo_por_defecto(tmp_path: Path) -> None:
-    fuente = precios_desde_archivo(_archivo(tmp_path, _datos()))
+    fuente = precios_desde_archivo(_archivo(tmp_path, _datos()), CATALOGO)
     precio = fuente.precio_unitario(COMBINACION, Cantidad(500))
     costo = fuente._costos.costo_completo(COMBINACION, 500)
     assert precio is not None and costo is not None
@@ -81,8 +90,8 @@ def test_con_el_archivo_el_precio_sale_del_costo_completo_por_defecto(tmp_path: 
 def test_el_completo_es_mayor_o_igual_que_el_variable_y_el_precio_lo_refleja(
     tmp_path: Path,
 ) -> None:
-    completo = precios_desde_archivo(_archivo(tmp_path, _datos("completo")))
-    variable = precios_desde_archivo(_archivo(tmp_path, _datos("variable")))
+    completo = precios_desde_archivo(_archivo(tmp_path, _datos("completo")), CATALOGO)
+    variable = precios_desde_archivo(_archivo(tmp_path, _datos("variable")), CATALOGO)
     for tirada in (500, 1000, 5000):
         pc = completo.precio_unitario(COMBINACION, Cantidad(tirada))
         pv = variable.precio_unitario(COMBINACION, Cantidad(tirada))
@@ -95,7 +104,7 @@ def test_el_completo_es_mayor_o_igual_que_el_variable_y_el_precio_lo_refleja(
 
 
 def test_el_costo_variable_sigue_disponible_como_dato_informativo(tmp_path: Path) -> None:
-    fuente = precios_desde_archivo(_archivo(tmp_path, _datos()))
+    fuente = precios_desde_archivo(_archivo(tmp_path, _datos()), CATALOGO)
     costos = fuente._costos
     variable = costos.costo_variable(COMBINACION, 500)
     completo = costos.costo_completo(COMBINACION, 500)

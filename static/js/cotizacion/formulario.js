@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /* Formulario de cotización: reglas de validación y textos del pedido (#76, PR 3).
  * Funciones puras: no tocan el DOM ni llaman a medición. Mostrar errores, foco y eventos siguen
- * en index.html hasta el PR 4 (envío). La regla del mínimo (MINIMO_TOTAL) viene de dominio.js
- * y llega por parámetro. */
+ * en index.html hasta el PR 4 (envío). El mínimo llega por parámetro (limites.js). */
 
 export const MENSAJES = {
   nombre: { valueMissing: 'Ingresá tu nombre y apellido.' },

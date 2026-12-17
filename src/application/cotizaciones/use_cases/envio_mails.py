@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Envío de los mails de una cotización: el aviso a MadyPack y la confirmación al cliente.
 
-Lo usa RegistrarCotizacion en el despachador (fuera de la respuesta, #179) y no conoce HTTP.
+Lo usa RegistrarCotizacionUseCase en el despachador (fuera de la respuesta, #179) y no conoce HTTP.
 Un mail que falla deja la fila "pendiente" y se reenvía con reenviar-pendientes.
 """
 
@@ -13,14 +13,16 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
-from application.cotizaciones.dtos import Mensaje, Registro
-from application.cotizaciones.gateways import (
-    Correo,
-    ErrorDeEnvio,
-    Reloj,
-    RepositorioCotizaciones,
+from application.cotizaciones.mappers.mensajes import (
+    RenderizadorPlantilla,
+    mensaje_al_cliente,
+    mensaje_madypack,
 )
-from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
+from domain.catalogo.ports import RelojGateway
+from domain.cotizaciones.entities import Mensaje, Registro
+from domain.cotizaciones.exceptions import ErrorDeEnvio
+from domain.cotizaciones.ports import CorreoGateway
+from domain.cotizaciones.repositories import CotizacionesRepository
 
 if TYPE_CHECKING:
     from application.cotizaciones.use_cases.registrar_cotizacion import Politica
@@ -41,7 +43,7 @@ LIMITE_CONFIRMACIONES_POR_DIA = 3
 VENTANA_CONFIRMACIONES = timedelta(hours=24)
 
 
-def confirmacion_permitida(repo: RepositorioCotizaciones, email: str, ahora: datetime) -> bool:
+def confirmacion_permitida(repo: CotizacionesRepository, email: str, ahora: datetime) -> bool:
     """True si esa dirección todavía no alcanzó el tope de confirmaciones de las últimas 24 h.
     Cuenta cotizaciones (incluida la actual), no mails enviados: así el tope también frena a quien
     manda muchas cotizaciones con la misma dirección."""
@@ -49,21 +51,24 @@ def confirmacion_permitida(repo: RepositorioCotizaciones, email: str, ahora: dat
     return recientes <= LIMITE_CONFIRMACIONES_POR_DIA
 
 
-class EnviadorDeMails:
+class EnviadorDeMailsUseCase:
     def __init__(
         self,
-        repositorio: RepositorioCotizaciones,
-        correo: Correo | None,
-        reloj: Reloj,
+        repositorio: CotizacionesRepository,
+        correo: CorreoGateway | None,
+        reloj: RelojGateway,
         politica: Politica,
+        *,
+        renderizar_plantilla: RenderizadorPlantilla | None = None,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
         self._reloj = reloj
         self._politica = politica
         self._espera = ESPERA_REINTENTO_SEG
+        self._renderizar = renderizar_plantilla
 
-    def pendientes(self, registro: Registro) -> None:
+    def execute(self, registro: Registro) -> None:
         """Mail a MadyPack y, si salió, la confirmación al cliente. Corre en el despachador. Un
         error no esperado no llega a la respuesta: queda en el log y la fila sigue pendiente."""
         try:
@@ -93,7 +98,8 @@ class EnviadorDeMails:
         t0 = time.perf_counter()
         try:
             self._enviar_con_reintento(
-                self._correo, mensaje_madypack(registro, self._politica.destino)
+                self._correo,
+                mensaje_madypack(registro, self._politica.destino, renderizar=self._renderizar),
             )
         except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "mail", exito=False)
@@ -115,7 +121,7 @@ class EnviadorDeMails:
         )
         return "enviado"
 
-    def _enviar_con_reintento(self, correo: Correo, mensaje: Mensaje) -> None:
+    def _enviar_con_reintento(self, correo: CorreoGateway, mensaje: Mensaje) -> None:
         """Hasta INTENTOS_MAIL envíos con espera entre ellos; si todos fallan, sube el error."""
         for intento in range(1, INTENTOS_MAIL + 1):
             try:
@@ -144,7 +150,9 @@ class EnviadorDeMails:
             return
         t0 = time.perf_counter()
         try:
-            self._correo.enviar(mensaje_al_cliente(registro, self._politica.respuestas))
+            self._correo.enviar(
+                mensaje_al_cliente(registro, self._politica.respuestas, renderizar=self._renderizar)
+            )
         except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "confirmacion", exito=False)
             log.error(

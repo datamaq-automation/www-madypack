@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from adapters.cotizaciones.gateways.correo.smtp import CorreoSMTP
-from application.cotizaciones.dtos import Mensaje
-from application.cotizaciones.gateways import ErrorDeEnvio
+from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
+from domain.cotizaciones.entities import Mensaje
+from domain.cotizaciones.exceptions import ErrorDeEnvio
 
 
 class ConexionFalsa:
@@ -51,8 +51,8 @@ def _mensaje() -> Mensaje:
     )
 
 
-def _correo(conexion: ConexionFalsa, **kwargs: Any) -> CorreoSMTP:
-    return CorreoSMTP(
+def _correo(conexion: ConexionFalsa, **kwargs: Any) -> CorreoSmtpGateway:
+    return CorreoSmtpGateway(
         host="smtp.ejemplo.test",
         puerto=587,
         remitente="web@ejemplo.test",

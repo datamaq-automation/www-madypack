@@ -12,14 +12,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from application.cotizaciones.dtos import Resultado
-from domain.catalogo.value_objects import MEDIDAS
+from application.cotizaciones.dtos.cotizacion import CotizacionResponse
 from infrastructure.fastapi.app import crear_app
 from infrastructure.fastapi.despachador import DespachadorEnHilos
 from infrastructure.fastapi.routers.cotizaciones import _marca_de_error, motivo_de_error
 from infrastructure.settings.config import Ajustes
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.application.fakes import CorreoEnMemoria, RelojFijo
+from tests.catalogo.vigente import MEDIDAS
 
 FORMULARIO: dict[str, str] = {
     "nombre": "Ana Ficticia",
@@ -127,20 +127,24 @@ def test_camino_sin_javascript_con_error_redirige_con_marca_de_error(tmp_path: P
 @pytest.mark.parametrize(
     ("resultado", "motivo"),
     [
-        (Resultado(ok=False, codigo=422, errores=("minimo",)), "minimo"),
-        (Resultado(ok=False, codigo=422, errores=("verificacion",)), "verificacion"),
-        (Resultado(ok=False, codigo=422, errores=("email",)), "campos"),
-        (Resultado(ok=False, codigo=429), "limite"),
-        (Resultado(ok=False, codigo=500, id=7), "servidor"),
-        (Resultado(ok=True, codigo=200, id=7), ""),
+        (CotizacionResponse(ok=False, codigo=422, errores=("minimo",)), "minimo"),
+        (CotizacionResponse(ok=False, codigo=422, errores=("verificacion",)), "verificacion"),
+        (CotizacionResponse(ok=False, codigo=422, errores=("email",)), "campos"),
+        (CotizacionResponse(ok=False, codigo=429), "limite"),
+        (CotizacionResponse(ok=False, codigo=500, id=7), "servidor"),
+        (CotizacionResponse(ok=True, codigo=200, id=7), ""),
     ],
 )
-def test_motivo_de_error_del_camino_sin_javascript(resultado: Resultado, motivo: str) -> None:
+def test_motivo_de_error_del_camino_sin_javascript(
+    resultado: CotizacionResponse, motivo: str
+) -> None:
     assert motivo_de_error(resultado) == motivo
 
 
 def test_motivo_de_error_no_lleva_datos_personales() -> None:
-    marca = _marca_de_error(motivo_de_error(Resultado(ok=False, codigo=422, errores=("email",))))
+    marca = _marca_de_error(
+        motivo_de_error(CotizacionResponse(ok=False, codigo=422, errores=("email",)))
+    )
     assert marca == "error=campos"
 
 

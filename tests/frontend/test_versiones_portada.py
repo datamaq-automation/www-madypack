@@ -10,6 +10,8 @@ import json
 import re
 from pathlib import Path
 
+from infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
+
 RAIZ = Path(__file__).resolve().parents[2]
 FRONTEND = RAIZ / "public"
 INDEX = (FRONTEND / "index.html").read_text(encoding="utf-8")
@@ -24,27 +26,16 @@ def test_todo_js_y_css_local_de_la_portada_lleva_la_version() -> None:
     assert sin_version == [], f"recursos sin ?v=__VERSION__: {sin_version}"
 
 
-def test_import_map_lleva_consentimiento_a_la_version_del_commit() -> None:
-    bloque = re.search(r'<script type="importmap">(.*?)</script>', INDEX, flags=re.DOTALL)
-    assert bloque, "falta el import map de consentimiento.js"
+def test_import_map_lleva_todos_los_modulos_de_static_js_a_la_version_del_commit() -> None:
+    html = renderizar_pagina(PAGINAS[0])
+    bloque = re.search(r'<script type="importmap">(.*?)</script>', html, flags=re.DOTALL)
+    assert bloque, "falta el import map de los módulos"
     mapa = json.loads(bloque.group(1))["imports"]
-    esperados = [
-        "/assets/js/medicion/consentimiento.js",
-        "/assets/js/medicion/valor.js",
-        "/assets/js/medicion/depuracion.js",
-        "/assets/js/cotizacion/dominio.js",
-        "/assets/js/cotizacion/lineas.js",
-        "/assets/js/cotizacion/formulario.js",
-        "/assets/js/cotizacion/validacion.js",
-        "/assets/js/cotizacion/vista.js",
-        "/assets/js/cotizacion/verificacion.js",
-        "/assets/js/cotizacion/envio.js",
-        "/assets/js/cotizacion/arranque.js",
-        "/assets/js/sitio/tema.js",
-        "/assets/js/sitio/menu.js",
-        "/assets/js/opiniones/dominio.js",
-        "/assets/js/opiniones/opiniones.js",
-    ]
+    esperados = sorted(
+        "/assets/js/" + ruta.relative_to(RAIZ / "static" / "js").as_posix()
+        for ruta in (RAIZ / "static" / "js").rglob("*.js")
+    )
+    assert sorted(mapa) == esperados
     assert mapa == {ruta: ruta + "?v=__VERSION__" for ruta in esperados}
 
 

@@ -1,0 +1,25 @@
+<!-- ============================== CATÁLOGO ============================== -->
+<section class="mp-catalog" id="catalogo" aria-labelledby="mp-catalogo-title">
+  <div class="mp-container">
+    <header class="mp-catalog__head">
+      <p class="mp-eyebrow">Catálogo</p>
+      <h2 class="mp-h2" id="mp-catalogo-title">¿Qué bolsa necesitás?</h2>
+      <p class="mp-lead">Hacemos bolsas de papel kraft marrón y kraft blanco, con y sin manija. Todas se pueden personalizar con tu logo.</p>
+    </header>
+
+    {% from "sitio/components/catalogo.html.j2" import tarjeta_catalogo -%}
+    <!-- data-papel / data-manija / data-logo: preseleccionan el formulario al hacer clic -->
+    <ul class="mp-catalog__grid">
+{% for item in tarjetas %}{{ tarjeta_catalogo(item) }}
+{% endfor %}    </ul>
+
+    <div class="mp-catalog__more">
+      <!-- Catálogo: assets/catalogo-madypack.pdf. Para actualizarlo, reemplazar ese archivo por uno nuevo con el mismo nombre. -->
+      <a class="mp-btn mp-btn--primary mp-catalog__download js-catalog-pdf" href="assets/catalogo-madypack.pdf" download="Catalogo-MadyPack-2026.pdf" type="application/pdf">
+        <svg class="mp-catalog__download-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span>Descargar catálogo <span class="mp-catalog__size">(PDF, 1,4 MB)</span></span>
+      </a>
+    </div>
+  </div>
+</section>
+

@@ -16,14 +16,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from application.cotizaciones.use_cases.clientes_presupuestos import Cliente
+from domain.cotizaciones.entities import Cliente
 
 RUTA = "/v2/clienteBean"
 MAX_PAGINAS = 50
 
 
 @dataclass(frozen=True, slots=True)
-class ClienteLeido:
+class _ClienteLeido:
     """Lo que la réplica devuelve de un cliente: cliente_id y usr_code (código de usuario)."""
 
     cliente_id: int
@@ -36,7 +36,7 @@ class ErrorClientesXubio(RuntimeError):
     """La lectura de clientes falló. Nunca muestra el token ni el cuerpo de la respuesta."""
 
 
-class ClientesXubioHttp:
+class ClientesXubioHttpGateway:
     def __init__(
         self,
         base_url: str,
@@ -56,7 +56,7 @@ class ClientesXubioHttp:
         encontrado = self.cliente_por_cuit(identificacion)
         return None if encontrado is None else str(encontrado.cliente_id)
 
-    def cliente_por_cuit(self, cuit: str) -> ClienteLeido | None:
+    def cliente_por_cuit(self, cuit: str) -> _ClienteLeido | None:
         objetivo = cuit.strip()
         for pagina in range(1, MAX_PAGINAS + 1):
             datos = self._pedir(pagina)
@@ -93,12 +93,12 @@ class ClientesXubioHttp:
         return datos
 
 
-def _cliente_leido(crudo: dict[str, Any]) -> ClienteLeido:
+def _cliente_leido(crudo: dict[str, Any]) -> _ClienteLeido:
     def texto(clave: str) -> str | None:
         valor = crudo.get(clave)
         return valor if isinstance(valor, str) else None
 
-    return ClienteLeido(
+    return _ClienteLeido(
         cliente_id=int(crudo["cliente_id"]),
         nombre=texto("nombre"),
         cuit=texto("cuit"),

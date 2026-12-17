@@ -10,11 +10,11 @@ from collections.abc import Callable
 from email.message import EmailMessage
 from typing import Any
 
-from application.cotizaciones.dtos import Mensaje
-from application.cotizaciones.gateways import ErrorDeEnvio
+from domain.cotizaciones.entities import Mensaje
+from domain.cotizaciones.exceptions import ErrorDeEnvio
 
 
-class CorreoSMTP:
+class CorreoSmtpGateway:
     def __init__(
         self,
         host: str,

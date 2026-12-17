@@ -16,12 +16,15 @@ from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
 from adapters.cotizaciones.view_models.presentacion import PRESENTACION_VIGENTE
-from application.cotizaciones.dtos import Resultado
-from application.cotizaciones.gateways import FuenteResenas
+from application.cotizaciones.dtos.cotizacion import CotizacionResponse
 from application.cotizaciones.mappers.mensajes import url_whatsapp
-from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
-from application.cotizaciones.use_cases.registrar_cotizacion import Entrada, RegistrarCotizacion
-from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
+from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    Entrada,
+    RegistrarCotizacionUseCase,
+)
+from domain.catalogo.value_objects import Catalogo
+from domain.cotizaciones.ports import FuenteResenasGateway
 from domain.cotizaciones.value_objects import DesgloseIva, Resenas
 from infrastructure.fastapi.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
 from infrastructure.fastapi.ip_cliente import IpConfig, ip_del_cliente
@@ -35,7 +38,7 @@ def _quiere_json(request: Request) -> bool:
     return "application/json" in request.headers.get("accept", "")
 
 
-def _respuesta_json(resultado: Resultado) -> JSONResponse:
+def _respuesta_json(resultado: CotizacionResponse) -> JSONResponse:
     cuerpo: dict[str, Any] = {"ok": resultado.ok}
     if resultado.errores:
         cuerpo["errores"] = list(resultado.errores)
@@ -53,7 +56,7 @@ def _respuesta_json(resultado: Resultado) -> JSONResponse:
     return JSONResponse(cuerpo, status_code=resultado.codigo, headers=cabeceras or None)
 
 
-def motivo_de_error(resultado: Resultado) -> str:
+def motivo_de_error(resultado: CotizacionResponse) -> str:
     """Motivo del rechazo para el camino sin JavaScript. Solo el código de motivo, nunca datos."""
     if resultado.codigo == 429:
         return "limite"
@@ -72,7 +75,7 @@ def _marca_de_error(motivo: str = "") -> str:
     return f"error={motivo}" if motivo else "error=1"
 
 
-def _respuesta_sin_js(resultado: Resultado, ancla: str = "cotizar") -> RedirectResponse:
+def _respuesta_sin_js(resultado: CotizacionResponse, ancla: str = "cotizar") -> RedirectResponse:
     """Camino sin JavaScript: vuelve a la página y muestra el mensaje (P7). El motivo viaja en el
     redirect (?error=minimo|campos|limite|verificacion|servidor) para medir por qué no se envió."""
     marca = "enviado=1" if resultado.ok else _marca_de_error(motivo_de_error(resultado))
@@ -81,7 +84,7 @@ def _respuesta_sin_js(resultado: Resultado, ancla: str = "cotizar") -> RedirectR
 
 async def _recibir_cotizacion(
     request: Request,
-    caso: RegistrarCotizacion,
+    caso: RegistrarCotizacionUseCase,
     ip_config: IpConfig,
     idempotency_key: str | None,
 ) -> Response:
@@ -93,7 +96,7 @@ async def _recibir_cotizacion(
         return formulario
     datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
     entrada = _entrada(request, datos, idempotency_key, ip_config)
-    resultado = await run_in_threadpool(caso.ejecutar, entrada)
+    resultado = await run_in_threadpool(caso.execute, entrada)
     if _quiere_json(request):
         return _respuesta_json(resultado)
     return _respuesta_sin_js(resultado)
@@ -142,17 +145,18 @@ def _entrada(
 
 
 def crear_router(
-    caso: RegistrarCotizacion,
+    caso: RegistrarCotizacionUseCase,
     ip_config: IpConfig,
     commit: str,
-    resenas: FuenteResenas | None = None,
+    catalogo: Catalogo,
+    resenas: FuenteResenasGateway | None = None,
     precios: Mapping[str, object] | None = None,
-    clics: ContarClicWhatsapp | None = None,
+    clics: ContarClicWhatsappUseCase | None = None,
     configuracion: Mapping[str, object] | None = None,
     verificar_db: Callable[[], bool] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
-    _rutas_publicas(router, commit, resenas, precios, configuracion, verificar_db)
+    _rutas_publicas(router, commit, catalogo, resenas, precios, configuracion, verificar_db)
     _rutas_de_redireccion(router, clics)
     _rutas_de_cotizacion(router, caso, ip_config)
     return router
@@ -161,7 +165,8 @@ def crear_router(
 def _rutas_publicas(
     router: APIRouter,
     commit: str,
-    resenas: FuenteResenas | None,
+    catalogo: Catalogo,
+    resenas: FuenteResenasGateway | None,
     precios: Mapping[str, object] | None,
     configuracion: Mapping[str, object] | None,
     verificar_db: Callable[[], bool] | None = None,
@@ -197,15 +202,15 @@ def _rutas_publicas(
     @router.api_route("/medidas", methods=["GET", "HEAD"])
     def medidas() -> dict[str, object]:
         return {
-            "medidas": list(MEDIDAS),
-            "manijas": list(MANIJAS),
-            "papeles": list(PAPELES),
-            "logos": list(LOGOS),
-            "cantidad_minima": CANTIDAD_MINIMA,
+            "medidas": list(catalogo.medidas),
+            "manijas": list(catalogo.manijas),
+            "papeles": list(catalogo.papeles),
+            "logos": list(catalogo.logos),
+            "cantidad_minima": catalogo.cantidad_minima,
         }
 
 
-def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsapp | None) -> None:
+def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsappUseCase | None) -> None:
     @router.get("/cotizaciones", include_in_schema=False)
     def sin_formulario() -> RedirectResponse:
         return RedirectResponse(f"{_PAGINA}#cotizar", status_code=303)
@@ -216,11 +221,13 @@ def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsapp | None) -
         # Solo GET cuenta un clic (SPEC 20): HEAD lo usan las vistas previas y los verificadores.
         if clics is not None and request.method == "GET":
             q = request.query_params
-            clics.ejecutar(q.get("utm_source", ""), q.get("utm_medium", ""), q.get("gclid", ""))
+            clics.execute(q.get("utm_source", ""), q.get("utm_medium", ""), q.get("gclid", ""))
         return RedirectResponse(url_whatsapp(), status_code=302)
 
 
-def _rutas_de_cotizacion(router: APIRouter, caso: RegistrarCotizacion, ip_config: IpConfig) -> None:
+def _rutas_de_cotizacion(
+    router: APIRouter, caso: RegistrarCotizacionUseCase, ip_config: IpConfig
+) -> None:
     @router.post("/cotizaciones")
     async def crear_cotizacion(
         request: Request,

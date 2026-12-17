@@ -4,10 +4,14 @@
 from dataclasses import replace
 from decimal import Decimal
 
+from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
 from adapters.cotizaciones.view_models.presentacion import SoloNeto
-from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
-from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    Politica,
+    RegistrarCotizacionUseCase,
+)
+from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.value_objects import DesgloseIva
 from tests.application.fakes import (
     PreciosFalsos,
@@ -16,26 +20,27 @@ from tests.application.fakes import (
     hash_ip_de_prueba,
 )
 from tests.application.test_valor_en_registro import COMBINACION, POLITICA, _entrada
+from tests.catalogo.vigente import CATALOGO
 
 # Ejemplo (ficticio): precio unitario 100; 2 000 bolsas -> neto 200 000; alícuota 21 % de ejemplo.
 PRECIO_EJEMPLO = Decimal("100")
 
 
-def _caso(politica: Politica) -> tuple[RegistrarCotizacion, RepositorioEnMemoria]:
+def _caso(politica: Politica) -> tuple[RegistrarCotizacionUseCase, RepositorioEnMemoria]:
     repo = RepositorioEnMemoria()
-    estimador = EstimarValorConversion(
-        {CANAL_FORMULARIO: EstrategiaFormulario()},
+    estimador = EstimarValorConversionUseCase(
+        {CANAL_FORMULARIO: EstrategiaFormularioGateway()},
         PreciosFalsos({COMBINACION: PRECIO_EJEMPLO}),
     )
-    caso = RegistrarCotizacion(
-        repo, None, RelojFijo(), hash_ip_de_prueba, politica, estimador=estimador
+    caso = RegistrarCotizacionUseCase(
+        repo, None, RelojFijo(), hash_ip_de_prueba, politica, estimador=estimador, catalogo=CATALOGO
     )
     return caso, repo
 
 
 def test_con_alicuota_el_resultado_trae_neto_iva_y_total() -> None:
     caso, _ = _caso(replace(POLITICA, alicuota_iva=Decimal("0.21")))
-    resultado = caso.ejecutar(_entrada())
+    resultado = caso.execute(_entrada())
     assert resultado.desglose == DesgloseIva(
         neto=Decimal("200000"),
         alicuota=Decimal("0.21"),
@@ -47,7 +52,7 @@ def test_con_alicuota_el_resultado_trae_neto_iva_y_total() -> None:
 
 def test_sin_alicuota_el_iva_queda_pendiente_y_el_neto_sigue() -> None:
     caso, _ = _caso(POLITICA)  # alicuota_iva None por defecto
-    resultado = caso.ejecutar(_entrada())
+    resultado = caso.execute(_entrada())
     assert resultado.desglose is not None
     assert resultado.desglose.neto == Decimal("200000")
     assert resultado.desglose.iva is None and resultado.desglose.total is None

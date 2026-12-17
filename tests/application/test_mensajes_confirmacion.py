@@ -5,14 +5,15 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from html import escape
 
-from application.cotizaciones.dtos import Registro
 from application.cotizaciones.mappers.mensajes import (
     WHATSAPP_MENSAJE,
     mensaje_confirmacion,
     mensaje_madypack,
     url_whatsapp,
 )
+from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
+from infrastructure.plantillas.entorno import renderizar
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
 
@@ -38,7 +39,9 @@ def _registro() -> Registro:
 
 
 def test_confirmacion_incluye_enlace_de_whatsapp() -> None:
-    mensaje = mensaje_confirmacion(_registro(), respuestas="cotizacion@madypack.com.ar")
+    mensaje = mensaje_confirmacion(
+        _registro(), respuestas="cotizacion@madypack.com.ar", renderizar=renderizar
+    )
 
     assert escape(url_whatsapp()) in mensaje.html
     assert "https://api.whatsapp.com/send/?phone=541125794649" in url_whatsapp()
@@ -64,7 +67,9 @@ def test_mensaje_predefinido_de_whatsapp_es_el_acordado() -> None:
 
 
 def test_confirmacion_incluye_la_frase_podes_ignorarlo() -> None:
-    mensaje = mensaje_confirmacion(_registro(), respuestas="cotizacion@madypack.com.ar")
+    mensaje = mensaje_confirmacion(
+        _registro(), respuestas="cotizacion@madypack.com.ar", renderizar=renderizar
+    )
 
     assert "Si no fuiste vos, podés ignorarlo." in mensaje.html
 
@@ -83,7 +88,7 @@ def _con_dos_bolsas() -> Registro:
 
 
 def test_mail_a_madypack_detalla_cada_bolsa_y_el_total() -> None:
-    mensaje = mensaje_madypack(_con_dos_bolsas(), "destino@ejemplo.test")
+    mensaje = mensaje_madypack(_con_dos_bolsas(), "destino@ejemplo.test", renderizar=renderizar)
 
     assert mensaje.asunto == "Cotización web · Ana Pérez · 1.550 u. · 2 tipos de bolsa"
     assert "1) Kraft marrón · Sin manija · 12 x 8 x 19 cm · Sin logo · 1.500 u." in mensaje.texto
@@ -101,7 +106,9 @@ def test_asunto_con_un_solo_tipo_de_bolsa() -> None:
 
 
 def test_confirmacion_detalla_el_pedido_sin_comentarios_y_responde_a_contacto() -> None:
-    mensaje = mensaje_confirmacion(_con_dos_bolsas(), respuestas="contacto@madypack.com.ar")
+    mensaje = mensaje_confirmacion(
+        _con_dos_bolsas(), respuestas="contacto@madypack.com.ar", renderizar=renderizar
+    )
 
     assert "Total: 1.550 unidades" in mensaje.texto
     assert "12 x 8 x 19 cm" in mensaje.html

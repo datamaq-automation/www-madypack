@@ -86,26 +86,27 @@ def test_la_herencia_no_supera_la_profundidad_maxima() -> None:
 # Las consultas a un diccionario de un adaptador o de un valor son la API del puerto; los
 # ajustes de margen delegan en el ajuste lineal compartido. Un intermediario nuevo falla.
 EXCEPCIONES_NOMBRADAS: dict[str, str] = {
-    "adapters/cotizaciones/gateways/bandeja/memoria.py:BandejaDeSalidaEnMemoria.obtener": (
+    "adapters/cotizaciones/gateways/bandeja/memoria.py:BandejaMemoriaGateway.obtener": (
         "consulta por clave del puerto de la bandeja"
     ),
-    "adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia.codigo": (
+    "adapters/cotizaciones/gateways/precios/correspondencia.py:CorrespondenciaGateway.codigo": (
         "consulta del índice de correspondencia"
     ),
-    "adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia.producto_id": (
-        "consulta del índice de correspondencia"
-    ),
-    "adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia.sku": (
+    (
+        "adapters/cotizaciones/gateways/precios/correspondencia.py:"
+        "CorrespondenciaGateway.producto_id"
+    ): ("consulta del índice de correspondencia"),
+    "adapters/cotizaciones/gateways/precios/correspondencia.py:CorrespondenciaGateway.sku": (
         "consulta del índice de correspondencia por SKU"
     ),
     (
         "adapters/cotizaciones/gateways/xubio/"
-        "clientes_presupuestos_memoria.py:ClientesEnMemoria.buscar"
+        "clientes_presupuestos_memoria.py:ClientesMemoriaGateway.buscar"
     ): ("consulta por identificación del puerto de clientes"),
-    "adapters/precios/gateways/valores_lista.py:ValoresEnMemoria.contenido": (
+    "adapters/precios/gateways/valores_lista.py:ValoresMemoriaGateway.contenido": (
         "consulta por clave del puerto de valores de la lista"
     ),
-    "adapters/costeo/gateways/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
+    "infrastructure/mysql/repositories/repositorio_rutas.py:RepositorioDeRutas.registrar_ruta": (
         "traduce la ruta a clave y contenido del repositorio de valores"
     ),
     "domain/precios/services.py:UtilizacionPlanta.ajuste": (

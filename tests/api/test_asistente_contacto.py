@@ -9,7 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
+from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from tests.api.test_rutas import _ajustes, _cliente
 
 
@@ -160,7 +160,7 @@ def test_chatwoot_http_actualizar_contacto_envia_patch() -> None:
             return 200, b'{"id": 99}'
         return 200, b"{}"
 
-    cw = AdaptadorChatwootHttp("https://cw.ejemplo.test", "inbox-1", transporte=transporte)
+    cw = ChatwootHttpGateway("https://cw.ejemplo.test", "inbox-1", transporte=transporte)
     cw.actualizar_contacto(
         "form-10",
         nombre="Ana",

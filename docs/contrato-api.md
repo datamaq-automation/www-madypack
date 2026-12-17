@@ -70,7 +70,8 @@ Estado del frontend: `frontend/index.html` envía a `/api/cotizaciones`.
 ### 0.4 Flujo de ramas y despliegue
 
 - `develop` → staging (futuro). `main` → producción (futuro, sin diseño todavía).
-- `GET /api/salud` responde `{"estado": "ok", "commit": "<hash>"}`. El hash sale de la variable `COMMIT`
+- `GET /api/health` responde `{"estado": "ok", "commit": "<hash>"}`. El hash sale de la variable `COMMIT`
+  La ruta de salud anterior (con «salud» en el nombre) se retiró en la release 2026-12-16: no hay alias.
   o del archivo `VERSION` del paquete; si falta, `desconocida`. No expone rutas ni versiones de librerías.
 - El despliegue está en `deploy/` como borrador para DevOps (ver `deploy/LEEME.md`). Nada se aplica en ningún servidor.
 
@@ -189,7 +190,7 @@ El PHP redirige con `303` a `index.html#cotizar`. En FastAPI: `405`.
 
 ### 4.4 `GET /api/resenas` (reseñas de Google)
 
-Alimenta la sección de opiniones (`docs/para-el-backend.md` §5). Siempre responde `200` con este formato; sin
+Alimenta la sección de opiniones. Siempre responde `200` con este formato; sin
 datos, `promedio: null`, `total: 0`, `url: ""` y `resenas: []`, y el front se queda con el enlace a Google.
 
 ```json
@@ -227,6 +228,7 @@ Con `TURNSTILE_SECRET`:
 - La clave secreta no se escribe en ningún log ni respuesta. Orden de activación: `docs/activacion-turnstile.md`.
 
 ### 4.6 `POST /api/consultas` («Escribinos», SPEC 20)
+> **Retirado (#124, commit 9c687a0).** La ruta se borró al eliminar el formulario «Escribinos». Ya no responde en ningún modo. Esta sección queda como registro histórico.
 - Mismos campos de contacto que el formulario (`nombre`, `empresa`, `email`, `celular`, `novedades`), más `mensaje`, que es
   **obligatorio** (hasta 2000 caracteres; lo que sobra se recorta). Los campos `bolsas[i][…]` se ignoran.
 - Mismas protecciones y respuestas que `/api/cotizaciones`: `Sec-Fetch-Site`, honeypot `web`, tiempo `t`, Turnstile, límite

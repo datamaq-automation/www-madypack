@@ -12,8 +12,8 @@ from adapters.costeo.gateways.importador_produccion_sql import (
     ConflictoDeImportacion,
     importar,
 )
-from adapters.costeo.gateways.migraciones import aplicar_migraciones
 from domain.costeo.value_objects import RegistroTirada
+from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
 
 CARPETA = Path(__file__).resolve().parents[4] / "src" / "adapters" / "costeo" / "migraciones_sql"
 

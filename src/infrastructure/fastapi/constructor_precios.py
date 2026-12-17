@@ -3,7 +3,7 @@
 
 Variable: PRECIOS_CONSTRUCTOR, con la forma "modulo:funcion"
 (por ejemplo "infrastructure.composicion.precios:construir").
-- Vacía: sin fuente de precios (SinPrecios). El valor de cada cotización queda null.
+- Vacía: sin fuente de precios (SinPreciosGateway). El valor de cada cotización queda null.
 - Con valor: se valida AL ARRANCAR. El módulo tiene que estar dentro del paquete
   permitido (`infrastructure.composicion`), la función tiene que existir, ser invocable
   sin argumentos y devolver un objeto con `precios` y `resumen()`. Si algo falla, el
@@ -20,9 +20,9 @@ import inspect
 from collections.abc import Callable
 from typing import cast
 
-from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
-from application.cotizaciones.gateways import ConfiguracionDePrecios
-from domain.catalogo.services import todas_las_combinaciones
+from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
+from domain.catalogo.value_objects import Catalogo
+from domain.cotizaciones.ports import ConfiguracionDePreciosGateway
 
 VARIABLE = "PRECIOS_CONSTRUCTOR"
 PAQUETE_PERMITIDO = "infrastructure.composicion"
@@ -35,11 +35,12 @@ class ConstructorInvalido(ValueError):
 class SinConfiguracion:
     """Sin constructor configurado: ninguna combinación tiene precio."""
 
-    def __init__(self) -> None:
-        self.precios = SinPrecios()
+    def __init__(self, catalogo: Catalogo) -> None:
+        self.precios = SinPreciosGateway()
+        self._catalogo = catalogo
 
     def resumen(self) -> dict[str, object]:
-        combinaciones = len(list(todas_las_combinaciones()))
+        combinaciones = len(list(self._catalogo.combinaciones()))
         return {
             "fuente": "sin_precios",
             "combinaciones_con_valor": 0,
@@ -96,19 +97,19 @@ def _requiere_argumentos(objeto: object) -> bool:
     )
 
 
-def construir(constructor: Callable[[], object]) -> ConfiguracionDePrecios:
+def construir(constructor: Callable[[], object]) -> ConfiguracionDePreciosGateway:
     """Llama al constructor y valida la forma del resultado. Lanza ConstructorInvalido."""
     resultado = constructor()
     if not hasattr(resultado, "precios") or not callable(getattr(resultado, "resumen", None)):
         raise ConstructorInvalido(
             f"{VARIABLE}: el constructor debe devolver un objeto con 'precios' y 'resumen()'"
         )
-    return cast(ConfiguracionDePrecios, resultado)
+    return cast(ConfiguracionDePreciosGateway, resultado)
 
 
-def desde_entorno(valor: str | None) -> ConfiguracionDePrecios:
+def desde_entorno(valor: str | None, catalogo: Catalogo) -> ConfiguracionDePreciosGateway:
     """Configuración de precios para la app. Sin variable: SinConfiguracion."""
     constructor = cargar(valor)
     if constructor is None:
-        return cast(ConfiguracionDePrecios, SinConfiguracion())
+        return cast(ConfiguracionDePreciosGateway, SinConfiguracion(catalogo))
     return construir(constructor)

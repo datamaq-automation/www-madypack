@@ -7,7 +7,7 @@ import struct
 import wave
 from pathlib import Path
 
-from domain.asistente.habla import SenalAudio
+from domain.asistente.value_objects import SenalAudio
 
 _ESCALA_PCM16 = 32768.0
 _MAX_PCM16 = 32767
@@ -29,7 +29,7 @@ def _decodificar_pcm16(crudo: bytes, canales: int) -> tuple[float, ...]:
     )
 
 
-class AdaptadorAudioWav:
+class AudioWavGateway:
     """Lee un archivo WAV PCM de 16 bits como ``SenalAudio``."""
 
     def __init__(self, ruta: Path) -> None:

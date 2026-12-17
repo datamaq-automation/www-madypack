@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""El panel del asistente no debe quedar bajo el encabezado sticky (#350, tarea 1).
+
+El panel es fixed con bottom: 96px; su alto máximo tiene que dejar libre el encabezado
+(var(--header-h)) más el margen inferior. Si no, el botón de cerrar queda tapado.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[2]
+CSS = (RAIZ / "static/css/asistente.css").read_text(encoding="utf-8")
+
+
+def _regla(selector: str) -> str:
+    m = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", CSS)
+    assert m, f"falta la regla {selector}"
+    return m.group(1)
+
+
+def test_alto_del_panel_deja_libre_el_encabezado() -> None:
+    panel = _regla(".mp-asistente__panel")
+    assert "calc(100vh - var(--header-h) - 112px)" in panel
+
+
+def test_cabecera_del_panel_no_se_encoge() -> None:
+    assert "flex-shrink: 0" in _regla(".mp-asistente__head")
+
+
+def test_el_panel_es_columna_con_overflow_oculto() -> None:
+    panel = _regla(".mp-asistente__panel")
+    assert "display: flex" in panel
+    assert "flex-direction: column" in panel
+    assert "overflow: hidden" in panel, "el panel no puede tener overflow visible"
+
+
+def test_el_panel_tiene_alto_propio_y_no_solo_maximo() -> None:
+    panel = _regla(".mp-asistente__panel")
+    assert re.search(r"(?<!max-)height:\s*min\(560px,\s*calc\(100d?vh", panel), (
+        "el panel necesita alto propio"
+    )
+
+
+def test_las_opciones_tienen_maximo_en_px_o_vh_y_scroll_propio() -> None:
+    opciones = _regla(".mp-asistente__opciones")
+    m = re.search(r"max-height:\s*([^;]+);", opciones)
+    assert m, "las opciones necesitan max-height"
+    valor = m.group(1)
+    assert "%" not in valor, "un porcentaje no se resuelve si el panel no tiene alto definido"
+    assert re.search(r"\d+(px|vh)", valor)
+    assert "overflow-y: auto" in opciones
+
+
+def test_el_formulario_y_la_cabecera_no_se_encogen() -> None:
+    assert "flex-shrink: 0" in _regla(".mp-asistente__form")
+    assert "flex-shrink: 0" in _regla(".mp-asistente__head")
+
+
+def test_los_mensajes_tienen_un_minimo_mayor_que_cero_y_scroll() -> None:
+    mensajes = _regla(".mp-asistente__mensajes")
+    m = re.search(r"min-height:\s*(\d+)px", mensajes)
+    assert m and int(m.group(1)) > 0, "los mensajes no pueden quedar en 0 px"
+    assert "overflow-y: auto" in mensajes

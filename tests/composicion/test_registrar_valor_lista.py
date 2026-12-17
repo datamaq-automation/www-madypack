@@ -7,13 +7,6 @@ from datetime import date, datetime
 
 import pytest
 
-from adapters.costeo.gateways.repositorio_valores_memoria import (
-    RepositorioDeValoresEnMemoria,
-)
-from adapters.costeo.gateways.repositorio_valores_sql import (
-    RepositorioDeValoresSQL,
-    esquema_valores,
-)
 from application.precios.use_cases.valores_de_lista import (
     CLAVE_MANIJAS,
     CLAVE_MARGEN,
@@ -24,8 +17,16 @@ from application.precios.use_cases.valores_de_lista import (
     clave_base,
     claves_de_lista,
 )
-from domain.precios.margen import MARGEN_MAXIMO
+from domain.precios.value_objects import MARGEN_MAXIMO
 from infrastructure.composicion.registrar_valor_lista import main
+from infrastructure.mysql.repositories.repositorio_valores_memoria import (
+    RepositorioDeValoresEnMemoria,
+)
+from infrastructure.mysql.repositories.repositorio_valores_sql import (
+    RepositorioDeValoresSQL,
+    esquema_valores,
+)
+from tests.catalogo.vigente import CATALOGO
 
 DESDE = "2026-12-01"
 
@@ -36,8 +37,8 @@ def _main(repositorio: object, clave: str, valor: str, *extra: str, desde: str =
 
 
 def test_las_claves_son_las_que_lee_la_lista() -> None:
-    assert len(claves_de_lista()) == len(list(bases_del_catalogo())) + 5
-    assert clave_base(*next(bases_del_catalogo())) in claves_de_lista()
+    assert len(claves_de_lista(CATALOGO)) == len(list(bases_del_catalogo(CATALOGO))) + 5
+    assert clave_base(*next(bases_del_catalogo(CATALOGO))) in claves_de_lista(CATALOGO)
 
 
 def test_el_tope_del_margen_es_el_mismo_que_usa_el_calculo() -> None:

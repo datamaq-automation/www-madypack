@@ -5,9 +5,9 @@ from datetime import date
 from decimal import Decimal
 
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad
 from infrastructure.composicion.fuente_costo_mas_margen import version_de
+from tests.catalogo.vigente import CATALOGO
 
 CONTENIDO = b"precios:\n  margen: 0.37\n  cantidad_de_referencia: 1000\n"
 CARGADA = date(2026, 11, 29)
@@ -44,7 +44,7 @@ class _CostosFijos:
 def test_la_fuente_informa_su_version_y_por_defecto_es_vacia() -> None:
     con_version = PreciosCostoMasMargen(_CostosFijos(), Decimal("0.3"), 1000, "completo", "v-1")
     sin_version = PreciosCostoMasMargen(_CostosFijos(), Decimal("0.3"), 1000, "completo")
-    combinacion = next(iter(todas_las_combinaciones()))
+    combinacion = next(iter(CATALOGO.combinaciones()))
     assert con_version.version == "v-1"
     assert sin_version.version == ""
     assert con_version.precio_unitario(combinacion, Cantidad(1000)) == Decimal(

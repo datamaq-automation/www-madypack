@@ -10,7 +10,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from adapters.cotizaciones.gateways.resenas.google_places import ResenasGooglePlaces, SinResenas
+from adapters.cotizaciones.gateways.resenas.google_places import (
+    ResenasGooglePlacesGateway,
+    SinResenasGateway,
+)
 from domain.cotizaciones.value_objects import Resena, Resenas
 from infrastructure.fastapi.app import construir_fuente_resenas, crear_app
 from infrastructure.settings.config import Ajustes
@@ -73,7 +76,7 @@ def test_si_la_fuente_falla_responde_200_vacia(
 
 
 def test_cableado_sin_variables_es_sin_resenas() -> None:
-    assert isinstance(construir_fuente_resenas(_ajustes(Path("."))), SinResenas)
+    assert isinstance(construir_fuente_resenas(_ajustes(Path("."))), SinResenasGateway)
 
 
 def test_cableado_con_clave_y_lugar_usa_google_places() -> None:
@@ -82,12 +85,12 @@ def test_cableado_con_clave_y_lugar_usa_google_places() -> None:
         google_places_api_key="clave-de-prueba",
         google_place_id="ChIJ-lugar-ficticio_123",
     )
-    assert isinstance(construir_fuente_resenas(ajustes), ResenasGooglePlaces)
+    assert isinstance(construir_fuente_resenas(ajustes), ResenasGooglePlacesGateway)
 
 
 def test_lugar_invalido_cae_a_sin_resenas_sin_impedir_el_arranque() -> None:
     ajustes = _ajustes(Path("."), google_places_api_key="clave-de-prueba", google_place_id="../mal")
-    assert isinstance(construir_fuente_resenas(ajustes), SinResenas)
+    assert isinstance(construir_fuente_resenas(ajustes), SinResenasGateway)
 
 
 @pytest.mark.parametrize(

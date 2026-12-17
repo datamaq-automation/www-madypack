@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Capacidad potencial: segunda estrategia de PoliticaDeCapacidadNormal. Valores ficticios.
+"""Capacidad potencial: segunda estrategia de CapacidadNormalRepository. Valores ficticios.
 
 Los parámetros reales (velocidad de la máquina y minutos productivos) son confidenciales: no van
 al repo.
@@ -11,7 +11,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.costeo.repositories import PoliticaDeCapacidadNormal
+from domain.costeo.repositories import CapacidadNormalRepository
 from domain.costeo.services import VIGENTE, CapacidadPotencial, PromedioMovil, version_potencial
 from domain.costeo.value_objects import CapacidadNormal, ProduccionMensual
 
@@ -25,7 +25,7 @@ def _historia_completa() -> list[ProduccionMensual]:
 
 
 def test_es_una_politica_de_capacidad_normal() -> None:
-    politica: PoliticaDeCapacidadNormal = CapacidadPotencial(VELOCIDAD, MINUTOS)
+    politica: CapacidadNormalRepository = CapacidadPotencial(VELOCIDAD, MINUTOS)
     assert politica.nombre == "capacidad-potencial"
     assert politica.capacidad([], HOY) is not None
 

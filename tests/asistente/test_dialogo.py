@@ -18,16 +18,16 @@ from domain.asistente.services import (
     responder,
 )
 from domain.asistente.value_objects import ESTADOS
-from domain.catalogo.value_objects import MEDIDAS, PAPELES
+from tests.catalogo.vigente import CATALOGO, MEDIDAS, PAPELES
 
-LEXICO = Lexico()
+LEXICO = Lexico(CATALOGO)
 COMPLETO = "2000 bolsas blancas 22x30 con manija sin logo"
 
 
 def _decir(conv: Conversacion, frase: str) -> Paso:
     texto = normalizar(frase)
     slots = extraer(texto, LEXICO)
-    return responder(conv, texto, slots, clasificar(texto, slots))
+    return responder(conv, texto, slots, clasificar(texto, slots), CATALOGO)
 
 
 def _conversar(*frases: str) -> Paso:

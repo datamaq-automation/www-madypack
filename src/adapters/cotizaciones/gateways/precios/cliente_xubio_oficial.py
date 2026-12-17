@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Cliente de la API oficial de Xubio 1.1 para la lista de precios (anticorrupción).
 
-Traduce el bean oficial `listaPrecioBean` a la forma normalizada que consume `PreciosXubio`:
+Traduce el bean oficial `listaPrecioBean` a la forma normalizada que consume `PreciosXubioGateway`:
     {"moneda": "ARS", "iva": 21, "items": [{"codigo": "120819M100CML", "precio": 100.0}, ...]}
 Así, cuando cambie la fuente (simulador u API oficial), solo cambia XUBIO_API_URL.
 
@@ -26,7 +26,7 @@ from adapters.cotizaciones.gateways.precios.precios_xubio import ErrorListaPreci
 RUTA = "/API/1.1/listaPrecioBean/{id}"
 
 
-class ClienteXubioOficialHttp:
+class ClienteXubioOficialGateway:
     def __init__(
         self,
         base_url: str,

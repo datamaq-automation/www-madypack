@@ -30,16 +30,24 @@ export function renderizarFormularioContacto(doc, contenedor, alEnviar) {
   form.className = 'mp-asistente__contacto';
 
   const campos = [
-    { name: 'nombre', type: 'text', placeholder: 'Nombre y apellido *', required: true, max: 120 },
-    { name: 'email', type: 'email', placeholder: 'Email *', required: true, max: 160 },
-    { name: 'celular', type: 'tel', placeholder: 'Celular / WhatsApp *', required: true, max: 40 },
-    { name: 'empresa', type: 'text', placeholder: 'Empresa (opcional)', required: false, max: 120 },
+    { name: 'nombre', rotulo: 'Nombre y apellido', type: 'text', autocomplete: 'name', placeholder: 'Nombre y apellido *', required: true, max: 120 },
+    { name: 'email', rotulo: 'Email', type: 'email', autocomplete: 'email', placeholder: 'Email *', required: true, max: 160 },
+    { name: 'celular', rotulo: 'Celular / WhatsApp', type: 'tel', autocomplete: 'tel', placeholder: 'Celular / WhatsApp *', required: true, max: 40 },
+    { name: 'empresa', rotulo: 'Empresa (opcional)', type: 'text', autocomplete: 'organization', placeholder: 'Empresa (opcional)', required: false, max: 120 },
   ];
   const inputs = {};
   for (const cfg of campos) {
+    const id = 'mp-contacto-' + cfg.name;
+    const etiqueta = doc.createElement('label');
+    etiqueta.className = 'mp-sr-only';
+    etiqueta.htmlFor = id;
+    etiqueta.textContent = cfg.rotulo;
+    form.appendChild(etiqueta);
     const inp = doc.createElement('input');
+    inp.id = id;
     inp.type = cfg.type;
     inp.name = cfg.name;
+    inp.autocomplete = cfg.autocomplete;
     inp.placeholder = cfg.placeholder;
     inp.maxLength = cfg.max;
     inp.required = cfg.required;
@@ -47,8 +55,10 @@ export function renderizarFormularioContacto(doc, contenedor, alEnviar) {
     form.appendChild(inp);
   }
 
+  // role="alert" anuncia el error al lector de pantalla; aria-invalid marca los campos con error.
   const err = doc.createElement('p');
   err.className = 'mp-asistente__contacto-error';
+  err.setAttribute('role', 'alert');
   err.hidden = true;
   form.appendChild(err);
 
@@ -67,9 +77,14 @@ export function renderizarFormularioContacto(doc, contenedor, alEnviar) {
       celular: inputs.celular.value.trim(),
       empresa: inputs.empresa.value.trim(),
     };
-    if (!datos.nombre || !datos.email || !datos.celular) {
+    const vacios = ['nombre', 'email', 'celular'].filter((c) => !datos[c]);
+    for (const c of ['nombre', 'email', 'celular']) {
+      inputs[c].setAttribute('aria-invalid', vacios.includes(c) ? 'true' : 'false');
+    }
+    if (vacios.length) {
       err.textContent = 'Completá nombre, email y celular.';
       err.hidden = false;
+      inputs[vacios[0]].focus();
       return;
     }
     btn.disabled = true;

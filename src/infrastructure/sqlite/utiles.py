@@ -17,15 +17,16 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Final, cast
 
-from application.cotizaciones.dtos import (
-    CANALES_ENTRADA,
+from application.cotizaciones.dtos.cotizacion import CANALES_ENTRADA
+from domain.cotizaciones.entities import (
+    Atribucion,
     CanalEntrada,
     EstadoComercial,
     EstadoConfirmacion,
     EstadoMail,
     Registro,
 )
-from domain.cotizaciones.value_objects import Atribucion, Cotizacion, LineaBolsa
+from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 
 
 def _modo_privado(ruta: Path) -> None:

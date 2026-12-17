@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
+from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from infrastructure.composicion import fuentes_precios as fp
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
@@ -32,7 +32,7 @@ def _yaml_valido(tmp_path: Path) -> Path:
 def test_sin_variable_rige_sin_precios() -> None:
     fuente = fp.elegir({})
     assert fuente.nombre == "sin_precios"
-    assert isinstance(fuente.precios, SinPrecios)
+    assert isinstance(fuente.precios, SinPreciosGateway)
 
 
 def test_costeador_yaml_con_un_archivo_valido(tmp_path: Path) -> None:

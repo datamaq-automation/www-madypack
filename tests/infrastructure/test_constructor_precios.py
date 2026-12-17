@@ -7,12 +7,13 @@ import pytest
 
 from infrastructure.fastapi import constructor_precios as cp
 from infrastructure.fastapi.constructor_precios import ConstructorInvalido
+from tests.catalogo.vigente import CATALOGO
 
 
 def test_vacia_significa_sin_precios() -> None:
     assert cp.cargar(None) is None
     assert cp.cargar("   ") is None
-    configuracion = cp.desde_entorno(None)
+    configuracion = cp.desde_entorno(None, CATALOGO)
     assert configuracion.resumen() == {
         "fuente": "sin_precios",
         "combinaciones_con_valor": 0,
@@ -21,7 +22,7 @@ def test_vacia_significa_sin_precios() -> None:
 
 
 def test_el_constructor_de_composicion_se_carga_y_devuelve_precios_y_resumen() -> None:
-    configuracion = cp.desde_entorno("infrastructure.composicion.precios:construir")
+    configuracion = cp.desde_entorno("infrastructure.composicion.precios:construir", CATALOGO)
     assert callable(configuracion.precios.precio_unitario)
     assert set(configuracion.resumen()) >= {"fuente", "combinaciones_con_valor", "combinaciones"}
 

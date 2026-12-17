@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
+from adapters.cotizaciones.gateways.verificacion.turnstile import TurnstileHttpGateway
 from infrastructure.fastapi.app import construir_verificador, crear_app
 from infrastructure.settings.config import Ajustes
 from tests.api.test_rutas import JSON, _ajustes, _cliente, _envio, _filas
@@ -75,7 +75,7 @@ def test_sin_secreto_todo_sigue_como_hoy(tmp_path: Path) -> None:
 
 def test_con_secreto_se_cablea_el_verificador_de_turnstile() -> None:
     ajustes: Any = Ajustes(_env_file=None, entorno="dev", turnstile_secret="secreto-de-prueba")  # type: ignore[call-arg,arg-type]
-    assert isinstance(construir_verificador(ajustes), VerificadorTurnstile)
+    assert isinstance(construir_verificador(ajustes), TurnstileHttpGateway)
     assert "secreto-de-prueba" not in repr(ajustes)
 
 

@@ -9,7 +9,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
 from domain.remuneraciones.repositories import (
-    FuenteDeSalarios,
+    SalariosRepository,
 )
 from domain.remuneraciones.value_objects import (
     CENTAVO,
@@ -74,7 +74,7 @@ class PoliticaReal:
 
     nombre = "real"
 
-    def __init__(self, fuente: FuenteDeSalarios) -> None:
+    def __init__(self, fuente: SalariosRepository) -> None:
         self._fuente = fuente
 
     def costo(self, categoria: Categoria, base: BaseHoraria, fecha: date) -> CostoLaboral | None:

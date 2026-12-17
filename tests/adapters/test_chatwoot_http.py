@@ -1,29 +1,27 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pruebas unitarias del adaptador HTTP de Chatwoot y verificación HMAC de webhook."""
+"""Pruebas unitarias del adaptador HTTP de Chatwoot y verificación del token de webhook."""
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 import urllib.request
 
 from adapters.asistente.gateways.chatwoot_http import (
-    AdaptadorChatwootHttp,
-    verificar_firma_webhook,
+    USER_AGENT,
+    ChatwootHttpGateway,
+    verificar_token_webhook,
 )
 
 
-def test_verificar_firma_webhook_en_tiempo_constante() -> None:
-    secreto = "secreto-webhook-test"
-    cuerpo = b'{"event":"message_created"}'
-    firma = hmac.new(secreto.encode("utf-8"), cuerpo, hashlib.sha256).hexdigest()
+def test_verificar_token_webhook_compara_el_secreto() -> None:
+    secreto = "token-largo-de-prueba-0123456789"
 
-    assert verificar_firma_webhook(cuerpo, firma, secreto) is True
-    assert verificar_firma_webhook(cuerpo, f"sha256={firma}", secreto) is True
-    assert verificar_firma_webhook(cuerpo, "0" * 64, secreto) is False
-    assert verificar_firma_webhook(cuerpo, "", secreto) is False
-    assert verificar_firma_webhook(cuerpo, firma, "") is False
+    assert verificar_token_webhook(secreto, secreto) is True
+    assert verificar_token_webhook("otro-token", secreto) is False
+    assert verificar_token_webhook("", secreto) is False
+    # Secreto vacío: nunca se acepta, ni con token vacío.
+    assert verificar_token_webhook("", "") is False
+    assert verificar_token_webhook("x", "") is False
 
 
 def test_adaptador_http_crea_contacto_anonimo_conversacion_y_mensajes() -> None:
@@ -39,7 +37,7 @@ def test_adaptador_http_crea_contacto_anonimo_conversacion_y_mensajes() -> None:
             return 200, json.dumps({"id": 77}).encode("utf-8")
         return 200, json.dumps({"id": 900}).encode("utf-8")
 
-    adaptador = AdaptadorChatwootHttp(
+    adaptador = ChatwootHttpGateway(
         "https://chat.ejemplo.test/",
         "inbox-123",
         transporte=transporte_falso,
@@ -66,3 +64,32 @@ def test_adaptador_http_crea_contacto_anonimo_conversacion_y_mensajes() -> None:
     mensajes, cursor = adaptador.mensajes_operador("sesion-1", desde=0)
     assert len(mensajes) == 1 and mensajes[0].contenido == "Te ayudo" and cursor == 1
     assert adaptador.mensajes_operador("sesion-1", desde=cursor) == ([], 1)
+
+
+def test_requests_del_adaptador_mandan_user_agent_propio() -> None:
+    """Cloudflare bloquea «Python-urllib/3.x» con 403 (error 1010) en chat.madypack.com.ar.
+
+    Todas las requests salientes del adaptador, JSON y subida de audio, llevan un User-Agent propio.
+    """
+    cabeceras: list[dict[str, str]] = []
+
+    def transporte_falso(req: urllib.request.Request, _timeout: float) -> tuple[int, bytes]:
+        cabeceras.append({k.lower(): v for k, v in req.header_items()})
+        if req.full_url.endswith("/contacts"):
+            return 200, json.dumps({"source_id": "src-1"}).encode("utf-8")
+        if req.full_url.endswith("/conversations"):
+            return 200, json.dumps({"id": 5}).encode("utf-8")
+        return 200, json.dumps({"id": 1}).encode("utf-8")
+
+    adaptador = ChatwootHttpGateway(
+        "https://chat.ejemplo.test", "inbox-1", transporte=transporte_falso
+    )
+    adaptador.iniciar_conversacion("sesion-ua")
+    adaptador.enviar_mensaje("sesion-ua", "Hola")
+    adaptador.enviar_audio("sesion-ua", b"RIFFfake")
+
+    assert len(cabeceras) == 4
+    for h in cabeceras:
+        assert h["user-agent"] == USER_AGENT
+        assert not h["user-agent"].startswith("Python-urllib")
+        assert h["accept"] == "application/json"

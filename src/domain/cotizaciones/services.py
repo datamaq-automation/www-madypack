@@ -7,16 +7,13 @@ import calendar
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from enum import StrEnum
 
 from domain.catalogo.value_objects import (
     CANTIDAD_MAXIMA,
-    CANTIDAD_MINIMA,
-    LOGOS,
-    MANIJAS,
-    MAX_BOLSAS,
-    MEDIDAS,
-    PAPELES,
+    Catalogo,
 )
+from domain.cotizaciones.entities import Atribucion
 from domain.cotizaciones.entities import (
     a_enviar as a_enviar,
 )
@@ -91,7 +88,6 @@ from domain.cotizaciones.value_objects import (
     META_FUENTES,
     PLAZO_DATOS_MESES,
     PLAZO_IP,
-    Atribucion,
     Cotizacion,
     LineaBolsa,
 )
@@ -216,10 +212,13 @@ def _cantidad(valor: str) -> int | None:
     return int(solo_digitos)
 
 
-def _bolsas(datos: Mapping[str, str], errores: list[str]) -> tuple[LineaBolsa, ...]:
-    """Lee `bolsas[i][campo]`, con i de 0 a 9. Una línea totalmente vacía se ignora."""
+def _bolsas(
+    datos: Mapping[str, str], errores: list[str], catalogo: Catalogo
+) -> tuple[LineaBolsa, ...]:
+    """Lee `bolsas[i][campo]`, con i desde 0 hasta el tope del catálogo. Una línea
+    totalmente vacía se ignora."""
     lineas: list[LineaBolsa] = []
-    for i in range(MAX_BOLSAS):
+    for i in range(catalogo.max_bolsas):
         campo = f"bolsas[{i}][{{}}]".format
         papel = _linea(datos.get(campo("papel"), ""), 20)
         manija = _linea(datos.get(campo("manija"), ""), 20)
@@ -230,10 +229,10 @@ def _bolsas(datos: Mapping[str, str], errores: list[str]) -> tuple[LineaBolsa, .
             continue
 
         for nombre, valor, validos in (
-            ("papel", papel, PAPELES),
-            ("manija", manija, MANIJAS),
-            ("medida", medida, MEDIDAS),
-            ("logo", logo, LOGOS),
+            ("papel", papel, catalogo.papeles),
+            ("manija", manija, catalogo.manijas),
+            ("medida", medida, catalogo.medidas),
+            ("logo", logo, catalogo.logos),
         ):
             if valor and valor not in validos:
                 errores.append(campo(nombre))
@@ -301,21 +300,23 @@ def validar_consulta(datos: Mapping[str, str], *, exigir_necesidad: bool = False
     )
 
 
-def _validar_pedido(bolsas: list[LineaBolsa] | tuple[LineaBolsa, ...], errores: list[str]) -> None:
+def _validar_pedido(
+    bolsas: list[LineaBolsa] | tuple[LineaBolsa, ...], errores: list[str], cantidad_minima: int
+) -> None:
     hay_error_de_linea = any(e.startswith("bolsas[") for e in errores)
     if not bolsas and not hay_error_de_linea:
         errores.append("pedido")
-    elif not hay_error_de_linea and sum(linea.cantidad for linea in bolsas) < CANTIDAD_MINIMA:
+    elif not hay_error_de_linea and sum(linea.cantidad for linea in bolsas) < cantidad_minima:
         # Regla de MadyPack, sin excepciones: el mínimo es sobre el total de las líneas.
         errores.append("minimo")
 
 
-def validar_cotizacion(datos: Mapping[str, str]) -> Cotizacion:
+def validar_cotizacion(datos: Mapping[str, str], catalogo: Catalogo) -> Cotizacion:
     """Valida y normaliza los campos del formulario. Lanza ErroresDeValidacion."""
     errores: list[str] = []
     nombre, empresa, email, celular = _validar_contacto(datos, errores)
-    bolsas = _bolsas(datos, errores)
-    _validar_pedido(bolsas, errores)
+    bolsas = _bolsas(datos, errores, catalogo)
+    _validar_pedido(bolsas, errores, catalogo.cantidad_minima)
     comentarios = _bloque(datos.get("mensaje", ""), 1000)
     acepta = datos.get("novedades", "") == "Sí"
 
@@ -359,3 +360,27 @@ def redondear_a_centena(monto: Decimal) -> Decimal:
 def es_precio_utilizable(precio: Decimal) -> bool:
     """R11: un precio unitario se muestra solo si es finito, positivo y con como mucho centavos."""
     return precio.is_finite() and precio > 0 and precio == precio.quantize(Decimal("0.01"))
+
+
+class ModoCta(StrEnum):
+    """Modo de contacto principal configurado para la portada."""
+
+    DIRECTO = "directo"
+    ASISTIDO = "asistido"
+
+    @property
+    def es_asistido(self) -> bool:
+        """Indica si el CTA principal pasa por el flujo asistido."""
+        return self is ModoCta.ASISTIDO
+
+    @property
+    def exige_necesidad(self) -> bool:
+        """Indica si una consulta por correo exige describir la necesidad."""
+        return self is ModoCta.ASISTIDO
+
+
+def modo_cta_desde_es_whatsapp(es_whatsapp: bool | None) -> ModoCta:
+    """Traduce la bandera ES_WHATSAPP al enum de dominio (por defecto directo)."""
+    if es_whatsapp is False:
+        return ModoCta.ASISTIDO
+    return ModoCta.DIRECTO

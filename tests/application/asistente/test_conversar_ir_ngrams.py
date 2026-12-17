@@ -7,11 +7,12 @@ from decimal import Decimal
 
 from tests.application.fakes import RelojFijo
 from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
+from tests.catalogo.vigente import CATALOGO
 
+from application.asistente.gateways.ir_grafos import GrafoConocimiento, pagerank
+from application.asistente.gateways.ir_vectorial import DocumentoVectorial, MotorVectorial
+from application.asistente.gateways.ngrams import ClasificadorNGrams
 from application.asistente.use_cases.conversar import Conversar
-from domain.asistente.ir_grafos import GrafoConocimiento, pagerank
-from domain.asistente.ir_vectorial import DocumentoVectorial, MotorVectorial
-from domain.asistente.ngrams import ClasificadorNGrams
 
 
 def test_clasificador_ngrams_respalda_cuando_reglas_dan_otro() -> None:
@@ -27,6 +28,7 @@ def test_clasificador_ngrams_respalda_cuando_reglas_dan_otro() -> None:
         CotizadorFijo(Decimal("1000")),
         RelojFijo(),
         clasificador_ngrams=clasificador,
+        catalogo=CATALOGO,
     )
     id_ = caso.iniciar().id
     turno = caso.mensaje(id_, "pasame con un operador")
@@ -51,6 +53,7 @@ def test_motor_vectorial_y_pagerank_reordenan_faq_sin_exponer_puntajes() -> None
         RelojFijo(),
         motor_vectorial=motor,
         autoridad_faq=autoridad,
+        catalogo=CATALOGO,
     )
     id_ = caso.iniciar().id
     turno = caso.mensaje(id_, "hacen envios?")
@@ -68,6 +71,7 @@ def test_motor_vectorial_sin_autoridad_usa_top_vectorial() -> None:
         CotizadorFijo(None),
         RelojFijo(),
         motor_vectorial=motor,
+        catalogo=CATALOGO,
     )
     id_ = caso.iniciar().id
     turno = caso.mensaje(id_, "aceptan transferencia?")

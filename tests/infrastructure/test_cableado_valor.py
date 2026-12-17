@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
-from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacion
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
+from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
 from infrastructure.fastapi import app as composicion
 from infrastructure.fastapi.app import crear_app
 from infrastructure.settings.config import Ajustes
@@ -38,10 +38,10 @@ def test_la_composicion_de_produccion_cablea_la_estimacion(
 
     def espia(*args: Any, **kwargs: Any) -> Any:
         capturados.update(kwargs)
-        return RegistrarCotizacion(*args, **kwargs)
+        return RegistrarCotizacionUseCase(*args, **kwargs)
 
-    monkeypatch.setattr(composicion, "RegistrarCotizacion", espia)
+    monkeypatch.setattr(composicion, "RegistrarCotizacionUseCase", espia)
 
     crear_app(_ajustes(tmp_path), repositorio=RepositorioEnMemoria(), reloj=RelojFijo())
 
-    assert isinstance(capturados.get("estimador"), EstimarValorConversion)
+    assert isinstance(capturados.get("estimador"), EstimarValorConversionUseCase)

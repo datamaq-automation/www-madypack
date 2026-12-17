@@ -10,7 +10,7 @@ import pytest
 
 from adapters.costeo.gateways.produccion_csv import (
     VARIABLE,
-    ProduccionDesdeCsv,
+    ProduccionDesdeCsvGateway,
     ProduccionInvalida,
     ruta_desde_entorno,
 )
@@ -90,7 +90,7 @@ def _csv(ruta: Path, contenido: str, modo: int = 0o600) -> Path:
 
 def test_el_csv_con_0600_se_lee(tmp_path: Path) -> None:
     ruta = _csv(tmp_path / "produccion.csv", "mes,bolsas\n2026-10,78500\n2026-09,80000\n")
-    meses = ProduccionDesdeCsv(ruta).meses()
+    meses = ProduccionDesdeCsvGateway(ruta).meses()
     assert [(m.mes, m.bolsas) for m in meses] == [
         ("2026-10", Decimal(78500)),
         ("2026-09", Decimal(80000)),
@@ -100,24 +100,24 @@ def test_el_csv_con_0600_se_lee(tmp_path: Path) -> None:
 def test_el_csv_con_permisos_abiertos_se_rechaza(tmp_path: Path) -> None:
     ruta = _csv(tmp_path / "produccion.csv", "mes,bolsas\n2026-10,1\n", modo=0o644)
     with pytest.raises(ProduccionInvalida, match="permisos"):
-        ProduccionDesdeCsv(ruta).meses()
+        ProduccionDesdeCsvGateway(ruta).meses()
 
 
 def test_un_csv_inexistente_falla_sin_valores(tmp_path: Path) -> None:
     with pytest.raises(ProduccionInvalida, match="no existe"):
-        ProduccionDesdeCsv(tmp_path / "no.csv").meses()
+        ProduccionDesdeCsvGateway(tmp_path / "no.csv").meses()
 
 
 def test_un_encabezado_distinto_se_rechaza(tmp_path: Path) -> None:
     ruta = _csv(tmp_path / "p.csv", "fecha,cantidad\n2026-10,1\n")
     with pytest.raises(ProduccionInvalida, match="encabezado"):
-        ProduccionDesdeCsv(ruta).meses()
+        ProduccionDesdeCsvGateway(ruta).meses()
 
 
 def test_una_bolsa_no_numerica_se_rechaza_sin_mostrar_el_valor(tmp_path: Path) -> None:
     ruta = _csv(tmp_path / "p.csv", "mes,bolsas\n2026-10,mucho\n")
     with pytest.raises(ProduccionInvalida) as error:
-        ProduccionDesdeCsv(ruta).meses()
+        ProduccionDesdeCsvGateway(ruta).meses()
     assert "mucho" not in str(error.value)
 
 

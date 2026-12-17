@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Adaptador de ParametrosDeCombinacion: la sección "catalogo" del archivo de parámetros.
+"""Adaptador de ParametrosCombinacionRepository: la sección "catalogo" del archivo de parámetros.
 
-Es el mismo archivo que lee `ParametrosJson`, fuera del repo. Los costos de manija y logo pueden
-ser null mientras no estén cargados: esas combinaciones quedan sin costo y sin precio.
+Es el mismo archivo que lee `ParametrosJsonGateway`, fuera del repo. Los costos de manija y
+logo pueden ser null mientras no estén cargados: esas combinaciones quedan sin costo y sin precio.
 """
 
 from __future__ import annotations
@@ -10,11 +10,9 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from domain.catalogo.value_objects import PAPELES
 
-
-class ParametrosDeCombinacionJson:
-    def __init__(self, datos: dict[str, Any]) -> None:
+class ParametrosDeCombinacionJsonGateway:
+    def __init__(self, datos: dict[str, Any], papeles: tuple[str, ...]) -> None:
         seccion = datos.get("catalogo")
         if not isinstance(seccion, dict):
             raise ValueError("falta la sección 'catalogo'")
@@ -22,7 +20,7 @@ class ParametrosDeCombinacionJson:
         if not isinstance(gramajes, dict):
             raise ValueError("falta 'catalogo.gramaje_por_papel'")
         try:
-            self._gramajes = {papel: int(gramajes[papel]) for papel in PAPELES}
+            self._gramajes = {papel: int(gramajes[papel]) for papel in papeles}
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError("gramaje_por_papel debe tener un entero por cada papel") from error
         maquina = seccion.get("maquina")

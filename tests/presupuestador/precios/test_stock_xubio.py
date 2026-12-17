@@ -4,7 +4,7 @@
 import json
 from typing import Any
 
-from adapters.precios.gateways.stock_xubio import StockXubioHttp
+from adapters.precios.gateways.stock_xubio import StockXubioGateway
 
 
 class _Respuesta:
@@ -21,14 +21,14 @@ class _Respuesta:
         return self._cuerpo
 
 
-def _cliente(cuerpo: Any) -> tuple[StockXubioHttp, list[str]]:
+def _cliente(cuerpo: Any) -> tuple[StockXubioGateway, list[str]]:
     urls: list[str] = []
 
     def abrir(pedido: Any, timeout: float) -> Any:
         urls.append(pedido.full_url)
         return _Respuesta(cuerpo)
 
-    return StockXubioHttp("http://replica.local", "token-prueba", abrir=abrir), urls
+    return StockXubioGateway("http://replica.local", "token-prueba", abrir=abrir), urls
 
 
 SALDOS = [

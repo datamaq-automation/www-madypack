@@ -10,20 +10,19 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from domain.catalogo.value_objects import CANTIDAD_MINIMA
 from domain.precios.services import BASE_POR_DEFECTO, BASES_DEL_MARGEN
 
 MARGEN_MAXIMO = Decimal(10)
 
 
 @dataclass(frozen=True, slots=True)
-class ParametrosDePrecios:
+class ParametrosPreciosGateway:
     margen: Decimal
     cantidad_de_referencia: int
     base_margen: str = BASE_POR_DEFECTO
 
     @classmethod
-    def desde_mapa(cls, datos: dict[str, Any]) -> ParametrosDePrecios:
+    def desde_mapa(cls, datos: dict[str, Any], cantidad_minima: int) -> ParametrosPreciosGateway:
         seccion = datos.get("precios")
         if not isinstance(seccion, dict):
             raise ValueError("falta la sección 'precios'")
@@ -36,7 +35,7 @@ class ParametrosDePrecios:
         referencia = seccion.get("cantidad_de_referencia")
         if isinstance(referencia, bool) or not isinstance(referencia, int):
             raise ValueError("falta o es inválido el parámetro 'cantidad_de_referencia'")
-        if referencia < CANTIDAD_MINIMA:
+        if referencia < cantidad_minima:
             raise ValueError("'cantidad_de_referencia' no puede ser menor al mínimo de pedido")
         base = seccion.get("base_margen", BASE_POR_DEFECTO)
         if base not in BASES_DEL_MARGEN:

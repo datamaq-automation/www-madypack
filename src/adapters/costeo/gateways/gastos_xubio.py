@@ -24,7 +24,7 @@ class ErrorGastosXubio(RuntimeError):
     """La lectura falló por algo distinto de «sin dato»."""
 
 
-class NoAutorizado(ErrorGastosXubio):
+class NoAutorizadoError(ErrorGastosXubio):
     """Token ausente o inválido (401). El cuerpo no se registra."""
 
 
@@ -90,10 +90,10 @@ def _centro(item: Mapping[str, Any], centros: Mapping[str, CentroDeCosto]) -> Ce
     return centros[codigo]
 
 
-class ClienteAsientosXubio:
+class ClienteAsientosXubioGateway:
     """GET /API/1.1/asientoContableManualBean/{id}, con id AAAAMM (transaccionid de costos fijos).
 
-    404 → None («sin dato»). 401 → NoAutorizado. Otros códigos → ErrorGastosXubio, sin cuerpo.
+    404 → None («sin dato»). 401 → NoAutorizadoError. Otros códigos → ErrorGastosXubio, sin cuerpo.
     Tolerante a los cuerpos de error de la réplica; la conformidad con Xubio real: #149.
     """
 
@@ -124,7 +124,7 @@ class ClienteAsientosXubio:
             if error.code == 404:
                 return None
             if error.code == 401:
-                raise NoAutorizado("token ausente o inválido") from None
+                raise NoAutorizadoError("token ausente o inválido") from None
             raise ErrorGastosXubio(f"respuesta HTTP {error.code}") from None
         try:
             datos = json.loads(cuerpo)
@@ -145,8 +145,8 @@ def _meses(desde: date, hasta: date) -> list[str]:
     return ids
 
 
-class FuenteDeGastosXubio:
-    """FuenteDeGastos sobre la API oficial: un asiento por mes (AAAAMM); 404 = mes sin datos.
+class FuenteDeGastosXubioGateway:
+    """GastosRepository sobre la API oficial: un asiento por mes (AAAAMM); 404 = mes sin datos.
 
     Junta el cliente con traducir_asiento. Un asiento que no cumple el contrato falla
     (AsientoInvalido): no se descarta en silencio, porque dejaría un gasto fuera del costo sin
@@ -155,7 +155,7 @@ class FuenteDeGastosXubio:
 
     def __init__(
         self,
-        cliente: ClienteAsientosXubio,
+        cliente: ClienteAsientosXubioGateway,
         *,
         codigo_debe: int,
         codigo_haber: int,

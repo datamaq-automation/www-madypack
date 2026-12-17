@@ -6,11 +6,11 @@ from decimal import Decimal
 import pytest
 
 from adapters.cotizaciones.gateways.xubio.clientes_presupuestos_memoria import (
-    ClientesEnMemoria,
+    ClientesMemoriaGateway,
     ConflictoDePresupuesto,
-    PresupuestosEnMemoria,
+    PresupuestosMemoriaGateway,
 )
-from application.cotizaciones.use_cases.clientes_presupuestos import (
+from domain.cotizaciones.entities import (
     Cliente,
     LineaDePresupuesto,
     Presupuesto,
@@ -24,7 +24,7 @@ def _pre(referencia: str = "ref-1", cliente: str = "cli-1") -> Presupuesto:
 
 
 def test_un_cliente_se_crea_una_vez_y_se_busca_por_identificacion() -> None:
-    clientes = ClientesEnMemoria()
+    clientes = ClientesMemoriaGateway()
     id_1 = clientes.crear(Cliente("Ejemplo SA", "30-00000000-0"))
     assert clientes.crear(Cliente("Otro nombre", "30-00000000-0")) == id_1
     assert clientes.buscar("30-00000000-0") == id_1
@@ -32,17 +32,17 @@ def test_un_cliente_se_crea_una_vez_y_se_busca_por_identificacion() -> None:
 
 
 def test_un_presupuesto_repetido_con_la_misma_referencia_devuelve_el_mismo_id() -> None:
-    presupuestos = PresupuestosEnMemoria()
+    presupuestos = PresupuestosMemoriaGateway()
     assert presupuestos.crear(_pre()) == presupuestos.crear(_pre())
 
 
 def test_la_misma_referencia_con_otro_contenido_es_conflicto() -> None:
-    presupuestos = PresupuestosEnMemoria()
+    presupuestos = PresupuestosMemoriaGateway()
     presupuestos.crear(_pre())
     with pytest.raises(ConflictoDePresupuesto):
         presupuestos.crear(_pre(cliente="cli-2"))
 
 
 def test_referencias_distintas_dan_ids_distintos() -> None:
-    presupuestos = PresupuestosEnMemoria()
+    presupuestos = PresupuestosMemoriaGateway()
     assert presupuestos.crear(_pre("a")) != presupuestos.crear(_pre("b"))

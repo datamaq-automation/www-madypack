@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from adapters.cotizaciones.gateways.correo.smtp import CorreoSMTP
+from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
 from infrastructure.operacion.probar_correo import ejecutar_prueba, mensaje_de_prueba
 from infrastructure.settings.config import Ajustes
 from tests.adapters.test_correo_smtp import ConexionFalsa
@@ -69,7 +69,7 @@ def test_envio_de_prueba_con_datos_ficticios(
 def test_envio_real_del_adaptador_con_smtp_simulado(tmp_path: Path) -> None:
     sesion: list[str] = []
     conexion = ConexionFalsa(sesion)
-    correo = CorreoSMTP(
+    correo = CorreoSmtpGateway(
         host="vps-ejemplo.test",
         puerto=587,
         remitente="cotizacion@ejemplo.test",

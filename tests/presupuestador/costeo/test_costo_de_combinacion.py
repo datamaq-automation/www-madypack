@@ -7,16 +7,16 @@ from typing import Any
 import pytest
 
 from adapters.costeo.gateways.parametros_combinacion_json import (
-    ParametrosDeCombinacionJson,
+    ParametrosDeCombinacionJsonGateway,
 )
-from adapters.costeo.gateways.parametros_json import ParametrosJson
+from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
 from application.costeo.use_cases.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,
 )
-from domain.catalogo.services import todas_las_combinaciones
-from domain.catalogo.value_objects import Combinacion, Medida
+from domain.catalogo.value_objects import Combinacion
 from domain.costeo.services import Costeador
+from tests.catalogo.vigente import CATALOGO, LIMITES, PAPELES
 
 DATOS: dict[str, Any] = {
     "solapa_cm": "3",
@@ -48,13 +48,16 @@ DATOS: dict[str, Any] = {
 
 def _costo(catalogo: dict[str, Any] | None = None) -> CostoDeCombinacion:
     datos = {**DATOS, "catalogo": {**DATOS["catalogo"], **(catalogo or {})}}
-    return CostoDeCombinacion(Costeador(ParametrosJson(datos)), ParametrosDeCombinacionJson(datos))
+    return CostoDeCombinacion(
+        Costeador(ParametrosJsonGateway(datos), LIMITES),
+        ParametrosDeCombinacionJsonGateway(datos, PAPELES),
+    )
 
 
 def _bolsa(
     manija: str = "Sin manija", logo: str = "Sin logo", medida: str = "12 x 8 x 19 cm"
 ) -> Combinacion:
-    return Combinacion("Kraft marrón", manija, Medida(medida), logo)
+    return CATALOGO.combinacion("Kraft marrón", manija, medida, logo)
 
 
 def test_el_formato_sale_de_la_medida_del_catalogo_y_el_ancho_12_pasa_a_12_5() -> None:
@@ -69,7 +72,7 @@ def test_el_formato_sale_de_la_medida_del_catalogo_y_el_ancho_12_pasa_a_12_5() -
 
 def test_las_80_combinaciones_se_pueden_costear_con_todos_los_parametros() -> None:
     costo = _costo()
-    costos = [costo.costo_variable(c, 1000) for c in todas_las_combinaciones()]
+    costos = [costo.costo_variable(c, 1000) for c in CATALOGO.combinaciones()]
     assert len(costos) == 88 and all(c is not None and c > 0 for c in costos)
 
 
@@ -102,16 +105,21 @@ def test_una_bolsa_lisa_se_costea_aunque_falten_manija_y_logo() -> None:
 
 def test_una_bobina_que_no_entra_en_la_maquina_queda_sin_costo() -> None:
     datos = {**DATOS, "ancho_maximo_de_bobina_cm": "40"}
-    costo = CostoDeCombinacion(Costeador(ParametrosJson(datos)), ParametrosDeCombinacionJson(datos))
+    costo = CostoDeCombinacion(
+        Costeador(ParametrosJsonGateway(datos), LIMITES),
+        ParametrosDeCombinacionJsonGateway(datos, PAPELES),
+    )
     assert costo.costo_variable(_bolsa(), 1000) is None
 
 
 @pytest.mark.parametrize("falla", [{"gramaje_por_papel": {"Kraft marrón": "100"}}, {"maquina": ""}])
 def test_la_seccion_catalogo_incompleta_falla_al_cargar(falla: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
-        ParametrosDeCombinacionJson({**DATOS, "catalogo": {**DATOS["catalogo"], **falla}})
+        ParametrosDeCombinacionJsonGateway(
+            {**DATOS, "catalogo": {**DATOS["catalogo"], **falla}}, PAPELES
+        )
 
 
 def test_sin_la_seccion_catalogo_falla_al_cargar() -> None:
     with pytest.raises(ValueError):
-        ParametrosDeCombinacionJson({"solapa_cm": "3"})
+        ParametrosDeCombinacionJsonGateway({"solapa_cm": "3"}, PAPELES)

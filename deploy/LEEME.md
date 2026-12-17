@@ -1005,12 +1005,12 @@ Son **dos variables en dos lugares** y las dos son booleanas (`true` o `false` e
 | Variable | Dónde | Qué decide | Cómo se aplica |
 |---|---|---|---|
 | `ES_WHATSAPP` | `instalar.env` | qué HTML y JS se publican (bloques `mp-cta:*`, `formulario-config.js`) | **reinstalar** el release; si Cloudflare cachea el JS, purgar `formulario-config.js` |
-| `ES_WHATSAPP` | entorno del backend (`produccion.env`) | si existe `POST /api/consultas` («Escribinos») y la entrega del WhatsApp por correo | **reiniciar** el servicio |
+| `ES_WHATSAPP` | entorno del backend (`produccion.env`) | la entrega del WhatsApp por correo (la ruta `POST /api/consultas` se retiró en #124) | **reiniciar** el servicio |
 
-**Se activan juntas y en este orden:** primero `ES_WHATSAPP=false` y reiniciar (la ruta existe, nadie la usa todavía), después `ES_WHATSAPP=false` y reinstalar. Para apagar, al revés. **Si difieren:** con `ES_WHATSAPP=false` y `ES_WHATSAPP=true` el formulario «Escribinos» se ve pero `/api/consultas` responde 404 (el visitante no puede enviar); con `ES_WHATSAPP=true` y `ES_WHATSAPP=false` la ruta existe sin ninguna página que la use (superficie sin usar, no un fallo visible).
+**Se activan juntas:** la ruta `POST /api/consultas` ya no existe, así que el chequeo automático no puede confirmar que backend y sitio coincidan. El orden de activación queda pendiente de decisión del dueño.
 
 **Qué verifica el instalador** (nada de esto depende del backend): `ES_WHATSAPP` debe ser `true` o `false`; cualquier línea con `mp-cta` que no sea un marcador válido (en una línea propia, `<!-- mp-cta:original -->`, `<!-- mp-cta:filtro -->` o `<!-- /mp-cta -->`, o su forma `/* … */` dentro de un `<script>`) aborta con el archivo y la línea; al terminar no puede quedar `__CTA_FILTRO__` ni un marcador `mp-cta` sin resolver en lo que se publica. Si algo falla, no se activa ningún release.
-**Chequeo automático de la coincidencia:** el instalador no lee el entorno del backend (es otro archivo, y puede tener secretos), así que no puede comparar. La comparación se hace desde afuera, solo con lecturas: la página publica `ctaFiltro` en `formulario-config.js` y la ruta del backend responde 405 (existe) o 404 (no existe) a un `GET /api/consultas`. Ver `docs/cta-modo.md`.
+**Chequeo automático de la coincidencia:** el instalador no lee el entorno del backend (es otro archivo, y puede tener secretos), así que no puede comparar. El chequeo lee desde afuera el modo que publica la página (`ctaFiltro` o `ctaAsistido` en `formulario-config.js`) e informa la coincidencia como no verificada. Ver `docs/cta-modo.md`.
 
 ## Reenvío de mails pendientes (borrador, sin instalar)
 

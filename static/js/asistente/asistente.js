@@ -6,6 +6,8 @@ import { crearGrabador } from './audio.js';
 import { crearConversacion, pedirJson } from './cliente.js';
 import { atribucionDesdeUrl, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
+import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
+import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
 
 export { crearConversacion };
 
@@ -41,11 +43,30 @@ export function montar(doc, conversacion) {
     if (!texto) return;
     const p = doc.createElement('p');
     p.className = 'mp-asistente__burbuja ' + clase;
-    p.textContent = texto;
+    const partes = partesDelTexto(texto);
+    if (partes.some((parte) => parte.tipo === 'enlace')) {
+      for (const parte of partes) {
+        p.appendChild(parte.tipo === 'texto' ? doc.createTextNode(parte.valor) : enlaceWhatsapp(parte.valor));
+      }
+    } else {
+      p.textContent = texto;
+    }
     lista.appendChild(p);
     if (typeof lista.scrollTop === 'number' && typeof lista.scrollHeight === 'number') {
       lista.scrollTop = lista.scrollHeight;
     }
+  }
+  /* Enlace de WhatsApp de ventas dentro del chat. Solo el de MadyBot se mide (T7). */
+  function enlaceWhatsapp(href) {
+    const a = doc.createElement('a');
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = TEXTO_ENLACE_WHATSAPP;
+    if (esEnlaceDeMadybot(href)) {
+      a.addEventListener('click', () => registrar(EVENTO_WHATSAPP_MADYBOT, { motivo: motivoDelEnlace(href) }));
+    }
+    return a;
   }
   function burbujaAudio(archivo) {
     if (typeof globalThis.URL === 'undefined' || typeof globalThis.URL.createObjectURL !== 'function') {
@@ -103,12 +124,24 @@ export function montar(doc, conversacion) {
       botones.appendChild(b);
     }
   }
+  const reportar = crearReportador({ enviar: enviarReporteEnRed, version: versionDelScript(import.meta.url) });
+  // Apertura del chat (token de Turnstile + creación de la sesión). Un mensaje espera a que termine.
+  let sesionEnCurso = null;
   async function enviar(texto) {
     if (enviando) return;
     fijarOcupado(true);
     try {
       burbuja(texto, 'mp-asistente__burbuja--cliente');
-      mostrar(await conversacion.decir(texto));
+      let respuesta;
+      try {
+        if (sesionEnCurso) await sesionEnCurso;
+        respuesta = await conversacion.decir(texto);
+      } catch (error) {
+        reportar('envio_fallido');
+        throw error;
+      }
+      if (respuesta.error) reportar('envio_fallido');
+      mostrar(respuesta);
     } finally {
       fijarOcupado(false);
     }
@@ -128,6 +161,7 @@ export function montar(doc, conversacion) {
     conversacion,
     estaOculto: () => Boolean(panel.hidden),
     alMensaje: (texto) => burbuja(texto, 'mp-asistente__burbuja--asistente'),
+    alError: reportar,
     alAudioHabilitado: () => {
       if (audioBtn && audioInput) audioBtn.hidden = false;
       if (micBtn && grabador.soportado()) micBtn.hidden = false;
@@ -145,13 +179,22 @@ export function montar(doc, conversacion) {
   };
   doc.querySelectorAll('[data-abre-asistente]').forEach((el) => conectarApertura(el, undefined));
   doc.querySelectorAll('.js-whatsapp').forEach((el) => conectarApertura(el, ubicacionDe(el)));
+  // Cerrar (botón o Escape) oculta el panel y devuelve el foco al botón que lo abre (WCAG 2.1.1, 2.4.3).
+  let cancelarGrabacion = () => {};
+  const cerrarPanel = () => {
+    cancelarGrabacion();
+    panel.hidden = true;
+    abrir.setAttribute('aria-expanded', 'false');
+    abrir.focus();
+  };
   const cerrar = raiz.querySelector('.mp-asistente__cerrar');
-  if (cerrar) {
-    cerrar.addEventListener('click', () => {
-      panel.hidden = true;
-      abrir.setAttribute('aria-expanded', 'false');
-    });
-  }
+  if (cerrar) cerrar.addEventListener('click', cerrarPanel);
+  panel.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape' || evento.key === 'Esc') {
+      evento.preventDefault();
+      cerrarPanel();
+    }
+  });
   let iniciada = false;
   abrir.addEventListener('click', () => {
     const abrirPanel = panel.hidden !== false;
@@ -169,15 +212,21 @@ export function montar(doc, conversacion) {
       return;
     }
     iniciada = true;
-    conToken(async (token) => {
-      const r = await conversacion.iniciar(token);
-      if (r && r.error) {
-        botones.replaceChildren();
-        burbuja('No pudimos conectar con el chat en este momento.', 'mp-asistente__burbuja--asistente');
-        return;
-      }
-      mostrar(r);
-      transporte.iniciar();
+    sesionEnCurso = new Promise((terminar) => {
+      conToken(async (token) => {
+        try {
+          const r = await conversacion.iniciar(token);
+          if (r && r.error) {
+            botones.replaceChildren();
+            burbuja('No pudimos conectar con el chat en este momento.', 'mp-asistente__burbuja--asistente');
+            return;
+          }
+          mostrar(r);
+          transporte.iniciar();
+        } finally {
+          terminar();
+        }
+      });
     });
   });
   form.addEventListener('submit', (evento) => {
@@ -205,23 +254,76 @@ export function montar(doc, conversacion) {
     });
   }
   if (micBtn && typeof conversacion.enviarAudio === 'function') {
-    micBtn.addEventListener('click', async () => {
-      if (!grabador.grabando) {
-        try {
-          await grabador.iniciar();
-          micBtn.textContent = 'Detener';
-          micBtn.setAttribute('aria-pressed', 'true');
-          if (micBtn.classList) micBtn.classList.add('is-recording');
-        } catch {
-          burbuja('No pudimos acceder al micrófono. Verificá los permisos o adjuntá un .wav.', 'mp-asistente__burbuja--asistente');
-        }
+    // Micrófono estilo WhatsApp (#350, tarea 4): mantener apretado para grabar, soltar para enviar.
+    // Soltar fuera del botón cancela. Por teclado, Enter/Espacio alterna: empieza y después envía.
+    // Escape cancela (vía cerrarPanel). Con pointer, el clic que sigue al pointerup se ignora.
+    const tiempo = micBtn.querySelector ? micBtn.querySelector('.mp-asistente__mic-tiempo') : null;
+    let temporizador = null;
+    let inicioGrabacion = 0;
+    let puntero = null;
+    let pendiente = Promise.resolve();
+    const formatearTiempo = (ms) => {
+      const s = Math.floor(ms / 1000);
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    };
+    const pintar = (grabando) => {
+      micBtn.setAttribute('aria-pressed', String(grabando));
+      micBtn.setAttribute('aria-label', grabando
+        ? 'Grabando. Soltá para enviar, o arrastrá afuera o presioná Escape para cancelar'
+        : 'Grabar mensaje de voz: mantené apretado para grabar y soltá para enviar');
+      if (micBtn.classList) micBtn.classList[grabando ? 'add' : 'remove']('is-recording');
+      if (tiempo) tiempo.textContent = grabando ? '0:00' : '';
+    };
+    async function empezar() {
+      if (grabador.grabando) return;
+      try {
+        await grabador.iniciar();
+      } catch {
+        burbuja('No pudimos acceder al micrófono. Verificá los permisos del navegador.', 'mp-asistente__burbuja--asistente');
         return;
       }
-      micBtn.textContent = 'Grabar';
-      micBtn.setAttribute('aria-pressed', 'false');
-      if (micBtn.classList) micBtn.classList.remove('is-recording');
-      await enviarClip(await grabador.detener());
+      inicioGrabacion = Date.now();
+      pintar(true);
+      temporizador = setInterval(() => {
+        if (tiempo) tiempo.textContent = formatearTiempo(Date.now() - inicioGrabacion);
+      }, 500);
+    }
+    async function terminar(conEnvio) {
+      if (!grabador.grabando) return;
+      clearInterval(temporizador);
+      temporizador = null;
+      pintar(false);
+      const clip = await grabador.detener();
+      if (conEnvio) await enviarClip(clip);
+    }
+    cancelarGrabacion = () => { pendiente.then(() => terminar(false)); };
+
+    micBtn.addEventListener('pointerdown', (evento) => {
+      if (evento.button !== undefined && evento.button !== 0) return;
+      puntero = evento.pointerId;
+      try {
+        if (micBtn.setPointerCapture) micBtn.setPointerCapture(evento.pointerId);
+      } catch { /* sin captura: el soltar se toma igual */ }
+      pendiente = empezar();
     });
+    const soltar = (evento, enviar) => {
+      if (puntero === null) return;
+      puntero = null;
+      const r = micBtn.getBoundingClientRect ? micBtn.getBoundingClientRect() : null;
+      const adentro = !r || (evento.clientX >= r.left && evento.clientX <= r.right
+        && evento.clientY >= r.top && evento.clientY <= r.bottom);
+      pendiente.then(() => terminar(enviar && adentro));
+    };
+    micBtn.addEventListener('pointerup', (evento) => soltar(evento, true));
+    micBtn.addEventListener('pointercancel', (evento) => soltar(evento, false));
+    micBtn.addEventListener('contextmenu', (evento) => evento.preventDefault());
+    micBtn.addEventListener('click', (evento) => {
+      // detail 0 = activado por teclado; los clics de puntero ya los resolvió pointerdown/pointerup.
+      if (evento.detail !== 0) return;
+      if (grabador.grabando) terminar(true);
+      else empezar();
+    });
+    pintar(false);
   }
   return { enviar };
 }

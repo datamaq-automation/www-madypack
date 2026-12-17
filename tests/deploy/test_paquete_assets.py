@@ -97,7 +97,11 @@ def test_empaquetar_falla_si_faltan_los_assets(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "workflow",
-    [".github/workflows/ci.yml", ".github/workflows/desplegar-staging.yml"],
+    [
+        ".github/workflows/ci.yml",
+        ".github/workflows/desplegar-staging.yml",
+        ".github/workflows/desplegar-produccion.yml",
+    ],
 )
 def test_el_workflow_arma_el_paquete_con_el_script_y_no_con_git_archive(workflow: str) -> None:
     texto = (RAIZ / workflow).read_text(encoding="utf-8")
@@ -119,3 +123,15 @@ def test_el_paquete_real_del_repo_trae_los_assets(tmp_path: Path) -> None:
     miembros = _miembros(tar_gz)
     for requerido in REQUERIDOS:
         assert requerido in miembros, requerido
+
+
+@pytest.mark.parametrize(
+    "workflow",
+    [".github/workflows/desplegar-staging.yml", ".github/workflows/desplegar-produccion.yml"],
+)
+def test_la_puerta_busca_el_paquete_en_todas_las_corridas_verdes(workflow: str) -> None:
+    """El paquete sale de la corrida de push; una corrida de pull_request verde puede venir primero
+    sin artefacto. La puerta no debe quedarse con la primera corrida (.[0])."""
+    texto = (RAIZ / workflow).read_text(encoding="utf-8")
+    assert "for run_id in $runs_verdes" in texto
+    assert ".[0]" not in texto

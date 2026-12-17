@@ -12,16 +12,17 @@ import threading
 import time
 from pathlib import Path
 
-from application.cotizaciones.dtos import Mensaje
-from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes
+from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientesUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
-    RegistrarCotizacion,
+    RegistrarCotizacionUseCase,
 )
+from domain.cotizaciones.entities import Mensaje
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
+from tests.catalogo.vigente import CATALOGO
 
 
 class CorreoConcurrente:
@@ -76,9 +77,11 @@ def test_reenvios_simultaneos_no_mandan_un_mail_dos_veces(tmp_path: Path) -> Non
     base = RepositorioSQLite(ruta)
     reloj = RelojFijo()
     # 6 cotizaciones con el mail sin enviar.
-    crear = RegistrarCotizacion(base, None, reloj, hash_ip_de_prueba, _politica(False))
+    crear = RegistrarCotizacionUseCase(
+        base, None, reloj, hash_ip_de_prueba, _politica(False), catalogo=CATALOGO
+    )
     for i in range(6):
-        crear.ejecutar(Entrada(_datos(f"p{i}@ejemplo.test"), "203.0.113.1", 5000))
+        crear.execute(Entrada(_datos(f"p{i}@ejemplo.test"), "203.0.113.1", 5000))
 
     correo = CorreoConcurrente(retardo=0.02)
     barrera = threading.Barrier(4)
@@ -87,7 +90,7 @@ def test_reenvios_simultaneos_no_mandan_un_mail_dos_veces(tmp_path: Path) -> Non
 
     def reenviar() -> None:
         repo = RepositorioSQLite(ruta)  # conexión propia, como otro proceso
-        reenviador = ReenviarPendientes(
+        reenviador = ReenviarPendientesUseCase(
             repo,
             correo,
             RelojSistema(),
@@ -99,7 +102,7 @@ def test_reenvios_simultaneos_no_mandan_un_mail_dos_veces(tmp_path: Path) -> Non
             lambda s: None,
         )
         barrera.wait()
-        resumen = reenviador.ejecutar(confirmar=True)
+        resumen = reenviador.execute(confirmar=True)
         with lock:
             resumenes.append(resumen)
 
@@ -124,11 +127,16 @@ def test_peticiones_con_el_mismo_contenido_envian_una_vez(tmp_path: Path) -> Non
     lock = threading.Lock()
 
     def peticion() -> None:
-        caso = RegistrarCotizacion(
-            RepositorioSQLite(ruta), correo, RelojSistema(), hash_ip_de_prueba, _politica(True)
+        caso = RegistrarCotizacionUseCase(
+            RepositorioSQLite(ruta),
+            correo,
+            RelojSistema(),
+            hash_ip_de_prueba,
+            _politica(True),
+            catalogo=CATALOGO,
         )
         barrera.wait()
-        resultado = caso.ejecutar(Entrada(datos, "203.0.113.9", 5000))
+        resultado = caso.execute(Entrada(datos, "203.0.113.9", 5000))
         with lock:
             codigos.append(resultado.codigo)
 

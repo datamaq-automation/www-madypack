@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from domain.cotizaciones.modo_cta import ModoCta, modo_cta_desde_es_whatsapp
+from domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
 
 # src/infrastructure/settings/config.py -> raíz del repo
 RAIZ_REPO = Path(__file__).resolve().parents[3]
@@ -51,15 +51,28 @@ class Ajustes(BaseSettings):
     # (chat widget, «asistido»). Solo «true» o «false» en minúsculas (vacío = ausente = true); otro
     # valor hace fallar el arranque. Debe coincidir con ES_WHATSAPP del instalador (instalar.env).
     es_whatsapp: bool | None = Field(default=None, validation_alias="ES_WHATSAPP")
-    # Transporte del chat: false = polling HTTP (por defecto); true = WebSocket con fallback.
-    asistente_websocket_habilitado: bool = False
     # Audio WAV en el asistente: vacío por defecto (solo texto); con ruta válida activa audio.
     asistente_audio_umbral_confianza: float = Field(default=0.65, ge=0.0, le=1.0)
     asistente_audio_modelo_ruta: str = ""
     # Integración con Chatwoot API: vacíos por defecto (fallback 100 % interno en www-madypack).
     chatwoot_url: str = ""
     chatwoot_inbox_id: str = ""
+    # Obligatorio si CHATWOOT_URL e CHATWOOT_INBOX_ID están puestos: es el token que va en la URL
+    # del webhook (/api/asistente/webhook/chatwoot/<token>). Vacío = la ruta no se monta.
     chatwoot_webhook_secret: SecretStr = SecretStr("")
+    # Agent Bot «MadyBot» (T6b). CHATWOOT_AGENT_BOT_SECRET es el «Webhook Secret» del bot (firma
+    # de sus webhooks, no va en la URL). CHATWOOT_BOT_TOKEN es su access token (Application API).
+    # CHATWOOT_ACCOUNT_ID es el id de la cuenta de Chatwoot. Sin los tres, el endpoint no se monta.
+    chatwoot_agent_bot_secret: SecretStr = SecretStr("")
+    chatwoot_bot_token: SecretStr = SecretStr("")
+    chatwoot_account_id: str = ""
+    # Token de la ruta interna /api/asistente/metricas (vacío: no se monta).
+    asistente_metricas_token: SecretStr = SecretStr("")
+    # Motivos de derivación que dan el enlace de WhatsApp de ventas (lista separada por comas).
+    # Los demás motivos derivan al proveedor tercerizado, sin enlace. El dueño decide la lista.
+    asistente_motivos_whatsapp: str = (
+        "precio_con_datos,fuera_de_catalogo,sin_precio,no_entiende,pedido_cliente"
+    )
 
     mail_habilitado: bool = False
     mail_confirmacion: bool = True
@@ -72,7 +85,7 @@ class Ajustes(BaseSettings):
     smtp_contrasena: SecretStr = SecretStr("")
     smtp_starttls: bool = True
 
-    # Precios desde xubio-api (SPEC 09). Sin URL y token: SinPrecios, y el valor queda null.
+    # Precios desde xubio-api (SPEC 09). Sin URL y token: SinPreciosGateway, y el valor queda null.
     xubio_api_url: str = ""
     xubio_api_token: SecretStr = SecretStr("")
     xubio_api_timeout_seg: float = Field(default=2.0, gt=0, le=10)

@@ -18,9 +18,9 @@ from typing import Any
 import yaml
 
 from adapters.costeo.gateways.parametros_combinacion_json import (
-    ParametrosDeCombinacionJson,
+    ParametrosDeCombinacionJsonGateway,
 )
-from adapters.costeo.gateways.parametros_json import ParametrosJson
+from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
 from domain.costeo.value_objects import GrupoDeCosto
 
 VARIABLE_DE_RUTA = "PARAMETROS_COSTOS_RUTA"
@@ -45,8 +45,8 @@ class ParametrosInvalidos(ValueError):
     """El archivo de parámetros falta o no sirve. El mensaje nunca incluye valores."""
 
 
-def ruta_desde_entorno(entorno: Mapping[str, str] | None = None) -> Path:
-    valor = (os.environ if entorno is None else entorno).get(VARIABLE_DE_RUTA, "").strip()
+def ruta_desde_entorno(entorno: Mapping[str, str]) -> Path:
+    valor = entorno.get(VARIABLE_DE_RUTA, "").strip()
     if not valor:
         raise ParametrosInvalidos(f"falta la variable de entorno {VARIABLE_DE_RUTA}")
     return Path(valor)
@@ -75,9 +75,11 @@ def leer_parametros(ruta: Path) -> dict[str, Any]:
     return datos
 
 
-def cargar_costeo(datos: dict[str, Any]) -> tuple[ParametrosJson, ParametrosDeCombinacionJson]:
+def cargar_costeo(
+    datos: dict[str, Any], papeles: tuple[str, ...]
+) -> tuple[ParametrosJsonGateway, ParametrosDeCombinacionJsonGateway]:
     """Parámetros del costeador y de las combinaciones; falla con el nombre del parámetro."""
-    return ParametrosJson(datos), ParametrosDeCombinacionJson(datos)
+    return ParametrosJsonGateway(datos), ParametrosDeCombinacionJsonGateway(datos, papeles)
 
 
 def cargar_tarifa_corte_e1(datos: dict[str, Any]) -> Decimal | None:

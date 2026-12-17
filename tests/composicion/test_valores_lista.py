@@ -9,9 +9,6 @@ from pathlib import Path
 import pytest
 import yaml
 
-from adapters.costeo.gateways.repositorio_valores_memoria import (
-    RepositorioDeValoresEnMemoria,
-)
 from application.precios.use_cases.valores_de_lista import (
     CLAVE_IMPRESION,
     CLAVE_MANIJAS,
@@ -24,6 +21,10 @@ from application.precios.use_cases.valores_de_lista import (
 )
 from infrastructure.composicion.lista_intercambio import main
 from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
+from infrastructure.mysql.repositories.repositorio_valores_memoria import (
+    RepositorioDeValoresEnMemoria,
+)
+from tests.catalogo.vigente import CATALOGO
 
 DESDE = date(2026, 12, 1)
 MARCA = datetime(2026, 12, 1, 9, 0, 0)
@@ -41,7 +42,7 @@ def test_el_repositorio_manda_y_el_yaml_completa(tmp_path: Path) -> None:
     repositorio = RepositorioDeValoresEnMemoria()
     repositorio.registrar(CLAVE_MANIJAS, "3", DESDE, "prueba", MARCA)
     ruta = _yaml(tmp_path, {CLAVE_MANIJAS: "99", CLAVE_IMPRESION: "5"})
-    valores = leer_valores_de_lista(armar_fuente(repositorio, ruta), DESDE)
+    valores = leer_valores_de_lista(armar_fuente(repositorio, ruta), DESDE, CATALOGO)
     assert valores.manijas == Decimal("3")
     assert valores.impresion == Decimal("5")
 
@@ -49,7 +50,7 @@ def test_el_repositorio_manda_y_el_yaml_completa(tmp_path: Path) -> None:
 def test_un_valor_que_todavia_no_rige_queda_pendiente() -> None:
     repositorio = RepositorioDeValoresEnMemoria()
     repositorio.registrar(CLAVE_MANIJAS, "3", date(2027, 1, 1), "prueba", MARCA)
-    assert leer_valores_de_lista(armar_fuente(repositorio, None), DESDE).manijas is None
+    assert leer_valores_de_lista(armar_fuente(repositorio, None), DESDE, CATALOGO).manijas is None
 
 
 def test_el_margen_fuera_de_rango_es_error() -> None:
@@ -57,7 +58,7 @@ def test_el_margen_fuera_de_rango_es_error() -> None:
     for clave, contenido in {**MARGEN, CLAVE_MARGEN: "0.5"}.items():
         repositorio.registrar(clave, contenido, DESDE, "prueba", MARCA)
     with pytest.raises(ValueError, match="margen"):
-        a_costos_y_margen(leer_valores_de_lista(armar_fuente(repositorio, None), DESDE))
+        a_costos_y_margen(leer_valores_de_lista(armar_fuente(repositorio, None), DESDE, CATALOGO))
 
 
 def _main(tmp_path: Path, *extra: str) -> tuple[int, dict]:  # type: ignore[type-arg]
@@ -80,7 +81,7 @@ def test_sin_valores_la_lista_sale_toda_pendiente(tmp_path: Path) -> None:
 
 
 def test_con_el_yaml_completo_la_lista_tiene_precios(tmp_path: Path) -> None:
-    valores = {clave_base(*t): "10" for t in bases_del_catalogo()}
+    valores = {clave_base(*t): "10" for t in bases_del_catalogo(CATALOGO)}
     valores |= {CLAVE_MANIJAS: "3", CLAVE_IMPRESION: "5", **MARGEN}
     codigo, _ = _main(tmp_path, "--valores-yaml", str(_yaml(tmp_path, valores)))
     assert codigo == 0

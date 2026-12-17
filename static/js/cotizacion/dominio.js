@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/* Reglas del pedido de cotización. Funciones puras: sin DOM, sin red, sin medición.
+/* Reglas del pedido de cotización. Funciones puras: sin DOM, sin red, sin medición. El mínimo del pedido llega por parámetro (limites.js).
  * Las usa el formulario (index.html hoy; formulario.js en la migración). */
-
-export const MAX_LINEAS = 10;
-export const MINIMO_TOTAL = 1000;
 
 /* Cantidades: una por línea, como texto (así llega del campo). Las vacías o no numéricas no suman. */
 function entero(valor) {
@@ -20,19 +17,19 @@ export function lineasConCantidad(cantidades) {
 }
 
 /* Texto del total debajo del pedido. Vacío si no hay ninguna cantidad cargada. */
-export function textoTotal(cantidades, formatear) {
+export function textoTotal(cantidades, formatear, minimo) {
   const lineas = lineasConCantidad(cantidades);
   if (!lineas) return { texto: '', bajo: false };
   const total = totalUnidades(cantidades);
   let texto = 'Total: ' + formatear(total) + ' unidades';
-  const bajo = total < MINIMO_TOTAL;
-  if (bajo) texto += '. El pedido mínimo es de 1.000 unidades en total.';
+  const bajo = total < minimo;
+  if (bajo) texto += '. El pedido mínimo es de ' + formatear(minimo) + ' unidades en total.';
   return { texto, bajo };
 }
 
 /* El pedido se puede enviar solo si suma al menos el mínimo (regla de MadyPack: no hay excepciones). */
-export function alcanzaMinimo(cantidades) {
-  return totalUnidades(cantidades) >= MINIMO_TOTAL;
+export function alcanzaMinimo(cantidades, minimo) {
+  return totalUnidades(cantidades) >= minimo;
 }
 
 /* El celular es opcional; si se completa, debe tener al menos 8 dígitos. */

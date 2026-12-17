@@ -6,30 +6,24 @@ from decimal import Decimal
 
 import pytest
 
-from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
+from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
 from application.cotizaciones.use_cases.estimar_valor import (
     CanalSinEstrategia,
-    EstimarValorConversion,
+    EstimarValorConversionUseCase,
 )
-from domain.catalogo.value_objects import (
-    LOGOS,
-    MANIJAS,
-    MEDIDAS,
-    PAPELES,
-    Cantidad,
-    Combinacion,
-    Medida,
-)
+from domain.catalogo.value_objects import Cantidad, Combinacion
+from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.value_objects import LineaPedido
 from tests.application.fakes import PreciosFalsos
+from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 
 def _combinacion(i: int = 0) -> Combinacion:
-    return Combinacion(PAPELES[0], MANIJAS[0], Medida(MEDIDAS[i]), LOGOS[0])
+    return CATALOGO.combinacion(PAPELES[0], MANIJAS[0], MEDIDAS[i], LOGOS[0])
 
 
-def _estimador(precios: PreciosFalsos) -> EstimarValorConversion:
-    return EstimarValorConversion({CANAL_FORMULARIO: EstrategiaFormulario()}, precios)
+def _estimador(precios: PreciosFalsos) -> EstimarValorConversionUseCase:
+    return EstimarValorConversionUseCase({CANAL_FORMULARIO: EstrategiaFormularioGateway()}, precios)
 
 
 def test_suma_cantidad_por_precio_unitario() -> None:
@@ -39,7 +33,7 @@ def test_suma_cantidad_por_precio_unitario() -> None:
         LineaPedido(_combinacion(1), Cantidad(1000)),
     ]
 
-    valor = _estimador(precios).ejecutar(CANAL_FORMULARIO, lineas)
+    valor = _estimador(precios).execute(CANAL_FORMULARIO, lineas)
 
     assert valor is not None
     assert valor.monto == Decimal("250000")
@@ -57,7 +51,7 @@ def test_falta_el_precio_de_una_linea_devuelve_none_y_registra_cual(
     ]
 
     with caplog.at_level(logging.WARNING):
-        valor = _estimador(precios).ejecutar(CANAL_FORMULARIO, lineas)
+        valor = _estimador(precios).execute(CANAL_FORMULARIO, lineas)
 
     assert valor is None
     assert "sin precio para 1 línea" in caplog.text
@@ -68,7 +62,7 @@ def test_cantidad_cero_no_cuenta_ni_pide_precio() -> None:
     precios = PreciosFalsos({})  # ninguna combinación tiene precio
     lineas = [LineaPedido(_combinacion(0), Cantidad(0))]
 
-    valor = _estimador(precios).ejecutar(CANAL_FORMULARIO, lineas)
+    valor = _estimador(precios).execute(CANAL_FORMULARIO, lineas)
 
     assert valor is not None
     assert valor.monto == Decimal("0")
@@ -78,7 +72,7 @@ def test_cantidad_cero_no_cuenta_ni_pide_precio() -> None:
 def test_redondea_el_total_a_la_centena() -> None:
     precios = PreciosFalsos({_combinacion(0): Decimal("1234.5")})
 
-    valor = _estimador(precios).ejecutar(
+    valor = _estimador(precios).execute(
         CANAL_FORMULARIO, [LineaPedido(_combinacion(0), Cantidad(1))]
     )
 
@@ -89,11 +83,11 @@ def test_redondea_el_total_a_la_centena() -> None:
 def test_consulta_el_precio_con_combinacion_y_cantidad() -> None:
     precios = PreciosFalsos({_combinacion(0): Decimal("10")})
 
-    _estimador(precios).ejecutar(CANAL_FORMULARIO, [LineaPedido(_combinacion(0), Cantidad(3000))])
+    _estimador(precios).execute(CANAL_FORMULARIO, [LineaPedido(_combinacion(0), Cantidad(3000))])
 
     assert precios.consultas == [(_combinacion(0), 3000)]
 
 
 def test_canal_inexistente_falla() -> None:
     with pytest.raises(CanalSinEstrategia):
-        _estimador(PreciosFalsos({})).ejecutar("whatsapp", [])
+        _estimador(PreciosFalsos({})).execute("whatsapp", [])

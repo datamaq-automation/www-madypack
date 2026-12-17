@@ -11,10 +11,13 @@ from typing import Any
 import pytest
 
 from adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
-from adapters.cotizaciones.gateways.precios.precios_xubio import ErrorListaPrecios, PreciosXubio
-from domain.catalogo.services import todas_las_combinaciones
+from adapters.cotizaciones.gateways.precios.precios_xubio import (
+    ErrorListaPrecios,
+    PreciosXubioGateway,
+)
 from domain.catalogo.value_objects import Cantidad
 from infrastructure.composicion import fuentes_precios as fp
+from tests.catalogo.vigente import CATALOGO
 
 TOKEN = "tok-secreto-de-prueba-0123456789"
 URL_LOOPBACK = "http://127.0.0.1:8201"
@@ -37,20 +40,20 @@ class ClienteFalso:
 
 def _lista_completa(precio: float = 100.0) -> dict[str, Any]:
     """Lista falsa con los 88 códigos de la correspondencia versionada."""
-    corr = cargar_correspondencia()
-    codigos = [corr.sku(c) for c in todas_las_combinaciones()]
+    corr = cargar_correspondencia(CATALOGO)
+    codigos = [corr.sku(c) for c in CATALOGO.combinaciones()]
     return {"moneda": "ARS", "iva": 21, "items": [{"codigo": c, "precio": precio} for c in codigos]}
 
 
 def _fuente_con(cliente: ClienteFalso) -> fp.Fuente:
-    precios = PreciosXubio(cliente, cargar_correspondencia(), reloj=lambda: 0.0)
-    return fp.Fuente("xubio", precios, "xubio")
+    precios = PreciosXubioGateway(cliente, cargar_correspondencia(CATALOGO), reloj=lambda: 0.0)
+    return fp.Fuente("xubio", precios, "xubio", CATALOGO)
 
 
 def test_con_url_loopback_y_token_la_fuente_es_xubio() -> None:
     fuente = fp.elegir(_env())
     assert fuente.nombre == "xubio"
-    assert isinstance(fuente.precios, PreciosXubio)
+    assert isinstance(fuente.precios, PreciosXubioGateway)
 
 
 def test_https_a_un_host_remoto_se_acepta_sin_llamar_a_la_red() -> None:
@@ -121,7 +124,7 @@ def test_lista_completa_da_precio_a_las_88_y_consulta_ok() -> None:
 
 def test_un_precio_por_combinacion_sale_del_codigo() -> None:
     fuente = _fuente_con(ClienteFalso(_lista_completa(precio=250.0)))
-    primera = next(iter(todas_las_combinaciones()))
+    primera = next(iter(CATALOGO.combinaciones()))
     assert fuente.precios.precio_unitario(primera, Cantidad(1000)) == Decimal("250")
 
 

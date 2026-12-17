@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 
 from domain.costeo.entities import FuenteDeGastosFinancierosVacia
-from domain.costeo.repositories import FuenteDeGastosFinancieros
+from domain.costeo.repositories import GastosFinancierosRepository
 from domain.costeo.services import financieros_por_bolsa
 
 DESDE = date(2025, 12, 1)
@@ -15,7 +15,7 @@ HASTA = date(2026, 11, 30)
 
 
 def test_el_adaptador_vacio_es_pendiente_y_nunca_cero() -> None:
-    fuente: FuenteDeGastosFinancieros = FuenteDeGastosFinancierosVacia()
+    fuente: GastosFinancierosRepository = FuenteDeGastosFinancierosVacia()
     assert fuente.importe_mensual(DESDE, HASTA) is None
 
 

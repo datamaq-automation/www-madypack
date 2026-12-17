@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Única fuente de verdad para las FAQ visibles y el JSON-LD FAQPage.
+# {cantidad_minima} se reemplaza por el valor de data/catalogo.yaml.
+preguntas:
+  - pregunta: "¿Cuál es el pedido mínimo?"
+    respuesta: "El pedido mínimo es de {cantidad_minima} unidades."
+  - pregunta: "¿Qué tipos de bolsa de papel fabrican?"
+    respuesta: "Bolsas de papel kraft marrón y kraft blanco, con manija y sin manija."
+  - pregunta: "¿Se pueden personalizar las bolsas con mi logo?"
+    respuesta: "Sí. Fabricamos bolsas personalizadas con tu logo. Contanos el modelo y la cantidad y te cotizamos."
+  - pregunta: "¿Hacen envíos a todo el país?"
+    respuesta: "Sí. Coordinamos la entrega según la cantidad y el destino. El envío es gratis a AMBA a partir de 5.000 unidades."
+  - pregunta: "¿Cómo se paga y qué factura emiten?"
+    respuesta: "Se paga por transferencia o en efectivo. Facturamos A y B."
+  - pregunta: "¿Cuánto cuesta una bolsa?"
+    respuesta: "El precio depende del modelo, la cantidad y la personalización. Pedí tu cotización en el formulario o por WhatsApp y te respondemos con precio de fábrica."
+  - pregunta: "¿Dónde está la fábrica?"
+    respuesta: "Somos una cooperativa de trabajadores y fabricamos en Garín, Buenos Aires (Ruta Panamericana km 36,7)."

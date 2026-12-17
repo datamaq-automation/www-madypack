@@ -13,9 +13,11 @@ import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from application.cotizaciones.dtos import Mensaje
-from application.cotizaciones.gateways import Correo, ErrorDeEnvio
+from domain.cotizaciones.entities import Mensaje
+from domain.cotizaciones.exceptions import ErrorDeEnvio
+from domain.cotizaciones.ports import CorreoGateway
 from infrastructure.fastapi.app import construir_correo
+from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from infrastructure.settings.config import Ajustes, cargar_ajustes
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -29,13 +31,7 @@ def mensaje_de_prueba(destinatario: str, responder_a: str) -> Mensaje:
         "Datos ficticios: Ana Ficticia, ana@ejemplo.test.\n"
         "Si recibiste este mail, el envío por SMTP funciona.\n"
     )
-    html = (
-        '<!DOCTYPE html><html lang="es"><body style="font-family:Arial,sans-serif;">'
-        "<h2>Prueba de correo de MadyPack</h2>"
-        f"<p>Enviado el {fecha} UTC con datos ficticios.</p>"
-        "<p>Si recibiste este mail, el envío por SMTP funciona.</p>"
-        "</body></html>"
-    )
+    html = renderizar_plantilla("correos/prueba_smtp.html.j2", {"fecha": fecha})
     return Mensaje(
         destinatario=destinatario,
         asunto="Prueba de correo · MadyPack",
@@ -45,7 +41,9 @@ def mensaje_de_prueba(destinatario: str, responder_a: str) -> Mensaje:
     )
 
 
-def ejecutar_prueba(ajustes: Ajustes, destinatario: str, correo: Correo | None = None) -> int:
+def ejecutar_prueba(
+    ajustes: Ajustes, destinatario: str, correo: CorreoGateway | None = None
+) -> int:
     """Devuelve el código de salida: 0 enviado, 1 falló el envío, 2 uso incorrecto."""
     if not ajustes.mail_habilitado:
         print(

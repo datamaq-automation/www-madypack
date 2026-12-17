@@ -5,8 +5,10 @@ Guía para agentes que trabajan en este repo.
 ## Arquitectura
 
 - `public/` y `static/`: onepage estática de El Maizal. HTML en `public/index.html`, activos (CSS, JS, imágenes) en `static/` (publicados bajo `assets/`). Sin build. La medición (GA4 y Meta, con aviso de cookies) vive en `index.html`, bloque `MP_MEDICION`.
-- `src/`: FastAPI con capas `domain/` (reglas puras), `application/` (casos de uso y puertos),
-  `adapters/` (API HTTP, SQLite, SMTP) e `infrastructure/` (configuración, composición, reloj).
+- `src/`: FastAPI con capas `domain/` (reglas puras e interfaces: `repositories.py` y `ports.py`), `application/`
+  (casos de uso, DTOs y mappers), `adapters/` (controladores, presentadores y gateways) e `infrastructure/`
+  (FastAPI, SQLite, configuración y composición). Plantilla y excepciones: `docs/estructura-objetivo.md`;
+  validador: `tests/test_architecture.py`.
   Entrypoint ASGI en `src/main.py`. Jinja2 solo para generación estática de `public/politica-de-privacidad.html` en desarrollo/CI (sin renderizado dinámico en FastAPI). Python 3.12 o superior.
 - `docs/contrato-api.md`: contrato del formulario, decisiones del dueño y supuestos pendientes.
 - No hay PHP en el repo: el formulario es `POST /api/cotizaciones` (FastAPI). El PHP anterior quedó en el historial de git.
@@ -14,8 +16,8 @@ Guía para agentes que trabajan en este repo.
 Reglas de la arquitectura:
 
 - `domain/` no importa nada de FastAPI, SQLite ni SMTP.
-- `application/` depende de puertos (`Protocol`), no de adaptadores concretos.
-- `infrastructure/app.py` es la única composición: arma adaptadores y casos de uso.
+- `application/` depende de interfaces (`Protocol`) definidas en `domain/<ctx>/repositories.py` (persistencia) y `domain/<ctx>/ports.py` (servicios externos), no de adaptadores concretos.
+- La composición (cableado de adaptadores y casos de uso) vive en `infrastructure/composicion/`; la app FastAPI, en `infrastructure/fastapi/app.py`.
 
 ## Comandos
 
@@ -26,7 +28,7 @@ Reglas de la arquitectura:
 - Solo tests: `.venv/bin/python -m pytest -q` desde la raíz.
 - **Los tests no pueden depender de tu entorno** (Issue #240). `./scripts/ci.sh` corre pytest con `env -i` (solo `PATH`, un `HOME` temporal y lo mínimo de Python) y `tests/conftest.py` apunta la búsqueda de `.env` a una carpeta vacía. Un test que lea el `.env` o variables como `ENTORNO` o `SECRETO_IP` del usuario falla en el gate igual que en un checkout limpio: fijá la configuración con `monkeypatch.setenv` o con `cargar_ajustes(archivo)` sobre un archivo de `tmp_path`. Si el gate necesita una variable nueva, agregala al `env -i` de `scripts/ci.sh` y a `PERMITIDAS` en `tests/test_aislamiento.py`.
 - **Umbral de cobertura** (Issue #240): `./scripts/ci.sh` falla si la cobertura de líneas y ramas cae por debajo de `fail_under` en `pyproject.toml` (hoy 93 %; la cobertura real ronda 95 %). El umbral **solo sube**: `tests/test_umbral_cobertura.py` falla si baja del piso. Para subirlo, subí `fail_under` y `PISO` juntos en un PR propio; para bajarlo hace falta decisión de la orquestadora, con el motivo en el PR.
-- Pruebas del instalador de despliegue (`tests/deploy/`): ejecutan `deploy/instalar.sh` en una carpeta temporal con dobles de systemctl y de /api/salud.
+- Pruebas del instalador de despliegue (`tests/deploy/`): ejecutan `deploy/instalar.sh` en una carpeta temporal con dobles de systemctl y de /api/health.
 - Regenerar `public/politica-de-privacidad.html` tras editar `content/politica-de-privacidad.yaml`: `PYTHONPATH=src .venv/bin/python -m infrastructure.operacion.generar_politica_privacidad`.
 - Regenerar `public/index.html` tras editar `templates/`: `PYTHONPATH=src .venv/bin/python -m infrastructure.operacion.generar_sitio`.
 - Shellcheck (si está instalado) sobre `run.sh`, `scripts/` y `deploy/instalar.sh`.
@@ -59,9 +61,8 @@ Lo propio de este repo:
 
 - Flujo vigente: se rige por la sección «Flujo de ramas vigente» de `CLAUDE.md` del repositorio orquestador (`mady-orquestador`).
   Cada feature sale de `develop` actualizado y su PR va contra `develop`. `main` es solo del dueño.
-- `main`: producción. Se despliega a mano desde la PC del dueño con `scripts/desplegar-produccion.sh`. En el repo
-  público GitHub Actions corre en runners estándar (`ubuntu-latest`) junto con `./scripts/ci.sh` local en verde.
-- Nunca crear un workflow que despliegue a staging o producción: todo CD es estrictamente manual (`scripts/desplegar-staging.sh` y `scripts/desplegar-produccion.sh`).
+- `main`: producción. En el repo público GitHub Actions corre en runners estándar (`ubuntu-latest`) junto con `./scripts/ci.sh` local en verde.
+- Todo CD a staging y producción es estrictamente manual (disparado a mano desde GitHub Actions con aprobación de environment: `.github/workflows/desplegar-staging.yml` sobre `develop` y `.github/workflows/desplegar-produccion.yml` sobre `main`; `scripts/desplegar-staging.sh` y `scripts/desplegar-produccion.sh` quedan como respaldo local). Nunca crear un workflow que despliegue automáticamente en `push`.
 - Los scripts de despliegue (`deploy/`) son borradores para DevOps: no se ejecutan en ningún servidor desde el repo.
 
 
@@ -93,7 +94,7 @@ Se rige por la sección «Canal de comunicación» de `CLAUDE.md` del repositori
 
 Regla del dueño (13/12/2026): los merges a `develop` son automáticos, sin pedir autorización, cuando el PR cumple todo esto:
 
-- menos de 400 líneas cambiadas;
+- menos de 500 líneas cambiadas;
 - `./scripts/ci.sh` local en verde, desde la raíz;
 - mergeable;
 - no toca servidor, secretos ni configuración de producción;

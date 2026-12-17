@@ -20,20 +20,20 @@ pytestmark = pytest.mark.skipif(NODE is None, reason="Node no está instalado")
 RUNNER = r"""
 import { montar } from './asistente.js';
 
-const usarWs = process.argv[2] === 'true';
+const sinWebSocket = process.argv[2] === 'true';
 const chatwootActivo = process.argv[3] !== 'false';
 const intervalos = [];
 const sockets = [];
 globalThis.location = { protocol: 'https:', host: 'madypack.com.ar' };
 globalThis.fetch = async () => ({
-  json: async () => ({ asistente_websocket: usarWs, chatwoot_activo: chatwootActivo }),
+  json: async () => ({ chatwoot_activo: chatwootActivo }),
 });
 globalThis.setInterval = (fn, ms) => {
   const t = { fn, ms, unref() {} };
   intervalos.push(t);
   return t;
 };
-globalThis.WebSocket = class FakeWs {
+globalThis.WebSocket = sinWebSocket ? undefined : class FakeWs {
   constructor(url) {
     this.url = url;
     sockets.push(this);
@@ -106,14 +106,14 @@ process.stdout.write(JSON.stringify({
 """
 
 
-def _correr(tmp_path: Path, usar_ws: bool) -> dict[str, Any]:
+def _correr(tmp_path: Path, sin_websocket: bool) -> dict[str, Any]:
     shutil.copytree(RAIZ_REPO / "static" / "js", tmp_path / "js", dirs_exist_ok=True)
     (tmp_path / "js" / "package.json").write_text('{"type": "module"}', encoding="utf-8")
     carpeta = tmp_path / "js" / "asistente"
     runner = carpeta / "runner.mjs"
     runner.write_text(RUNNER, encoding="utf-8")
     proc = subprocess.run(
-        [NODE or "node", str(runner), "true" if usar_ws else "false"],
+        [NODE or "node", str(runner), "true" if sin_websocket else "false"],
         cwd=carpeta,
         capture_output=True,
         text=True,
@@ -124,16 +124,16 @@ def _correr(tmp_path: Path, usar_ws: bool) -> dict[str, Any]:
     return resultado
 
 
-def test_con_websocket_habilitado_conecta_ws_y_cae_a_polling_al_cerrar(tmp_path: Path) -> None:
-    res = _correr(tmp_path, True)
+def test_con_websocket_disponible_conecta_ws_y_cae_a_polling_al_cerrar(tmp_path: Path) -> None:
+    res = _correr(tmp_path, False)
     assert res["wsUrls"] == ["wss://madypack.com.ar/api/asistente/conversaciones/ses-1/ws?desde=0"]
     assert res["intervalosAntesClose"] == 0
     assert res["intervalosTrasClose"] == 1
     assert res["burbujas"] == ["Hola", "Asesor WS"]
 
 
-def test_con_websocket_deshabilitado_usa_polling_directo(tmp_path: Path) -> None:
-    res = _correr(tmp_path, False)
+def test_sin_websocket_en_el_navegador_usa_polling_directo(tmp_path: Path) -> None:
+    res = _correr(tmp_path, True)
     assert res["wsUrls"] == []
     assert res["intervalosAntesClose"] == 1
     assert res["burbujas"] == ["Hola"]

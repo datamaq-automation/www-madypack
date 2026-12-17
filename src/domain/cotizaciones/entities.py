@@ -6,16 +6,13 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
+from decimal import Decimal
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
-from domain.catalogo.value_objects import (
-    Cantidad,
-    Combinacion,
-    Medida,
-)
+from domain.catalogo.value_objects import Cantidad, Catalogo, Combinacion
 from domain.cotizaciones.exceptions import ConflictoDeCuerpo
 
 BASE_SEGUNDOS = 60
@@ -86,12 +83,12 @@ class Cotizacion:
     def total(self) -> int:
         return sum(linea.cantidad for linea in self.bolsas)
 
-    def lineas_pedido(self) -> tuple[LineaPedido, ...]:
+    def lineas_pedido(self, catalogo: Catalogo) -> tuple[LineaPedido, ...]:
         """Las bolsas como líneas del catálogo. Lanza ValueError si una bolsa no tiene todas sus
         opciones: el formulario las deja optativas, y una combinación incompleta no tiene precio."""
         return tuple(
             LineaPedido(
-                Combinacion(linea.papel, linea.manija, Medida(linea.medida), linea.logo),
+                catalogo.combinacion(linea.papel, linea.manija, linea.medida, linea.logo),
                 Cantidad(linea.cantidad),
             )
             for linea in self.bolsas
@@ -208,3 +205,84 @@ def clave_de_limite(ip: str) -> str:
             return str(direccion.ipv4_mapped)
         return str(ipaddress.ip_network(f"{direccion}/64", strict=False))
     return str(direccion)
+
+
+@dataclass(frozen=True, slots=True)
+class Atribucion:
+    fuente: str = ""
+    medio: str = ""
+    campana: str = ""
+    pagina_entrada: str = ""
+    gclid: str = ""
+
+
+EstadoMail = Literal["pendiente", "enviado"]
+EstadoConfirmacion = Literal["pendiente", "enviada", "fallida", "no_aplica"]
+TipoEnvio = Literal["mail", "confirmacion"]
+# Seguimiento comercial del lead (ISO 9001 8.2 y 9.1.2). Es independiente de `estado_mail`, que
+# solo dice si el aviso interno salió. Toda cotización nace «nueva».
+EstadoComercial = Literal["nueva", "contactada", "cotizada", "ganada", "perdida"]
+# Por dónde entró la consulta (SPEC 20). Es otro eje que `canal_de` (atribución: google_ads, meta…).
+# Las filas anteriores a la columna son del formulario, el único canal que existía.
+CanalEntrada = Literal["formulario", "correo", "asistente"]
+CANAL_FORMULARIO: CanalEntrada = "formulario"
+
+
+@dataclass(frozen=True, slots=True)
+class Mensaje:
+    destinatario: str
+    asunto: str
+    texto: str
+    html: str
+    responder_a: str
+
+
+@dataclass(frozen=True, slots=True)
+class Registro:
+    """Una cotización guardada. `id` es None hasta que el repositorio la persiste."""
+
+    cotizacion: Cotizacion
+    clave: str
+    creada_en: datetime
+    consentimiento_at: datetime
+    consentimiento_version: str
+    ip_hash: str
+    estado_mail: EstadoMail = "pendiente"
+    estado_confirmacion: EstadoConfirmacion = "pendiente"
+    origen: str = "sin-marcar"
+    atribucion: Atribucion = field(default_factory=Atribucion)
+    # Monto en ARS sin IVA. None si no hay precio para el pedido (SPEC 09).
+    valor_estimado: Decimal | None = None
+    # Versión de la lista de precios usada para el valor. Interna (ISO 9001: trazabilidad).
+    version_precios: str = ""
+    estado_comercial: EstadoComercial = "nueva"
+    # Primera vez que alguien de MadyPack respondió al cliente. None mientras nadie respondió.
+    primera_respuesta_en: datetime | None = None
+    canal_entrada: CanalEntrada = "formulario"
+    id: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Cliente:
+    """Datos mínimos del solicitante para darlo de alta o buscarlo en Xubio."""
+
+    nombre: str
+    identificacion: str
+
+
+@dataclass(frozen=True, slots=True)
+class LineaDePresupuesto:
+    """Un ítem del presupuesto a emitir en Xubio."""
+
+    codigo: str
+    cantidad: int
+    precio_neto: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class Presupuesto:
+    """Presupuesto a registrar en Xubio (sin cablear al formulario todavía)."""
+
+    referencia: str
+    cliente_id: str
+    lineas: tuple[LineaDePresupuesto, ...]

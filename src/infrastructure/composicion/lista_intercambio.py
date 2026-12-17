@@ -22,18 +22,19 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
 from adapters.costeo.gateways.config_mysql import conectar, desde_entorno
-from adapters.costeo.gateways.repositorio_valores_sql import RepositorioDeValoresSQL
 from application.precios.use_cases.lista_intercambio import generar_lista
 from application.precios.use_cases.valores_de_lista import (
     leer_valores_de_lista,
     version_de_valores,
 )
-from domain.costeo.repositories import RepositorioDeValores
+from domain.costeo.repositories import ValoresRepository
 from domain.precios.events import DatosDeLista
 from domain.precios.exceptions import ListaInvalida
 from infrastructure.composicion.costo_sku import precios_por_sku
 from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
+from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
 
 CARGO = "CARGO-001"
 
@@ -64,15 +65,18 @@ def main(argv: list[str] | None = None) -> int:
             conexion.close()
 
 
-def _generar(args: argparse.Namespace, repositorio: RepositorioDeValores | None) -> int:
+def _generar(args: argparse.Namespace, repositorio: ValoresRepository | None) -> int:
     try:
+        catalogo = YamlCatalogoGateway().cargar()
         fuente = armar_fuente(repositorio, args.valores_yaml)
-        valores = leer_valores_de_lista(fuente, args.vigencia_desde)
+        valores = leer_valores_de_lista(fuente, args.vigencia_desde, catalogo)
         costos, margen = a_costos_y_margen(valores)
     except ValueError as error:  # los mensajes nombran la clave o el parámetro, nunca el valor
         print(f"lista_intercambio: {error}", file=sys.stderr)
         return 1
-    precios: dict[str, Decimal | None] = precios_por_sku(costos, parametros=margen)
+    precios: dict[str, Decimal | None] = precios_por_sku(
+        costos, parametros=margen, catalogo=catalogo
+    )
     precios[CARGO] = None
     try:
         resultado = generar_lista(

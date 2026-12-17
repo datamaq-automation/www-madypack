@@ -10,7 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from domain.costeo.exceptions import ValorNoAplicable
-from domain.costeo.repositories import PoliticaDeCapacidadNormal, SistemaDeCosto
+from domain.costeo.repositories import CapacidadNormalRepository, SistemaCostoRepository
 from domain.costeo.value_objects import (
     _PRODUCCION,
     _VARIABLES,
@@ -116,7 +116,7 @@ class CapacidadPotencial:
         )
 
 
-VIGENTE: PoliticaDeCapacidadNormal = PromedioMovil(meses=12)
+VIGENTE: CapacidadNormalRepository = PromedioMovil(meses=12)
 
 
 def elementos_del_alcance(alcance: Alcance) -> frozenset[str]:
@@ -154,28 +154,28 @@ class _Sistema:
 
 
 # Estrategias. El vigente es el integral normalizado; los demás existen sin cablear.
-COMPLETO_POR_ABSORCION: SistemaDeCosto = _Sistema(
+COMPLETO_POR_ABSORCION: SistemaCostoRepository = _Sistema(
     "completo-por-absorcion", elementos_del_alcance(Alcance.PRODUCCION)
 )
 
 # El integral es el costo de producto: producción, administración y comercialización. Los gastos
 # financieros van en un renglón aparte (DesgloseDelPrecio), nunca dentro de este costo.
-COMPLETO_INTEGRAL: SistemaDeCosto = _Sistema(
+COMPLETO_INTEGRAL: SistemaCostoRepository = _Sistema(
     "completo-integral",
     elementos_del_alcance(Alcance.PRODUCCION)
     | elementos_del_alcance(Alcance.ADMINISTRACION)
     | elementos_del_alcance(Alcance.COMERCIALIZACION),
 )
 
-VARIABLE_RESULTANTE: SistemaDeCosto = _Sistema(
+VARIABLE_RESULTANTE: SistemaCostoRepository = _Sistema(
     "variable-resultante", elementos_del_alcance(Alcance.VARIABLE)
 )
 
 # Vigente (29/11): completo normalizado integral. La normalización (capacidad normal) viene en los
 # elementos; este sistema solo suma el alcance integral.
-COMPLETO_NORMALIZADO_INTEGRAL: SistemaDeCosto = COMPLETO_INTEGRAL
+COMPLETO_NORMALIZADO_INTEGRAL: SistemaCostoRepository = COMPLETO_INTEGRAL
 
-SISTEMA_VIGENTE: SistemaDeCosto = COMPLETO_NORMALIZADO_INTEGRAL
+SISTEMA_VIGENTE: SistemaCostoRepository = COMPLETO_NORMALIZADO_INTEGRAL
 
 
 def validar_cambio(ultimo: ValorVigente | None, desde: date) -> None:

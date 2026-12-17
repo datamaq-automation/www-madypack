@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from adapters.cotizaciones.gateways.bandeja.memoria import BandejaDeSalidaEnMemoria
+from adapters.cotizaciones.gateways.bandeja.memoria import BandejaMemoriaGateway
 from domain.cotizaciones.exceptions import ConflictoDeCuerpo
 from domain.cotizaciones.services import proximo_intento
 from domain.cotizaciones.value_objects import INTENTOS_MAXIMOS, Estado
@@ -15,7 +15,7 @@ CUERPO = {"cliente": "ejemplo-1", "bolsas": 1000}  # ficticio
 
 
 def test_encolar_dos_veces_el_mismo_cuerpo_no_duplica() -> None:
-    bandeja = BandejaDeSalidaEnMemoria()
+    bandeja = BandejaMemoriaGateway()
     primera = bandeja.encolar("cot-1", "presupuesto", CUERPO, AHORA)
     segunda = bandeja.encolar("cot-1", "presupuesto", dict(CUERPO), AHORA)
     assert primera.huella == segunda.huella
@@ -23,7 +23,7 @@ def test_encolar_dos_veces_el_mismo_cuerpo_no_duplica() -> None:
 
 
 def test_la_misma_clave_con_otro_cuerpo_es_conflicto() -> None:
-    bandeja = BandejaDeSalidaEnMemoria()
+    bandeja = BandejaMemoriaGateway()
     bandeja.encolar("cot-1", "presupuesto", CUERPO, AHORA)
     with pytest.raises(ConflictoDeCuerpo):
         bandeja.encolar("cot-1", "presupuesto", {**CUERPO, "bolsas": 2000}, AHORA)
@@ -37,7 +37,7 @@ def test_el_fallo_reprograma_con_retroceso_creciente() -> None:
 
 
 def test_una_entrada_fallida_no_se_envia_antes_de_su_momento() -> None:
-    bandeja = BandejaDeSalidaEnMemoria()
+    bandeja = BandejaMemoriaGateway()
     bandeja.encolar("cot-1", "presupuesto", CUERPO, AHORA)
     bandeja.fallo("cot-1", AHORA, "red")
     assert bandeja.a_enviar(AHORA) == []
@@ -45,7 +45,7 @@ def test_una_entrada_fallida_no_se_envia_antes_de_su_momento() -> None:
 
 
 def test_agotados_los_intentos_queda_fallida_con_alerta_y_sin_reintento() -> None:
-    bandeja = BandejaDeSalidaEnMemoria()
+    bandeja = BandejaMemoriaGateway()
     bandeja.encolar("cot-1", "presupuesto", CUERPO, AHORA)
     entrada = None
     for _ in range(INTENTOS_MAXIMOS):
@@ -56,7 +56,7 @@ def test_agotados_los_intentos_queda_fallida_con_alerta_y_sin_reintento() -> Non
 
 
 def test_confirmar_purga_el_cuerpo_y_deja_la_referencia() -> None:
-    bandeja = BandejaDeSalidaEnMemoria()
+    bandeja = BandejaMemoriaGateway()
     bandeja.encolar("cot-1", "presupuesto", CUERPO, AHORA)
     confirmada = bandeja.confirmar("cot-1", "PRES-ficticio-1")
     assert confirmada.estado is Estado.CONFIRMADO
@@ -66,14 +66,14 @@ def test_confirmar_purga_el_cuerpo_y_deja_la_referencia() -> None:
 
 
 def test_confirmar_sin_referencia_se_rechaza() -> None:
-    bandeja = BandejaDeSalidaEnMemoria()
+    bandeja = BandejaMemoriaGateway()
     bandeja.encolar("cot-1", "presupuesto", CUERPO, AHORA)
     with pytest.raises(ValueError):
         bandeja.confirmar("cot-1", "")
 
 
 def test_a_enviar_respeta_el_limite_y_el_orden_por_antiguedad() -> None:
-    bandeja = BandejaDeSalidaEnMemoria()
+    bandeja = BandejaMemoriaGateway()
     for i in range(5):
         bandeja.encolar(f"cot-{i}", "presupuesto", {"n": i}, AHORA + timedelta(seconds=i))
     primeras = bandeja.a_enviar(AHORA + timedelta(minutes=1), limite=2)

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /* Reglas puras de validación, origen y mensajes de cotización (sin DOM ni red). */
 
-export const MIN_TOTAL_PEDIDO = 1000;
-
-export function resumirPedido(cantidades, minTotal = MIN_TOTAL_PEDIDO) {
+export function resumirPedido(cantidades, minTotal) {
   let total = 0;
   let tipos = 0;
   for (const raw of cantidades) {

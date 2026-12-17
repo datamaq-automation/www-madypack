@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from domain.asistente.segmentacion import segmentar_oraciones, segmentar_palabras
+from application.asistente.gateways.segmentacion import segmentar_oraciones, segmentar_palabras
 
 
 def test_segmentar_oraciones_separa_puntuacion_y_conectores() -> None:

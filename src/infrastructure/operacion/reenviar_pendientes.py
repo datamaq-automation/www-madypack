@@ -14,10 +14,14 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 
-from application.cotizaciones.gateways import Correo
-from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes, Resumen
+from application.cotizaciones.use_cases.reenviar_pendientes import (
+    ReenviarPendientesUseCase,
+    Resumen,
+)
+from domain.cotizaciones.ports import CorreoGateway
 from infrastructure.fastapi.app import construir_correo
 from infrastructure.operacion.reloj import RelojSistema
+from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from infrastructure.settings.config import Ajustes, cargar_ajustes
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 
@@ -27,7 +31,7 @@ def ejecutar_reenvio(
     confirmar: bool,
     lote: int,
     pausa: float,
-    correo: Correo | None = None,
+    correo: CorreoGateway | None = None,
     repositorio: RepositorioSQLite | None = None,
     pausar: Callable[[float], None] = time.sleep,
 ) -> tuple[int, str]:
@@ -41,7 +45,7 @@ def ejecutar_reenvio(
             "para reenviar de verdad."
         )
     if not confirmar:
-        resumen = ReenviarPendientes(
+        resumen = ReenviarPendientesUseCase(
             repo,
             None,
             RelojSistema(),
@@ -51,13 +55,13 @@ def ejecutar_reenvio(
             lote,
             pausa,
             pausar,
-        ).ejecutar(confirmar=False)
+        ).execute(confirmar=False)
         return 0, _texto(resumen)
 
     emisor = correo if correo is not None else construir_correo(ajustes)
     if emisor is None:
         return 2, "No hay correo configurado."
-    resumen = ReenviarPendientes(
+    resumen = ReenviarPendientesUseCase(
         repo,
         emisor,
         RelojSistema(),
@@ -67,7 +71,8 @@ def ejecutar_reenvio(
         lote,
         pausa,
         pausar,
-    ).ejecutar(confirmar=True)
+        renderizar_plantilla=renderizar_plantilla,
+    ).execute(confirmar=True)
     return (1 if resumen.fallidos else 0), _texto(resumen)
 
 

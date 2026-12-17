@@ -12,12 +12,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacion
-from domain.catalogo.value_objects import MEDIDAS
+from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
 from infrastructure.fastapi.app import crear_app
 from infrastructure.fastapi.endurecimiento import MAX_CUERPO_BYTES
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
+from tests.catalogo.vigente import MEDIDAS
 
 FORMULARIO = {
     "nombre": "Ana Ficticia",
@@ -123,10 +123,10 @@ def test_las_respuestas_con_datos_no_se_guardan_en_cache(cliente: TestClient) ->
 
 
 def test_error_interno_no_expone_la_traza(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    def roto(self: RegistrarCotizacion, entrada: object) -> None:
+    def roto(self: RegistrarCotizacionUseCase, entrada: object) -> None:
         raise RuntimeError("detalle-interno-que-no-debe-salir")
 
-    monkeypatch.setattr(RegistrarCotizacion, "ejecutar", roto)
+    monkeypatch.setattr(RegistrarCotizacionUseCase, "execute", roto)
     cliente = TestClient(_app(tmp_path), raise_server_exceptions=False)
     respuesta = cliente.post(
         "/api/cotizaciones", files={k: (None, v) for k, v in FORMULARIO.items()}, headers=JSON

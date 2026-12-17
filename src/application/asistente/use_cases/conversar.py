@@ -14,15 +14,14 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, fields, replace
 from typing import Final
 
-from application.asistente.gateways.cotizador import CotizadorDePedido
-from application.asistente.gateways.reloj import Reloj
-from domain.asistente.dcg import parsear_dcg
+from application.asistente.gateways.dcg import parsear_dcg
+from application.asistente.gateways.ir_grafos import combinar_ranking
+from application.asistente.gateways.ir_vectorial import MotorVectorial
+from application.asistente.gateways.ngrams import ClasificadorNGrams
+from application.asistente.gateways.segmentacion import segmentar_oraciones
 from domain.asistente.entities import Conversacion, Paso
-from domain.asistente.ir_grafos import combinar_ranking
-from domain.asistente.ir_vectorial import MotorVectorial
-from domain.asistente.ngrams import ClasificadorNGrams
-from domain.asistente.repositories import RepositorioConversaciones
-from domain.asistente.segmentacion import segmentar_oraciones
+from domain.asistente.ports import CotizadorDePedido
+from domain.asistente.repositories import ConversacionesRepository
 from domain.asistente.services import (
     IndiceFaq,
     Lexico,
@@ -34,6 +33,8 @@ from domain.asistente.services import (
     responder,
 )
 from domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
+from domain.catalogo.ports import RelojGateway
+from domain.catalogo.value_objects import Catalogo
 
 MAXIMO_MENSAJES: Final = 30
 # Estados en los que una pregunta frecuente se responde sin cambiar el estado.
@@ -50,10 +51,11 @@ class Turno:
 class Conversar:
     def __init__(
         self,
-        repositorio: RepositorioConversaciones,
+        repositorio: ConversacionesRepository,
         cotizador: CotizadorDePedido,
-        reloj: Reloj,
+        reloj: RelojGateway,
         *,
+        catalogo: Catalogo,
         lexico: Lexico | None = None,
         faq: IndiceFaq | None = None,
         nuevo_id: Callable[[], str] = lambda: secrets.token_urlsafe(16),
@@ -66,7 +68,8 @@ class Conversar:
         self._repo = repositorio
         self._cotizador = cotizador
         self._reloj = reloj
-        self._lexico = lexico or Lexico()
+        self._catalogo = catalogo
+        self._lexico = lexico or Lexico(catalogo)
         self._faq = faq or IndiceFaq([])
         self._nuevo_id = nuevo_id
         self._usar_segmentacion = usar_segmentacion
@@ -102,7 +105,7 @@ class Conversar:
         if not self._usar_segmentacion:
             slots = extraer(analizado, self._lexico)
             if self._usar_dcg:
-                return _fusionar_slots(slots, parsear_dcg(enmascarado))
+                return _fusionar_slots(slots, parsear_dcg(enmascarado, self._lexico))
             return slots
         clausulas = segmentar_oraciones(enmascarado) or (enmascarado,)
         acumulado = Slots()
@@ -110,7 +113,7 @@ class Conversar:
             norm = normalizar(clausula)
             parcial = extraer(norm, self._lexico)
             if self._usar_dcg:
-                parcial = _fusionar_slots(parcial, parsear_dcg(clausula))
+                parcial = _fusionar_slots(parcial, parsear_dcg(clausula, self._lexico))
             acumulado = _fusionar_slots(acumulado, parcial)
         return acumulado
 
@@ -142,7 +145,7 @@ class Conversar:
             faq_id = self._buscar_faq(enmascarado, analizado)
             if faq_id is not None:
                 return Paso(conversacion, Respuesta(f"faq_{faq_id}"))
-        paso = responder(conversacion, analizado, slots, intencion)
+        paso = responder(conversacion, analizado, slots, intencion, self._catalogo)
         if paso.conversacion.fallos > conversacion.fallos:
             self._repo.registrar_no_entendido(enmascarado, self._reloj.ahora())
         if paso.conversacion.estado == "precio":

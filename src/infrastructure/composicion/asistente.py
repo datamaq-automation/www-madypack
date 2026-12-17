@@ -7,50 +7,99 @@ import json
 import logging
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Request
 
-from adapters.asistente.controllers.api import crear_router_asistente
-from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
+from adapters.asistente.controllers.estados_bot import (
+    EstadoCompartidoBotController,
+    EstadosBotSobreAlmacenController,
+)
+from adapters.asistente.controllers.metricas import ContadoresController
+from adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
+from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
-from application.asistente.gateways.chatwoot import CanalChatwoot
+from application.asistente.gateways.hmm import ClasificadorHMM
 from application.asistente.use_cases.conversar import Conversar
 from application.asistente.use_cases.registrar_lead import (
     RegistradorCotizacion,
-    RegistrarLeadAsistente,
+    RegistrarLeadAsistenteUseCase,
     ResultadoCotizacionExterna,
 )
-from application.cotizaciones.dtos import Registro
-from application.cotizaciones.gateways import (
-    FuentePrecios,
-    Reloj,
-    RepositorioCotizaciones,
-    VerificadorHumano,
-)
+from application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE, WHATSAPP_NUMERO
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     VENTANA_LIMITE,
     Entrada,
-    RegistrarCotizacion,
+    RegistrarCotizacionUseCase,
 )
-from domain.asistente.hmm import ClasificadorHMM
+from domain.asistente.ports import CanalChatwoot, EstadoChatwoot
+from domain.catalogo.ports import RelojGateway
+from domain.catalogo.value_objects import Catalogo
+from domain.cotizaciones.entities import Registro
+from domain.cotizaciones.ports import FuentePreciosGateway, TurnstileGateway
+from domain.cotizaciones.repositories import CotizacionesRepository
 from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
 from infrastructure.fastapi.ip_cliente import IpConfig, ip_del_cliente
+from infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp
+from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from infrastructure.settings.config import Ajustes
 from infrastructure.sqlite.asistente import RepositorioConversacionesSQLite
+from infrastructure.sqlite.chatwoot import (
+    AlmacenEstadosBotSQLite,
+    ContadoresSQLite,
+    EstadoChatwootSQLite,
+)
 
 log = logging.getLogger("asistente")
 CLAVE_ASISTENTE = "|asistente"
 
 
-def _construir_chatwoot(ajustes: Ajustes) -> CanalChatwoot | None:
+def _construir_chatwoot(
+    ajustes: Ajustes, estado: EstadoChatwoot | None = None
+) -> CanalChatwoot | None:
     if not ajustes.chatwoot_url and not ajustes.chatwoot_inbox_id:
         return None
     if not ajustes.chatwoot_url or not ajustes.chatwoot_inbox_id:
         log.warning("CHATWOOT_URL o CHATWOOT_INBOX_ID incompleto: usando asistente interno")
         return None
-    return AdaptadorChatwootHttp(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id)
+    return ChatwootHttpGateway(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id, estado=estado)
+
+
+def _construir_agente_bot(ajustes: Ajustes) -> AgentBotHttpGateway | None:
+    if not (ajustes.chatwoot_url and ajustes.chatwoot_account_id and ajustes.chatwoot_bot_token):
+        return None
+    return AgentBotHttpGateway(
+        ajustes.chatwoot_url,
+        ajustes.chatwoot_account_id,
+        ajustes.chatwoot_bot_token.get_secret_value(),
+    )
+
+
+def _enlace_whatsapp_ventas(ref: str, motivo: str) -> str:
+    """Enlace al WhatsApp de ventas con el mensaje precargado, la referencia de la conversación
+    (sin datos personales) y el motivo de la derivación (utm_content).
+    Mismo número que url_whatsapp()."""
+    consulta = urlencode(
+        {
+            "phone": WHATSAPP_NUMERO,
+            "text": f"{WHATSAPP_MENSAJE} (ref. MadyBot {ref})",
+            "type": "phone_number",
+            "app_absent": "0",
+            "utm_source": "madybot",
+            "utm_content": motivo,
+        },
+        quote_via=quote,
+    )
+    return f"https://api.whatsapp.com/send/?{consulta}"
+
+
+def _politica_whatsapp(ajustes: Ajustes) -> PoliticaWhatsApp:
+    motivos = frozenset(
+        m.strip() for m in ajustes.asistente_motivos_whatsapp.split(",") if m.strip()
+    )
+    return PoliticaWhatsApp(motivos=motivos, enlace=_enlace_whatsapp_ventas)
 
 
 def _cargar_modelo_audio(ajustes: Ajustes) -> ClasificadorHMM | None:
@@ -64,9 +113,9 @@ def _cargar_modelo_audio(ajustes: Ajustes) -> ClasificadorHMM | None:
     return ClasificadorHMM.desde_dict(datos["modelo"])
 
 
-def _adaptar_registrador(caso: RegistrarCotizacion) -> RegistradorCotizacion:
+def _adaptar_registrador(caso: RegistrarCotizacionUseCase) -> RegistradorCotizacion:
     def registrar(datos: Mapping[str, str], ip: str) -> ResultadoCotizacionExterna:
-        res = caso.ejecutar(
+        res = caso.execute(
             Entrada(datos=datos, ip=ip, tiempo_relleno_ms=5000, canal_entrada="asistente")
         )
         return ResultadoCotizacionExterna(
@@ -105,22 +154,44 @@ def espejo_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] |
     return espejar
 
 
+def _registrar_lead(
+    conversaciones: RepositorioConversacionesSQLite,
+    cotizador: CotizadorConFuentePrecios,
+    reloj: RelojGateway,
+    registrar_cotizacion: RegistrarCotizacionUseCase | None,
+) -> RegistrarLeadAsistenteUseCase | None:
+    if registrar_cotizacion is None:
+        return None
+    return RegistrarLeadAsistenteUseCase(
+        conversaciones, cotizador, reloj, _adaptar_registrador(registrar_cotizacion)
+    )
+
+
+def _estado_compartido_bot(ruta: Path) -> EstadoCompartidoBotController:
+    """Estado del Agent Bot y contadores en la base SQLite, compartidos entre procesos (T9a)."""
+    return EstadoCompartidoBotController(
+        EstadosBotSobreAlmacenController(AlmacenEstadosBotSQLite(ruta)),
+        ContadoresController(ContadoresSQLite(ruta)),
+    )
+
+
 def router_asistente(
     ajustes: Ajustes,
-    repo: RepositorioCotizaciones,
-    reloj: Reloj,
-    precios: FuentePrecios,
+    repo: CotizacionesRepository,
+    reloj: RelojGateway,
+    precios: FuentePreciosGateway,
+    catalogo: Catalogo,
     hash_ip: Callable[[str], str],
-    verificador: VerificadorHumano | None,
+    verificador: TurnstileGateway | None,
     ip_config: IpConfig,
-    registrar_cotizacion: RegistrarCotizacion | None = None,
+    registrar_cotizacion: RegistrarCotizacionUseCase | None = None,
 ) -> APIRouter:
     conversaciones = RepositorioConversacionesSQLite(
         ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, PLAZO_ASISTENTE_MESES)
     )
-    cotizador = CotizadorConFuentePrecios(precios)
+    cotizador = CotizadorConFuentePrecios(precios, catalogo)
     # Modo conservador (#314): solo reglas deterministas (sin n-grams ni IR probabilístico).
-    conversar = Conversar(conversaciones, cotizador, reloj, faq=cargar_faq())
+    conversar = Conversar(conversaciones, cotizador, reloj, catalogo=catalogo, faq=cargar_faq())
 
     def extraer_ip(request: Request) -> str:
         return ip_del_cliente(
@@ -143,23 +214,23 @@ def router_asistente(
         return None
 
     modelo_audio = _cargar_modelo_audio(ajustes)
-    registrar_lead = (
-        RegistrarLeadAsistente(
-            conversaciones, cotizador, reloj, _adaptar_registrador(registrar_cotizacion)
-        )
-        if registrar_cotizacion is not None
-        else None
-    )
+    registrar_lead = _registrar_lead(conversaciones, cotizador, reloj, registrar_cotizacion)
+    # Estado que comparten todos los procesos del servicio (T9a), en la misma base.
+    ruta = ajustes.ruta_base_datos
     return crear_router_asistente(
         conversar,
         admitir,
         cargar_textos(),
-        chatwoot=_construir_chatwoot(ajustes),
+        chatwoot=_construir_chatwoot(ajustes, EstadoChatwootSQLite(ruta)),
         secreto_webhook=ajustes.chatwoot_webhook_secret.get_secret_value(),
-        websocket_habilitado=ajustes.asistente_websocket_habilitado,
         audio_habilitado=modelo_audio is not None,
         modelo_audio=modelo_audio,
         umbral_audio=ajustes.asistente_audio_umbral_confianza,
         registrar_lead=registrar_lead,
         extraer_ip=extraer_ip,
+        agente_bot=_construir_agente_bot(ajustes),
+        secreto_agent_bot=ajustes.chatwoot_agent_bot_secret.get_secret_value(),
+        metricas_token=ajustes.asistente_metricas_token.get_secret_value(),
+        politica=_politica_whatsapp(ajustes),
+        compartido=_estado_compartido_bot(ruta),
     )

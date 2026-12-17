@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import logging
 
-from application.cotizaciones.gateways import Reloj, RepositorioCotizaciones
+from domain.catalogo.ports import RelojGateway
+from domain.cotizaciones.repositories import CotizacionesRepository
 from domain.cotizaciones.services import canal_de
 
 log = logging.getLogger("cotizaciones")
@@ -17,12 +18,12 @@ log = logging.getLogger("cotizaciones")
 _LARGO_MAXIMO = 200
 
 
-class ContarClicWhatsapp:
-    def __init__(self, repositorio: RepositorioCotizaciones, reloj: Reloj) -> None:
+class ContarClicWhatsappUseCase:
+    def __init__(self, repositorio: CotizacionesRepository, reloj: RelojGateway) -> None:
         self._repo = repositorio
         self._reloj = reloj
 
-    def ejecutar(self, fuente: str, medio: str, gclid: str) -> str:
+    def execute(self, fuente: str, medio: str, gclid: str) -> str:
         """Cuenta el clic y devuelve su canal. Nunca lanza."""
         canal = canal_de(fuente[:_LARGO_MAXIMO], medio[:_LARGO_MAXIMO], gclid[:_LARGO_MAXIMO])
         try:

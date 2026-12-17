@@ -10,14 +10,14 @@ from typing import Any
 
 import pytest
 
-from adapters.cotizaciones.gateways.xubio.clientes_http import ClienteLeido
+from adapters.cotizaciones.gateways.xubio.clientes_http import _ClienteLeido
 from adapters.cotizaciones.gateways.xubio.presupuestos_http import (
     ErrorPresupuestosXubio,
-    LineaParaXubio,
-    MaestroFaltante,
-    PresupuestoParaXubio,
-    PresupuestosXubioHttp,
-    ProductoParaPresupuesto,
+    MaestroFaltanteError,
+    PresupuestosXubioHttpGateway,
+    _LineaParaXubio,
+    _PresupuestoParaXubio,
+    _ProductoParaPresupuesto,
 )
 
 # Valores SIMULADO tomados del ejemplo de presupuesto 8101 de xubio-replica (no son de Xubio).
@@ -36,16 +36,16 @@ MAESTROS: dict[str, dict[str, Any]] = {
     "provincia": {"provincia_id": 6, "codigo": "SIM-PV", "nombre": "SIMULADO", "pais": "SIMULADO"},
     "centro de costo": {"id": 3002, "nombre": "SIMULADO sin centro de costo", "codigo": "SIM-CC-0"},
 }
-CLIENTE = ClienteLeido(
+CLIENTE = _ClienteLeido(
     cliente_id=4101, nombre="SIMULADO cliente", cuit="20-00000000-0", usr_code="SIM-CLI-4101"
 )
-PRODUCTO = ProductoParaPresupuesto(
+PRODUCTO = _ProductoParaPresupuesto(
     productoid=91001, codigo="120819M100SML", nombre="SIMULADO bolsa"
 )
-PRESUPUESTO = PresupuestoParaXubio(
+PRESUPUESTO = _PresupuestoParaXubio(
     referencia="sim-presup-1",
     cliente=CLIENTE,
-    lineas=(LineaParaXubio(PRODUCTO, 1000, Decimal("12.50")),),
+    lineas=(_LineaParaXubio(PRODUCTO, 1000, Decimal("12.50")),),
     fecha=date(2026, 12, 1),
 )
 
@@ -66,7 +66,7 @@ class _Respuesta:
 
 def _cliente(
     respuesta: Any = None, error: int | None = None
-) -> tuple[PresupuestosXubioHttp, list[dict[str, Any]]]:
+) -> tuple[PresupuestosXubioHttpGateway, list[dict[str, Any]]]:
     enviados: list[dict[str, Any]] = []
 
     def abrir(pedido: Any, timeout: float) -> Any:
@@ -75,7 +75,7 @@ def _cliente(
             raise urllib.error.HTTPError("http://x", error, "m", {}, io.BytesIO(b"{}"))  # type: ignore[arg-type]
         return _Respuesta(respuesta or {"externalId": "sim-presup-1"})
 
-    adaptador = PresupuestosXubioHttp(
+    adaptador = PresupuestosXubioHttpGateway(
         "http://replica.local",
         "token-prueba",
         escrituras_prueba=True,
@@ -86,7 +86,7 @@ def _cliente(
 
 
 def test_sin_la_flag_no_envia_nada() -> None:
-    adaptador = PresupuestosXubioHttp(
+    adaptador = PresupuestosXubioHttpGateway(
         "http://replica.local",
         "t",
         escrituras_prueba=False,
@@ -173,36 +173,36 @@ def test_los_errores_de_la_replica_se_nombran_sin_mostrar_el_cuerpo(
 
 def test_un_maestro_sin_id_o_inexistente_no_envia_un_dato_inventado() -> None:
     tabla = {**MAESTROS, "depósito": {"id": None, "nombre": "x"}}
-    adaptador = PresupuestosXubioHttp(
+    adaptador = PresupuestosXubioHttpGateway(
         "http://replica.local",
         "t",
         escrituras_prueba=True,
         maestros=tabla,
         abrir=lambda p, timeout: None,
     )
-    with pytest.raises(MaestroFaltante, match="depósito"):
+    with pytest.raises(MaestroFaltanteError, match="depósito"):
         adaptador.crear(PRESUPUESTO)
 
 
 def test_un_producto_sin_productoid_falla_antes_de_enviar() -> None:
-    sin_id = ProductoParaPresupuesto(productoid=None, codigo="X", nombre=None)
-    presupuesto = PresupuestoParaXubio(
-        "sim-2", CLIENTE, (LineaParaXubio(sin_id, 1, Decimal("1")),), date(2026, 12, 1)
+    sin_id = _ProductoParaPresupuesto(productoid=None, codigo="X", nombre=None)
+    presupuesto = _PresupuestoParaXubio(
+        "sim-2", CLIENTE, (_LineaParaXubio(sin_id, 1, Decimal("1")),), date(2026, 12, 1)
     )
     adaptador, enviados = _cliente()
-    with pytest.raises(MaestroFaltante, match="productoid"):
+    with pytest.raises(MaestroFaltanteError, match="productoid"):
         adaptador.crear(presupuesto)
     assert enviados == []
 
 
 def test_un_maestro_sin_los_campos_de_provincia_falla_con_el_nombre_del_faltante() -> None:
     tabla = {**MAESTROS, "provincia": {"provincia_id": 6, "codigo": "SIM-PV"}}
-    adaptador = PresupuestosXubioHttp(
+    adaptador = PresupuestosXubioHttpGateway(
         "http://replica.local",
         "t",
         escrituras_prueba=True,
         maestros=tabla,
         abrir=lambda p, timeout: None,
     )
-    with pytest.raises(MaestroFaltante, match="nombre, pais"):
+    with pytest.raises(MaestroFaltanteError, match="nombre, pais"):
         adaptador.crear(PRESUPUESTO)

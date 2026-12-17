@@ -8,11 +8,11 @@ from typing import Any
 import pytest
 import yaml
 
-from adapters.precios.gateways.parametros_precios import ParametrosDePrecios
+from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad, Combinacion
 from domain.precios.services import precio_con_margen
+from tests.catalogo.vigente import CATALOGO
 
 from ..costeo.test_costo_de_combinacion import DATOS
 
@@ -39,7 +39,7 @@ def _nombre(c: Combinacion) -> str:
 
 
 def _plantilla(orden: list[Combinacion] | None = None) -> dict[str, Any]:
-    combinaciones = orden or list(todas_las_combinaciones())
+    combinaciones = orden or list(CATALOGO.combinaciones())
     productos = [
         {
             "id": 91000 + i,
@@ -74,13 +74,13 @@ def test_costo_o_margen_invalidos_se_rechazan(costo: str, margen: str) -> None:
 @pytest.mark.parametrize(("costo", "margen"), [("0.001", "0"), ("0.004", "0.1")])
 def test_un_precio_que_redondea_a_cero_no_se_muestra(costo: str, margen: str) -> None:
     # R11: el motor no entrega un precio de 0,00 ni por debajo del costo: sin precio.
-    c = next(iter(todas_las_combinaciones()))
+    c = next(iter(CATALOGO.combinaciones()))
     fuente = PreciosCostoMasMargen(CostosFijos(Decimal(costo)), Decimal(margen), 1000)
     assert fuente.precio_unitario(c, Cantidad(1000)) is None
 
 
 def test_la_fuente_usa_la_cantidad_de_la_linea_y_none_si_no_hay_costo() -> None:
-    c = next(iter(todas_las_combinaciones()))
+    c = next(iter(CATALOGO.combinaciones()))
     assert PreciosCostoMasMargen(CostosFijos(Decimal(10)), Decimal("0.5"), 1000).precio_unitario(
         c, Cantidad(2000)
     ) == Decimal("15.00")
@@ -105,7 +105,7 @@ def test_los_parametros_de_precios_invalidos_se_rechazan_sin_repetir_el_valor(
     precios: dict[str, Any],
 ) -> None:
     with pytest.raises(ValueError) as error:
-        ParametrosDePrecios.desde_mapa({"precios": precios})
+        ParametrosPreciosGateway.desde_mapa({"precios": precios}, CATALOGO.cantidad_minima)
     assert "PENDIENTE" not in str(error.value) or "margen" in str(error.value)
     assert "11" not in str(error.value) and "999" not in str(error.value)
 
@@ -121,7 +121,7 @@ class CostosConBase:
 
 
 def test_la_base_por_defecto_del_margen_es_el_costo_completo() -> None:
-    combinacion = next(iter(todas_las_combinaciones()))
+    combinacion = next(iter(CATALOGO.combinaciones()))
     fuente = PreciosCostoMasMargen(CostosConBase(), Decimal("0.5"), 1000)
     assert fuente.precio_unitario(combinacion, Cantidad(1000)) == Decimal("30.00")
     variable = PreciosCostoMasMargen(CostosConBase(), Decimal("0.5"), 1000, base_margen="variable")

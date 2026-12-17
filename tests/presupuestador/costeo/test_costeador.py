@@ -7,6 +7,7 @@ import pytest
 
 from domain.catalogo.value_objects import FormatoBolsa
 from domain.costeo.services import Costeador, redondear_dinero
+from tests.catalogo.vigente import LIMITES
 
 
 class ParametrosFalsos:
@@ -55,7 +56,7 @@ def _formato(ancho_mm: int = 300, alto_mm: int = 410) -> FormatoBolsa:
 
 
 def test_costo_variable_suma_papel_pegamento_y_mano_de_obra_variable() -> None:
-    costo = Costeador(ParametrosFalsos()).costear(_formato(), "m1", 1000)
+    costo = Costeador(ParametrosFalsos(), LIMITES).costear(_formato(), "m1", 1000)
     # papel: 43,12 g / 0,5 = 86,24 g a 10/kg
     assert costo.papel == Decimal("0.8624")
     assert costo.mano_de_obra_variable == Decimal("0.6000")
@@ -63,7 +64,7 @@ def test_costo_variable_suma_papel_pegamento_y_mano_de_obra_variable() -> None:
 
 
 def test_costo_estandar_agrega_la_mano_de_obra_fija_fuera_del_piso() -> None:
-    costo = Costeador(ParametrosFalsos()).costear(_formato(), "m1", 1000)
+    costo = Costeador(ParametrosFalsos(), LIMITES).costear(_formato(), "m1", 1000)
     assert costo.mano_de_obra_fija_absorbida == Decimal("1.8000")
     assert costo.costo_estandar == costo.costo_variable + costo.mano_de_obra_fija_absorbida
     assert costo.costo_variable < costo.costo_estandar
@@ -71,12 +72,12 @@ def test_costo_estandar_agrega_la_mano_de_obra_fija_fuera_del_piso() -> None:
 
 def test_formato_invalido_no_se_costea() -> None:
     with pytest.raises(ValueError, match="no presupuestable"):
-        Costeador(ParametrosFalsos()).costear(_formato(ancho_mm=130), "m1", 1000)
+        Costeador(ParametrosFalsos(), LIMITES).costear(_formato(ancho_mm=130), "m1", 1000)
 
 
 def test_bobina_mayor_al_maximo_no_se_costea() -> None:
     with pytest.raises(ValueError, match="bobina"):
-        Costeador(ParametrosFalsos(bobina_maxima="80")).costear(_formato(), "m1", 1000)
+        Costeador(ParametrosFalsos(bobina_maxima="80"), LIMITES).costear(_formato(), "m1", 1000)
 
 
 def test_redondeo_mitad_hacia_arriba_a_cuatro_decimales() -> None:

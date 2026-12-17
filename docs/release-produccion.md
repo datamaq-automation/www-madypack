@@ -80,7 +80,7 @@ Producción no tiene despliegue automático: el dueño lo dispara desde su PC.
 4. **Despliegue:** `scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO
    --sha256-instalador SHA --commit <HASH40>` (primero con `--simular`). Confirmar escribiendo `DESPLEGAR`.
 5. **Verificación en el servidor** (DevOps, con `curl -4`):
-   - `https://madypack.com.ar/api/salud` → 200 con el commit nuevo.
+   - `https://madypack.com.ar/api/health` → 200 con el commit nuevo.
    - `https://madypack.com.ar/robots.txt` → sin `Disallow: /` (con `INDEXABLE=true` se genera la política A).
    - `https://madypack.com.ar/sitemap.xml` → existe y lista las URLs canónicas.
    - Formulario, sin guardar nada: `POST /api/cotizaciones` con `Sec-Fetch-Site: cross-site` → 403; con datos

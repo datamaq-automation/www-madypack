@@ -11,17 +11,18 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.asistente.controllers.api import crear_router_asistente
 from adapters.asistente.gateways.audio_wav import guardar_wav
-from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
+from application.asistente.gateways.espectro import extraer_mfcc
+from application.asistente.gateways.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha
+from application.asistente.gateways.sintesis import sintetizar_vocal
 from application.asistente.use_cases.conversar import Conversar
-from domain.asistente.espectro import extraer_mfcc
-from domain.asistente.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha
-from domain.asistente.sintesis import sintetizar_vocal
+from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from tests.api.test_asistente import _con_asistente
 from tests.application.fakes import RelojFijo
 from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
+from tests.catalogo.vigente import CATALOGO
 
 
 def _wav_bytes(tmp_path: Path, vocal: str, f0: float = 120.0) -> bytes:
@@ -46,11 +47,13 @@ def _modelo_prueba() -> ClasificadorHMM:
 
 
 def _app_audio(
-    tmp_path: Path, *, umbral: float = 0.65
-) -> tuple[TestClient, BuzonChatwootEnMemoria]:
+    tmp_path: Path, *, umbral: float = 0.65, con_chatwoot: bool = False
+) -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
     app = FastAPI()
-    buzon = BuzonChatwootEnMemoria()
-    conversar = Conversar(RepoEnMemoria(), CotizadorFijo(Decimal("1000")), RelojFijo())
+    buzon = BuzonChatwootMemoriaGateway()
+    conversar = Conversar(
+        RepoEnMemoria(), CotizadorFijo(Decimal("1000")), RelojFijo(), catalogo=CATALOGO
+    )
     textos = {
         "bienvenida": "Hola",
         "preguntar_medida": "¿Qué medida?",
@@ -62,7 +65,7 @@ def _app_audio(
             conversar,
             lambda _r, _t: None,
             textos,
-            chatwoot=buzon,
+            chatwoot=buzon if con_chatwoot else None,
             audio_habilitado=True,
             modelo_audio=_modelo_prueba(),
             umbral_audio=umbral,
@@ -80,7 +83,7 @@ def test_audio_apagado_por_defecto_da_404(tmp_path: Path) -> None:
     assert resp.status_code == 404
 
 
-def test_audio_alta_confianza_avanza_y_deriva_a_chatwoot(tmp_path: Path) -> None:
+def test_audio_alta_confianza_avanza_y_deriva_en_modo_local(tmp_path: Path) -> None:
     cliente, buzon = _app_audio(tmp_path, umbral=0.65)
     id_ = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
 
@@ -96,6 +99,21 @@ def test_audio_alta_confianza_avanza_y_deriva_a_chatwoot(tmp_path: Path) -> None
     )
     assert deriva.status_code == 200
     assert deriva.json()["estado"] == "derivada"
+    # Sin Chatwoot no hay bandeja: el audio no sale del sitio.
+    assert buzon.audios == []
+
+
+def test_audio_en_modo_chatwoot_va_a_la_bandeja_sin_respuesta_del_bot(tmp_path: Path) -> None:
+    """Modo Chatwoot: el audio se reenvía a la bandeja y el bot no responde ni clasifica."""
+    cliente, buzon = _app_audio(tmp_path, con_chatwoot=True)
+    id_ = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
+    resp = cliente.post(
+        f"/api/asistente/conversaciones/{id_}/audio", content=_wav_bytes(tmp_path, "a")
+    )
+    assert resp.status_code == 200
+    assert resp.json()["estado"] == "chatwoot"
+    assert resp.json()["respuesta"]["texto"] == ""
+    assert resp.json()["respuesta"]["opciones"] == []
     assert len(buzon.audios) == 1 and buzon.audios[0][0] == id_
 
 
@@ -134,7 +152,7 @@ def test_adaptador_chatwoot_http_envia_audio_multipart() -> None:
         peticiones.append((req.full_url, cuerpo, req.get_header("Content-type") or ""))
         return 200, b'{"id": 1}'
 
-    adaptador = AdaptadorChatwootHttp("https://chat.ejemplo.test", "inbox-1", transporte=fake_tx)
+    adaptador = ChatwootHttpGateway("https://chat.ejemplo.test", "inbox-1", transporte=fake_tx)
     adaptador.iniciar_conversacion("s1")
     adaptador.enviar_audio("s1", b"RIFFfakewav", "clip.wav")
     assert len(peticiones) == 1

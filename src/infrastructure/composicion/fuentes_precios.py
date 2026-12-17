@@ -24,16 +24,19 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
+from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
 from adapters.costeo.gateways.parametros_yaml import (
     ParametrosInvalidos,
     ruta_desde_entorno,
 )
 from adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
-from adapters.cotizaciones.gateways.precios.precios_xubio import ClienteXubioHttp, PreciosXubio
-from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
-from application.cotizaciones.gateways import FuentePrecios
-from domain.catalogo.services import todas_las_combinaciones
-from domain.catalogo.value_objects import Cantidad
+from adapters.cotizaciones.gateways.precios.precios_xubio import (
+    ClienteXubioHttpGateway,
+    PreciosXubioGateway,
+)
+from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
+from domain.catalogo.value_objects import Cantidad, Catalogo
+from domain.cotizaciones.ports import FuentePreciosGateway
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 
 log = logging.getLogger("composicion")
@@ -43,21 +46,21 @@ POR_DEFECTO = "sin_precios"
 # Cantidad con la que se informa el resumen (la de referencia de la lista de precios).
 CANTIDAD_DE_REFERENCIA = 1000
 
-# Fábrica: recibe el entorno y devuelve una fuente. Puede lanzar ParametrosInvalidos, ValueError
-# u OSError; en ese caso se usa POR_DEFECTO y se registra el motivo.
-Fabrica = Callable[[Mapping[str, str]], FuentePrecios]
+# Fábrica: recibe el entorno y el catálogo, y devuelve una fuente. Puede lanzar ParametrosInvalidos,
+# ValueError u OSError; en ese caso se usa POR_DEFECTO y se registra el motivo.
+Fabrica = Callable[[Mapping[str, str], Catalogo], FuentePreciosGateway]
 
 
 class ConfiguracionInvalida(ValueError):
     """La variable de entorno de fuentes de precios no sirve. Impide arrancar."""
 
 
-def _sin_precios(entorno: Mapping[str, str]) -> FuentePrecios:
-    return SinPrecios()
+def _sin_precios(entorno: Mapping[str, str], catalogo: Catalogo) -> FuentePreciosGateway:
+    return SinPreciosGateway()
 
 
-def _costeador_yaml(entorno: Mapping[str, str]) -> FuentePrecios:
-    return precios_desde_archivo(ruta_desde_entorno(entorno))
+def _costeador_yaml(entorno: Mapping[str, str], catalogo: Catalogo) -> FuentePreciosGateway:
+    return precios_desde_archivo(ruta_desde_entorno(entorno), catalogo)
 
 
 # Variables de la fuente xubio. Van juntas. El token nunca aparece en mensajes ni en logs.
@@ -96,7 +99,7 @@ def _timeout_xubio(entorno: Mapping[str, str]) -> float:
     return valor
 
 
-def _xubio(entorno: Mapping[str, str]) -> FuentePrecios:
+def _xubio(entorno: Mapping[str, str], catalogo: Catalogo) -> FuentePreciosGateway:
     """Precios desde la copia de xubio-api. Configuración inválida: ValueError (la elección cae a
     sin_precios con ese motivo). Ninguna llamada de red al arrancar: la consulta es al cotizar."""
     url = (entorno.get(XUBIO_URL) or "").strip()
@@ -106,7 +109,9 @@ def _xubio(entorno: Mapping[str, str]) -> FuentePrecios:
         raise ValueError("faltan " + " y ".join(faltan) + " (van juntas)")
     validar_url_xubio(url)
     timeout = _timeout_xubio(entorno)
-    return PreciosXubio(ClienteXubioHttp(url, token, timeout=timeout), cargar_correspondencia())
+    return PreciosXubioGateway(
+        ClienteXubioHttpGateway(url, token, timeout=timeout), cargar_correspondencia(catalogo)
+    )
 
 
 REGISTRO: dict[str, Fabrica] = {
@@ -124,14 +129,15 @@ RESERVADAS: dict[str, str] = {
 @dataclass(frozen=True, slots=True)
 class Fuente:
     nombre: str  # la que está activa
-    precios: FuentePrecios
+    precios: FuentePreciosGateway
     solicitada: str  # la que pidió la configuración
+    catalogo: Catalogo
     motivo_de_respaldo: str = ""  # por qué se usa POR_DEFECTO en lugar de la solicitada
 
     def resumen(self) -> dict[str, object]:
         """Lo que puede ver /api/health: nombre, respaldo y cuántas combinaciones tienen precio."""
         cantidad = Cantidad(CANTIDAD_DE_REFERENCIA)
-        combinaciones = list(todas_las_combinaciones())
+        combinaciones = list(self.catalogo.combinaciones())
         con_valor = sum(
             1 for c in combinaciones if self.precios.precio_unitario(c, cantidad) is not None
         )
@@ -148,9 +154,10 @@ class Fuente:
         return datos
 
 
-def elegir(entorno: Mapping[str, str] | None = None) -> Fuente:
+def elegir(entorno: Mapping[str, str] | None = None, catalogo: Catalogo | None = None) -> Fuente:
     """Fuente de precios según el entorno. Lanza ConfiguracionInvalida si el nombre no sirve."""
     env: Mapping[str, str] = os.environ if entorno is None else entorno
+    catalogo = catalogo or YamlCatalogoGateway().cargar()
     solicitada = (env.get(VARIABLE) or POR_DEFECTO).strip()
     if solicitada in RESERVADAS:
         raise ConfiguracionInvalida(
@@ -160,10 +167,12 @@ def elegir(entorno: Mapping[str, str] | None = None) -> Fuente:
         validas = ", ".join(sorted(REGISTRO))
         raise ConfiguracionInvalida(f"{VARIABLE}='{solicitada}' no es válida. Valores: {validas}")
     try:
-        precios = REGISTRO[solicitada](env)
+        precios = REGISTRO[solicitada](env, catalogo)
     except (ParametrosInvalidos, ValueError, OSError) as error:
         # El mensaje de los cargadores nombra el parámetro, nunca su valor.
         motivo = str(error) or type(error).__name__
         log.warning("fuente '%s' no usable, se usa %s: %s", solicitada, POR_DEFECTO, motivo)
-        return Fuente(POR_DEFECTO, REGISTRO[POR_DEFECTO](env), solicitada, motivo)
-    return Fuente(solicitada, precios, solicitada)
+        return Fuente(
+            POR_DEFECTO, REGISTRO[POR_DEFECTO](env, catalogo), solicitada, catalogo, motivo
+        )
+    return Fuente(solicitada, precios, solicitada, catalogo)

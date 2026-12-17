@@ -11,10 +11,15 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
+from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
+from domain.asistente.ports import EstadoChatwoot
 
 log = logging.getLogger("asistente.chatwoot")
 Transporte = Callable[[urllib.request.Request, float], tuple[int, bytes]]
+# Cloudflare (zona de madypack) bloquea el User-Agent por defecto de urllib («Python-urllib/3.x»)
+# con 403 y «error code 1010». Todas las requests del adaptador mandan este User-Agent propio.
+USER_AGENT = "MadyPack-asistente (+https://madypack.com.ar)"
+CABECERAS_BASE = {"User-Agent": USER_AGENT, "Accept": "application/json"}
 
 
 def _transporte_urllib(req: urllib.request.Request, timeout: float) -> tuple[int, bytes]:
@@ -22,16 +27,50 @@ def _transporte_urllib(req: urllib.request.Request, timeout: float) -> tuple[int
         return int(resp.status), resp.read()
 
 
-def verificar_firma_webhook(cuerpo: bytes, firma: str, secreto: str) -> bool:
-    """Valida la firma HMAC-SHA256 del webhook de Chatwoot en tiempo constante."""
-    if not secreto or not firma:
+def verificar_token_webhook(token: str, secreto: str) -> bool:
+    """Compara el token de la URL del webhook con CHATWOOT_WEBHOOK_SECRET, en tiempo constante.
+
+    Chatwoot 4.20.1 firma los webhooks de las bandejas API con el secreto del canal
+    (`channel_api.secret`, sin mostrarlo en la UI) y un timestamp; nuestro receptor no lo
+    usa, así que el secreto viaja en la URL del webhook que se configura en la bandeja.
+    Secreto vacío o token vacío: rechazo.
+    """
+    if not secreto or not token:
         return False
-    limpia = firma.removeprefix("sha256=").strip()
-    esperada = hmac.new(secreto.encode("utf-8"), cuerpo, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(limpia, esperada)
+    return hmac.compare_digest(token.encode("utf-8"), secreto.encode("utf-8"))
 
 
-class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
+# Chatwoot firma cada webhook del Agent Bot con HMAC-SHA256 sobre "<timestamp>.<cuerpo>" y
+# manda X-Chatwoot-Timestamp y X-Chatwoot-Signature: sha256=<hex> (lib/webhooks/trigger.rb:57-61).
+TOLERANCIA_FIRMA_SEG = 300
+
+
+def verificar_firma_agent_bot(
+    cuerpo: bytes,
+    timestamp: str,
+    firma: str,
+    secreto: str,
+    ahora: int,
+    *,
+    tolerancia_seg: int = TOLERANCIA_FIRMA_SEG,
+) -> bool:
+    """Firma del Agent Bot de Chatwoot 4.20.1: HMAC-SHA256 del cuerpo crudo, con ventana de tiempo.
+
+    Sin secreto, sin timestamp o sin firma: rechazo. La comparación es en tiempo constante.
+    """
+    if not secreto or not timestamp or not firma:
+        return False
+    try:
+        instante = int(timestamp)
+    except ValueError:
+        return False
+    if abs(ahora - instante) > tolerancia_seg:
+        return False
+    mac = hmac.new(secreto.encode("utf-8"), f"{timestamp}.".encode() + cuerpo, hashlib.sha256)
+    return hmac.compare_digest(f"sha256={mac.hexdigest()}".encode(), firma.encode("utf-8"))
+
+
+class ChatwootHttpGateway(BuzonChatwootMemoriaGateway):
     """Conecta sesiones anónimas del asistente con la Public Client API de Chatwoot."""
 
     def __init__(
@@ -41,20 +80,20 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
         *,
         transporte: Transporte = _transporte_urllib,
         timeout_seg: float = 5.0,
+        estado: EstadoChatwoot | None = None,
     ) -> None:
-        super().__init__()
+        super().__init__(estado)
         self._base = base_url.rstrip("/")
         self._inbox = inbox_identifier
         self._transporte = transporte
         self._timeout = timeout_seg
-        self._source_por_sesion: dict[str, str] = {}
 
     def _solicitar(self, metodo: str, ruta: str, payload: dict[str, Any]) -> dict[str, Any]:
         url = f"{self._base}/public/api/v1/inboxes/{self._inbox}{ruta}"
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            headers={**CABECERAS_BASE, "Content-Type": "application/json"},
             method=metodo,
         )
         _, cuerpo = self._transporte(req, self._timeout)
@@ -75,16 +114,14 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
         except Exception:
             log.exception("chatwoot: no se pudo iniciar la conversación remota")
             return None
-        self._source_por_sesion[sesion_id] = source_id
-        self.conversaciones[sesion_id] = remota_id
-        self.remota_a_sesion[remota_id] = sesion_id
+        self._estado.vincular(sesion_id, remota_id, source_id)
         return remota_id
 
     def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> None:
         if not contenido:
             return
-        source_id = self._source_por_sesion.get(sesion_id)
-        remota_id = self.conversaciones.get(sesion_id)
+        source_id = self._estado.source_de(sesion_id)
+        remota_id = self._estado.remota_de(sesion_id)
         if not source_id or not remota_id:
             return
         try:
@@ -98,8 +135,8 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
     def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
         if not audio_wav:
             return
-        source_id = self._source_por_sesion.get(sesion_id)
-        remota_id = self.conversaciones.get(sesion_id)
+        source_id = self._estado.source_de(sesion_id)
+        remota_id = self._estado.remota_de(sesion_id)
         if not source_id or not remota_id:
             return
         frontera = "----MadyPackAudioBoundary"
@@ -118,8 +155,8 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
             url,
             data=cuerpo,
             headers={
+                **CABECERAS_BASE,
                 "Content-Type": f"multipart/form-data; boundary={frontera}",
-                "Accept": "application/json",
             },
             method="POST",
         )
@@ -142,10 +179,10 @@ class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
         )
         if not self._base or not self._inbox:
             return
-        source_id = self._source_por_sesion.get(sesion_id)
+        source_id = self._estado.source_de(sesion_id)
         if not source_id:
             self.iniciar_conversacion(sesion_id)
-            source_id = self._source_por_sesion.get(sesion_id)
+            source_id = self._estado.source_de(sesion_id)
         if not source_id:
             return
         payload: dict[str, Any] = {

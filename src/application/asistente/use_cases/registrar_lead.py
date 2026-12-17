@@ -6,12 +6,12 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
-from application.asistente.gateways.cotizador import CotizadorDePedido
-from application.asistente.gateways.reloj import Reloj
 from application.asistente.use_cases.conversar import Turno
 from domain.asistente.entities import Conversacion, con_precio, contacto_recibido, resumen
-from domain.asistente.repositories import RepositorioConversaciones
+from domain.asistente.ports import CotizadorDePedido
+from domain.asistente.repositories import ConversacionesRepository
 from domain.asistente.value_objects import Slots
+from domain.catalogo.ports import RelojGateway
 
 _CAMPOS_CONTACTO = (
     "nombre",
@@ -70,14 +70,14 @@ def _armar_datos(contacto: Mapping[str, str], conv: Conversacion) -> dict[str, s
     return datos
 
 
-class RegistrarLeadAsistente:
+class RegistrarLeadAsistenteUseCase:
     """Registra el lead del chat en `cotizaciones` (con mails) y avanza el estado del bot."""
 
     def __init__(
         self,
-        repositorio: RepositorioConversaciones,
+        repositorio: ConversacionesRepository,
         cotizador: CotizadorDePedido,
-        reloj: Reloj,
+        reloj: RelojGateway,
         registrar_cotizacion: RegistradorCotizacion,
     ) -> None:
         self._repo = repositorio
@@ -85,7 +85,7 @@ class RegistrarLeadAsistente:
         self._reloj = reloj
         self._registrar = registrar_cotizacion
 
-    def ejecutar(
+    def execute(
         self,
         sesion_id: str,
         contacto: Mapping[str, str],

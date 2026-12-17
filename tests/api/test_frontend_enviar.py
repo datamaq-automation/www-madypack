@@ -10,11 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
 from infrastructure.fastapi.app import crear_app
 from infrastructure.fastapi.endurecimiento import MAX_CAMPOS
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
+from tests.catalogo.vigente import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 HTML = (RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8")

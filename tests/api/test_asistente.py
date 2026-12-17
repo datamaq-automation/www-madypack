@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from application.asistente.use_cases.conversar import MAXIMO_MENSAJES
 from tests.api.test_rutas import _ajustes, _cliente
+from tests.catalogo.vigente import CATALOGO
 
 URL = "/api/asistente/conversaciones"
 
@@ -145,14 +146,14 @@ def test_turnstile_al_crear_la_conversacion(
 def test_el_texto_sale_de_textos_yaml_con_el_dato() -> None:
     from fastapi import FastAPI
 
-    from adapters.asistente.controllers.api import crear_router_asistente
     from application.asistente.use_cases.conversar import Conversar
+    from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
     from tests.application.fakes import RelojFijo
     from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
 
     app = FastAPI()
     textos = {"bienvenida": "Hola", "confirmar": "Pedido: {dato}. ¿Va?"}
-    conversar = Conversar(RepoEnMemoria(), CotizadorFijo(None), RelojFijo())
+    conversar = Conversar(RepoEnMemoria(), CotizadorFijo(None), RelojFijo(), catalogo=CATALOGO)
     app.include_router(crear_router_asistente(conversar, lambda _r, _t: None, textos))
     cliente = TestClient(app)
     inicio = cliente.post(URL, json={}).json()

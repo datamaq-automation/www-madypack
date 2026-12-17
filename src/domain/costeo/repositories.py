@@ -17,7 +17,7 @@ from domain.costeo.value_objects import (
 )
 
 
-class PoliticaDeCapacidadNormal(Protocol):
+class CapacidadNormalRepository(Protocol):
     nombre: str
 
     def capacidad(
@@ -25,25 +25,25 @@ class PoliticaDeCapacidadNormal(Protocol):
     ) -> CapacidadNormal | None: ...
 
 
-class ProduccionHistorica(Protocol):
+class ProduccionHistoricaRepository(Protocol):
     def meses(self) -> list[ProduccionMensual]:
         """Historia completa disponible. Lista vacía si no hay datos cargados."""
         ...
 
 
-class FuenteDeGastos(Protocol):
+class GastosRepository(Protocol):
     def renglones(self, desde: date, hasta: date) -> list[RenglonDeGasto]:
         """Renglones del período (ambos extremos incluidos). Lista vacía si no hay datos."""
         ...
 
 
-class FuenteDeGastosFinancieros(Protocol):
+class GastosFinancierosRepository(Protocol):
     def importe_mensual(self, desde: date, hasta: date) -> Decimal | None:
         """Promedio mensual de gastos financieros del período. None = pendiente (sin dato)."""
         ...
 
 
-class ParametrosDeCosteo(Protocol):
+class ParametrosCosteoRepository(Protocol):
     def precio_del_kilo_de_papel(self, color: str) -> Decimal:
         """Precio de un kilo de papel del color dado."""
         ...
@@ -64,7 +64,7 @@ class ParametrosDeCosteo(Protocol):
         ...
 
 
-class ParametrosDeManoDeObra(Protocol):
+class ParametrosManoObraRepository(Protocol):
     """Parámetros de una máquina para la mano de obra por bolsa (SPEC 11, OEE)."""
 
     def costo_hora_variable(self, maquina: str) -> Decimal:
@@ -92,7 +92,7 @@ class ParametrosDeManoDeObra(Protocol):
         ...
 
 
-class ParametrosDePegamento(Protocol):
+class ParametrosPegamentoRepository(Protocol):
     """Pegamento por aplicación (SPEC 11): solapa y fondo; la manija se modela aparte."""
 
     def cobertura_g_m2(self, aplicacion: str) -> Decimal:
@@ -104,13 +104,16 @@ class ParametrosDePegamento(Protocol):
         ...
 
 
-class ParametrosDelCosteador(
-    ParametrosDeCosteo, ParametrosDeManoDeObra, ParametrosDePegamento, Protocol
+class ParametrosCosteadorRepository(
+    ParametrosCosteoRepository,
+    ParametrosManoObraRepository,
+    ParametrosPegamentoRepository,
+    Protocol,
 ):
     """Todo lo que necesita el Costeador; un adaptador de configuración lo implementa entero."""
 
 
-class ParametrosDeCombinacion(Protocol):
+class ParametrosCombinacionRepository(Protocol):
     """Lo que el catálogo no dice y la producción debe dar para costear una combinación."""
 
     def gramaje(self, papel: str) -> int:
@@ -130,7 +133,7 @@ class ParametrosDeCombinacion(Protocol):
         ...
 
 
-class SistemaDeCosto(Protocol):
+class SistemaCostoRepository(Protocol):
     @property
     def nombre(self) -> str: ...
 
@@ -140,7 +143,7 @@ class SistemaDeCosto(Protocol):
     def costo(self, elementos: ElementosDelCosto) -> Decimal | None: ...
 
 
-class RepositorioDeValores(Protocol):
+class ValoresRepository(Protocol):
     def vigente(self, clave: str, fecha: date) -> ValorVigente | None:
         """El valor vigente de la clave en esa fecha, o None si no hay (pendiente)."""
         ...

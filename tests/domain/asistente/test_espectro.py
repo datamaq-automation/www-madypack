@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 
-from domain.asistente.espectro import (
+from application.asistente.gateways.espectro import (
     banco_filtros_mel,
     espectrograma_magnitud,
     extraer_mfcc,
@@ -13,7 +13,7 @@ from domain.asistente.espectro import (
     frecuencia_dominante,
     magnitud_espectro,
 )
-from domain.asistente.habla import generar_tono
+from application.asistente.gateways.habla import generar_tono
 
 
 def test_fft_radix2_y_dft_detectan_frecuencia_de_tono_puro() -> None:

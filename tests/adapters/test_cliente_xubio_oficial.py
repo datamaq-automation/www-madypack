@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from adapters.cotizaciones.gateways.precios.cliente_xubio_oficial import (
-    ClienteXubioOficialHttp,
+    ClienteXubioOficialGateway,
     traducir_lista_precio_bean,
 )
 from adapters.cotizaciones.gateways.precios.precios_xubio import ErrorListaPrecios
@@ -49,7 +49,7 @@ def _abrir_que_devuelve(datos: Any, pedidos: list[Any]) -> Any:
 
 def test_traduce_el_bean_a_la_forma_normalizada_y_descarta_lo_invalido() -> None:
     pedidos: list[Any] = []
-    cliente = ClienteXubioOficialHttp(
+    cliente = ClienteXubioOficialGateway(
         "https://xubio.test", TOKEN, abrir=_abrir_que_devuelve(BEAN, pedidos)
     )
     lista = cliente.lista(9101)
@@ -78,7 +78,7 @@ def test_un_404_es_sin_dato_y_no_precio_cero() -> None:
             pedido.full_url, 404, "no existe", email.message.Message(), None
         )
 
-    cliente = ClienteXubioOficialHttp("https://xubio.test", TOKEN, abrir=abrir_404)
+    cliente = ClienteXubioOficialGateway("https://xubio.test", TOKEN, abrir=abrir_404)
     with pytest.raises(ErrorListaPrecios, match="sin dato"):
         cliente.lista(9101)
 
@@ -87,7 +87,7 @@ def test_el_token_no_aparece_en_el_error_de_red() -> None:
     def abrir_roto(pedido: Any, timeout: float) -> Any:
         raise OSError(f"fallo con {TOKEN}")
 
-    cliente = ClienteXubioOficialHttp("https://xubio.test", TOKEN, abrir=abrir_roto)
+    cliente = ClienteXubioOficialGateway("https://xubio.test", TOKEN, abrir=abrir_roto)
     with pytest.raises(ErrorListaPrecios) as error:
         cliente.lista(9101)
     assert TOKEN not in str(error.value)

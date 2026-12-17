@@ -10,7 +10,8 @@ from typing import cast
 
 import pytest
 
-from application.cotizaciones.dtos import CANALES_ENTRADA, CanalEntrada
+from application.cotizaciones.dtos.cotizacion import CANALES_ENTRADA
+from domain.cotizaciones.entities import CanalEntrada
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.adapters.test_sqlite import _registro
 

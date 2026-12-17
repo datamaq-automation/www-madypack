@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 from domain.catalogo.services import ancho_de_bobina_cm, cutoff_cm, motivos_de_rechazo
-from domain.catalogo.value_objects import FormatoBolsa
+from domain.catalogo.value_objects import FormatoBolsa, LimitesMaquina
 from domain.costeo.entities import (
     COMPLETO_INTEGRAL as COMPLETO_INTEGRAL,
 )
@@ -58,10 +58,10 @@ from domain.costeo.exceptions import (
     CuentaSinMapear,
 )
 from domain.costeo.repositories import (
-    ParametrosDeCosteo,
-    ParametrosDelCosteador,
-    ParametrosDeManoDeObra,
-    ParametrosDePegamento,
+    ParametrosCosteadorRepository,
+    ParametrosCosteoRepository,
+    ParametrosManoObraRepository,
+    ParametrosPegamentoRepository,
 )
 from domain.costeo.value_objects import (
     _CM2_POR_M2,
@@ -191,7 +191,10 @@ def financieros_por_bolsa(
 
 
 def bolsas_buenas_por_hora(
-    maquina: str, bolsas: int, produccion: ParametrosDeManoDeObra, calidad: ParametrosDeCosteo
+    maquina: str,
+    bolsas: int,
+    produccion: ParametrosManoObraRepository,
+    calidad: ParametrosCosteoRepository,
 ) -> Decimal:
     tasa = (
         produccion.velocidad_ideal_por_hora(maquina)
@@ -208,8 +211,8 @@ def _por_bolsa(
     costo_hora: Decimal,
     maquina: str,
     bolsas: int,
-    produccion: ParametrosDeManoDeObra,
-    calidad: ParametrosDeCosteo,
+    produccion: ParametrosManoObraRepository,
+    calidad: ParametrosCosteoRepository,
 ) -> Decimal:
     if bolsas <= 0:
         raise ValueError(f"la tirada debe tener bolsas: {bolsas}")
@@ -219,14 +222,20 @@ def _por_bolsa(
 
 
 def mano_de_obra_variable(
-    maquina: str, bolsas: int, produccion: ParametrosDeManoDeObra, calidad: ParametrosDeCosteo
+    maquina: str,
+    bolsas: int,
+    produccion: ParametrosManoObraRepository,
+    calidad: ParametrosCosteoRepository,
 ) -> Decimal:
     """Mano de obra variable por bolsa buena: entra al costo marginal."""
     return _por_bolsa(produccion.costo_hora_variable(maquina), maquina, bolsas, produccion, calidad)
 
 
 def mano_de_obra_fija_absorbida(
-    maquina: str, bolsas: int, produccion: ParametrosDeManoDeObra, calidad: ParametrosDeCosteo
+    maquina: str,
+    bolsas: int,
+    produccion: ParametrosManoObraRepository,
+    calidad: ParametrosCosteoRepository,
 ) -> Decimal:
     """Mano de obra fija absorbida por bolsa buena: costo estándar, solo informativo."""
     return _por_bolsa(produccion.costo_hora_fijo(maquina), maquina, bolsas, produccion, calidad)
@@ -263,8 +272,9 @@ def papel_comprado_g(formato: FormatoBolsa, ancho_bobina_cm: Decimal, calidad: D
 
 def costo_papel(
     formato: FormatoBolsa,
-    parametros: ParametrosDeCosteo,
+    parametros: ParametrosCosteoRepository,
     bolsas: int,
+    limites: LimitesMaquina,
     ancho_bobina_cm: Decimal | None = None,
 ) -> Decimal:
     """Costo del papel por bolsa buena de una tirada de `bolsas` (define Q).
@@ -272,7 +282,7 @@ def costo_papel(
     Sin ancho de bobina explícito usa la solapa por defecto.
     """
     if ancho_bobina_cm is None:
-        ancho_bobina_cm = ancho_de_bobina_cm(formato, parametros.solapa_cm())
+        ancho_bobina_cm = ancho_de_bobina_cm(formato, parametros.solapa_cm(), limites)
     gramos = papel_comprado_g(formato, ancho_bobina_cm, parametros.calidad(bolsas))
     return gramos / _G_POR_KG * parametros.precio_del_kilo_de_papel(formato.color)
 
@@ -286,14 +296,17 @@ def superficie_encolada_cm2(formato: FormatoBolsa, aplicacion: str, solapa_cm: D
 
 
 def gramos_de_pegamento(
-    formato: FormatoBolsa, aplicacion: str, solapa_cm: Decimal, parametros: ParametrosDePegamento
+    formato: FormatoBolsa,
+    aplicacion: str,
+    solapa_cm: Decimal,
+    parametros: ParametrosPegamentoRepository,
 ) -> Decimal:
     superficie = superficie_encolada_cm2(formato, aplicacion, solapa_cm)
     return superficie / _CM2_POR_M2 * parametros.cobertura_g_m2(aplicacion)
 
 
 def costo_pegamento(
-    formato: FormatoBolsa, solapa_cm: Decimal, parametros: ParametrosDePegamento
+    formato: FormatoBolsa, solapa_cm: Decimal, parametros: ParametrosPegamentoRepository
 ) -> Decimal:
     """Costo del pegamento por bolsa: solapa más fondo."""
     total = Decimal(0)
@@ -304,18 +317,19 @@ def costo_pegamento(
 
 
 class Costeador:
-    def __init__(self, parametros: ParametrosDelCosteador) -> None:
+    def __init__(self, parametros: ParametrosCosteadorRepository, limites: LimitesMaquina) -> None:
         self._p = parametros
+        self._limites = limites
 
     def costear(self, formato: FormatoBolsa, maquina: str, bolsas: int) -> CostoPorBolsa:
-        motivos = motivos_de_rechazo(formato)
+        motivos = motivos_de_rechazo(formato, self._limites)
         if motivos:
             raise ValueError("formato no presupuestable: " + "; ".join(motivos))
         solapa = self._p.solapa_cm()
-        bobina = ancho_de_bobina_cm(formato, solapa)
+        bobina = ancho_de_bobina_cm(formato, solapa, self._limites)
         if bobina > self._p.ancho_maximo_de_bobina_cm():
             raise ValueError(f"ancho de bobina {bobina} cm supera el máximo de la máquina")
-        papel = costo_papel(formato, self._p, bolsas, bobina)
+        papel = costo_papel(formato, self._p, bolsas, self._limites, bobina)
         pegamento = costo_pegamento(formato, solapa, self._p)
         variable_mo = mano_de_obra_variable(maquina, bolsas, self._p, self._p)
         fija = mano_de_obra_fija_absorbida(maquina, bolsas, self._p, self._p)

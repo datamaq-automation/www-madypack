@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Adaptadores de ReferenciaDeMercado: manual (respaldo) y automático (fuentes inyectadas).
 
-- ReferenciaManual: bandas cargadas a mano por el dueño. Es el respaldo.
-- ReferenciaAutomatica: lee observaciones de fuentes inyectadas (funciones que devuelven filas).
+- ReferenciaManualGateway: bandas cargadas a mano por el dueño. Es el respaldo.
+- ReferenciaAutomaticaGateway: lee observaciones de fuentes inyectadas (funciones que devuelven
+  filas).
   Por defecto no hay fuente: no se llama a nadie. Cada fila se normaliza; las que no sirven se
   descartan. Una fuente que falla se omite y se registra solo el tipo de error.
 
@@ -30,7 +31,7 @@ log = logging.getLogger(__name__)
 Fuente = Callable[[], Iterable[Mapping[str, Any]]]
 
 
-class ReferenciaManual:
+class ReferenciaManualGateway:
     def __init__(self, bandas: Mapping[Clave, BandaDeReferencia]) -> None:
         self._bandas = dict(bandas)
 
@@ -55,7 +56,7 @@ def normalizar_fila(fila: Mapping[str, Any], fuente: str, fecha: date) -> Observ
     return Observacion(clave=clave, precio=precio, fuente=fuente, fecha=fecha)
 
 
-class ReferenciaAutomatica:
+class ReferenciaAutomaticaGateway:
     def __init__(
         self, fuentes: Sequence[tuple[str, Fuente]] = (), minimo_muestra: int = MINIMO_MUESTRA
     ):

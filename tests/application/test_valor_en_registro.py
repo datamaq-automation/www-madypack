@@ -6,20 +6,22 @@ from decimal import Decimal
 
 import pytest
 
-from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
+from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
-    RegistrarCotizacion,
+    RegistrarCotizacionUseCase,
 )
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Combinacion, Medida
+from domain.catalogo.value_objects import Combinacion
+from domain.cotizaciones.entities import CANAL_FORMULARIO
 from tests.application.fakes import (
     PreciosFalsos,
     RelojFijo,
     RepositorioEnMemoria,
     hash_ip_de_prueba,
 )
+from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 DATOS: dict[str, str] = {
     "nombre": "Ana Ficticia",
@@ -34,7 +36,7 @@ DATOS: dict[str, str] = {
     "mensaje": "Entrega en Pilar",
     "novedades": "Sí",
 }
-COMBINACION = Combinacion(PAPELES[1], MANIJAS[1], Medida(MEDIDAS[1]), LOGOS[1])
+COMBINACION = CATALOGO.combinacion(PAPELES[1], MANIJAS[1], MEDIDAS[1], LOGOS[1])
 POLITICA = Politica(
     limite_por_hora=5,
     tiempo_minimo_ms=3000,
@@ -54,22 +56,17 @@ class PreciosRotos:
         raise RuntimeError("fallo con ana@ejemplo.test adentro")
 
 
-def _caso(repo: RepositorioEnMemoria, precios: object | None) -> RegistrarCotizacion:
+def _caso(repo: RepositorioEnMemoria, precios: object | None) -> RegistrarCotizacionUseCase:
     estimador = (
         None
         if precios is None
-        else EstimarValorConversion(
-            {CANAL_FORMULARIO: EstrategiaFormulario()},
+        else EstimarValorConversionUseCase(
+            {CANAL_FORMULARIO: EstrategiaFormularioGateway()},
             precios,  # type: ignore[arg-type]
         )
     )
-    return RegistrarCotizacion(
-        repo,
-        None,
-        RelojFijo(),
-        hash_ip_de_prueba,
-        POLITICA,
-        estimador=estimador,
+    return RegistrarCotizacionUseCase(
+        repo, None, RelojFijo(), hash_ip_de_prueba, POLITICA, estimador=estimador, catalogo=CATALOGO
     )
 
 
@@ -81,7 +78,7 @@ def test_guarda_el_valor_con_la_fuente_falsa() -> None:
     repo = RepositorioEnMemoria()
     precios = PreciosFalsos({COMBINACION: Decimal("100")})
 
-    resultado = _caso(repo, precios).ejecutar(_entrada())
+    resultado = _caso(repo, precios).execute(_entrada())
 
     assert resultado.ok
     (guardado,) = repo.registros.values()
@@ -91,7 +88,7 @@ def test_guarda_el_valor_con_la_fuente_falsa() -> None:
 def test_sin_estimador_la_cotizacion_se_guarda_sin_valor() -> None:
     repo = RepositorioEnMemoria()
 
-    resultado = _caso(repo, None).ejecutar(_entrada())
+    resultado = _caso(repo, None).execute(_entrada())
 
     assert resultado.ok
     (guardado,) = repo.registros.values()
@@ -104,7 +101,7 @@ def test_una_excepcion_en_la_fuente_igual_guarda_y_no_filtra_datos(
     repo = RepositorioEnMemoria()
 
     with caplog.at_level(logging.WARNING):
-        resultado = _caso(repo, PreciosRotos()).ejecutar(_entrada())
+        resultado = _caso(repo, PreciosRotos()).execute(_entrada())
 
     assert resultado.ok
     (guardado,) = repo.registros.values()
@@ -115,8 +112,8 @@ def test_una_excepcion_en_la_fuente_igual_guarda_y_no_filtra_datos(
 
 def test_la_repeticion_no_recalcula_el_valor_guardado() -> None:
     repo = RepositorioEnMemoria()
-    primera = _caso(repo, PreciosFalsos({COMBINACION: Decimal("100")})).ejecutar(_entrada())
-    segunda = _caso(repo, PreciosFalsos({COMBINACION: Decimal("500")})).ejecutar(_entrada())
+    primera = _caso(repo, PreciosFalsos({COMBINACION: Decimal("100")})).execute(_entrada())
+    segunda = _caso(repo, PreciosFalsos({COMBINACION: Decimal("500")})).execute(_entrada())
 
     assert primera.id == segunda.id
     (guardado,) = repo.registros.values()
@@ -136,7 +133,7 @@ def test_bolsa_incompleta_registra_causa_en_info_sin_warning_ni_datos_personales
     entrada = Entrada(datos=datos_incompletos, ip="203.0.113.7", tiempo_relleno_ms=5000)
 
     with caplog.at_level(logging.INFO):
-        resultado = _caso(repo, PreciosFalsos({COMBINACION: Decimal("100")})).ejecutar(entrada)
+        resultado = _caso(repo, PreciosFalsos({COMBINACION: Decimal("100")})).execute(entrada)
 
     assert resultado.ok
     (guardado,) = repo.registros.values()

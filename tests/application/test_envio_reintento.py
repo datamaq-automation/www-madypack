@@ -6,11 +6,12 @@ from __future__ import annotations
 
 import logging
 
-from application.cotizaciones.gateways import ErrorDeEnvio
 from application.cotizaciones.use_cases.envio_mails import INTENTOS_MAIL
-from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacion
+from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
+from domain.cotizaciones.exceptions import ErrorDeEnvio
 from tests.application.fakes import RelojFijo, RepositorioEnMemoria, hash_ip_de_prueba
 from tests.application.test_registrar import _entrada, _politica
+from tests.catalogo.vigente import CATALOGO
 
 
 class CorreoQueFallaUnaVez:
@@ -37,8 +38,10 @@ class CorreoQueFallaSiempre:
 def test_reintenta_el_mail_a_madypack_y_se_envia() -> None:
     repo = RepositorioEnMemoria()
     correo = CorreoQueFallaUnaVez()
-    caso = RegistrarCotizacion(repo, correo, RelojFijo(), hash_ip_de_prueba, _politica())
-    resultado = caso.ejecutar(_entrada())
+    caso = RegistrarCotizacionUseCase(
+        repo, correo, RelojFijo(), hash_ip_de_prueba, _politica(), catalogo=CATALOGO
+    )
+    resultado = caso.execute(_entrada())
     assert resultado.ok and resultado.codigo == 200
     registro = next(iter(repo.registros.values()))
     assert registro.estado_mail == "enviado"
@@ -53,9 +56,11 @@ def test_tras_los_intentos_queda_pendiente_y_se_registra_con_el_id(
     assert isinstance(caplog, pytest.LogCaptureFixture)
     repo = RepositorioEnMemoria()
     correo = CorreoQueFallaSiempre()
-    caso = RegistrarCotizacion(repo, correo, RelojFijo(), hash_ip_de_prueba, _politica())
+    caso = RegistrarCotizacionUseCase(
+        repo, correo, RelojFijo(), hash_ip_de_prueba, _politica(), catalogo=CATALOGO
+    )
     with caplog.at_level(logging.ERROR, logger="cotizaciones"):
-        resultado = caso.ejecutar(_entrada())
+        resultado = caso.execute(_entrada())
     assert resultado.ok and resultado.codigo == 200
     registro = next(iter(repo.registros.values()))
     assert registro.estado_mail == "pendiente"

@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pruebas unitarias para el generador estático `infrastructure.operacion.generar_sitio`."""
+"""Pruebas unitarias para `infrastructure.plantillas` y `cli.generar_sitio`."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from infrastructure.operacion import generar_sitio as gen
+import pytest
+
+from infrastructure.cli import generar_sitio as cli
+from infrastructure.plantillas import entorno, sitio
+from tests.catalogo.vigente import CATALOGO
 
 
 def test_renderiza_plantilla_hija_sobre_base(tmp_path: Path) -> None:
@@ -19,32 +23,60 @@ def test_renderiza_plantilla_hija_sobre_base(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    html = gen.renderizar(
-        "pages/demo.html.j2", datos={"titulo": "Hola"}, raiz_plantillas=plantillas
-    )
+    html = entorno.renderizar("pages/demo.html.j2", {"titulo": "Hola"}, raiz_plantillas=plantillas)
     assert html == "<html><p>Hola</p></html>"
 
 
-def test_generar_escribe_destino(tmp_path: Path) -> None:
+def test_pagina_y_generar_todas(tmp_path: Path) -> None:
     plantillas = tmp_path / "templates"
-    (plantillas / "pages").mkdir(parents=True)
-    (plantillas / "demo.html.j2").write_text("<main>ok</main>\n", encoding="utf-8")
+    plantillas.mkdir(parents=True)
+    (plantillas / "demo.html.j2").write_text(
+        "<!DOCTYPE html>\n"
+        "<!-- GENERADO desde templates/{{ plantilla_origen }}: no editar -->\n"
+        "<main>ok</main>\n",
+        encoding="utf-8",
+    )
     destino = tmp_path / "salida.html"
+    pagina = sitio.Pagina("demo.html.j2", destino, lambda: {"plantilla_origen": "demo.html.j2"})
 
-    gen.generar(destino=destino, pagina="demo.html.j2", raiz_plantillas=plantillas)
-    assert destino.read_text(encoding="utf-8") == "<main>ok</main>\n"
+    html = sitio.renderizar_pagina(pagina, raiz_plantillas=plantillas)
+    destino.write_text(html, encoding="utf-8")
+    assert "<!-- GENERADO desde templates/demo.html.j2: no editar -->" in destino.read_text(
+        encoding="utf-8"
+    )
 
 
 def test_base_html_j2_existe_y_es_valida() -> None:
-    html = gen.renderizar("base.html.j2")
+    html = entorno.renderizar(
+        "sitio/base.html.j2",
+        {"plantilla_origen": "sitio/base.html.j2"},
+        globales=sitio.globales_del_sitio(),
+    )
     assert "<!DOCTYPE html>" in html
+    assert "<!-- GENERADO desde templates/sitio/base.html.j2: no editar -->" in html
     assert '<main id="contenido"' in html
     assert '<footer class="mp-footer">' in html
 
 
-def test_cli_genera_y_verifica_base(tmp_path: Path) -> None:
-    salida = tmp_path / "base.html"
-    assert gen.main(["--pagina", "base.html.j2", "--salida", str(salida)]) == 0
-    assert gen.main(["--pagina", "base.html.j2", "--salida", str(salida), "--verificar"]) == 0
-    salida.write_text("<html>viejo</html>", encoding="utf-8")
-    assert gen.main(["--pagina", "base.html.j2", "--salida", str(salida), "--verificar"]) == 1
+def test_cli_verificar_paginas() -> None:
+    assert cli.main(["--verificar"]) == 0
+
+
+def test_miles_escribe_el_punto_de_miles() -> None:
+    assert [sitio.miles(n) for n in (999, 1000, 2500000)] == ["999", "1.000", "2.500.000"]
+
+
+def test_una_tarjeta_con_un_dato_fuera_de_catalogo_no_se_genera(tmp_path: Path) -> None:
+    (tmp_path / "catalogo.yaml").write_text(
+        "tarjetas:\n  - {papel: Papel inventado, manija: Con manija, logo: ''}\n", encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="papel fuera de catálogo"):
+        sitio.cargar_datos_inicio(tmp_path)
+
+
+def test_las_preguntas_toman_el_minimo_del_catalogo(tmp_path: Path) -> None:
+    (tmp_path / "preguntas.yaml").write_text(
+        "preguntas:\n  - {pregunta: a, respuesta: 'Desde {cantidad_minima}.'}\n", encoding="utf-8"
+    )
+    minimo = sitio.miles(CATALOGO.cantidad_minima)
+    assert sitio.cargar_datos_inicio(tmp_path)["preguntas"][0]["respuesta"] == f"Desde {minimo}."

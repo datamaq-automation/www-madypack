@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Application API de Chatwoot para responder como Agent Bot (T6b)."""
+
+from __future__ import annotations
+
+import json
+import logging
+import urllib.request
+
+from adapters.asistente.gateways.chatwoot_http import (
+    CABECERAS_BASE,
+    Transporte,
+    _transporte_urllib,
+)
+
+log = logging.getLogger("asistente.agent_bot")
+
+
+class AgentBotHttpGateway:
+    """Publica mensajes de salida con el access token del bot (api_access_token).
+
+    Chatwoot 4.20.1: el encabezado legado `api_access_token` lo lee AccessTokenAuthHelper
+    (app/controllers/concerns/access_token_auth_helper.rb:18-20); el bot entra con
+    `allowed_current_user_type?` (…:48-52) y solo a los endpoints de BOT_ACCESSIBLE_ENDPOINTS
+    (…:2-5), que incluye `conversations/messages#create`.
+    """
+
+    def __init__(
+        self,
+        base_url: str,
+        cuenta_id: str,
+        token: str,
+        *,
+        transporte: Transporte = _transporte_urllib,
+        timeout_seg: float = 5.0,
+    ) -> None:
+        self._base = base_url.rstrip("/")
+        self._cuenta = cuenta_id
+        self._token = token
+        self._transporte = transporte
+        self._timeout = timeout_seg
+
+    def etiquetar(self, conversacion_remota_id: str, etiqueta: str) -> None:
+        """POST .../conversations/{id}/labels (config/routes.rb:219, label_concern.rb:2-4)."""
+        url = (
+            f"{self._base}/api/v1/accounts/{self._cuenta}"
+            f"/conversations/{conversacion_remota_id}/labels"
+        )
+        cuerpo = json.dumps({"labels": [etiqueta]}).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=cuerpo,
+            headers={
+                **CABECERAS_BASE,
+                "Content-Type": "application/json",
+                "api_access_token": self._token,
+            },
+            method="POST",
+        )
+        try:
+            estado_http, _ = self._transporte(req, self._timeout)
+            log.info(
+                "agent bot: chatwoot http=%s op=etiquetar conversacion=%s",
+                estado_http,
+                conversacion_remota_id,
+            )
+        except Exception:
+            log.exception(
+                "agent bot: no se pudo etiquetar la conversación %s", conversacion_remota_id
+            )
+
+    def leer_etiquetas(self, conversacion_remota_id: str) -> frozenset[str] | None:
+        """GET .../conversations/{id}: el detalle trae `labels` (Chatwoot 4.20.1)."""
+        url = f"{self._base}/api/v1/accounts/{self._cuenta}/conversations/{conversacion_remota_id}"
+        req = urllib.request.Request(
+            url,
+            headers={**CABECERAS_BASE, "api_access_token": self._token},
+            method="GET",
+        )
+        try:
+            estado_http, respuesta = self._transporte(req, self._timeout)
+            log.info(
+                "agent bot: chatwoot http=%s op=leer_etiquetas conversacion=%s",
+                estado_http,
+                conversacion_remota_id,
+            )
+            datos = json.loads(respuesta.decode("utf-8"))
+            return frozenset(str(e) for e in datos.get("labels") or [])
+        except Exception:
+            log.exception(
+                "agent bot: no se pudieron leer las etiquetas de la conversación %s",
+                conversacion_remota_id,
+            )
+            return None
+
+    def responder(self, conversacion_remota_id: str, contenido: str) -> str | None:
+        if not contenido:
+            return None
+        url = (
+            f"{self._base}/api/v1/accounts/{self._cuenta}"
+            f"/conversations/{conversacion_remota_id}/messages"
+        )
+        cuerpo = json.dumps(
+            {"content": contenido, "message_type": "outgoing", "private": False}
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=cuerpo,
+            headers={
+                **CABECERAS_BASE,
+                "Content-Type": "application/json",
+                "api_access_token": self._token,
+            },
+            method="POST",
+        )
+        try:
+            estado_http, respuesta = self._transporte(req, self._timeout)
+            log.info(
+                "agent bot: chatwoot http=%s op=responder conversacion=%s",
+                estado_http,
+                conversacion_remota_id,
+            )
+            datos = json.loads(respuesta.decode("utf-8"))
+            return str(datos["id"])
+        except Exception:
+            log.exception(
+                "agent bot: no se pudo responder en la conversación %s", conversacion_remota_id
+            )
+            return None

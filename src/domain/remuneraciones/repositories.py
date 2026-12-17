@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import Protocol
 
 
-class FuenteDeSalarios(Protocol):
+class SalariosRepository(Protocol):
     """Puerto: el mensual pagado a una categoría en una fecha, con su versión. None si no hay
     dato."""
 

@@ -17,8 +17,8 @@ import pytest
 
 import adapters.costeo as adaptadores
 from adapters.costeo.gateways.config_mysql import conectar, desde_entorno
-from adapters.costeo.gateways.migraciones import aplicar_migraciones
-from adapters.costeo.gateways.repositorio_valores_sql import RepositorioDeValoresSQL
+from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
+from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
 
 PREFIJO = "test-integracion/"
 CARPETA = Path(adaptadores.__file__).parent / "migraciones_sql"

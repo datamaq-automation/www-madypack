@@ -45,17 +45,16 @@ Garantía de `false`: `tests/frontend/test_cta_modos.py` resuelve el HTML con el
 
 ## Entrega del WhatsApp por correo (#477, criterio de #480: opción A)
 - Backend: `ES_WHATSAPP` (booleano: solo `true` o `false` en minúsculas; vacío o ausente = `true`; debe coincidir con `ES_WHATSAPP` del instalador; cualquier otro valor hace fallar el arranque) y `MAIL_WHATSAPP_CONSULTAS` (apagado por defecto).
-- Solo si `ES_WHATSAPP=false` **y** `MAIL_WHATSAPP_CONSULTAS=true`, la consulta de «Escribinos» (`POST /api/consultas`) que pasa el filtro recibe un correo con el enlace de WhatsApp. El filtro de la opción A es lo que el endpoint ya exige: nombre, e-mail válido y mensaje («qué necesita»), más las protecciones de siempre (antispam, tiempo, Turnstile, límites por hora y por dirección). Una consulta inválida no recibe nada.
+- Retirado (#124): la variable `MAIL_WHATSAPP_CONSULTAS` se quitó de `.env.example` porque el backend no la leía y la ruta `POST /api/consultas` ya no existe. Lo que sigue describe el diseño anterior: la consulta de «Escribinos» (`POST /api/consultas`) que pasa el filtro recibe un correo con el enlace de WhatsApp. El filtro de la opción A es lo que el endpoint ya exige: nombre, e-mail válido y mensaje («qué necesita»), más las protecciones de siempre (antispam, tiempo, Turnstile, límites por hora y por dirección). Una consulta inválida no recibe nada.
 - El correo no repite el mensaje ni los datos del cliente. Sale por el mismo carril que la confirmación (`estado_confirmacion`, reintentos y `reenviar_pendientes`, que respeta el interruptor y el canal).
 - Sin cambio con los valores por defecto: a las consultas no se les envía nada; el formulario de cotización conserva su confirmación.
 - Pendiente (frontend, otro PR): campos explícitos «tipo de bolsa» y «cantidad aproximada» en «Escribinos»; hoy esa información viaja en el mensaje.
-- Pendiente del dueño: aprobar el texto del correo («Recibimos tu consulta · MadyPack») antes de encender `MAIL_WHATSAPP_CONSULTAS`.
 
 ## Qué necesita el cliente en «Escribinos» (`ES_WHATSAPP=false`, #480 opción A)
 Con el filtro activo el formulario pide **Tipo de bolsa*** (ayuda «Por ejemplo: kraft con manija, 24 x 32 cm.») y **Cantidad aproximada*** (ayuda «Por ejemplo: 3000 unidades.»), además de nombre, e-mail y mensaje. El backend las valida en `validar_consulta` cuando `ES_WHATSAPP=false` (tipo no vacío; cantidad con al menos un número) y las antepone al mensaje guardado («Tipo de bolsa: …\nCantidad aproximada: …»), sin cambiar el esquema ni el export. Con `false` el formulario no existe en la portada y la API no las exige.
 
-## `POST /api/consultas` solo existe con el filtro activo
-Con `ES_WHATSAPP=true` (el valor por defecto) la ruta de «Escribinos» no se monta y responde 404: el modo actual no suma superficie pública. Con `ES_WHATSAPP=false` funciona como siempre. `/api/cotizaciones` no cambia en ningún modo.
+## `POST /api/consultas` se retiró (#124)
+La ruta se borró en 9c687a0 al eliminar el formulario «Escribinos». Ya no responde en ningún modo (GET ni POST), así que no hay una lectura pública del backend con la que comparar el modo. `/api/cotizaciones` no cambia en ningún modo.
 
 ## Verificación de la coincidencia de las dos variables
-`scripts/verificar-sitio.sh` (y `desplegar-produccion.sh --verificar-despues`) compara, solo con lecturas públicas, lo que publica la página (`ctaFiltro` o `ctaAsistido` en `formulario-config.js`, el inverso de `ES_WHATSAPP`) con lo que responde el backend a `GET /api/consultas` (405 = la ruta existe, `ES_WHATSAPP=false`; 404 = no existe, `false`). Si difieren, falla con el motivo; si el sitio publicado es de un release anterior al filtro, lo informa y no compara. Lógica en `scripts/lib/coherencia-cta.sh`, con tests.
+`scripts/verificar-sitio.sh` (y `desplegar-produccion.sh --verificar-despues`) lee `ctaFiltro` o `ctaAsistido` en `formulario-config.js` (el inverso de `ES_WHATSAPP`) e informa el modo publicado. Como la ruta `GET /api/consultas` ya no existe, no compara con el backend: esa coincidencia queda sin verificar desde afuera. Si el sitio publicado es de un release anterior al filtro, lo informa. Un comodín `__CTA_*__` sin reemplazar sí es falla. Lógica en `scripts/lib/coherencia-cta.sh`, con tests en `tests/deploy/test_coherencia_cta.py`.

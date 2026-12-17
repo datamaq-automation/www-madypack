@@ -10,9 +10,9 @@ from typing import Any
 import pytest
 
 from adapters.costeo.gateways.gastos_xubio import (
-    ClienteAsientosXubio,
+    ClienteAsientosXubioGateway,
     ErrorGastosXubio,
-    NoAutorizado,
+    NoAutorizadoError,
 )
 
 
@@ -36,7 +36,7 @@ def _http(codigo: int, cuerpo: str = "{}") -> urllib.error.HTTPError:
     )
 
 
-def _cliente(respuesta: Any) -> tuple[ClienteAsientosXubio, list[str]]:
+def _cliente(respuesta: Any) -> tuple[ClienteAsientosXubioGateway, list[str]]:
     urls: list[str] = []
 
     def abrir(pedido: Any, timeout: float) -> Any:
@@ -45,7 +45,7 @@ def _cliente(respuesta: Any) -> tuple[ClienteAsientosXubio, list[str]]:
             raise respuesta
         return _Respuesta(respuesta)
 
-    return ClienteAsientosXubio("http://replica.local", "token-prueba", abrir=abrir), urls
+    return ClienteAsientosXubioGateway("http://replica.local", "token-prueba", abrir=abrir), urls
 
 
 def test_la_ruta_usa_el_id_aaaamm() -> None:
@@ -68,7 +68,7 @@ def test_un_404_es_sin_dato() -> None:
 
 def test_un_401_es_no_autorizado_sin_mostrar_el_cuerpo() -> None:
     cliente, _ = _cliente(_http(401, '{"codigo":"no_autorizado","mensaje":"secreto"}'))
-    with pytest.raises(NoAutorizado) as info:
+    with pytest.raises(NoAutorizadoError) as info:
         cliente.asiento("202601")
     assert "secreto" not in str(info.value)
 

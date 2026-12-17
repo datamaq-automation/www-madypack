@@ -86,6 +86,7 @@ producción (ver *Estado de producción*).
 | `generate_lead_error` | El envío falló: el servidor rechazó la cotización o no hubo respuesta | `form_name`, `motivo` (`rechazo_servidor` o `error_de_red`) |
 | `click_whatsapp` | Clic en cualquier botón de WhatsApp | `ubicacion` (flotante, o la sección donde está el botón) |
 | `file_download` | Clic en el catálogo PDF | `file_name` (catalogo-madypack.pdf), `content_name` ("Catálogo PDF") |
+| `whatsapp_madybot` | Clic en el enlace de WhatsApp de ventas que MadyBot manda al derivar (con consentimiento) | `motivo` (`precio_con_datos`, `fuera_de_catalogo`, `sin_precio`, `no_entiende`, `pedido_cliente`, o `desconocido`). Solo GA4 y dataLayer; **no es conversión** hasta que marketing la configure en GTM como conversión de Google Ads |
 
 Notas:
 - `form_submit_attempt` y `generate_lead_error` van solo a GA4 y al dataLayer. **No son conversiones**: no se

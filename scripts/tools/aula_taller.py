@@ -16,20 +16,22 @@ RAIZ: Final = Path(__file__).resolve().parents[2]
 if str(RAIZ / "src") not in sys.path:
     sys.path.insert(0, str(RAIZ / "src"))
 
-from adapters.asistente.gateways.audio_wav import AdaptadorAudioWav, guardar_wav  # noqa: E402
-from domain.asistente.espectro import (  # noqa: E402
+from adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav  # noqa: E402
+from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway  # noqa: E402
+from application.asistente.gateways.espectro import (  # noqa: E402
     espectrograma_magnitud,
     extraer_mfcc,
     frecuencia_dominante,
 )
-from domain.asistente.habla import distancia_dtw, generar_tono, pre_enfasis  # noqa: E402
-from domain.asistente.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha  # noqa: E402
-from domain.asistente.ir_booleano import DocumentoIR, IndiceBooleano  # noqa: E402
-from domain.asistente.ir_vectorial import DocumentoVectorial, MotorVectorial  # noqa: E402
-from domain.asistente.ngrams import ClasificadorNGrams  # noqa: E402
-from domain.asistente.pcfg_evaluacion import evaluar_clasificacion  # noqa: E402
-from domain.asistente.sintesis import sintetizar_vocal  # noqa: E402
-from domain.asistente.traza import inspeccionar_mensaje  # noqa: E402
+from application.asistente.gateways.habla import distancia_dtw, generar_tono, pre_enfasis  # noqa: E402
+from application.asistente.gateways.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha  # noqa: E402
+from application.asistente.gateways.ir_booleano import DocumentoIR, IndiceBooleano  # noqa: E402
+from application.asistente.gateways.ir_vectorial import DocumentoVectorial, MotorVectorial  # noqa: E402
+from application.asistente.gateways.ngrams import ClasificadorNGrams  # noqa: E402
+from application.asistente.gateways.pcfg_evaluacion import evaluar_clasificacion  # noqa: E402
+from application.asistente.gateways.sintesis import sintetizar_vocal  # noqa: E402
+from application.asistente.gateways.traza import inspeccionar_mensaje  # noqa: E402
+from domain.asistente.services import Lexico  # noqa: E402
 
 CORPUS_SINTETICO: Final[tuple[tuple[str, str], ...]] = (
     ("quiero 2000 bolsas blancas 22x30 con manija", "cotizar"),
@@ -58,6 +60,7 @@ def ejecutar_inspeccion(texto: str) -> dict[str, object]:
     motor_vec = MotorVectorial.construir([DocumentoVectorial(id_, doc) for id_, doc in _DOCS_IR])
     traza = inspeccionar_mensaje(
         texto,
+        Lexico(YamlCatalogoGateway().cargar()),
         clasificador_ngrams=clasificador,
         indice_booleano=indice_bool,
         motor_vectorial=motor_vec,
@@ -83,7 +86,7 @@ def ejecutar_audio(frecuencia: float, salida_wav: Path) -> dict[str, object]:
     """Genera/modifica un WAV, extrae FFT/MFCC y clasifica con HMM."""
     senal = pre_enfasis(generar_tono(frecuencia, 0.08, frecuencia_muestreo=16000))
     guardar_wav(salida_wav, senal)
-    leida = AdaptadorAudioWav(salida_wav).leer_senal()
+    leida = AudioWavGateway(salida_wav).leer_senal()
     esp = espectrograma_magnitud(leida, tamano_trama=256, salto=128)
     mfcc = extraer_mfcc(leida, tamano_trama=256, salto=128, n_filtros=20, n_coef=13)
     tono_grave = extraer_mfcc(generar_tono(300.0, 0.08), tamano_trama=256, salto=128)
@@ -125,7 +128,7 @@ def _cargar_corpus_wav(carpeta: Path) -> dict[str, list[tuple[tuple[float, ...],
         if not sub.is_dir():
             continue
         muestras = [
-            extraer_mfcc(AdaptadorAudioWav(wav).leer_senal(), tamano_trama=256, salto=128)
+            extraer_mfcc(AudioWavGateway(wav).leer_senal(), tamano_trama=256, salto=128)
             for wav in sorted(sub.glob("*.wav"))
         ]
         if muestras:

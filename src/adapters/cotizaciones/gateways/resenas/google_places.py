@@ -37,7 +37,7 @@ class ErrorPlaces(Exception):
     """No se pudo leer el lugar. El mensaje es solo el tipo de error: sin clave ni URL."""
 
 
-class ClientePlacesHttp:
+class ClientePlacesHttpGateway:
     def __init__(
         self,
         api_key: str,
@@ -71,7 +71,7 @@ class ClientePlacesHttp:
         return datos
 
 
-class ResenasGooglePlaces:
+class ResenasGooglePlacesGateway:
     def __init__(
         self,
         cliente: Any,
@@ -101,7 +101,7 @@ class ResenasGooglePlaces:
             return self._ultima
 
 
-class SinResenas:
+class SinResenasGateway:
     """Sin clave o sin lugar configurados: lista vacía."""
 
     def obtener(self) -> Resenas:

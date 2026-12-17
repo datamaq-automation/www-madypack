@@ -1,0 +1,130 @@
+{% from "sitio/components/opciones.html.j2" import opciones %}<!-- ============================== COTIZACIÓN ============================== -->
+<section class="mp-quote-form" id="cotizar" aria-labelledby="mp-cotizar-title">
+  <div class="mp-quote-form__inner">
+    <p class="mp-eyebrow">Contacto</p>
+    <h2 class="mp-h2" id="mp-cotizar-title">Pedí tu cotización</h2>
+
+    <div class="js-form-area">
+      <p class="mp-quote-form__intro">Completá el formulario y te respondemos a la brevedad.</p>
+
+      <!-- Se envía a enviar.php (en el mismo hosting), que manda el mail a MadyPack.
+           Con JavaScript activo, el envío se hace sin recargar y aparece el mensaje de confirmación. -->
+      <form class="mp-form" id="mp-form" action="/api/cotizaciones" method="post" novalidate>
+        <p class="mp-form__required">*Campos obligatorios</p>
+        <div class="mp-form__grid">
+          <div class="mp-field">
+            <label class="mp-field__label" for="mp-nombre">Nombre y apellido<abbr title="obligatorio" aria-hidden="true">*</abbr></label>
+            <input class="mp-input" id="mp-nombre" name="nombre" type="text" placeholder="Ej: Juan García" autocomplete="name" maxlength="120" required aria-describedby="mp-nombre-error">
+            <span class="mp-field__error" id="mp-nombre-error"></span>
+          </div>
+          <div class="mp-field">
+            <label class="mp-field__label" for="mp-empresa">Empresa</label>
+            <input class="mp-input" id="mp-empresa" name="empresa" type="text" placeholder="Ej: Distribuidora El Sol" autocomplete="organization" maxlength="120">
+          </div>
+          <div class="mp-field">
+            <label class="mp-field__label" for="mp-email">Email<abbr title="obligatorio" aria-hidden="true">*</abbr></label>
+            <input class="mp-input" id="mp-email" name="email" type="email" placeholder="Ej: info@empresa.com" autocomplete="email" maxlength="160" required aria-describedby="mp-email-error">
+            <span class="mp-field__error" id="mp-email-error"></span>
+          </div>
+          <div class="mp-field">
+            <label class="mp-field__label" for="mp-celular">Celular</label>
+            <input class="mp-input" id="mp-celular" name="celular" type="tel" placeholder="Ej: +54 9 11 1234-5678" autocomplete="tel" maxlength="40" aria-describedby="mp-celular-error">
+            <span class="mp-field__error" id="mp-celular-error"></span>
+          </div>
+          <!-- Pedido: una línea por cada tipo de bolsa. La primera sirve de molde para "Agregar otro tipo de bolsa".
+               Las opciones salen de data/catalogo.yaml. -->
+          <fieldset class="mp-order mp-field--full" aria-describedby="mp-order-help">
+            <legend class="mp-order__legend">Tu pedido</legend>
+            <p class="mp-field__help" id="mp-order-help">Sumá una línea por cada tipo de bolsa. Pedido mínimo: {{ miles(catalogo.cantidad_minima) }} unidades en total. Medidas en cm: ancho x fuelle x largo.</p>
+            <ol class="mp-order__list" id="mp-order-list">
+              <li class="mp-line">
+                <fieldset class="mp-line__set">
+                  <legend class="mp-line__title">Bolsa 1</legend>
+                  <div class="mp-line__field">
+                    <label class="mp-field__label" for="mp-l0-papel">Papel</label>
+                    <select class="mp-select" id="mp-l0-papel" name="bolsas[0][papel]">
+{{ opciones(catalogo.papeles) }}                    </select>
+                  </div>
+                  <div class="mp-line__field">
+                    <label class="mp-field__label" for="mp-l0-manija">Manija</label>
+                    <select class="mp-select" id="mp-l0-manija" name="bolsas[0][manija]">
+{{ opciones(catalogo.manijas) }}                    </select>
+                  </div>
+                  <div class="mp-line__field">
+                    <label class="mp-field__label" for="mp-l0-medida">Medida</label>
+                    <select class="mp-select" id="mp-l0-medida" name="bolsas[0][medida]">
+{{ opciones(catalogo.medidas) }}                    </select>
+                  </div>
+                  <div class="mp-line__field">
+                    <label class="mp-field__label" for="mp-l0-logo">Logo</label>
+                    <select class="mp-select" id="mp-l0-logo" name="bolsas[0][logo]">
+{{ opciones(catalogo.logos) }}                    </select>
+                  </div>
+                  <div class="mp-line__field">
+                    <label class="mp-field__label" for="mp-l0-cantidad">Cantidad*</label>
+                    <input class="mp-input" id="mp-l0-cantidad" name="bolsas[0][cantidad]" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej: {{ catalogo.cantidad_minima }}" required aria-describedby="mp-l0-cantidad-error">
+                    <span class="mp-field__error" id="mp-l0-cantidad-error"></span>
+                  </div>
+                  <button class="mp-line__remove" type="button" hidden>Quitar <span class="mp-sr-only">bolsa 1</span></button>
+                </fieldset>
+              </li>
+            </ol>
+            <div class="mp-order__bar">
+              <button class="mp-order__add" id="mp-add-line" type="button"><span aria-hidden="true">+</span> Agregar otro tipo de bolsa</button>
+              <p class="mp-order__total" id="mp-order-total" aria-live="polite"></p>
+            </div>
+          </fieldset>
+          <div class="mp-field mp-field--full">
+            <label class="mp-field__label" for="mp-mensaje">Comentarios</label>
+            <textarea class="mp-input mp-textarea" id="mp-mensaje" name="mensaje" rows="4" maxlength="1000"
+                      placeholder="Ej: logo a 1 color, entrega en Pilar antes del 15/11"
+                      aria-describedby="mp-mensaje-help"></textarea>
+            <span class="mp-field__help" id="mp-mensaje-help">Contanos colores del logo, fecha o lugar de entrega. Hasta 1.000 caracteres.</span>
+          </div>
+        </div>
+
+        <!-- Antispam: un robot completa este campo; una persona no lo ve -->
+        <div class="mp-hp" aria-hidden="true">
+          <label for="mp-web">No completar este campo</label>
+          <input id="mp-web" name="web" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <input type="hidden" name="t" id="mp-t" value="">
+
+        <!-- Consentimiento para comunicaciones comerciales (Ley 25.326, art. 27): opcional, premarcado a pedido de MadyPack; se puede desmarcar -->
+        <div class="mp-consent">
+          <label class="mp-check">
+            <input type="checkbox" name="novedades" value="Sí" checked>
+            <span>Quiero recibir novedades y promociones de MadyPack por e-mail. Puedo desmarcar la casilla o darme de baja cuando quiera.</span>
+          </label>
+          <p class="mp-privacy">Usamos tus datos para responder tu pedido de cotización y, si dejás la casilla marcada, para enviarte novedades. Podés pedir acceso, corrección o eliminación de tus datos escribiendo a <a href="mailto:atencionalcliente@madypack.com.ar">atencionalcliente@madypack.com.ar</a>. Más información en la <a href="politica-de-privacidad.html">política de privacidad</a>.</p>
+        </div>
+
+        <div class="mp-form__footer">
+          <!-- Verificación anti-robots (Cloudflare Turnstile): solo aparece si hay clave configurada -->
+          <div class="mp-verificacion" id="mp-verificacion" hidden></div>
+          <p class="mp-form__status" id="mp-form-status" role="alert"></p>
+          <button class="mp-btn mp-btn--primary" type="submit">Enviar para cotizar</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Mensaje de confirmación: aparece en el lugar del formulario -->
+    <div class="mp-success" id="mp-success" hidden>
+      <span class="mp-success__icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <h3 class="mp-success__title" id="mp-success-title" tabindex="-1">¡Gracias por contactarte!</h3>
+      <p class="mp-success__text">Tu solicitud de cotización fue enviada con éxito. Un asesor de Madypack analizará tu pedido y se pondrá en contacto con vos por e-mail muy pronto. Para consultas urgentes, recordá que podés contactarnos por WhatsApp.</p>
+      <div class="mp-success__actions">
+        <a class="mp-btn mp-btn--primary js-whatsapp" href="https://api.whatsapp.com/send/?phone=541125794649&amp;text=%C2%A1Hola%21%20Estoy%20en%20su%20web%20y%20quiero%20hacerles%20una%20consulta%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F&amp;type=phone_number&amp;app_absent=0&amp;utm_source=web" target="_blank" rel="noopener">
+          Consultar por
+          <img class="mp-btn__icon mp-only-light" src="assets/icons/icon-whatsapp-btn.svg" width="20" height="20" alt="WhatsApp">
+          <img class="mp-btn__icon mp-only-dark" src="assets/icons/icon-whatsapp-btn-dark.svg" width="20" height="20" alt="WhatsApp">
+          <span class="mp-sr-only">(se abre en una pestaña nueva)</span>
+        </a>
+        <button class="mp-btn mp-btn--on-dark" type="button" id="mp-new-quote">Solicitar otra cotización</button>
+      </div>
+    </div>
+  </div>
+</section>
+

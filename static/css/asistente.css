@@ -4,7 +4,7 @@
 .mp-asistente__abrir {
   position: fixed; right: 24px; bottom: 24px; z-index: 41;
   display: grid; place-items: center; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%;
-  background: var(--color-brand-accent); color: #fff; cursor: pointer;
+  background: var(--color-brand-accent); color: var(--neutral-white); cursor: pointer;
   box-shadow: 0 6px 20px rgba(15, 23, 42, .28);
   transition: transform .15s, box-shadow .15s;
 }
@@ -16,13 +16,17 @@
 .mp-asistente [hidden] { display: none; }
 .mp-asistente__panel {
   position: fixed; right: 24px; bottom: 96px; z-index: 41;
-  display: flex; flex-direction: column; gap: 10px;
-  width: min(360px, calc(100vw - 48px)); max-height: min(520px, calc(100vh - 128px)); padding: 16px;
+  display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+  width: min(360px, calc(100vw - 48px));
+  /* Alto propio (no solo máximo): las áreas de adentro reparten un alto definido. */
+  height: min(560px, calc(100vh - var(--header-h) - 112px));
+  height: min(560px, calc(100dvh - var(--header-h) - 112px));
+  padding: 16px;
   background: var(--color-surface-elevated); color: var(--color-text-primary);
   border: 1px solid var(--color-border-default); border-radius: var(--radius-12);
   box-shadow: 0 10px 30px rgba(15, 23, 42, .25);
 }
-.mp-asistente__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--color-border-default); }
+.mp-asistente__head { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--color-border-default); }
 .mp-asistente__titulo { font-size: 15px; font-weight: 700; color: var(--color-text-brand); }
 .mp-asistente__cerrar {
   display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
@@ -34,15 +38,17 @@
   .mp-asistente__panel { right: 16px; bottom: 84px; width: calc(100vw - 32px); }
   .has-consent-banner .mp-asistente__abrir { bottom: calc(var(--consent-h, 0px) + 16px); }
 }
-.mp-asistente__mensajes { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.mp-asistente__mensajes { display: flex; flex: 1 1 auto; min-height: 120px; flex-direction: column; gap: 8px; overflow-y: auto; }
 .mp-asistente__burbuja { margin: 0; padding: 8px 12px; border-radius: var(--radius-12); max-width: 85%; overflow-wrap: anywhere; }
 .mp-asistente__burbuja--asistente { align-self: flex-start; background: color-mix(in srgb, var(--color-brand-accent) 10%, transparent); }
 .mp-asistente__burbuja--cliente { align-self: flex-end; border: 1px solid var(--color-border-default); }
-.mp-asistente__opciones { display: flex; flex-wrap: wrap; gap: 6px; }
-.mp-asistente__form { display: flex; gap: 8px; }
+.mp-asistente__opciones { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 6px; max-height: min(200px, 35vh); overflow-y: auto; }
+.mp-asistente__form { display: flex; flex-shrink: 0; gap: 8px; }
 .mp-asistente__form input { flex: 1; min-width: 0; }
 .mp-asistente__audio-btn, .mp-asistente__mic-btn { padding: 8px 10px; font-size: 0.85rem; }
-.mp-asistente__mic-btn.is-recording { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+.mp-asistente__mic-btn { display: inline-flex; align-items: center; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mp-asistente__mic-tiempo { min-width: 2.2em; font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+.mp-asistente__mic-btn.is-recording { background: var(--color-danger); color: var(--neutral-white); border-color: var(--color-danger); }
 .mp-asistente__audio-player { max-width: 100%; height: 34px; display: block; }
 .mp-asistente__contacto {
   display: flex;
@@ -51,18 +57,18 @@
   width: 100%;
   padding: 0.55rem;
   border-radius: 12px;
-  border: 1px solid var(--mp-border, #d8d4cc);
-  background: var(--mp-surface, #fff);
+  border: 1px solid var(--mp-border, var(--color-input-border-fallback));
+  background: var(--mp-surface, var(--neutral-white));
 }
 .mp-asistente__contacto input {
   width: 100%;
   padding: 0.45rem 0.65rem;
-  border: 1px solid var(--mp-border, #d8d4cc);
+  border: 1px solid var(--mp-border, var(--color-input-border-fallback));
   border-radius: 8px;
   font-size: 0.85rem;
 }
 .mp-asistente__contacto-error {
   margin: 0;
-  color: #b42318;
+  color: var(--color-danger-text);
   font-size: 0.78rem;
 }

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Lectura de productos por GET /API/1.1/ProductoVentaBean (ProductosPort).
+"""Lectura de productos por GET /API/1.1/ProductoVentaBean (ProductosRepository).
 
 La réplica devuelve arreglo (desvío, #149) y no filtra: el código se filtra en cliente.
 Tolera objeto o arreglo. Un 401 da mensaje claro sin token.
@@ -22,7 +22,7 @@ class ErrorProductosXubio(RuntimeError):
     """La lectura de productos falló. Nunca muestra el token ni el cuerpo."""
 
 
-class ProductosXubioHttp:
+class ProductosXubioGateway:
     def __init__(
         self,
         base_url: str,

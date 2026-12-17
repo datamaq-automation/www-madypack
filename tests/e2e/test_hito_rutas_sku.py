@@ -8,17 +8,18 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 
-from adapters.costeo.gateways.repositorio_rutas import RepositorioDeRutas
-from adapters.costeo.gateways.repositorio_valores_memoria import (
-    RepositorioDeValoresEnMemoria,
-)
 from application.costeo.use_cases.ruta_de_combinacion import costo_de_bolsa_por_ruta
-from domain.catalogo.value_objects import Combinacion, Medida
+from domain.catalogo.value_objects import Combinacion
 from domain.costeo.services import costo_de_variante
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 from domain.precios.events import DatosDeLista, construir_lista_intercambio
 from domain.precios.services import sku_de_combinacion
 from domain.precios.value_objects import Sku
+from infrastructure.mysql.repositories.repositorio_rutas import RepositorioDeRutas
+from infrastructure.mysql.repositories.repositorio_valores_memoria import (
+    RepositorioDeValoresEnMemoria,
+)
+from tests.catalogo.vigente import CATALOGO
 
 AHORA = datetime(2026, 11, 29, 12)
 FECHA = date(2026, 12, 1)
@@ -27,7 +28,7 @@ MEDIDA = "12,5 x 8 x 19 cm"
 
 
 def _combinacion(manija: str, logo: str) -> Combinacion:
-    return Combinacion(PAPEL, manija, Medida(MEDIDA), logo)
+    return CATALOGO.combinacion(PAPEL, manija, MEDIDA, logo)
 
 
 def test_la_ruta_por_defecto_da_el_costo_de_la_bolsa() -> None:

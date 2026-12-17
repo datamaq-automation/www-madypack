@@ -14,32 +14,37 @@ from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
-from adapters.cotizaciones.gateways.correo.smtp import CorreoSMTP
+from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
+from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
+from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
 from adapters.cotizaciones.gateways.resenas.google_places import (
-    ClientePlacesHttp,
-    ResenasGooglePlaces,
-    SinResenas,
+    ClientePlacesHttpGateway,
+    ResenasGooglePlacesGateway,
+    SinResenasGateway,
 )
-from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
-from application.cotizaciones.dtos import Registro
-from application.cotizaciones.gateways import (
-    ConfiguracionDePrecios,
-    Correo,
-    Despachador,
-    FuenteResenas,
-    Reloj,
-    RepositorioCotizaciones,
-    VerificadorHumano,
+from adapters.cotizaciones.gateways.verificacion.turnstile import TurnstileHttpGateway
+from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    Politica,
+    RegistrarCotizacionUseCase,
 )
-from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
-from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
+from domain.catalogo.ports import RelojGateway
+from domain.catalogo.value_objects import Catalogo
+from domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
+from domain.cotizaciones.ports import (
+    ConfiguracionDePreciosGateway,
+    CorreoGateway,
+    DespachadorGateway,
+    FuenteResenasGateway,
+    TurnstileGateway,
+)
+from domain.cotizaciones.repositories import CotizacionesRepository
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
 from infrastructure.fastapi.despachador import DespachadorEnHilos
@@ -52,6 +57,7 @@ from infrastructure.fastapi.ip_cliente import IpConfig, parsear_redes
 from infrastructure.fastapi.routers.cotizaciones import crear_router
 from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.operacion.version import commit_desplegado
+from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
 from infrastructure.settings.logger import configurar_logging
 from infrastructure.sqlite.sqlite import RepositorioSQLite
@@ -77,10 +83,10 @@ def _secreto(ajustes: Ajustes) -> bytes:
     return secrets.token_bytes(32)
 
 
-def construir_correo(ajustes: Ajustes) -> Correo | None:
+def construir_correo(ajustes: Ajustes) -> CorreoGateway | None:
     if not ajustes.mail_habilitado:
         return None
-    return CorreoSMTP(
+    return CorreoSmtpGateway(
         host=ajustes.smtp_host,
         puerto=ajustes.smtp_puerto,
         remitente=ajustes.mail_remitente,
@@ -90,31 +96,31 @@ def construir_correo(ajustes: Ajustes) -> Correo | None:
     )
 
 
-def construir_fuente_resenas(ajustes: Ajustes) -> FuenteResenas:
-    """Google Places si hay clave y lugar; si no, o si el lugar no sirve, SinResenas.
+def construir_fuente_resenas(ajustes: Ajustes) -> FuenteResenasGateway:
+    """Google Places si hay clave y lugar; si no, o si el lugar no sirve, SinResenasGateway.
 
     Nunca impide arrancar: sin reseñas el front sigue sin la sección.
     """
     if not ajustes.google_place_id:
-        return SinResenas()
+        return SinResenasGateway()
     try:
-        cliente = ClientePlacesHttp(
+        cliente = ClientePlacesHttpGateway(
             ajustes.google_places_api_key.get_secret_value(),
             ajustes.google_place_id,
             timeout=ajustes.google_places_timeout_seg,
         )
     except ValueError:
-        log.error("GOOGLE_PLACE_ID inválido: se usa SinResenas")
-        return SinResenas()
-    return ResenasGooglePlaces(cliente)
+        log.error("GOOGLE_PLACE_ID inválido: se usa SinResenasGateway")
+        return SinResenasGateway()
+    return ResenasGooglePlacesGateway(cliente)
 
 
-def construir_verificador(ajustes: Ajustes) -> VerificadorHumano | None:
+def construir_verificador(ajustes: Ajustes) -> TurnstileGateway | None:
     """Turnstile si hay TURNSTILE_SECRET; sin él, None y el token no se exige."""
     secreto = ajustes.turnstile_secret.get_secret_value()
     if not secreto:
         return None
-    return VerificadorTurnstile(secreto, timeout=ajustes.turnstile_timeout_seg)
+    return TurnstileHttpGateway(secreto, timeout=ajustes.turnstile_timeout_seg)
 
 
 async def _error_interno(request: Request, exc: Exception) -> Response:
@@ -126,7 +132,9 @@ async def _error_interno(request: Request, exc: Exception) -> Response:
 
 
 @asynccontextmanager
-async def _ciclo_de_vida(_app: FastAPI, despachador: Despachador | None) -> AsyncIterator[None]:
+async def _ciclo_de_vida(
+    _app: FastAPI, despachador: DespachadorGateway | None
+) -> AsyncIterator[None]:
     """Al apagar se espera a los envíos en curso (#179). Lo que no alcanza queda pendiente."""
     yield
     if isinstance(despachador, DespachadorEnHilos):
@@ -142,33 +150,38 @@ def _ip_config(ajustes: Ajustes) -> IpConfig:
 
 def _config_publica(ajustes: Ajustes) -> dict[str, object]:
     return {
-        "asistente_websocket": ajustes.asistente_websocket_habilitado,
         "chatwoot_activo": bool(ajustes.chatwoot_url and ajustes.chatwoot_inbox_id),
+        # «chatwoot»: el sitio no responde solo, atiende un operador. «local»: responde MadyBot.
+        "modo_asistente": "chatwoot"
+        if (ajustes.chatwoot_url and ajustes.chatwoot_inbox_id)
+        else "local",
         "audio_habilitado": bool(ajustes.asistente_audio_modelo_ruta),
     }
 
 
-def _verificador_db(repo: RepositorioCotizaciones) -> Callable[[], bool] | None:
+def _verificador_db(repo: CotizacionesRepository) -> Callable[[], bool] | None:
     return partial(sqlite_disponible, repo._ruta) if isinstance(repo, RepositorioSQLite) else None
 
 
 def crear_app(
     ajustes: Ajustes,
     *,
-    repositorio: RepositorioCotizaciones | None = None,
-    correo: Correo | None = None,
-    reloj: Reloj | None = None,
-    fuente_precios: ConfiguracionDePrecios | None = None,
-    despachador: Despachador | None = None,
+    repositorio: CotizacionesRepository | None = None,
+    correo: CorreoGateway | None = None,
+    reloj: RelojGateway | None = None,
+    fuente_precios: ConfiguracionDePreciosGateway | None = None,
+    despachador: DespachadorGateway | None = None,
+    catalogo: Catalogo | None = None,
 ) -> FastAPI:
     """`fuente_precios` la arma la raíz de composición (`infrastructure.composicion`). Sin ella, los
-    valores de las cotizaciones quedan null (SinPrecios), como en las pruebas."""
+    valores de las cotizaciones quedan null (SinPreciosGateway), como en las pruebas."""
     repo = repositorio or RepositorioSQLite(
         ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
     )
-    fuente = fuente_precios or SinConfiguracion()
+    catalogo = catalogo or YamlCatalogoGateway().cargar()
+    fuente = fuente_precios or SinConfiguracion(catalogo)
     reloj = reloj or RelojSistema()
-    caso = _caso(ajustes, repo, correo, reloj, fuente, despachador)
+    caso = _caso(ajustes, repo, correo, reloj, fuente, catalogo, despachador)
 
     app = FastAPI(
         title="MadyPack · cotizaciones",
@@ -184,27 +197,16 @@ def crear_app(
             caso,
             ip_config=ip_config,
             commit=commit,
+            catalogo=catalogo,
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
-            clics=ContarClicWhatsapp(repo, reloj),
+            clics=ContarClicWhatsappUseCase(repo, reloj),
             configuracion=_config_publica(ajustes),
             verificar_db=_verificador_db(repo),
         )
     )
     if ajustes.es_whatsapp is False:
-        modulo_asistente = importlib.import_module("infrastructure.composicion.asistente")
-        app.include_router(
-            modulo_asistente.router_asistente(
-                ajustes,
-                repo,
-                reloj,
-                fuente.precios,
-                crear_hash_ip(_secreto(ajustes)),
-                construir_verificador(ajustes),
-                ip_config,
-                registrar_cotizacion=caso,
-            )
-        )
+        app.include_router(_router_asistente(ajustes, repo, reloj, fuente, catalogo, caso))
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
@@ -212,6 +214,29 @@ def crear_app(
     app.add_exception_handler(Exception, _error_interno)
     _montar_frontend(app, ajustes)
     return app
+
+
+def _router_asistente(
+    ajustes: Ajustes,
+    repo: CotizacionesRepository,
+    reloj: RelojGateway,
+    fuente: ConfiguracionDePreciosGateway | SinConfiguracion,
+    catalogo: Catalogo,
+    caso: RegistrarCotizacionUseCase,
+) -> APIRouter:
+    modulo = importlib.import_module("infrastructure.composicion.asistente")
+    router: APIRouter = modulo.router_asistente(
+        ajustes,
+        repo,
+        reloj,
+        fuente.precios,
+        catalogo,
+        crear_hash_ip(_secreto(ajustes)),
+        construir_verificador(ajustes),
+        _ip_config(ajustes),
+        registrar_cotizacion=caso,
+    )
+    return router
 
 
 def _espejar_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] | None:
@@ -224,24 +249,27 @@ def _espejar_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None]
 
 def _caso(
     ajustes: Ajustes,
-    repo: RepositorioCotizaciones,
-    correo: Correo | None,
-    reloj: Reloj | None,
-    fuente: ConfiguracionDePrecios | SinConfiguracion,
-    despachador: Despachador | None = None,
-) -> RegistrarCotizacion:
-    return RegistrarCotizacion(
+    repo: CotizacionesRepository,
+    correo: CorreoGateway | None,
+    reloj: RelojGateway | None,
+    fuente: ConfiguracionDePreciosGateway | SinConfiguracion,
+    catalogo: Catalogo,
+    despachador: DespachadorGateway | None = None,
+) -> RegistrarCotizacionUseCase:
+    return RegistrarCotizacionUseCase(
         repositorio=repo,
         correo=correo if correo is not None else construir_correo(ajustes),
         reloj=reloj or RelojSistema(),
         hash_ip=crear_hash_ip(_secreto(ajustes)),
         politica=_politica(ajustes),
-        estimador=EstimarValorConversion(
-            {CANAL_FORMULARIO: EstrategiaFormulario()}, fuente.precios
+        catalogo=catalogo,
+        estimador=EstimarValorConversionUseCase(
+            {CANAL_FORMULARIO: EstrategiaFormularioGateway()}, fuente.precios
         ),
         verificador=construir_verificador(ajustes),
         despachador=despachador,
         al_registrar=_espejar_formulario_chatwoot(ajustes),
+        renderizar_plantilla=renderizar_plantilla,
     )
 
 
@@ -281,7 +309,13 @@ def crear_app_desde_entorno() -> FastAPI:
     ajustes = cargar_ajustes(Path(ruta) if ruta else None)
     configurar_logging(ajustes.nivel_log)
     # La fuente de precios la arma la raíz de composición, cargada por nombre (PRECIOS_CONSTRUCTOR).
-    # Sin la variable: SinPrecios. Una configuración inválida impide arrancar.
-    fuente = constructor_precios.desde_entorno(os.environ.get(constructor_precios.VARIABLE))
+    # Sin la variable: SinPreciosGateway. Una configuración inválida impide arrancar.
+    # Un catálogo ausente o inválido también impide arrancar.
+    catalogo = YamlCatalogoGateway().cargar()
+    fuente = constructor_precios.desde_entorno(
+        os.environ.get(constructor_precios.VARIABLE), catalogo
+    )
     # Los mails se envían en hilos del proceso: la respuesta no espera al SMTP (#179).
-    return crear_app(ajustes, fuente_precios=fuente, despachador=DespachadorEnHilos())
+    return crear_app(
+        ajustes, fuente_precios=fuente, despachador=DespachadorEnHilos(), catalogo=catalogo
+    )
