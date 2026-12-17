@@ -8,9 +8,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-import jinja2
 import yaml
 
+from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from infrastructure.settings.config import RAIZ_REPO
 
 RAIZ_PLANTILLAS = RAIZ_REPO / "templates"
@@ -40,15 +40,11 @@ def renderizar(
     else:
         base_loader = ruta_plantilla.parent
         nombre_plantilla = ruta_plantilla.name
-    entorno = jinja2.Environment(
-        loader=jinja2.FileSystemLoader(str(base_loader)),
-        autoescape=jinja2.select_autoescape(["html", "j2"]),
-        trim_blocks=True,
-        lstrip_blocks=True,
-        keep_trailing_newline=True,
+    return renderizar_plantilla(
+        nombre_plantilla,
+        datos,
+        raiz_plantillas=base_loader,
     )
-    plantilla = entorno.get_template(nombre_plantilla)
-    return plantilla.render(**datos)
 
 
 def generar(

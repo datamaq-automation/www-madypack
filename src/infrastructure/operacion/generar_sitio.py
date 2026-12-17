@@ -9,10 +9,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-import jinja2
 import yaml
 from markupsafe import Markup
 
+from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from infrastructure.settings.config import RAIZ_REPO
 
 RAIZ_PLANTILLAS = RAIZ_REPO / "templates"
@@ -54,18 +54,6 @@ def mapa_de_modulos_js(raiz_js: Path = RAIZ_JS) -> Markup:
     )
 
 
-def crear_entorno(raiz_plantillas: Path = RAIZ_PLANTILLAS) -> jinja2.Environment:
-    """Crea el entorno Jinja2 para plantillas HTML estáticas."""
-    entorno = jinja2.Environment(
-        loader=jinja2.FileSystemLoader(str(raiz_plantillas)),
-        autoescape=jinja2.select_autoescape(["html", "j2"]),
-        keep_trailing_newline=True,
-    )
-    entorno.policies["json.dumps_kwargs"] = {"ensure_ascii": False}
-    entorno.globals["mapa_modulos_js"] = mapa_de_modulos_js
-    return entorno
-
-
 def renderizar(
     pagina: str = PAGINA_INICIO,
     *,
@@ -73,12 +61,18 @@ def renderizar(
     raiz_plantillas: Path = RAIZ_PLANTILLAS,
 ) -> str:
     """Renderiza una plantilla relativa a `templates/` y devuelve su HTML."""
-    entorno = crear_entorno(raiz_plantillas)
-    plantilla = entorno.get_template(pagina)
     contexto = (
         datos if datos is not None else (cargar_datos_inicio() if pagina == PAGINA_INICIO else {})
     )
-    return plantilla.render(**contexto)
+    return renderizar_plantilla(
+        pagina,
+        contexto,
+        raiz_plantillas=raiz_plantillas,
+        trim_blocks=False,
+        lstrip_blocks=False,
+        globales={"mapa_modulos_js": mapa_de_modulos_js},
+        politicas={"json.dumps_kwargs": {"ensure_ascii": False}},
+    )
 
 
 def generar(
