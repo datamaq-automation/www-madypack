@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
@@ -58,7 +58,7 @@ def _caso(repo: RepositorioEnMemoria, precios: object | None) -> RegistrarCotiza
     estimador = (
         None
         if precios is None
-        else EstimarValorConversion(
+        else EstimarValorConversionUseCase(
             {CANAL_FORMULARIO: EstrategiaFormulario()},
             precios,  # type: ignore[arg-type]
         )

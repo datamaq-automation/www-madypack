@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
+from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.api.test_rutas import _cliente
 from tests.application.fakes import RelojFijo
@@ -48,12 +48,12 @@ class _RepoRoto:
 
 
 def test_si_el_conteo_falla_no_lanza_y_devuelve_el_canal() -> None:
-    caso = ContarClicWhatsapp(_RepoRoto(), RelojFijo())  # type: ignore[arg-type]
-    assert caso.ejecutar("", "", "") == "directo"
+    caso = ContarClicWhatsappUseCase(_RepoRoto(), RelojFijo())  # type: ignore[arg-type]
+    assert caso.execute("", "", "") == "directo"
 
 
 def test_los_parametros_largos_se_recortan(tmp_path: Path) -> None:
     repo = RepositorioSQLite(tmp_path / "madypack.db")
-    canal = ContarClicWhatsapp(repo, RelojFijo()).ejecutar("x" * 10_000, "cpc" * 5_000, "")
+    canal = ContarClicWhatsappUseCase(repo, RelojFijo()).execute("x" * 10_000, "cpc" * 5_000, "")
     assert canal == "otro"
     assert _clics(tmp_path / "madypack.db") == [("otro", 1)]

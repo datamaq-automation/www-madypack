@@ -27,8 +27,8 @@ from adapters.cotizaciones.gateways.resenas.google_places import (
 )
 from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
+from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
 from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Registro
@@ -192,7 +192,7 @@ def crear_app(
             commit=commit,
             resenas=construir_fuente_resenas(ajustes),
             precios=fuente.resumen(),
-            clics=ContarClicWhatsapp(repo, reloj),
+            clics=ContarClicWhatsappUseCase(repo, reloj),
             configuracion=_config_publica(ajustes),
             verificar_db=_verificador_db(repo),
         )
@@ -242,7 +242,7 @@ def _caso(
         reloj=reloj or RelojSistema(),
         hash_ip=crear_hash_ip(_secreto(ajustes)),
         politica=_politica(ajustes),
-        estimador=EstimarValorConversion(
+        estimador=EstimarValorConversionUseCase(
             {CANAL_FORMULARIO: EstrategiaFormulario()}, fuente.precios
         ),
         verificador=construir_verificador(ajustes),

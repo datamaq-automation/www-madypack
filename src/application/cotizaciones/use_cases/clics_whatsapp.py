@@ -18,12 +18,12 @@ log = logging.getLogger("cotizaciones")
 _LARGO_MAXIMO = 200
 
 
-class ContarClicWhatsapp:
+class ContarClicWhatsappUseCase:
     def __init__(self, repositorio: CotizacionesRepository, reloj: RelojGateway) -> None:
         self._repo = repositorio
         self._reloj = reloj
 
-    def ejecutar(self, fuente: str, medio: str, gclid: str) -> str:
+    def execute(self, fuente: str, medio: str, gclid: str) -> str:
         """Cuenta el clic y devuelve su canal. Nunca lanza."""
         canal = canal_de(fuente[:_LARGO_MAXIMO], medio[:_LARGO_MAXIMO], gclid[:_LARGO_MAXIMO])
         try:

@@ -18,7 +18,7 @@ from starlette.exceptions import HTTPException as ErrorHttpStarlette
 from adapters.cotizaciones.view_models.presentacion import PRESENTACION_VIGENTE
 from application.cotizaciones.dtos import Resultado
 from application.cotizaciones.mappers.mensajes import url_whatsapp
-from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
+from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import Entrada, RegistrarCotizacion
 from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.cotizaciones.ports import FuenteResenasGateway
@@ -147,7 +147,7 @@ def crear_router(
     commit: str,
     resenas: FuenteResenasGateway | None = None,
     precios: Mapping[str, object] | None = None,
-    clics: ContarClicWhatsapp | None = None,
+    clics: ContarClicWhatsappUseCase | None = None,
     configuracion: Mapping[str, object] | None = None,
     verificar_db: Callable[[], bool] | None = None,
 ) -> APIRouter:
@@ -205,7 +205,7 @@ def _rutas_publicas(
         }
 
 
-def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsapp | None) -> None:
+def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsappUseCase | None) -> None:
     @router.get("/cotizaciones", include_in_schema=False)
     def sin_formulario() -> RedirectResponse:
         return RedirectResponse(f"{_PAGINA}#cotizar", status_code=303)
@@ -216,7 +216,7 @@ def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsapp | None) -
         # Solo GET cuenta un clic (SPEC 20): HEAD lo usan las vistas previas y los verificadores.
         if clics is not None and request.method == "GET":
             q = request.query_params
-            clics.ejecutar(q.get("utm_source", ""), q.get("utm_medium", ""), q.get("gclid", ""))
+            clics.execute(q.get("utm_source", ""), q.get("utm_medium", ""), q.get("gclid", ""))
         return RedirectResponse(url_whatsapp(), status_code=302)
 
 

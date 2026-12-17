@@ -33,7 +33,7 @@ from decimal import Decimal
 from application.cotizaciones.dtos import Resultado
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMails
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import CanalEntrada, Registro
 from domain.cotizaciones.exceptions import ErroresDeValidacion
@@ -123,7 +123,7 @@ class RegistrarCotizacion:
         hash_ip: Callable[[str], str],
         politica: Politica,
         *,
-        estimador: EstimarValorConversion | None = None,
+        estimador: EstimarValorConversionUseCase | None = None,
         verificador: TurnstileGateway | None = None,
         despachador: DespachadorGateway | None = None,
         al_registrar: Callable[[Registro], None] | None = None,
@@ -321,7 +321,7 @@ class RegistrarCotizacion:
             log.info("no se pudo estimar el valor: combinación incompleta (%s)", exc)
             return None, ""
         try:
-            valor = self._estimador.ejecutar(CANAL_FORMULARIO, lineas)
+            valor = self._estimador.execute(CANAL_FORMULARIO, lineas)
         except ValueError:
             log.info("no se pudo estimar el valor: ValueError")
             return None, ""

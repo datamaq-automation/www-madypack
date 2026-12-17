@@ -13,7 +13,7 @@ class CanalSinEstrategia(LookupError):
     """No hay estrategia registrada para ese canal."""
 
 
-class EstimarValorConversion:
+class EstimarValorConversionUseCase:
     """Elige la estrategia del canal y la aplica con la fuente de precios inyectada."""
 
     def __init__(
@@ -22,7 +22,7 @@ class EstimarValorConversion:
         self._estrategias = dict(estrategias)
         self._precios = precios
 
-    def ejecutar(self, canal: str, lineas: Sequence[LineaPedido]) -> ValorEstimado | None:
+    def execute(self, canal: str, lineas: Sequence[LineaPedido]) -> ValorEstimado | None:
         estrategia = self._estrategias.get(canal)
         if estrategia is None:
             raise CanalSinEstrategia(canal)

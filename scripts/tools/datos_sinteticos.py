@@ -38,7 +38,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
@@ -117,7 +117,7 @@ def _ip(i: int) -> str:
 
 def _caso(ruta: Path, reloj: RelojDeSerie, con_precio: bool) -> RegistrarCotizacion:
     estimador = (
-        EstimarValorConversion(
+        EstimarValorConversionUseCase(
             {CANAL_FORMULARIO: EstrategiaFormulario()}, FuenteDePruebaSintetica()
         )
         if con_precio
