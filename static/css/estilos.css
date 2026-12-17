@@ -233,6 +233,8 @@ button, input, select, textarea { font: inherit; }
   border-radius: var(--radius-8); color: var(--color-text-brand); font-weight: 600; line-height: 20px;
 }
 .mp-page-links__list a:hover { background: var(--color-bg-secondary); }
+/* Encabezado de la página interna: deja libre el encabezado fijo (--header-h) antes del título. */
+.mp-page-intro { padding-block: 48px; padding-top: calc(var(--header-h) + 32px); }
 @media (max-width: 1240px) { .mp-page-links { padding-inline: 32px; } }
 @media (max-width: 639px) { .mp-page-links { padding: 32px 20px; } }
 

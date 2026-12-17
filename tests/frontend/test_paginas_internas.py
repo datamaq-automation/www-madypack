@@ -205,8 +205,8 @@ def test_el_css_de_los_enlaces_usa_solo_tokens_existentes() -> None:
     """La sección de enlaces no tiene colores propios: solo variables que ya están en tokens.css."""
     css = (RAIZ_JS.parent / "css" / "estilos.css").read_text(encoding="utf-8")
     tokens = (RAIZ_JS.parent / "css" / "tokens.css").read_text(encoding="utf-8")
-    bloques = re.findall(r"\.mp-page-links[^{]*\{[^}]*\}", css)
-    assert len(bloques) >= 4
+    bloques = re.findall(r"\.mp-page-(?:links|intro)[^{]*\{[^}]*\}", css)
+    assert len(bloques) >= 5
     definidas = set(re.findall(r"(--[\w-]+):", tokens))
     for bloque in bloques:
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(", bloque), bloque
