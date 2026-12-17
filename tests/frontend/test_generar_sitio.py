@@ -45,12 +45,12 @@ def test_pagina_y_generar_todas(tmp_path: Path) -> None:
 
 def test_base_html_j2_existe_y_es_valida() -> None:
     html = entorno.renderizar(
-        "base.html.j2",
-        {"plantilla_origen": "base.html.j2"},
+        "sitio/base.html.j2",
+        {"plantilla_origen": "sitio/base.html.j2"},
         globales={"mapa_modulos_js": sitio.mapa_de_modulos_js},
     )
     assert "<!DOCTYPE html>" in html
-    assert "<!-- GENERADO desde templates/base.html.j2: no editar -->" in html
+    assert "<!-- GENERADO desde templates/sitio/base.html.j2: no editar -->" in html
     assert '<main id="contenido"' in html
     assert '<footer class="mp-footer">' in html
 

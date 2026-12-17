@@ -64,9 +64,9 @@ def mapa_de_modulos_js(raiz_js: Path = RAIZ_JS) -> Markup:
 
 
 PAGINAS: tuple[Pagina, ...] = (
-    Pagina("pages/inicio.html.j2", RAIZ_PUBLIC / "index.html", cargar_datos_inicio),
+    Pagina("sitio/pages/inicio.html.j2", RAIZ_PUBLIC / "index.html", cargar_datos_inicio),
     Pagina(
-        "pages/politica-de-privacidad.html.j2",
+        "sitio/pages/politica-de-privacidad.html.j2",
         RAIZ_PUBLIC / "politica-de-privacidad.html",
         cargar_datos_politica,
     ),
