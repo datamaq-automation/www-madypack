@@ -14,14 +14,13 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, fields, replace
 from typing import Final
 
-from application.asistente.gateways.cotizador import CotizadorDePedido
 from application.asistente.gateways.dcg import parsear_dcg
 from application.asistente.gateways.ir_grafos import combinar_ranking
 from application.asistente.gateways.ir_vectorial import MotorVectorial
 from application.asistente.gateways.ngrams import ClasificadorNGrams
-from application.asistente.gateways.reloj import Reloj
 from application.asistente.gateways.segmentacion import segmentar_oraciones
 from domain.asistente.entities import Conversacion, Paso
+from domain.asistente.ports import CotizadorDePedido
 from domain.asistente.repositories import RepositorioConversaciones
 from domain.asistente.services import (
     IndiceFaq,
@@ -34,6 +33,7 @@ from domain.asistente.services import (
     responder,
 )
 from domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
+from domain.catalogo.ports import RelojGateway
 
 MAXIMO_MENSAJES: Final = 30
 # Estados en los que una pregunta frecuente se responde sin cambiar el estado.
@@ -52,7 +52,7 @@ class Conversar:
         self,
         repositorio: RepositorioConversaciones,
         cotizador: CotizadorDePedido,
-        reloj: Reloj,
+        reloj: RelojGateway,
         *,
         lexico: Lexico | None = None,
         faq: IndiceFaq | None = None,

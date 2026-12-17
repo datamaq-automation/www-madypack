@@ -6,12 +6,12 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
-from application.asistente.gateways.cotizador import CotizadorDePedido
-from application.asistente.gateways.reloj import Reloj
 from application.asistente.use_cases.conversar import Turno
 from domain.asistente.entities import Conversacion, con_precio, contacto_recibido, resumen
+from domain.asistente.ports import CotizadorDePedido
 from domain.asistente.repositories import RepositorioConversaciones
 from domain.asistente.value_objects import Slots
+from domain.catalogo.ports import RelojGateway
 
 _CAMPOS_CONTACTO = (
     "nombre",
@@ -77,7 +77,7 @@ class RegistrarLeadAsistente:
         self,
         repositorio: RepositorioConversaciones,
         cotizador: CotizadorDePedido,
-        reloj: Reloj,
+        reloj: RelojGateway,
         registrar_cotizacion: RegistradorCotizacion,
     ) -> None:
         self._repo = repositorio

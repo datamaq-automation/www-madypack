@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Puerto del asistente al motor de precios (SPEC 20). Lo arma la composición."""
+"""Puertos de servicios externos del asistente (SPEC 20)."""
 
 from __future__ import annotations
 
