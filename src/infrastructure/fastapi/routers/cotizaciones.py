@@ -16,7 +16,7 @@ from starlette.datastructures import FormData
 from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
 from adapters.cotizaciones.view_models.presentacion import PRESENTACION_VIGENTE
-from application.cotizaciones.dtos import Resultado
+from application.cotizaciones.dtos import CotizacionResponse
 from application.cotizaciones.mappers.mensajes import url_whatsapp
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import Entrada, RegistrarCotizacion
@@ -35,7 +35,7 @@ def _quiere_json(request: Request) -> bool:
     return "application/json" in request.headers.get("accept", "")
 
 
-def _respuesta_json(resultado: Resultado) -> JSONResponse:
+def _respuesta_json(resultado: CotizacionResponse) -> JSONResponse:
     cuerpo: dict[str, Any] = {"ok": resultado.ok}
     if resultado.errores:
         cuerpo["errores"] = list(resultado.errores)
@@ -53,7 +53,7 @@ def _respuesta_json(resultado: Resultado) -> JSONResponse:
     return JSONResponse(cuerpo, status_code=resultado.codigo, headers=cabeceras or None)
 
 
-def motivo_de_error(resultado: Resultado) -> str:
+def motivo_de_error(resultado: CotizacionResponse) -> str:
     """Motivo del rechazo para el camino sin JavaScript. Solo el código de motivo, nunca datos."""
     if resultado.codigo == 429:
         return "limite"
@@ -72,7 +72,7 @@ def _marca_de_error(motivo: str = "") -> str:
     return f"error={motivo}" if motivo else "error=1"
 
 
-def _respuesta_sin_js(resultado: Resultado, ancla: str = "cotizar") -> RedirectResponse:
+def _respuesta_sin_js(resultado: CotizacionResponse, ancla: str = "cotizar") -> RedirectResponse:
     """Camino sin JavaScript: vuelve a la página y muestra el mensaje (P7). El motivo viaja en el
     redirect (?error=minimo|campos|limite|verificacion|servidor) para medir por qué no se envió."""
     marca = "enviado=1" if resultado.ok else _marca_de_error(motivo_de_error(resultado))

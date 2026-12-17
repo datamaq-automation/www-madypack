@@ -34,7 +34,7 @@ class Resumen:
     omitidos: int = 0  # otro proceso ya lo tenía reclamado
 
 
-class ReenviarPendientes:
+class ReenviarPendientesUseCase:
     def __init__(
         self,
         repositorio: CotizacionesRepository,
@@ -61,7 +61,7 @@ class ReenviarPendientes:
         # Correo con el WhatsApp a las consultas de «Escribinos» (ES_WHATSAPP=false, #477).
         self._entrega_whatsapp = entrega_whatsapp
 
-    def ejecutar(self, confirmar: bool) -> Resumen:
+    def execute(self, confirmar: bool) -> Resumen:
         if not confirmar:
             # Simulación: cuenta lo que haría y no toca nada.
             ids_mail = self._repo.listar_reenviables("mail", self._lote)

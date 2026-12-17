@@ -8,5 +8,5 @@ from application.cotizaciones.dtos.cotizacion import (
     ESTADOS_COMERCIALES as ESTADOS_COMERCIALES,
 )
 from application.cotizaciones.dtos.cotizacion import (
-    Resultado as Resultado,
+    CotizacionResponse as CotizacionResponse,
 )

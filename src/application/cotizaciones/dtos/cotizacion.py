@@ -24,7 +24,7 @@ ESTADOS_COMERCIALES: tuple[EstadoComercial, ...] = (
 
 
 @dataclass(frozen=True, slots=True)
-class Resultado:
+class CotizacionResponse:
     """Qué responder al cliente. `codigo` es el HTTP que usa la capa de API."""
 
     ok: bool
@@ -39,6 +39,6 @@ class Resultado:
     desglose: DesgloseIva | None = None
 
     @staticmethod
-    def silencioso() -> Resultado:
+    def silencioso() -> CotizacionResponse:
         """Robot detectado: se agradece igual y no se guarda ni envía nada."""
-        return Resultado(ok=True, codigo=200)
+        return CotizacionResponse(ok=True, codigo=200)

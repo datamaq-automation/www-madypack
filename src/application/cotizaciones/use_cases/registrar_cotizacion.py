@@ -30,9 +30,9 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from application.cotizaciones.dtos import Resultado
+from application.cotizaciones.dtos import CotizacionResponse
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
-from application.cotizaciones.use_cases.envio_mails import EnviadorDeMails
+from application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUseCase
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import CanalEntrada, Registro
@@ -140,9 +140,9 @@ class RegistrarCotizacion:
         # Sin despachador, el envío corre en la misma llamada (las pruebas y el comando de reenvío).
         self._despachador = despachador
         self._al_registrar = al_registrar
-        self._envio = EnviadorDeMails(repositorio, correo, reloj, politica)
+        self._envio = EnviadorDeMailsUseCase(repositorio, correo, reloj, politica)
 
-    def ejecutar(self, entrada: Entrada) -> Resultado:
+    def ejecutar(self, entrada: Entrada) -> CotizacionResponse:
         inicio_total = time.perf_counter()
         p = self._politica
         ahora = self._reloj.ahora()
@@ -159,7 +159,7 @@ class RegistrarCotizacion:
         except ErroresDeValidacion as exc:
             if "minimo" in exc.campos:
                 self._contar("minimo", ahora)
-            return Resultado(ok=False, codigo=422, errores=tuple(exc.campos))
+            return CotizacionResponse(ok=False, codigo=422, errores=tuple(exc.campos))
         validacion_ms = (time.perf_counter() - t0) * 1000
         t0 = time.perf_counter()
         rechazo = self._verificar_humano(entrada, ahora)
@@ -202,13 +202,13 @@ class RegistrarCotizacion:
         )
         return resultado
 
-    def _guardar_y_enviar(self, nuevo: Registro) -> Resultado:
+    def _guardar_y_enviar(self, nuevo: Registro) -> CotizacionResponse:
         registro, creada = self._repo.guardar_si_nueva(nuevo)
         if not creada:
             log.info("cotización repetida id=%s, no se duplica", registro.id)
         # La respuesta no espera al SMTP (#179): la cotización ya está guardada y el envío queda
         # en el despachador. Si el mail falla, la fila sigue "pendiente" para reenviar-pendientes.
-        self._despachar(lambda: self._envio.pendientes(registro))
+        self._despachar(lambda: self._envio.execute(registro))
         if creada and self._al_registrar is not None:
             al_registrar = self._al_registrar
             self._despachar(lambda: al_registrar(registro))
@@ -222,7 +222,7 @@ class RegistrarCotizacion:
 
     def _chequeos_previos(
         self, entrada: Entrada, ahora: datetime, ip_hash: str
-    ) -> Resultado | None:
+    ) -> CotizacionResponse | None:
         """Trampa para robots (campo oculto) y envío demasiado rápido."""
         p = self._politica
         if entrada.datos.get("web", "").strip():
@@ -235,7 +235,7 @@ class RegistrarCotizacion:
 
     def _chequeo_de_limite(
         self, entrada: Entrada, ahora: datetime, ip_hash: str
-    ) -> Resultado | None:
+    ) -> CotizacionResponse | None:
         """Límite por IP. Sin token (sin JavaScript) hay un tope más bajo en una clave aparte."""
         p = self._politica
         desde = ahora - VENTANA_LIMITE
@@ -250,23 +250,23 @@ class RegistrarCotizacion:
             )
         return bloqueo
 
-    def _verificar_humano(self, entrada: Entrada, ahora: datetime) -> Resultado | None:
+    def _verificar_humano(self, entrada: Entrada, ahora: datetime) -> CotizacionResponse | None:
         token = entrada.token_verificacion.strip()
         if self._verificador is None or not token:
             return None
         veredicto = self._verificador.verificar(token, entrada.ip)
         if veredicto == "invalido":
             self._contar("verificacion", ahora)
-            return Resultado(ok=False, codigo=422, errores=("verificacion",))
+            return CotizacionResponse(ok=False, codigo=422, errores=("verificacion",))
         if veredicto == "no_disponible":
             # Cloudflare no respondió: se deja pasar el envío (una cotización perdida cuesta más
             # que un robot) y se cuenta aparte, para ver si el servicio falla.
             self._contar("verificacion_no_disponible", ahora)
         return None
 
-    def _exito(self, registro: Registro) -> Resultado:
+    def _exito(self, registro: Registro) -> CotizacionResponse:
         p = self._politica
-        return Resultado(
+        return CotizacionResponse(
             ok=True,
             codigo=200,
             id=registro.id,
@@ -276,14 +276,14 @@ class RegistrarCotizacion:
 
     def _pasa_el_limite(
         self, clave: str, limite: int, ahora: datetime, desde: datetime
-    ) -> Resultado | None:
+    ) -> CotizacionResponse | None:
         """Registra el intento bajo `clave`. None si cabe en el límite; si no, el 429 contado."""
         if self._repo.registrar_intento_y_contar(clave, ahora, desde) <= limite:
             return None
         log.warning("límite por hora superado")
         self._contar("limite", ahora)
         primera = self._repo.primera_marca_en_ventana(clave, desde)
-        return Resultado(
+        return CotizacionResponse(
             ok=False, codigo=429, retry_after_seg=_segundos_hasta_liberar(primera, ahora)
         )
 
@@ -295,7 +295,7 @@ class RegistrarCotizacion:
         except Exception as exc:
             log.warning("no se pudo contar el rechazo: %s", type(exc).__name__)
 
-    def _rechazar(self, motivo: str, ahora: datetime, ip_hash: str) -> Resultado:
+    def _rechazar(self, motivo: str, ahora: datetime, ip_hash: str) -> CotizacionResponse:
         """Robot detectado: se cuenta y se agradece igual, sin guardar ni enviar nada. El intento
         también suma al límite por hora de la IP, así un flood de robots agota su propio cupo; una
         vez agotado (el cupo ya está en el límite) no se registran más, para que el flood no cueste
@@ -307,7 +307,7 @@ class RegistrarCotizacion:
                 self._repo.registrar_intento_y_contar(ip_hash, ahora, desde)
         except Exception as exc:
             log.warning("no se pudo contar el intento rechazado: %s", type(exc).__name__)
-        return Resultado.silencioso()
+        return CotizacionResponse.silencioso()
 
     def _estimar(self, cotizacion: Cotizacion) -> tuple[Decimal | None, str]:
         """Valor estimado del pedido (SPEC 09) y la versión de precios con que se calculó.

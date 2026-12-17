@@ -14,7 +14,10 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 
-from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes, Resumen
+from application.cotizaciones.use_cases.reenviar_pendientes import (
+    ReenviarPendientesUseCase,
+    Resumen,
+)
 from domain.cotizaciones.ports import CorreoGateway
 from infrastructure.fastapi.app import construir_correo
 from infrastructure.operacion.reloj import RelojSistema
@@ -41,7 +44,7 @@ def ejecutar_reenvio(
             "para reenviar de verdad."
         )
     if not confirmar:
-        resumen = ReenviarPendientes(
+        resumen = ReenviarPendientesUseCase(
             repo,
             None,
             RelojSistema(),
@@ -51,13 +54,13 @@ def ejecutar_reenvio(
             lote,
             pausa,
             pausar,
-        ).ejecutar(confirmar=False)
+        ).execute(confirmar=False)
         return 0, _texto(resumen)
 
     emisor = correo if correo is not None else construir_correo(ajustes)
     if emisor is None:
         return 2, "No hay correo configurado."
-    resumen = ReenviarPendientes(
+    resumen = ReenviarPendientesUseCase(
         repo,
         emisor,
         RelojSistema(),
@@ -67,7 +70,7 @@ def ejecutar_reenvio(
         lote,
         pausa,
         pausar,
-    ).ejecutar(confirmar=True)
+    ).execute(confirmar=True)
     return (1 if resumen.fallidos else 0), _texto(resumen)
 
 

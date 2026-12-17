@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import timedelta
 
-from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes
+from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientesUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
@@ -52,9 +52,9 @@ def _reenviador(
     reloj: RelojFijo,
     lote: int = 50,
     pausas: list[float] | None = None,
-) -> ReenviarPendientes:
+) -> ReenviarPendientesUseCase:
     registro_pausas = pausas if pausas is not None else []
-    return ReenviarPendientes(
+    return ReenviarPendientesUseCase(
         repo,
         correo,
         reloj,
@@ -71,7 +71,7 @@ def test_simulacion_cuenta_pero_no_envia() -> None:
     repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
     _pendiente(repo, reloj, "a@ejemplo.test")
     _pendiente(repo, reloj, "b@ejemplo.test")
-    resumen = _reenviador(repo, correo, reloj).ejecutar(confirmar=False)
+    resumen = _reenviador(repo, correo, reloj).execute(confirmar=False)
     assert resumen.confirmado is False
     assert resumen.pendientes_mail == 2
     assert correo.enviados == []
@@ -80,7 +80,7 @@ def test_simulacion_cuenta_pero_no_envia() -> None:
 def test_confirmar_envia_pendientes_y_marca_enviados() -> None:
     repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
     _pendiente(repo, reloj, "a@ejemplo.test")
-    resumen = _reenviador(repo, correo, reloj).ejecutar(confirmar=True)
+    resumen = _reenviador(repo, correo, reloj).execute(confirmar=True)
     # Mail a MadyPack y confirmación al cliente, en la misma corrida.
     assert resumen.enviados == 2 and resumen.fallidos == 0 and resumen.omitidos == 0
     assert len(correo.enviados) == 2
@@ -90,9 +90,9 @@ def test_confirmar_envia_pendientes_y_marca_enviados() -> None:
 def test_reejecutar_no_reenvia_lo_ya_enviado() -> None:
     repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
     _pendiente(repo, reloj, "a@ejemplo.test")
-    _reenviador(repo, correo, reloj).ejecutar(confirmar=True)
+    _reenviador(repo, correo, reloj).execute(confirmar=True)
     antes = len(correo.enviados)
-    segundo = _reenviador(repo, correo, reloj).ejecutar(confirmar=True)
+    segundo = _reenviador(repo, correo, reloj).execute(confirmar=True)
     assert segundo.pendientes_mail == 0 and segundo.enviados == 0
     assert len(correo.enviados) == antes
 
@@ -101,11 +101,11 @@ def test_fallo_queda_pendiente_y_el_siguiente_reintento_envia() -> None:
     repo, reloj = RepositorioEnMemoria(), RelojFijo()
     _pendiente(repo, reloj, "a@ejemplo.test")
     roto = CorreoEnMemoria({"madypack"})
-    fallo = _reenviador(repo, roto, reloj).ejecutar(confirmar=True)
+    fallo = _reenviador(repo, roto, reloj).execute(confirmar=True)
     assert fallo.fallidos == 1 and fallo.enviados == 0
     assert next(iter(repo.registros.values())).estado_mail == "pendiente"
     sano = CorreoEnMemoria()
-    ok = _reenviador(repo, sano, reloj).ejecutar(confirmar=True)
+    ok = _reenviador(repo, sano, reloj).execute(confirmar=True)
     assert ok.enviados == 2 and ok.fallidos == 0
     assert next(iter(repo.registros.values())).estado_mail == "enviado"
 
@@ -115,7 +115,7 @@ def test_otro_proceso_con_el_reclamo_se_omite() -> None:
     id_ = _pendiente(repo, reloj, "a@ejemplo.test")
     ahora = reloj.ahora()
     assert repo.reclamar(id_, "mail", ahora + timedelta(minutes=5), ahora)
-    resumen = _reenviador(repo, correo, reloj).ejecutar(confirmar=True)
+    resumen = _reenviador(repo, correo, reloj).execute(confirmar=True)
     assert resumen.omitidos == 1 and resumen.enviados == 0
     assert correo.enviados == []
 
@@ -125,7 +125,7 @@ def test_lote_limita_cuantos_se_procesan_por_corrida() -> None:
     for i in range(3):
         _pendiente(repo, reloj, f"p{i}@ejemplo.test")
     # El lote es por tipo: 1 mail y su confirmación.
-    resumen = _reenviador(repo, correo, reloj, lote=1).ejecutar(confirmar=True)
+    resumen = _reenviador(repo, correo, reloj, lote=1).execute(confirmar=True)
     assert resumen.enviados == 2
     assert sum(1 for r in repo.registros.values() if r.estado_mail == "pendiente") == 2
 
@@ -135,7 +135,7 @@ def test_pausa_entre_envios_no_antes_del_primero() -> None:
     for i in range(2):
         _pendiente(repo, reloj, f"p{i}@ejemplo.test")
     pausas: list[float] = []
-    _reenviador(repo, correo, reloj, pausas=pausas).ejecutar(confirmar=True)
+    _reenviador(repo, correo, reloj, pausas=pausas).execute(confirmar=True)
     # 2 mails + 2 confirmaciones = 4 envíos => 3 pausas.
     assert len(pausas) == 3 and all(p == 0.5 for p in pausas)
 
@@ -149,7 +149,7 @@ def test_confirmacion_fallida_se_reintenta() -> None:
     registro = next(iter(repo.registros.values()))
     assert registro.estado_mail == "enviado" and registro.estado_confirmacion == "fallida"
     sano = CorreoEnMemoria()
-    resumen = _reenviador(repo, sano, reloj).ejecutar(confirmar=True)
+    resumen = _reenviador(repo, sano, reloj).execute(confirmar=True)
     assert resumen.enviados == 1
     assert next(iter(repo.registros.values())).estado_confirmacion == "enviada"
     assert replace(registro, estado_confirmacion="enviada")  # sanidad de los dataclasses
@@ -164,6 +164,6 @@ def test_reenviar_no_manda_confirmaciones_sobre_el_tope() -> None:
                 {**DATOS, "email": "tope@ejemplo.test", "mensaje": f"n{i}"}, "203.0.113.1", 5000
             )
         )
-    _reenviador(repo, correo, reloj).ejecutar(confirmar=True)
+    _reenviador(repo, correo, reloj).execute(confirmar=True)
     confirmaciones = [m for m in correo.enviados if "Recibimos" in m.asunto]
     assert len(confirmaciones) == 0

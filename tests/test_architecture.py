@@ -552,8 +552,6 @@ DESVIOS: dict[str, frozenset[str]] = {
             "src/application/cotizaciones/use_cases/clientes_presupuestos.py:LineaDePresupuesto",
             "src/application/cotizaciones/use_cases/clientes_presupuestos.py:Presupuesto",
             "src/application/cotizaciones/use_cases/clientes_presupuestos.py:PresupuestosPort",
-            "src/application/cotizaciones/use_cases/envio_mails.py:EnviadorDeMails",
-            "src/application/cotizaciones/use_cases/reenviar_pendientes.py:ReenviarPendientes",
             "src/application/cotizaciones/use_cases/reenviar_pendientes.py:Resumen",
             "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Entrada",
             "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Politica",
@@ -583,10 +581,8 @@ DESVIOS: dict[str, frozenset[str]] = {
             "src/application/cotizaciones/use_cases/clientes_presupuestos.py:LineaDePresupuesto sin execute",
             "src/application/cotizaciones/use_cases/clientes_presupuestos.py:Presupuesto sin execute",
             "src/application/cotizaciones/use_cases/clientes_presupuestos.py:PresupuestosPort sin execute",
-            "src/application/cotizaciones/use_cases/envio_mails.py:EnviadorDeMails sin execute",
             "src/application/cotizaciones/use_cases/envio_mails.py:confirmacion_permitida() (función, no clase)",
             "src/application/cotizaciones/use_cases/estimar_valor.py:CanalSinEstrategia sin execute",
-            "src/application/cotizaciones/use_cases/reenviar_pendientes.py:ReenviarPendientes sin execute",
             "src/application/cotizaciones/use_cases/reenviar_pendientes.py:Resumen sin execute",
             "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Entrada sin execute",
             "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Politica sin execute",
@@ -607,11 +603,7 @@ DESVIOS: dict[str, frozenset[str]] = {
             "src/application/precios/use_cases/valores_de_lista.py:version_de_valores() (función, no clase)",
         }
     ),
-    "sufijo_dto": frozenset(
-        {
-            "src/application/cotizaciones/dtos/cotizacion.py:Resultado",
-        }
-    ),
+    "sufijo_dto": frozenset(),
     "sufijo_mapper": frozenset(),
     "sufijo_controller": frozenset(
         {

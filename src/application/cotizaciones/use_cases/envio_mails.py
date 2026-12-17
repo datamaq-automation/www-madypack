@@ -47,7 +47,7 @@ def confirmacion_permitida(repo: CotizacionesRepository, email: str, ahora: date
     return recientes <= LIMITE_CONFIRMACIONES_POR_DIA
 
 
-class EnviadorDeMails:
+class EnviadorDeMailsUseCase:
     def __init__(
         self,
         repositorio: CotizacionesRepository,
@@ -61,7 +61,7 @@ class EnviadorDeMails:
         self._politica = politica
         self._espera = ESPERA_REINTENTO_SEG
 
-    def pendientes(self, registro: Registro) -> None:
+    def execute(self, registro: Registro) -> None:
         """Mail a MadyPack y, si salió, la confirmación al cliente. Corre en el despachador. Un
         error no esperado no llega a la respuesta: queda en el log y la fila sigue pendiente."""
         try:

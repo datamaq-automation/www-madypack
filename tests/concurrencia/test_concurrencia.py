@@ -12,7 +12,7 @@ import threading
 import time
 from pathlib import Path
 
-from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientes
+from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientesUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
@@ -87,7 +87,7 @@ def test_reenvios_simultaneos_no_mandan_un_mail_dos_veces(tmp_path: Path) -> Non
 
     def reenviar() -> None:
         repo = RepositorioSQLite(ruta)  # conexión propia, como otro proceso
-        reenviador = ReenviarPendientes(
+        reenviador = ReenviarPendientesUseCase(
             repo,
             correo,
             RelojSistema(),
@@ -99,7 +99,7 @@ def test_reenvios_simultaneos_no_mandan_un_mail_dos_veces(tmp_path: Path) -> Non
             lambda s: None,
         )
         barrera.wait()
-        resumen = reenviador.ejecutar(confirmar=True)
+        resumen = reenviador.execute(confirmar=True)
         with lock:
             resumenes.append(resumen)
 
