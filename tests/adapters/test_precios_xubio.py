@@ -52,8 +52,8 @@ class Reloj:
 
 
 def _fuente(
-    cliente: ClienteFalso, reloj: Reloj, codigos: dict | None = None
-) -> PreciosXubioGateway:  # type: ignore[type-arg]
+    cliente: ClienteFalso, reloj: Reloj, codigos: dict[Any, Any] | None = None
+) -> PreciosXubioGateway:
     mapa = codigos if codigos is not None else {A: "BOLSA-001", B: "BOLSA-002"}
     corr = CorrespondenciaGateway(5, mapa, skus=mapa)
     return PreciosXubioGateway(cliente, corr, ttl=300, ttl_error=30, reloj=reloj)
