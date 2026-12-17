@@ -19,6 +19,7 @@ import sys
 from datetime import date, datetime
 from typing import TextIO
 
+from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
 from adapters.costeo.gateways.config_mysql import conectar, desde_entorno
 from application.precios.use_cases.valores_de_lista import (
     CLAVE_MARGEN_PISO,
@@ -27,6 +28,7 @@ from application.precios.use_cases.valores_de_lista import (
     claves_de_lista,
     validar_contenido,
 )
+from domain.catalogo.value_objects import Catalogo
 from domain.costeo.repositories import ValoresRepository
 from domain.costeo.services import validar_cambio
 from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
@@ -47,9 +49,11 @@ def _validar_piso_y_techo(
         raise ValorDeListaInvalido(f"'{clave}' dejaría el piso del margen por encima del techo")
 
 
-def revisar(repositorio: ValoresRepository, clave: str, contenido: str, desde: date) -> str:
+def revisar(
+    repositorio: ValoresRepository, clave: str, contenido: str, desde: date, catalogo: Catalogo
+) -> str:
     """Valida el cambio sin escribir. Devuelve qué haría, sin el valor."""
-    if clave not in claves_de_lista():
+    if clave not in claves_de_lista(catalogo):
         raise ValorDeListaInvalido(f"'{clave}' no es una clave de la lista v2")
     validar_contenido(clave, contenido)
     historial = repositorio.historial(clave)
@@ -73,8 +77,9 @@ def registrar(
     por: str,
     aplicar: bool,
     ahora: datetime,
+    catalogo: Catalogo,
 ) -> str:
-    plan = revisar(repositorio, clave, contenido, desde)
+    plan = revisar(repositorio, clave, contenido, desde, catalogo)
     if not aplicar:
         return f"en seco (no se escribió nada; usá --aplicar): {plan}"
     repositorio.registrar(clave, contenido.strip(), desde, por, ahora)
@@ -114,6 +119,7 @@ def main(
                 por=args.por.strip(),
                 aplicar=args.aplicar,
                 ahora=datetime.now().replace(microsecond=0),
+                catalogo=YamlCatalogoGateway().cargar(),
             )
         )
     except ValueError as error:  # los mensajes nombran la clave, nunca el valor

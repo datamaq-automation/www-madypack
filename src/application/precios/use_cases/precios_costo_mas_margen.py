@@ -10,8 +10,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from domain.catalogo.services import todas_las_combinaciones
-from domain.catalogo.value_objects import Cantidad, Combinacion
+from domain.catalogo.value_objects import Cantidad, Catalogo, Combinacion
 from domain.precios.services import (
     BASE_POR_DEFECTO,
     BASES_DEL_MARGEN,
@@ -49,9 +48,9 @@ class PreciosCostoMasMargen:
     def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
         return self._precio(combinacion, cantidad.unidades)
 
-    def lista_de_precios(self) -> dict[Combinacion, Decimal | None]:
+    def lista_de_precios(self, catalogo: Catalogo) -> dict[Combinacion, Decimal | None]:
         """Precio unitario de las combinaciones del catálogo con la cantidad de referencia."""
-        return {c: self._precio(c, self._referencia) for c in todas_las_combinaciones()}
+        return {c: self._precio(c, self._referencia) for c in catalogo.combinaciones()}
 
     def _precio(self, combinacion: Combinacion, bolsas: int) -> Decimal | None:
         if self._base == "completo":

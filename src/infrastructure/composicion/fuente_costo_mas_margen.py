@@ -41,7 +41,7 @@ def precios_desde_archivo(ruta: Path, catalogo: Catalogo) -> PreciosCostoMasMarg
     # La huella sale de los bytes del archivo: si el archivo cambia, cambia la versión.
     contenido = ruta.read_bytes()
     costeo, combinacion = cargar_costeo(datos, catalogo.papeles)
-    precios = ParametrosPreciosGateway.desde_mapa(datos)
+    precios = ParametrosPreciosGateway.desde_mapa(datos, catalogo.cantidad_minima)
     costos = CostoDeCombinacion(Costeador(costeo, catalogo.limites), combinacion)
     version = version_de(contenido, precios.base_margen, date.today())
     return PreciosCostoMasMargen(

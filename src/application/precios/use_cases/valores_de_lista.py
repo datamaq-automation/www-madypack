@@ -21,7 +21,7 @@ from decimal import Decimal, InvalidOperation
 from itertools import product
 from typing import Protocol
 
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import Catalogo
 from domain.precios.services import gramaje_de_combinacion
 
 PREFIJO = "lista"
@@ -59,10 +59,12 @@ def clave_base(papel: str, medida: str, gramaje: int) -> str:
     return f"{PREFIJO}/base/{papel}/{medida}/{gramaje}"
 
 
-def bases_del_catalogo() -> Iterator[tuple[str, str, int]]:
+def bases_del_catalogo(catalogo: Catalogo) -> Iterator[tuple[str, str, int]]:
     """Las ternas (papel, medida, gramaje) que usan las combinaciones del catálogo, sin repetir."""
     vistas: set[tuple[str, str, int]] = set()
-    for papel, medida, manija, logo in product(PAPELES, MEDIDAS, MANIJAS, LOGOS):
+    for papel, medida, manija, logo in product(
+        catalogo.papeles, catalogo.medidas, catalogo.manijas, catalogo.logos
+    ):
         terna = (papel, medida, gramaje_de_combinacion(papel, medida, manija, logo))
         if terna not in vistas:
             vistas.add(terna)
@@ -101,9 +103,9 @@ CLAVES_DE_MARGEN = (CLAVE_MARGEN, CLAVE_MARGEN_PISO, CLAVE_MARGEN_TECHO)
 MARGEN_TOPE = Decimal("0.30")  # decisión del dueño: margen de ganancia de 0 a 30 %
 
 
-def claves_de_lista() -> frozenset[str]:
+def claves_de_lista(catalogo: Catalogo) -> frozenset[str]:
     """Las únicas claves que lee la lista v2. Otra clave no se puede registrar."""
-    bases = {clave_base(*t) for t in bases_del_catalogo()}
+    bases = {clave_base(*t) for t in bases_del_catalogo(catalogo)}
     return frozenset({*bases, CLAVE_MANIJAS, CLAVE_IMPRESION, *CLAVES_DE_MARGEN})
 
 
@@ -125,9 +127,11 @@ def _numero(fuente: FuenteDeValores, clave: str, fecha: date) -> Decimal | None:
     return None if contenido is None else validar_contenido(clave, contenido)
 
 
-def leer_valores_de_lista(fuente: FuenteDeValores, fecha: date) -> ValoresDeLista:
+def leer_valores_de_lista(
+    fuente: FuenteDeValores, fecha: date, catalogo: Catalogo
+) -> ValoresDeLista:
     """Lee de la fuente los valores vigentes en la fecha. Lo que falta queda en None."""
-    base = {t: _numero(fuente, clave_base(*t), fecha) for t in bases_del_catalogo()}
+    base = {t: _numero(fuente, clave_base(*t), fecha) for t in bases_del_catalogo(catalogo)}
     margen, piso, techo = (_numero(fuente, clave, fecha) for clave in CLAVES_DE_MARGEN)
     return ValoresDeLista(
         base=base,

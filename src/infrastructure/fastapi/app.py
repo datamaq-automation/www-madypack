@@ -14,11 +14,12 @@ from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
+from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
 from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
 from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
 from adapters.cotizaciones.gateways.resenas.google_places import (
@@ -34,6 +35,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     RegistrarCotizacionUseCase,
 )
 from domain.catalogo.ports import RelojGateway
+from domain.catalogo.value_objects import Catalogo
 from domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
 from domain.cotizaciones.ports import (
     ConfiguracionDePreciosGateway,
@@ -169,13 +171,15 @@ def crear_app(
     reloj: RelojGateway | None = None,
     fuente_precios: ConfiguracionDePreciosGateway | None = None,
     despachador: DespachadorGateway | None = None,
+    catalogo: Catalogo | None = None,
 ) -> FastAPI:
     """`fuente_precios` la arma la raíz de composición (`infrastructure.composicion`). Sin ella, los
     valores de las cotizaciones quedan null (SinPreciosGateway), como en las pruebas."""
     repo = repositorio or RepositorioSQLite(
         ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
     )
-    fuente = fuente_precios or SinConfiguracion()
+    catalogo = catalogo or YamlCatalogoGateway().cargar()
+    fuente = fuente_precios or SinConfiguracion(catalogo)
     reloj = reloj or RelojSistema()
     caso = _caso(ajustes, repo, correo, reloj, fuente, despachador)
 
@@ -201,19 +205,7 @@ def crear_app(
         )
     )
     if ajustes.es_whatsapp is False:
-        modulo_asistente = importlib.import_module("infrastructure.composicion.asistente")
-        app.include_router(
-            modulo_asistente.router_asistente(
-                ajustes,
-                repo,
-                reloj,
-                fuente.precios,
-                crear_hash_ip(_secreto(ajustes)),
-                construir_verificador(ajustes),
-                ip_config,
-                registrar_cotizacion=caso,
-            )
-        )
+        app.include_router(_router_asistente(ajustes, repo, reloj, fuente, caso))
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
@@ -221,6 +213,27 @@ def crear_app(
     app.add_exception_handler(Exception, _error_interno)
     _montar_frontend(app, ajustes)
     return app
+
+
+def _router_asistente(
+    ajustes: Ajustes,
+    repo: CotizacionesRepository,
+    reloj: RelojGateway,
+    fuente: ConfiguracionDePreciosGateway | SinConfiguracion,
+    caso: RegistrarCotizacionUseCase,
+) -> APIRouter:
+    modulo = importlib.import_module("infrastructure.composicion.asistente")
+    router: APIRouter = modulo.router_asistente(
+        ajustes,
+        repo,
+        reloj,
+        fuente.precios,
+        crear_hash_ip(_secreto(ajustes)),
+        construir_verificador(ajustes),
+        _ip_config(ajustes),
+        registrar_cotizacion=caso,
+    )
+    return router
 
 
 def _espejar_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] | None:
@@ -291,6 +304,12 @@ def crear_app_desde_entorno() -> FastAPI:
     configurar_logging(ajustes.nivel_log)
     # La fuente de precios la arma la raíz de composición, cargada por nombre (PRECIOS_CONSTRUCTOR).
     # Sin la variable: SinPreciosGateway. Una configuración inválida impide arrancar.
-    fuente = constructor_precios.desde_entorno(os.environ.get(constructor_precios.VARIABLE))
+    # Un catálogo ausente o inválido también impide arrancar.
+    catalogo = YamlCatalogoGateway().cargar()
+    fuente = constructor_precios.desde_entorno(
+        os.environ.get(constructor_precios.VARIABLE), catalogo
+    )
     # Los mails se envían en hilos del proceso: la respuesta no espera al SMTP (#179).
-    return crear_app(ajustes, fuente_precios=fuente, despachador=DespachadorEnHilos())
+    return crear_app(
+        ajustes, fuente_precios=fuente, despachador=DespachadorEnHilos(), catalogo=catalogo
+    )

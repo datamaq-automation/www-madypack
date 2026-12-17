@@ -35,7 +35,6 @@ from adapters.cotizaciones.gateways.precios.precios_xubio import (
     PreciosXubioGateway,
 )
 from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
-from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad, Catalogo
 from domain.cotizaciones.ports import FuentePreciosGateway
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
@@ -111,7 +110,7 @@ def _xubio(entorno: Mapping[str, str], catalogo: Catalogo) -> FuentePreciosGatew
     validar_url_xubio(url)
     timeout = _timeout_xubio(entorno)
     return PreciosXubioGateway(
-        ClienteXubioHttpGateway(url, token, timeout=timeout), cargar_correspondencia()
+        ClienteXubioHttpGateway(url, token, timeout=timeout), cargar_correspondencia(catalogo)
     )
 
 
@@ -132,12 +131,13 @@ class Fuente:
     nombre: str  # la que está activa
     precios: FuentePreciosGateway
     solicitada: str  # la que pidió la configuración
+    catalogo: Catalogo
     motivo_de_respaldo: str = ""  # por qué se usa POR_DEFECTO en lugar de la solicitada
 
     def resumen(self) -> dict[str, object]:
         """Lo que puede ver /api/health: nombre, respaldo y cuántas combinaciones tienen precio."""
         cantidad = Cantidad(CANTIDAD_DE_REFERENCIA)
-        combinaciones = list(todas_las_combinaciones())
+        combinaciones = list(self.catalogo.combinaciones())
         con_valor = sum(
             1 for c in combinaciones if self.precios.precio_unitario(c, cantidad) is not None
         )
@@ -172,5 +172,7 @@ def elegir(entorno: Mapping[str, str] | None = None, catalogo: Catalogo | None =
         # El mensaje de los cargadores nombra el parámetro, nunca su valor.
         motivo = str(error) or type(error).__name__
         log.warning("fuente '%s' no usable, se usa %s: %s", solicitada, POR_DEFECTO, motivo)
-        return Fuente(POR_DEFECTO, REGISTRO[POR_DEFECTO](env, catalogo), solicitada, motivo)
-    return Fuente(solicitada, precios, solicitada)
+        return Fuente(
+            POR_DEFECTO, REGISTRO[POR_DEFECTO](env, catalogo), solicitada, catalogo, motivo
+        )
+    return Fuente(solicitada, precios, solicitada, catalogo)
