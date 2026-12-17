@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from infrastructure.operacion.generar_sitio import PAGINA_INICIO, renderizar
+from infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
 
 RAIZ = Path(__file__).resolve().parents[2]
 FRONTEND = RAIZ / "public"
@@ -27,7 +27,7 @@ def test_todo_js_y_css_local_de_la_portada_lleva_la_version() -> None:
 
 
 def test_import_map_lleva_todos_los_modulos_de_static_js_a_la_version_del_commit() -> None:
-    html = renderizar(PAGINA_INICIO)
+    html = renderizar_pagina(PAGINAS[0])
     bloque = re.search(r'<script type="importmap">(.*?)</script>', html, flags=re.DOTALL)
     assert bloque, "falta el import map de los módulos"
     mapa = json.loads(bloque.group(1))["imports"]

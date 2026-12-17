@@ -3,17 +3,19 @@
 
 from __future__ import annotations
 
-from infrastructure.operacion import generar_sitio as gen
+from infrastructure.cli import generar_sitio as cli
+from infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
 
 
 def test_index_html_esta_sincronizado_byte_a_byte() -> None:
-    actual = gen.RUTA_INICIO_POR_DEFECTO.read_text(encoding="utf-8")
-    esperado = gen.renderizar(gen.PAGINA_INICIO)
+    inicio = PAGINAS[0]
+    actual = inicio.salida.read_text(encoding="utf-8")
+    esperado = renderizar_pagina(inicio)
     assert actual == esperado, (
-        "public/index.html difiere de templates/pages/inicio.html.j2. "
-        "Regenerar con: PYTHONPATH=src .venv/bin/python -m infrastructure.operacion.generar_sitio"
+        "public/index.html difiere de su plantilla. "
+        "Regenerar con: PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio"
     )
 
 
 def test_cli_verificar_inicio_pasa() -> None:
-    assert gen.main(["--verificar"]) == 0
+    assert cli.main(["--verificar"]) == 0
