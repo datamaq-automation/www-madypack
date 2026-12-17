@@ -7,7 +7,7 @@
       <p class="mp-lead">Hacemos bolsas de papel kraft marrón y kraft blanco, con y sin manija. Todas se pueden personalizar con tu logo.</p>
     </header>
 
-    {% from "components/catalogo.html.j2" import tarjeta_catalogo -%}
+    {% from "sitio/components/catalogo.html.j2" import tarjeta_catalogo -%}
     <!-- data-papel / data-manija / data-logo: preseleccionan el formulario al hacer clic -->
     <ul class="mp-catalog__grid">
 {% for item in tarjetas %}{{ tarjeta_catalogo(item) }}

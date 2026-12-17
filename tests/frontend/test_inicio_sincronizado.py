@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Verifica que `public/index.html` coincida byte a byte con `templates/pages/inicio.html.j2`."""
+"""Verifica que `public/index.html` coincida byte a byte con su plantilla en `templates/sitio/`."""
 
 from __future__ import annotations
 
