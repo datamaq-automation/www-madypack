@@ -8,6 +8,7 @@ cambian, hay que actualizar el HTML.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
@@ -100,6 +101,35 @@ class Combinacion:
         _exigir("papel", self.papel, PAPELES)
         _exigir("manija", self.manija, MANIJAS)
         _exigir("logo", self.logo, LOGOS)
+
+
+@dataclass(frozen=True, slots=True)
+class LimitesMaquina:
+    """Lo que puede fabricar la máquina. Anchos y fuelle en mm; cutoff y solapa en cm."""
+
+    anchos_mm: tuple[int, ...]
+    fuelle_minimo_mm: int
+    fuelle_maximo_mm: int
+    cutoff_maximo_cm: Decimal
+    gramajes: tuple[int, ...]
+    colores: tuple[str, ...]
+    solapa_minima_cm: Decimal
+    solapa_maxima_cm: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class Catalogo:
+    """Opciones y parámetros del negocio. Los carga un `CatalogoGateway` (data/catalogo.yaml)."""
+
+    medidas: tuple[str, ...]
+    # Textos que tuvieron algunas medidas: se aceptan en cotizaciones guardadas, no como opción.
+    textos_anteriores: Mapping[str, str]
+    papeles: tuple[str, str]
+    manijas: tuple[str, str]
+    logos: tuple[str, str]
+    max_bolsas: int
+    cantidad_minima: int
+    limites: LimitesMaquina
 
 
 def _exigir(campo: str, valor: str, opciones: tuple[str, ...]) -> None:
