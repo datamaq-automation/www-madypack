@@ -21,8 +21,8 @@ from collections.abc import Callable
 from typing import cast
 
 from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
-from application.cotizaciones.gateways import ConfiguracionDePrecios
 from domain.catalogo.services import todas_las_combinaciones
+from domain.cotizaciones.ports import ConfiguracionDePreciosGateway
 
 VARIABLE = "PRECIOS_CONSTRUCTOR"
 PAQUETE_PERMITIDO = "infrastructure.composicion"
@@ -96,19 +96,19 @@ def _requiere_argumentos(objeto: object) -> bool:
     )
 
 
-def construir(constructor: Callable[[], object]) -> ConfiguracionDePrecios:
+def construir(constructor: Callable[[], object]) -> ConfiguracionDePreciosGateway:
     """Llama al constructor y valida la forma del resultado. Lanza ConstructorInvalido."""
     resultado = constructor()
     if not hasattr(resultado, "precios") or not callable(getattr(resultado, "resumen", None)):
         raise ConstructorInvalido(
             f"{VARIABLE}: el constructor debe devolver un objeto con 'precios' y 'resumen()'"
         )
-    return cast(ConfiguracionDePrecios, resultado)
+    return cast(ConfiguracionDePreciosGateway, resultado)
 
 
-def desde_entorno(valor: str | None) -> ConfiguracionDePrecios:
+def desde_entorno(valor: str | None) -> ConfiguracionDePreciosGateway:
     """Configuración de precios para la app. Sin variable: SinConfiguracion."""
     constructor = cargar(valor)
     if constructor is None:
-        return cast(ConfiguracionDePrecios, SinConfiguracion())
+        return cast(ConfiguracionDePreciosGateway, SinConfiguracion())
     return construir(constructor)

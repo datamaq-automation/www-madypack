@@ -16,9 +16,9 @@ from adapters.cotizaciones.gateways.precios.precios_xubio import (
     ErrorListaPrecios,
     PreciosXubio,
 )
-from application.cotizaciones.gateways import FuentePrecios
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad
+from domain.cotizaciones.ports import FuentePreciosGateway
 
 A, B = list(todas_las_combinaciones())[:2]
 LISTA = {
@@ -58,7 +58,7 @@ def _fuente(cliente: ClienteFalso, reloj: Reloj, codigos: dict | None = None) ->
 
 
 def test_devuelve_el_precio_decimal_de_la_lista_y_cumple_el_puerto() -> None:
-    fuente: FuentePrecios = _fuente(ClienteFalso(LISTA), Reloj())
+    fuente: FuentePreciosGateway = _fuente(ClienteFalso(LISTA), Reloj())
     assert fuente.precio_unitario(A, Cantidad(1000)) == Decimal("120.5")
     assert fuente.origen == "xubio"
 

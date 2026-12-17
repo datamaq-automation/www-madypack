@@ -31,9 +31,9 @@ from adapters.costeo.gateways.parametros_yaml import (
 from adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
 from adapters.cotizaciones.gateways.precios.precios_xubio import ClienteXubioHttp, PreciosXubio
 from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
-from application.cotizaciones.gateways import FuentePrecios
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad
+from domain.cotizaciones.ports import FuentePreciosGateway
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 
 log = logging.getLogger("composicion")
@@ -45,18 +45,18 @@ CANTIDAD_DE_REFERENCIA = 1000
 
 # Fábrica: recibe el entorno y devuelve una fuente. Puede lanzar ParametrosInvalidos, ValueError
 # u OSError; en ese caso se usa POR_DEFECTO y se registra el motivo.
-Fabrica = Callable[[Mapping[str, str]], FuentePrecios]
+Fabrica = Callable[[Mapping[str, str]], FuentePreciosGateway]
 
 
 class ConfiguracionInvalida(ValueError):
     """La variable de entorno de fuentes de precios no sirve. Impide arrancar."""
 
 
-def _sin_precios(entorno: Mapping[str, str]) -> FuentePrecios:
+def _sin_precios(entorno: Mapping[str, str]) -> FuentePreciosGateway:
     return SinPrecios()
 
 
-def _costeador_yaml(entorno: Mapping[str, str]) -> FuentePrecios:
+def _costeador_yaml(entorno: Mapping[str, str]) -> FuentePreciosGateway:
     return precios_desde_archivo(ruta_desde_entorno(entorno))
 
 
@@ -96,7 +96,7 @@ def _timeout_xubio(entorno: Mapping[str, str]) -> float:
     return valor
 
 
-def _xubio(entorno: Mapping[str, str]) -> FuentePrecios:
+def _xubio(entorno: Mapping[str, str]) -> FuentePreciosGateway:
     """Precios desde la copia de xubio-api. Configuración inválida: ValueError (la elección cae a
     sin_precios con ese motivo). Ninguna llamada de red al arrancar: la consulta es al cotizar."""
     url = (entorno.get(XUBIO_URL) or "").strip()
@@ -124,7 +124,7 @@ RESERVADAS: dict[str, str] = {
 @dataclass(frozen=True, slots=True)
 class Fuente:
     nombre: str  # la que está activa
-    precios: FuentePrecios
+    precios: FuentePreciosGateway
     solicitada: str  # la que pidió la configuración
     motivo_de_respaldo: str = ""  # por qué se usa POR_DEFECTO en lugar de la solicitada
 

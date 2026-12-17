@@ -2,11 +2,5 @@
 """Puertos (gateways) de cotizaciones."""
 
 from application.cotizaciones.gateways.puertos import (
-    ConfiguracionDePrecios as ConfiguracionDePrecios,
-)
-from application.cotizaciones.gateways.puertos import (
     EstrategiaValor as EstrategiaValor,
-)
-from application.cotizaciones.gateways.puertos import (
-    FuentePrecios as FuentePrecios,
 )

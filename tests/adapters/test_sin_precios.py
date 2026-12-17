@@ -2,7 +2,6 @@
 """Fuente de precios por defecto: siempre sin precio, así el valor queda null."""
 
 from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
-from application.cotizaciones.gateways import FuentePrecios
 from domain.catalogo.value_objects import (
     LOGOS,
     MANIJAS,
@@ -12,6 +11,7 @@ from domain.catalogo.value_objects import (
     Combinacion,
     Medida,
 )
+from domain.cotizaciones.ports import FuentePreciosGateway
 
 
 def test_sin_precios_no_devuelve_precio_para_ninguna_combinacion() -> None:
@@ -20,5 +20,5 @@ def test_sin_precios_no_devuelve_precio_para_ninguna_combinacion() -> None:
 
 
 def test_sin_precios_cumple_el_puerto_y_declara_su_origen() -> None:
-    fuente: FuentePrecios = SinPrecios()
+    fuente: FuentePreciosGateway = SinPrecios()
     assert fuente.origen == "sin-precios"

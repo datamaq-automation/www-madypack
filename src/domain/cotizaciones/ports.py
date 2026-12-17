@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from decimal import Decimal
 from typing import Literal, Protocol
 
+from domain.catalogo.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.entities import Mensaje
 from domain.cotizaciones.value_objects import Resenas
 
@@ -34,3 +36,22 @@ class TurnstileGateway(Protocol):
         """Comprueba que quien envía el formulario es una persona. Nunca lanza.
         "no_disponible": no se pudo decidir (el servicio externo no respondió)."""
         ...
+
+
+class FuentePreciosGateway(Protocol):
+    """De dónde sale el precio de una bolsa. `origen` identifica la fuente en el valor estimado."""
+
+    origen: str
+
+    def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
+        """Precio sin IVA en ARS, o None si esa combinación no tiene precio."""
+        ...
+
+
+class ConfiguracionDePreciosGateway(Protocol):
+    """Lo que devuelve el constructor de precios de la raíz de composición: la fuente activa y un
+    resumen sin costos ni márgenes para /api/health."""
+
+    precios: FuentePreciosGateway
+
+    def resumen(self) -> dict[str, object]: ...

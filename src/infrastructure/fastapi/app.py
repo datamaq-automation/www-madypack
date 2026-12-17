@@ -26,7 +26,6 @@ from adapters.cotizaciones.gateways.resenas.google_places import (
     SinResenas,
 )
 from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
-from application.cotizaciones.gateways import ConfiguracionDePrecios
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
@@ -34,6 +33,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import Politica, Re
 from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.ports import (
+    ConfiguracionDePreciosGateway,
     CorreoGateway,
     DespachadorGateway,
     FuenteResenasGateway,
@@ -164,7 +164,7 @@ def crear_app(
     repositorio: CotizacionesRepository | None = None,
     correo: CorreoGateway | None = None,
     reloj: RelojGateway | None = None,
-    fuente_precios: ConfiguracionDePrecios | None = None,
+    fuente_precios: ConfiguracionDePreciosGateway | None = None,
     despachador: DespachadorGateway | None = None,
 ) -> FastAPI:
     """`fuente_precios` la arma la raíz de composición (`infrastructure.composicion`). Sin ella, los
@@ -233,7 +233,7 @@ def _caso(
     repo: CotizacionesRepository,
     correo: CorreoGateway | None,
     reloj: RelojGateway | None,
-    fuente: ConfiguracionDePrecios | SinConfiguracion,
+    fuente: ConfiguracionDePreciosGateway | SinConfiguracion,
     despachador: DespachadorGateway | None = None,
 ) -> RegistrarCotizacion:
     return RegistrarCotizacion(

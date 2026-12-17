@@ -13,8 +13,8 @@ import logging
 from decimal import Decimal
 from typing import Protocol
 
-from application.cotizaciones.gateways import FuentePrecios
 from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
+from domain.cotizaciones.ports import FuentePreciosGateway
 from domain.cotizaciones.services import es_precio_utilizable, redondear_a_centena
 
 log = logging.getLogger("asistente")
@@ -34,7 +34,7 @@ class Pedido(Protocol):
 
 
 class CotizadorConFuentePrecios:
-    def __init__(self, precios: FuentePrecios) -> None:
+    def __init__(self, precios: FuentePreciosGateway) -> None:
         self._precios = precios
 
     def precio(self, slots: Pedido) -> Decimal | None:
