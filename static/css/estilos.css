@@ -225,6 +225,17 @@ button, input, select, textarea { font: inherit; }
 .mp-wholesale__head .mp-h2 { color: var(--color-text-brand); }
 .mp-wholesale__text { padding-top: 12px; }
 
+/* Enlaces desde la portada a páginas internas (sección opcional: solo aparece si una página pide en_portada). */
+.mp-page-links { padding-block: 48px; }
+.mp-page-links__list { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.mp-page-links__list a {
+  display: inline-block; padding: 12px 20px; border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-8); color: var(--color-text-brand); font-weight: 600; line-height: 20px;
+}
+.mp-page-links__list a:hover { background: var(--color-bg-secondary); }
+@media (max-width: 1240px) { .mp-page-links { padding-inline: 32px; } }
+@media (max-width: 639px) { .mp-page-links { padding: 32px 20px; } }
+
 .mp-card {
   flex: 1;
   display: flex; flex-wrap: wrap; align-items: center; align-content: center;
