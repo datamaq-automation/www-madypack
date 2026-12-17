@@ -13,6 +13,7 @@ from domain.catalogo.value_objects import (
     Combinacion,
     Medida,
 )
+from tests.catalogo.vigente import CATALOGO
 
 
 def test_medida_acepta_las_del_catalogo() -> None:
@@ -60,3 +61,31 @@ def test_hay_80_combinaciones_distintas_y_validas() -> None:
     combinaciones = list(todas_las_combinaciones())
     assert len(combinaciones) == 88
     assert len(set(combinaciones)) == 88
+
+
+def test_el_catalogo_lleva_un_texto_anterior_a_la_medida_vigente() -> None:
+    """Las cotizaciones guardadas antes del 29/11/2026 traen las medidas «12»."""
+    for anterior, vigente in CATALOGO.textos_anteriores.items():
+        assert CATALOGO.medida(anterior) == Medida(vigente)
+        assert anterior not in CATALOGO.medidas
+
+
+@pytest.mark.parametrize(
+    ("papel", "manija", "medida", "logo"),
+    [
+        ("otro", "Con manija", "16 x 10 x 24 cm", "Con logo"),
+        ("Kraft marrón", "otra", "16 x 10 x 24 cm", "Con logo"),
+        ("Kraft marrón", "Con manija", "1 x 1 x 1 cm", "Con logo"),
+        ("Kraft marrón", "Con manija", "16 x 10 x 24 cm", "otro"),
+        ("", "Con manija", "16 x 10 x 24 cm", "Con logo"),
+    ],
+)
+def test_el_catalogo_rechaza_lo_que_no_es_una_opcion(
+    papel: str, manija: str, medida: str, logo: str
+) -> None:
+    with pytest.raises(ValueError, match="fuera de catálogo"):
+        CATALOGO.combinacion(papel, manija, medida, logo)
+
+
+def test_las_combinaciones_del_catalogo_son_las_de_antes() -> None:
+    assert list(CATALOGO.combinaciones()) == list(todas_las_combinaciones())

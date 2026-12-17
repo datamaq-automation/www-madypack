@@ -10,11 +10,9 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from domain.catalogo.value_objects import PAPELES
-
 
 class ParametrosDeCombinacionJsonGateway:
-    def __init__(self, datos: dict[str, Any]) -> None:
+    def __init__(self, datos: dict[str, Any], papeles: tuple[str, ...]) -> None:
         seccion = datos.get("catalogo")
         if not isinstance(seccion, dict):
             raise ValueError("falta la sección 'catalogo'")
@@ -22,7 +20,7 @@ class ParametrosDeCombinacionJsonGateway:
         if not isinstance(gramajes, dict):
             raise ValueError("falta 'catalogo.gramaje_por_papel'")
         try:
-            self._gramajes = {papel: int(gramajes[papel]) for papel in PAPELES}
+            self._gramajes = {papel: int(gramajes[papel]) for papel in papeles}
         except (KeyError, TypeError, ValueError) as error:
             raise ValueError("gramaje_por_papel debe tener un entero por cada papel") from error
         maquina = seccion.get("maquina")

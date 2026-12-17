@@ -8,7 +8,7 @@ cambian, hay que actualizar el HTML.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
@@ -130,6 +130,27 @@ class Catalogo:
     max_bolsas: int
     cantidad_minima: int
     limites: LimitesMaquina
+
+    def medida(self, texto: str) -> Medida:
+        """La medida vigente de ese texto. Un texto anterior se lleva al actual."""
+        vigente = self.textos_anteriores.get(texto, texto)
+        _exigir("medida", vigente, self.medidas)
+        return Medida(vigente)
+
+    def combinacion(self, papel: str, manija: str, medida: str, logo: str) -> Combinacion:
+        """Una combinación del catálogo. Lanza ValueError si algún dato no es una opción."""
+        _exigir("papel", papel, self.papeles)
+        _exigir("manija", manija, self.manijas)
+        _exigir("logo", logo, self.logos)
+        return Combinacion(papel, manija, self.medida(medida), logo)
+
+    def combinaciones(self) -> Iterator[Combinacion]:
+        """Todas las combinaciones del catálogo, en el orden de sus opciones."""
+        for papel in self.papeles:
+            for manija in self.manijas:
+                for medida in self.medidas:
+                    for logo in self.logos:
+                        yield self.combinacion(papel, manija, medida, logo)
 
 
 def _exigir(campo: str, valor: str, opciones: tuple[str, ...]) -> None:

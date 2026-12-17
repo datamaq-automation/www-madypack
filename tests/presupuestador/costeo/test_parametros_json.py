@@ -12,6 +12,7 @@ import pytest
 from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
 from domain.catalogo.value_objects import FormatoBolsa
 from domain.costeo.services import Costeador
+from tests.catalogo.vigente import LIMITES
 
 EJEMPLO = Path(__file__).parents[3] / "docs" / "costeo-parametros-ejemplo.json"
 
@@ -23,7 +24,7 @@ def _datos() -> dict[str, Any]:
 def test_el_ejemplo_carga_y_alimenta_al_costeador() -> None:
     parametros = ParametrosJsonGateway.desde_archivo(EJEMPLO)
     formato = FormatoBolsa.desde_mm(300, 410, 120, 100, "marron")
-    costo = Costeador(parametros).costear(formato, "confeccionadora-1", 10000)
+    costo = Costeador(parametros, LIMITES).costear(formato, "confeccionadora-1", 10000)
     assert costo.costo_variable > 0
     assert costo.costo_estandar > costo.costo_variable
 
