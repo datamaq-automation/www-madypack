@@ -1,6 +1,6 @@
 # Plan de release: develop → main (producción)
 
-**Versión vigente (17/12/2026):** producción corre `main` en `ca074d8` (release `2026-12-17`, PR #428, etiqueta `v2026.12.17`), desplegada por el dueño. **Versión anterior, para volver atrás:** `cc3b1de` (`v2026.12.14-2`).
+**Versión vigente (17/12/2026):** producción corre `main` en `cd8574d` (release `2026-12-17-2`, PR #432, etiqueta `v2026.12.17-2`), desplegada el 17/12/2026 a las 16:56 (corrida 50143764802). **Versión anterior, para volver atrás:** `ca074d8` (release `2026-12-17`, PR #428, etiqueta `v2026.12.17`).
 
 Histórico, estado al 09/11/2026. Producción corría `main` en `5b20fcf`; `develop` estaba en `65fb361` (18 commits de
 diferencia, 8 merges). Este documento es un plan: no ejecuta nada. El despliegue lo hace el dueño con
