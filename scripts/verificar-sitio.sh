@@ -133,10 +133,9 @@ if [ "$MODO" != "produccion" ] || [ -n "$COMMIT" ]; then
   fi
 fi
 
-echo "-- filtro del CTA (la página y el backend tienen que coincidir)"
+echo "-- modo del CTA publicado (el backend ya no tiene una ruta pública para compararlo)"
 config_cta="$("${CURL[@]}" "$BASE/assets/js/formulario-config.js" || true)"
-codigo_consultas="$("${CURL[@]}" -o /dev/null -w '%{http_code}' "$BASE/api/consultas" || true)"
-IFS=$'\t' read -r tipo_cta mensaje_cta <<<"$(coherencia_cta "$config_cta" "$codigo_consultas")"
+IFS=$'\t' read -r tipo_cta mensaje_cta <<<"$(coherencia_cta "$config_cta")"
 case "$tipo_cta" in
   ok) ok "$mensaje_cta" ;;
   info) printf '  info   %s\n' "$mensaje_cta" ;;
