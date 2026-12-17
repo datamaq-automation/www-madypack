@@ -1,4 +1,4 @@
-{% from "site/components/options.html.j2" import opciones %}<!-- ============================== COTIZACIÓN ============================== -->
+{% from "site/components/options.html.j2" import opciones %}{% set pre = preseleccion if preseleccion is defined and preseleccion else {} %}<!-- ============================== COTIZACIÓN ============================== -->
 <section class="mp-quote-form" id="cotizar" aria-labelledby="mp-cotizar-title">
   <div class="mp-quote-form__inner">
     <p class="mp-eyebrow">Contacto</p>
@@ -43,12 +43,12 @@
                   <div class="mp-line__field">
                     <label class="mp-field__label" for="mp-l0-papel">Papel</label>
                     <select class="mp-select" id="mp-l0-papel" name="bolsas[0][papel]">
-{{ opciones(catalogo.papeles) }}                    </select>
+{{ opciones(catalogo.papeles, pre.get("papel", "")) }}                    </select>
                   </div>
                   <div class="mp-line__field">
                     <label class="mp-field__label" for="mp-l0-manija">Manija</label>
                     <select class="mp-select" id="mp-l0-manija" name="bolsas[0][manija]">
-{{ opciones(catalogo.manijas) }}                    </select>
+{{ opciones(catalogo.manijas, pre.get("manija", "")) }}                    </select>
                   </div>
                   <div class="mp-line__field">
                     <label class="mp-field__label" for="mp-l0-medida">Medida</label>
@@ -58,7 +58,7 @@
                   <div class="mp-line__field">
                     <label class="mp-field__label" for="mp-l0-logo">Logo</label>
                     <select class="mp-select" id="mp-l0-logo" name="bolsas[0][logo]">
-{{ opciones(catalogo.logos) }}                    </select>
+{{ opciones(catalogo.logos, pre.get("logo", "")) }}                    </select>
                   </div>
                   <div class="mp-line__field">
                     <label class="mp-field__label" for="mp-l0-cantidad">Cantidad*</label>
