@@ -218,6 +218,13 @@ button, input, select, textarea { font: inherit; }
 .mp-catalog__grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
 .mp-catalog__grid > li { display: flex; }
 
+/* Compras por mayor (sección opcional: solo aparece si data/site/home.yaml trae «wholesale») */
+.mp-wholesale { padding-block: 100px; }
+.mp-wholesale .mp-container { display: flex; flex-direction: column; }
+.mp-wholesale__head { max-width: 576px; }
+.mp-wholesale__head .mp-h2 { color: var(--color-text-brand); }
+.mp-wholesale__text { padding-top: 12px; }
+
 .mp-card {
   flex: 1;
   display: flex; flex-wrap: wrap; align-items: center; align-content: center;
@@ -549,7 +556,7 @@ a.mp-contact-row:hover span { text-decoration: underline; }
 @media (max-width: 1240px) {
   .mp-header { padding-inline: 48px; }
   .mp-benefits { padding-inline: 32px; }
-  .mp-catalog, .mp-why__grid, .mp-clients .mp-container { padding-inline: 32px; }
+  .mp-catalog, .mp-wholesale, .mp-why__grid, .mp-clients .mp-container { padding-inline: 32px; }
   .mp-why__grid { grid-template-columns: 1fr 1fr; }
   .mp-catalog__grid { gap: 12px; }
 }
@@ -584,9 +591,12 @@ a.mp-contact-row:hover span { text-decoration: underline; }
   .mp-benefit__icon .mp-sm { display: block; }
 
   .mp-catalog { padding: 48px 32px; }
+  .mp-wholesale { padding: 48px 32px; }
   .mp-catalog .mp-container { gap: 32px; }
   .mp-catalog__head { max-width: none; display: flex; flex-direction: column; gap: 8px; }
   .mp-catalog__head .mp-lead { padding-top: 0; }
+  .mp-wholesale__head { max-width: none; display: flex; flex-direction: column; gap: 8px; }
+  .mp-wholesale__text { padding-top: 0; }
   .mp-catalog__download { height: 44px; }
   .mp-catalog__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   .mp-card { flex-wrap: nowrap; height: 162px; }
@@ -656,6 +666,7 @@ a.mp-contact-row:hover span { text-decoration: underline; }
   .mp-benefits__box { padding: 16px 24px; }
 
   .mp-catalog { padding: 32px 20px; }
+  .mp-wholesale { padding: 32px 20px; }
   .mp-catalog .mp-container { gap: 24px; }
   .mp-catalog__head .mp-lead { font-size: 14px; line-height: 20px; }
   .mp-catalog__grid { grid-template-columns: 1fr; gap: 16px; }

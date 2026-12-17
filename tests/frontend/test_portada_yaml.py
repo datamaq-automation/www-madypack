@@ -110,3 +110,16 @@ def test_la_base_no_tiene_textos_de_head_fijos() -> None:
     assert "<title>{{ meta.title }}</title>" in base
     assert '<link rel="canonical" href="{{ meta.url }}">' in base
     assert "Bolsas de papel kraft a precio de fábrica" not in base
+
+
+def test_la_seccion_de_mayoristas_tiene_diseno_propio(tmp_path: Path) -> None:
+    carpeta = _copia_de_datos(tmp_path)
+    datos = _home(carpeta)
+    datos["wholesale"] = {"title": "Título de prueba", "paragraph": "Párrafo de prueba."}
+    _guardar_home(carpeta, datos)
+    html = _renderizar_portada(carpeta)
+    assert (
+        'class="mp-wholesale"' in html and 'class="mp-container"' in html.split('id="mayorista"')[1]
+    )
+    css = (RAIZ_REPO / "static" / "css" / "estilos.css").read_text(encoding="utf-8")
+    assert ".mp-wholesale {" in css and ".mp-wholesale__head" in css
