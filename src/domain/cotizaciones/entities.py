@@ -263,3 +263,29 @@ class Registro:
     primera_respuesta_en: datetime | None = None
     canal_entrada: CanalEntrada = "formulario"
     id: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Cliente:
+    """Datos mínimos del solicitante para darlo de alta o buscarlo en Xubio."""
+
+    nombre: str
+    identificacion: str
+
+
+@dataclass(frozen=True, slots=True)
+class LineaDePresupuesto:
+    """Un ítem del presupuesto a emitir en Xubio."""
+
+    codigo: str
+    cantidad: int
+    precio_neto: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class Presupuesto:
+    """Presupuesto a registrar en Xubio (sin cablear al formulario todavía)."""
+
+    referencia: str
+    cliente_id: str
+    lineas: tuple[LineaDePresupuesto, ...]

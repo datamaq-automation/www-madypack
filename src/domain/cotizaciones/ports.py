@@ -7,9 +7,14 @@ from collections.abc import Callable, Sequence
 from decimal import Decimal
 from typing import Literal, Protocol
 
+<<<<<<< HEAD
 from domain.catalogo.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.entities import Mensaje
 from domain.cotizaciones.value_objects import LineaPedido, Resenas, ValorEstimado
+=======
+from domain.cotizaciones.entities import Cliente, Mensaje, Presupuesto
+from domain.cotizaciones.value_objects import Resenas
+>>>>>>> 1a1bcb1 (refactor(cotizaciones): mover puertos y entidades de clientes_presupuestos al dominio)
 
 
 class CorreoGateway(Protocol):
@@ -38,6 +43,7 @@ class TurnstileGateway(Protocol):
         ...
 
 
+<<<<<<< HEAD
 class FuentePreciosGateway(Protocol):
     """De dónde sale el precio de una bolsa. `origen` identifica la fuente en el valor estimado."""
 
@@ -65,3 +71,13 @@ class EstrategiaValor(Protocol):
     ) -> ValorEstimado | None:
         """None si no se puede estimar (por ejemplo, falta el precio de una línea)."""
         ...
+=======
+class ClientesPort(Protocol):
+    def crear(self, cliente: Cliente) -> str: ...
+
+    def buscar(self, identificacion: str) -> str | None: ...
+
+
+class PresupuestosPort(Protocol):
+    def crear(self, presupuesto: Presupuesto) -> str: ...
+>>>>>>> 1a1bcb1 (refactor(cotizaciones): mover puertos y entidades de clientes_presupuestos al dominio)

@@ -12,7 +12,7 @@ from adapters.cotizaciones.gateways.xubio.clientes_http import (
     ClientesXubioHttpGateway,
     ErrorClientesXubio,
 )
-from application.cotizaciones.use_cases.clientes_presupuestos import Cliente
+from domain.cotizaciones.entities import Cliente
 
 
 class _Respuesta:

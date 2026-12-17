@@ -10,7 +10,7 @@ from adapters.cotizaciones.gateways.xubio.clientes_presupuestos_memoria import (
     ConflictoDePresupuesto,
     PresupuestosMemoriaGateway,
 )
-from application.cotizaciones.use_cases.clientes_presupuestos import (
+from domain.cotizaciones.entities import (
     Cliente,
     LineaDePresupuesto,
     Presupuesto,
