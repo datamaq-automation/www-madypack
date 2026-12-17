@@ -13,11 +13,11 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
-from domain.catalogo.value_objects import MEDIDAS
 from infrastructure.fastapi.app import crear_app
 from infrastructure.fastapi.endurecimiento import MAX_CUERPO_BYTES
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
+from tests.catalogo.vigente import MEDIDAS
 
 FORMULARIO = {
     "nombre": "Ana Ficticia",

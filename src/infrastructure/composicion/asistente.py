@@ -34,6 +34,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
 )
 from domain.asistente.ports import CanalChatwoot, EstadoChatwoot
 from domain.catalogo.ports import RelojGateway
+from domain.catalogo.value_objects import Catalogo
 from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.ports import FuentePreciosGateway, TurnstileGateway
 from domain.cotizaciones.repositories import CotizacionesRepository
@@ -179,6 +180,7 @@ def router_asistente(
     repo: CotizacionesRepository,
     reloj: RelojGateway,
     precios: FuentePreciosGateway,
+    catalogo: Catalogo,
     hash_ip: Callable[[str], str],
     verificador: TurnstileGateway | None,
     ip_config: IpConfig,
@@ -187,9 +189,9 @@ def router_asistente(
     conversaciones = RepositorioConversacionesSQLite(
         ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, PLAZO_ASISTENTE_MESES)
     )
-    cotizador = CotizadorConFuentePrecios(precios)
+    cotizador = CotizadorConFuentePrecios(precios, catalogo)
     # Modo conservador (#314): solo reglas deterministas (sin n-grams ni IR probabilístico).
-    conversar = Conversar(conversaciones, cotizador, reloj, faq=cargar_faq())
+    conversar = Conversar(conversaciones, cotizador, reloj, catalogo=catalogo, faq=cargar_faq())
 
     def extraer_ip(request: Request) -> str:
         return ip_del_cliente(

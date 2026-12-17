@@ -14,13 +14,13 @@ from domain.asistente.value_objects import (
     _SI_NO,
     ESTADOS,
     FALLOS_PARA_DERIVAR,
-    OPCIONES,
     REQUERIDOS,
     Respuesta,
     Slots,
     TextoNormalizado,
+    opciones,
 )
-from domain.catalogo.value_objects import CANTIDAD_MINIMA
+from domain.catalogo.value_objects import Catalogo
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,7 +40,13 @@ class Paso:
     respuesta: Respuesta
 
 
-def responder(conv: Conversacion, texto: TextoNormalizado, nuevos: Slots, intencion: str) -> Paso:
+def responder(
+    conv: Conversacion,
+    texto: TextoNormalizado,
+    nuevos: Slots,
+    intencion: str,
+    catalogo: Catalogo,
+) -> Paso:
     """Un mensaje del cliente, ya analizado (texto, slots e intención)."""
     if conv.estado in ("cierre", "derivada", "precio"):
         return Paso(conv, Respuesta(f"estado_{conv.estado}"))
@@ -51,8 +57,8 @@ def responder(conv: Conversacion, texto: TextoNormalizado, nuevos: Slots, intenc
     if intencion in _PREGUNTAS_FRECUENTES and nuevos.vacio():
         return Paso(conv, Respuesta("pregunta_frecuente", dato=intencion))
     if conv.estado == "confirmacion" and nuevos.vacio():
-        return _confirmacion(conv, set(texto.palabras))
-    return _pedido(conv, nuevos)
+        return _confirmacion(conv, set(texto.palabras), catalogo)
+    return _pedido(conv, nuevos, catalogo)
 
 
 def con_precio(conv: Conversacion, precio: Decimal | None) -> Paso:
@@ -74,32 +80,32 @@ def contacto_recibido(conv: Conversacion) -> Paso:
     raise ValueError(f"no se piden datos de contacto en el estado «{conv.estado}»")
 
 
-def _pedido(conv: Conversacion, nuevos: Slots) -> Paso:
+def _pedido(conv: Conversacion, nuevos: Slots, catalogo: Catalogo) -> Paso:
     slots = _combinar(conv.slots, nuevos)
     if nuevos.vacio() and conv.estado == "saludo":
         return Paso(replace(conv, estado="pedido"), Respuesta("saludo"))
     if nuevos.vacio():
-        return _sin_avance(conv)
+        return _sin_avance(conv, catalogo)
     conv = replace(conv, estado="pedido", slots=slots, fallos=0)
     if slots.medida_fuera_de_catalogo is not None:
         return _derivar(conv, "fuera_de_catalogo")
     if nuevos.conflictos:
         campo = nuevos.conflictos[0]
-        return Paso(conv, Respuesta(f"aclarar_{campo}", OPCIONES.get(campo, ())))
-    if slots.cantidad is not None and slots.cantidad < CANTIDAD_MINIMA:
+        return Paso(conv, Respuesta(f"aclarar_{campo}", opciones(catalogo).get(campo, ())))
+    if slots.cantidad is not None and slots.cantidad < catalogo.cantidad_minima:
         return _derivar(conv, "bajo_el_minimo")
-    return _siguiente_pregunta(conv)
+    return _siguiente_pregunta(conv, catalogo)
 
 
-def _siguiente_pregunta(conv: Conversacion) -> Paso:
+def _siguiente_pregunta(conv: Conversacion, catalogo: Catalogo) -> Paso:
     for campo in REQUERIDOS:
         if getattr(conv.slots, campo) is None:
-            return Paso(conv, Respuesta(f"preguntar_{campo}", OPCIONES[campo]))
+            return Paso(conv, Respuesta(f"preguntar_{campo}", opciones(catalogo)[campo]))
     confirmar = replace(conv, estado="confirmacion")
     return Paso(confirmar, Respuesta("confirmar", _SI_NO, dato=resumen(conv.slots)))
 
 
-def _sin_avance(conv: Conversacion) -> Paso:
+def _sin_avance(conv: Conversacion, catalogo: Catalogo) -> Paso:
     fallos = conv.fallos + 1
     if fallos >= FALLOS_PARA_DERIVAR:
         return _derivar(replace(conv, fallos=fallos), "no_entiende")
@@ -107,16 +113,16 @@ def _sin_avance(conv: Conversacion) -> Paso:
     if conv.estado == "confirmacion":
         return Paso(conv, Respuesta("confirmar", _SI_NO, dato=resumen(conv.slots)))
     pendiente = next((c for c in REQUERIDOS if getattr(conv.slots, c) is None), "cantidad")
-    return Paso(conv, Respuesta(f"preguntar_{pendiente}", OPCIONES[pendiente]))
+    return Paso(conv, Respuesta(f"preguntar_{pendiente}", opciones(catalogo)[pendiente]))
 
 
-def _confirmacion(conv: Conversacion, palabras: set[str]) -> Paso:
+def _confirmacion(conv: Conversacion, palabras: set[str], catalogo: Catalogo) -> Paso:
     if palabras & _SI and not palabras & _NO:
         return Paso(replace(conv, estado="contacto", fallos=0), Respuesta("estado_contacto"))
     if palabras & _NO:
         cambiar = replace(conv, estado="pedido", fallos=0)
         return Paso(cambiar, Respuesta("que_cambiar", REQUERIDOS))
-    return _sin_avance(conv)
+    return _sin_avance(conv, catalogo)
 
 
 def _derivar(conv: Conversacion, motivo: str) -> Paso:

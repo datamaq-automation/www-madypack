@@ -12,6 +12,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCot
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.application.fakes import CorreoEnMemoria, RelojFijo, hash_ip_de_prueba
 from tests.application.test_registrar import _entrada, _politica
+from tests.catalogo.vigente import CATALOGO
 
 
 def test_dos_repositorios_sobre_la_misma_base_no_mandan_el_mail_dos_veces(tmp_path: Path) -> None:
@@ -23,6 +24,7 @@ def test_dos_repositorios_sobre_la_misma_base_no_mandan_el_mail_dos_veces(tmp_pa
         RelojFijo(),
         hash_ip_de_prueba,
         _politica(mail_habilitado=False),
+        catalogo=CATALOGO,
     )
     assert caso_a.execute(_entrada()).ok
     with sqlite3.connect(ruta) as con:
@@ -35,7 +37,7 @@ def test_dos_repositorios_sobre_la_misma_base_no_mandan_el_mail_dos_veces(tmp_pa
     # Proceso B recibe el mismo formulario y reintenta el envío: no debe mandar nada.
     correo_b = CorreoEnMemoria()
     caso_b = RegistrarCotizacionUseCase(
-        RepositorioSQLite(ruta), correo_b, reloj, hash_ip_de_prueba, _politica()
+        RepositorioSQLite(ruta), correo_b, reloj, hash_ip_de_prueba, _politica(), catalogo=CATALOGO
     )
     resultado = caso_b.execute(_entrada())
     assert resultado.ok and resultado.codigo == 200

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /* Adaptador HTTP y medición para el envío de cotizaciones. */
 
-import { resumirPedido } from './validacion.js';
+import { lineasConCantidad, totalUnidades } from './dominio.js';
 
 export function enviarCotizacion({
   form,
@@ -38,9 +38,9 @@ export function enviarCotizacion({
         track('generate_lead_error', { form_name: 'cotizacion', motivo: 'rechazo_servidor' });
         return vista.mostrarFallo(esFiltro);
       }
-      const { total, tipos } = resumirPedido(
-        lineas.todas().map((l) => lineas.cantidad(l).value),
-      );
+      const cantidades = lineas.todas().map((l) => lineas.cantidad(l).value);
+      const total = totalUnidades(cantidades);
+      const tipos = lineasConCantidad(cantidades);
       vista.mostrarExito();
       if (data.id_transaccion === null || data.id_transaccion === undefined) {
         debug('descarte', { motivo: 'sin cotización guardada' });

@@ -16,7 +16,7 @@ from decimal import Decimal
 from typing import Protocol
 
 from domain.catalogo.services import ancho_de_bobina_cm
-from domain.catalogo.value_objects import Combinacion, FormatoBolsa
+from domain.catalogo.value_objects import Combinacion, FormatoBolsa, LimitesMaquina
 from domain.costeo.repositories import ParametrosCosteoRepository
 from domain.costeo.services import (
     costo_de_ruta,
@@ -35,6 +35,7 @@ def costo_corte_e1(
     parametros: ParametrosCosteoRepository,
     bolsas: int,
     tarifa_por_kg: Decimal | None,
+    limites: LimitesMaquina,
     bobina_cm: Decimal | None = None,
 ) -> Decimal | None:
     """Costo por bolsa del corte tercerizado (E1, por kg de papel comprado), o None si está
@@ -44,7 +45,7 @@ def costo_corte_e1(
     if tarifa_por_kg < 0:
         raise ValueError("la tarifa de corte E1 por kg no puede ser negativa")
     if bobina_cm is None:
-        bobina_cm = ancho_de_bobina_cm(formato, parametros.solapa_cm())
+        bobina_cm = ancho_de_bobina_cm(formato, parametros.solapa_cm(), limites)
     gramos = papel_comprado_g(formato, bobina_cm, parametros.calidad(bolsas))
     return redondear_dinero(gramos / _G_POR_KG * tarifa_por_kg)
 

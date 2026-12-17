@@ -21,7 +21,7 @@ from collections.abc import Callable
 from typing import cast
 
 from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
-from domain.catalogo.services import todas_las_combinaciones
+from domain.catalogo.value_objects import Catalogo
 from domain.cotizaciones.ports import ConfiguracionDePreciosGateway
 
 VARIABLE = "PRECIOS_CONSTRUCTOR"
@@ -35,11 +35,12 @@ class ConstructorInvalido(ValueError):
 class SinConfiguracion:
     """Sin constructor configurado: ninguna combinación tiene precio."""
 
-    def __init__(self) -> None:
+    def __init__(self, catalogo: Catalogo) -> None:
         self.precios = SinPreciosGateway()
+        self._catalogo = catalogo
 
     def resumen(self) -> dict[str, object]:
-        combinaciones = len(list(todas_las_combinaciones()))
+        combinaciones = len(list(self._catalogo.combinaciones()))
         return {
             "fuente": "sin_precios",
             "combinaciones_con_valor": 0,
@@ -106,9 +107,9 @@ def construir(constructor: Callable[[], object]) -> ConfiguracionDePreciosGatewa
     return cast(ConfiguracionDePreciosGateway, resultado)
 
 
-def desde_entorno(valor: str | None) -> ConfiguracionDePreciosGateway:
+def desde_entorno(valor: str | None, catalogo: Catalogo) -> ConfiguracionDePreciosGateway:
     """Configuración de precios para la app. Sin variable: SinConfiguracion."""
     constructor = cargar(valor)
     if constructor is None:
-        return cast(ConfiguracionDePreciosGateway, SinConfiguracion())
+        return cast(ConfiguracionDePreciosGateway, SinConfiguracion(catalogo))
     return construir(constructor)

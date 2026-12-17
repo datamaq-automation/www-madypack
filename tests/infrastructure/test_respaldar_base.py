@@ -27,6 +27,7 @@ from infrastructure.operacion.respaldar_base import (
 )
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.application.fakes import RelojFijo, hash_ip_de_prueba
+from tests.catalogo.vigente import CATALOGO
 
 AHORA = datetime(2026, 10, 22, 15, 4, 5, tzinfo=UTC)
 EMAIL = "respaldo-ficticio@ejemplo.test"
@@ -35,7 +36,9 @@ EMAIL = "respaldo-ficticio@ejemplo.test"
 def _base_con_cotizaciones(ruta: Path, n: int) -> None:
     repo = RepositorioSQLite(ruta)
     politica = Politica(1000, 0, 600, False, True, "d@ejemplo.test", "r@ejemplo.test", "v")
-    caso = RegistrarCotizacionUseCase(repo, None, RelojFijo(), hash_ip_de_prueba, politica)
+    caso = RegistrarCotizacionUseCase(
+        repo, None, RelojFijo(), hash_ip_de_prueba, politica, catalogo=CATALOGO
+    )
     for i in range(n):
         datos = {
             "nombre": "Ana Ficticia",
@@ -104,7 +107,9 @@ def test_respaldo_mientras_se_escribe_es_consistente(tmp_path: Path) -> None:
     _base_con_cotizaciones(origen, 2)
     repo = RepositorioSQLite(origen)
     politica = Politica(100000, 0, 600, False, True, "d@ejemplo.test", "r@ejemplo.test", "v")
-    caso = RegistrarCotizacionUseCase(repo, None, RelojFijo(), hash_ip_de_prueba, politica)
+    caso = RegistrarCotizacionUseCase(
+        repo, None, RelojFijo(), hash_ip_de_prueba, politica, catalogo=CATALOGO
+    )
     parar = threading.Event()
 
     def escribir() -> None:

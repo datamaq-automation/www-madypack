@@ -5,10 +5,15 @@ from __future__ import annotations
 
 import json
 
+from tests.catalogo.vigente import CATALOGO
+
 from application.asistente.gateways.ir_booleano import DocumentoIR, IndiceBooleano
 from application.asistente.gateways.ir_vectorial import DocumentoVectorial, MotorVectorial
 from application.asistente.gateways.ngrams import ClasificadorNGrams
 from application.asistente.gateways.traza import inspeccionar_mensaje
+from domain.asistente.services import Lexico
+
+LEXICO = Lexico(CATALOGO)
 
 
 def test_inspeccionar_mensaje_integra_pipeline_y_serializa_a_json() -> None:
@@ -23,6 +28,7 @@ def test_inspeccionar_mensaje_integra_pipeline_y_serializa_a_json() -> None:
 
     traza = inspeccionar_mensaje(
         "quiero 500 bolsas marron 22x10x30 sin manija",
+        LEXICO,
         clasificador_ngrams=clf,
         indice_booleano=idx_bool,
         motor_vectorial=motor_vec,

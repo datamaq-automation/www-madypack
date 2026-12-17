@@ -20,6 +20,7 @@ from tests.application.fakes import (
     hash_ip_de_prueba,
 )
 from tests.application.test_valor_en_registro import COMBINACION, POLITICA, _entrada
+from tests.catalogo.vigente import CATALOGO
 
 # Ejemplo (ficticio): precio unitario 100; 2 000 bolsas -> neto 200 000; alícuota 21 % de ejemplo.
 PRECIO_EJEMPLO = Decimal("100")
@@ -32,7 +33,7 @@ def _caso(politica: Politica) -> tuple[RegistrarCotizacionUseCase, RepositorioEn
         PreciosFalsos({COMBINACION: PRECIO_EJEMPLO}),
     )
     caso = RegistrarCotizacionUseCase(
-        repo, None, RelojFijo(), hash_ip_de_prueba, politica, estimador=estimador
+        repo, None, RelojFijo(), hash_ip_de_prueba, politica, estimador=estimador, catalogo=CATALOGO
     )
     return caso, repo
 

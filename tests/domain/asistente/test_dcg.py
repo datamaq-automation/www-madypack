@@ -3,11 +3,16 @@
 
 from __future__ import annotations
 
+from tests.catalogo.vigente import CATALOGO
+
 from application.asistente.gateways.dcg import RasgosPedido, parsear_dcg, unificar_rasgos
+from domain.asistente.services import Lexico
+
+LEXICO = Lexico(CATALOGO)
 
 
 def test_dcg_construye_slots_con_negacion_y_colores() -> None:
-    slots = parsear_dcg("quiero 500 bolsas blancas 22x10x30 sin manija con 2 colores")
+    slots = parsear_dcg("quiero 500 bolsas blancas 22x10x30 sin manija con 2 colores", LEXICO)
     assert slots is not None
     assert slots.cantidad == 500
     assert slots.medida == "22 x 10 x 30 cm"
@@ -19,7 +24,7 @@ def test_dcg_construye_slots_con_negacion_y_colores() -> None:
 
 
 def test_dcg_unifica_negacion_sin_logo_y_detecta_conflictos() -> None:
-    slots = parsear_dcg("1000 bolsas marron con manija sin logo")
+    slots = parsear_dcg("1000 bolsas marron con manija sin logo", LEXICO)
     assert slots is not None
     assert slots.manija == "Con manija"
     assert slots.logo == "Sin logo"
@@ -31,4 +36,4 @@ def test_dcg_unifica_negacion_sin_logo_y_detecta_conflictos() -> None:
 
 
 def test_dcg_devuelve_none_en_frase_agramatical() -> None:
-    assert parsear_dcg("con manija 500") is None
+    assert parsear_dcg("con manija 500", LEXICO) is None

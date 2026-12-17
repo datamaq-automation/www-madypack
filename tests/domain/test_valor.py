@@ -5,21 +5,14 @@ from decimal import Decimal
 
 import pytest
 
-from domain.catalogo.value_objects import (
-    LOGOS,
-    MANIJAS,
-    MEDIDAS,
-    PAPELES,
-    Cantidad,
-    Combinacion,
-    Medida,
-)
+from domain.catalogo.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.services import redondear_a_centena
 from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
+from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 
 def _combinacion() -> Combinacion:
-    return Combinacion(PAPELES[0], MANIJAS[0], Medida(MEDIDAS[0]), LOGOS[0])
+    return CATALOGO.combinacion(PAPELES[0], MANIJAS[0], MEDIDAS[0], LOGOS[0])
 
 
 @pytest.mark.parametrize(

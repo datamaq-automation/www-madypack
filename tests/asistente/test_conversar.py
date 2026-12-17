@@ -12,6 +12,7 @@ from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 from tests.application.fakes import RelojFijo
+from tests.catalogo.vigente import CATALOGO
 
 COMPLETO = "2000 bolsas blancas 22x30 con manija sin logo"
 
@@ -46,7 +47,11 @@ def _caso(
 ) -> tuple[Conversar, RepoEnMemoria, CotizadorFijo]:
     repo, cotizador = RepoEnMemoria(), CotizadorFijo(precio)
     ids = iter(f"conv-{i}" for i in range(10))
-    return Conversar(repo, cotizador, RelojFijo(), nuevo_id=lambda: next(ids)), repo, cotizador
+    return (
+        Conversar(repo, cotizador, RelojFijo(), nuevo_id=lambda: next(ids), catalogo=CATALOGO),
+        repo,
+        cotizador,
+    )
 
 
 def test_iniciar_crea_y_guarda_una_conversacion() -> None:

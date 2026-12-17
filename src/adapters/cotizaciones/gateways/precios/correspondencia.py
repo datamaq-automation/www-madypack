@@ -12,8 +12,7 @@ import json
 import re
 from pathlib import Path
 
-from domain.catalogo.services import todas_las_combinaciones
-from domain.catalogo.value_objects import Combinacion, Medida
+from domain.catalogo.value_objects import Catalogo, Combinacion
 
 RUTA_POR_DEFECTO = Path(__file__).with_name("correspondencia_xubio.json")
 PATRON_CODIGO = re.compile(r"^BOLSA-\d{3}$")
@@ -56,7 +55,9 @@ def _entero_o_none(valor: object, campo: str) -> int | None:
     return valor
 
 
-def cargar_correspondencia(ruta: Path = RUTA_POR_DEFECTO) -> CorrespondenciaGateway:
+def cargar_correspondencia(
+    catalogo: Catalogo, ruta: Path = RUTA_POR_DEFECTO
+) -> CorrespondenciaGateway:
     datos = json.loads(ruta.read_text(encoding="utf-8"))
     codigos: dict[Combinacion, str] = {}
     productos: dict[Combinacion, int | None] = {}
@@ -64,7 +65,9 @@ def cargar_correspondencia(ruta: Path = RUTA_POR_DEFECTO) -> CorrespondenciaGate
     vistos: set[str] = set()
     for fila in datos.get("productos", []):
         try:
-            clave = Combinacion(fila["papel"], fila["manija"], Medida(fila["medida"]), fila["logo"])
+            clave = catalogo.combinacion(
+                fila["papel"], fila["manija"], fila["medida"], fila["logo"]
+            )
         except (KeyError, ValueError) as error:
             raise CorrespondenciaInvalida(f"fila inválida {fila!r}: {error}") from error
         if clave in codigos:
@@ -79,7 +82,7 @@ def cargar_correspondencia(ruta: Path = RUTA_POR_DEFECTO) -> CorrespondenciaGate
         productos[clave] = _entero_o_none(fila.get("producto_id"), "producto_id")
         if isinstance(fila.get("sku"), str):
             skus[clave] = fila["sku"]
-    faltan = [c for c in todas_las_combinaciones() if c not in codigos]
+    faltan = [c for c in catalogo.combinaciones() if c not in codigos]
     if faltan:
         raise CorrespondenciaInvalida(f"faltan {len(faltan)} combinaciones del catálogo")
     lista = _entero_o_none(datos.get("lista_precio_id"), "lista_precio_id")

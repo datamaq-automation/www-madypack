@@ -18,6 +18,7 @@ from tests.application.fakes import (
     hash_ip_de_prueba,
 )
 from tests.application.test_registrar import DATOS, _politica
+from tests.catalogo.vigente import CATALOGO
 
 
 class VerificadorFalso:
@@ -41,6 +42,7 @@ def _caso(
         hash_ip_de_prueba,
         _politica(**politica),
         verificador=verificador,  # type: ignore[arg-type]
+        catalogo=CATALOGO,
     )
     return caso, repo, correo
 

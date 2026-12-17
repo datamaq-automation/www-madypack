@@ -22,6 +22,7 @@ from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from tests.api.test_asistente import _con_asistente
 from tests.application.fakes import RelojFijo
 from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
+from tests.catalogo.vigente import CATALOGO
 
 
 def _wav_bytes(tmp_path: Path, vocal: str, f0: float = 120.0) -> bytes:
@@ -50,7 +51,9 @@ def _app_audio(
 ) -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
     app = FastAPI()
     buzon = BuzonChatwootMemoriaGateway()
-    conversar = Conversar(RepoEnMemoria(), CotizadorFijo(Decimal("1000")), RelojFijo())
+    conversar = Conversar(
+        RepoEnMemoria(), CotizadorFijo(Decimal("1000")), RelojFijo(), catalogo=CATALOGO
+    )
     textos = {
         "bienvenida": "Hola",
         "preguntar_medida": "¿Qué medida?",

@@ -17,11 +17,12 @@ from application.asistente.use_cases.conversar import Conversar
 from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from tests.api.test_asistente_chatwoot import _CotizadorFijo, _RelojFijo, _RepoMemoria
 from tests.api.test_rutas import _ajustes, _cliente
+from tests.catalogo.vigente import CATALOGO
 
 
 def _app_ws(*, websocket_habilitado: bool) -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
     reloj = _RelojFijo(datetime(2026, 12, 15, 12, 0, tzinfo=UTC))
-    conversar = Conversar(_RepoMemoria(), _CotizadorFijo(), reloj, faq=None)
+    conversar = Conversar(_RepoMemoria(), _CotizadorFijo(), reloj, faq=None, catalogo=CATALOGO)
     buzon = BuzonChatwootMemoriaGateway()
     app = FastAPI()
     app.include_router(

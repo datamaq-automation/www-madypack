@@ -11,6 +11,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCot
 from domain.cotizaciones.exceptions import ErrorDeEnvio
 from tests.application.fakes import RelojFijo, RepositorioEnMemoria, hash_ip_de_prueba
 from tests.application.test_registrar import _entrada, _politica
+from tests.catalogo.vigente import CATALOGO
 
 
 class CorreoQueFallaUnaVez:
@@ -37,7 +38,9 @@ class CorreoQueFallaSiempre:
 def test_reintenta_el_mail_a_madypack_y_se_envia() -> None:
     repo = RepositorioEnMemoria()
     correo = CorreoQueFallaUnaVez()
-    caso = RegistrarCotizacionUseCase(repo, correo, RelojFijo(), hash_ip_de_prueba, _politica())
+    caso = RegistrarCotizacionUseCase(
+        repo, correo, RelojFijo(), hash_ip_de_prueba, _politica(), catalogo=CATALOGO
+    )
     resultado = caso.execute(_entrada())
     assert resultado.ok and resultado.codigo == 200
     registro = next(iter(repo.registros.values()))
@@ -53,7 +56,9 @@ def test_tras_los_intentos_queda_pendiente_y_se_registra_con_el_id(
     assert isinstance(caplog, pytest.LogCaptureFixture)
     repo = RepositorioEnMemoria()
     correo = CorreoQueFallaSiempre()
-    caso = RegistrarCotizacionUseCase(repo, correo, RelojFijo(), hash_ip_de_prueba, _politica())
+    caso = RegistrarCotizacionUseCase(
+        repo, correo, RelojFijo(), hash_ip_de_prueba, _politica(), catalogo=CATALOGO
+    )
     with caplog.at_level(logging.ERROR, logger="cotizaciones"):
         resultado = caso.execute(_entrada())
     assert resultado.ok and resultado.codigo == 200

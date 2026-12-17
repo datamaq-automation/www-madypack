@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 
 RAIZ = Path(__file__).resolve().parents[2]
-TEXTOS = RAIZ / "content" / "asistente" / "textos.yaml"
+TEXTOS = RAIZ / "data" / "asistente" / "textos.yaml"
 CONTACTO_JS = RAIZ / "static" / "js" / "asistente" / "contacto.js"
 
 # Etiquetas que muestra el texto del bot para cada campo obligatorio.

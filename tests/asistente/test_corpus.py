@@ -11,11 +11,12 @@ import pytest
 import yaml
 
 from domain.asistente.services import Lexico, clasificar, extraer, normalizar
+from tests.catalogo.vigente import CATALOGO
 
 CASOS: list[dict[str, Any]] = yaml.safe_load(
     (Path(__file__).parent / "corpus" / "frases.yaml").read_text(encoding="utf-8")
 )
-LEXICO = Lexico()
+LEXICO = Lexico(CATALOGO)
 
 
 @pytest.mark.parametrize("caso", CASOS, ids=[c["frase"] for c in CASOS])

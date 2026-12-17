@@ -23,7 +23,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     RegistrarCotizacionUseCase,
 )
-from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
+from domain.catalogo.value_objects import Catalogo
 from domain.cotizaciones.ports import FuenteResenasGateway
 from domain.cotizaciones.value_objects import DesgloseIva, Resenas
 from infrastructure.fastapi.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
@@ -148,6 +148,7 @@ def crear_router(
     caso: RegistrarCotizacionUseCase,
     ip_config: IpConfig,
     commit: str,
+    catalogo: Catalogo,
     resenas: FuenteResenasGateway | None = None,
     precios: Mapping[str, object] | None = None,
     clics: ContarClicWhatsappUseCase | None = None,
@@ -155,7 +156,7 @@ def crear_router(
     verificar_db: Callable[[], bool] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
-    _rutas_publicas(router, commit, resenas, precios, configuracion, verificar_db)
+    _rutas_publicas(router, commit, catalogo, resenas, precios, configuracion, verificar_db)
     _rutas_de_redireccion(router, clics)
     _rutas_de_cotizacion(router, caso, ip_config)
     return router
@@ -164,6 +165,7 @@ def crear_router(
 def _rutas_publicas(
     router: APIRouter,
     commit: str,
+    catalogo: Catalogo,
     resenas: FuenteResenasGateway | None,
     precios: Mapping[str, object] | None,
     configuracion: Mapping[str, object] | None,
@@ -200,11 +202,11 @@ def _rutas_publicas(
     @router.api_route("/medidas", methods=["GET", "HEAD"])
     def medidas() -> dict[str, object]:
         return {
-            "medidas": list(MEDIDAS),
-            "manijas": list(MANIJAS),
-            "papeles": list(PAPELES),
-            "logos": list(LOGOS),
-            "cantidad_minima": CANTIDAD_MINIMA,
+            "medidas": list(catalogo.medidas),
+            "manijas": list(catalogo.manijas),
+            "papeles": list(catalogo.papeles),
+            "logos": list(catalogo.logos),
+            "cantidad_minima": catalogo.cantidad_minima,
         }
 
 

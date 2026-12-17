@@ -12,11 +12,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any, Literal
 
-from domain.catalogo.value_objects import (
-    Cantidad,
-    Combinacion,
-    Medida,
-)
+from domain.catalogo.value_objects import Cantidad, Catalogo, Combinacion
 from domain.cotizaciones.exceptions import ConflictoDeCuerpo
 
 BASE_SEGUNDOS = 60
@@ -87,12 +83,12 @@ class Cotizacion:
     def total(self) -> int:
         return sum(linea.cantidad for linea in self.bolsas)
 
-    def lineas_pedido(self) -> tuple[LineaPedido, ...]:
+    def lineas_pedido(self, catalogo: Catalogo) -> tuple[LineaPedido, ...]:
         """Las bolsas como líneas del catálogo. Lanza ValueError si una bolsa no tiene todas sus
         opciones: el formulario las deja optativas, y una combinación incompleta no tiene precio."""
         return tuple(
             LineaPedido(
-                Combinacion(linea.papel, linea.manija, Medida(linea.medida), linea.logo),
+                catalogo.combinacion(linea.papel, linea.manija, linea.medida, linea.logo),
                 Cantidad(linea.cantidad),
             )
             for linea in self.bolsas

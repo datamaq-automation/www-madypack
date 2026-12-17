@@ -8,10 +8,11 @@ from application.costeo.use_cases.ruta_de_combinacion import (
     costo_de_bolsa_por_ruta,
     nombre_ruta_por_defecto,
 )
-from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Combinacion, Medida
+from domain.catalogo.value_objects import Combinacion
 from domain.costeo.repositories import ValoresRepository
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 from infrastructure.mysql.repositories.repositorio_rutas import RepositorioDeRutas
+from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 AHORA = datetime(2026, 11, 29, 12)
 FECHA = date(2026, 12, 1)
@@ -20,7 +21,7 @@ PEGADO = Etapa("pegado", TipoEtapa.PROPIA, "mano_de_obra_directa")
 
 
 def _comb(manija: str, logo: str) -> Combinacion:
-    return Combinacion(PAPELES[0], manija, Medida(MEDIDAS[0]), logo)
+    return CATALOGO.combinacion(PAPELES[0], manija, MEDIDAS[0], logo)
 
 
 def test_la_ruta_por_defecto_sigue_manija_y_logo() -> None:

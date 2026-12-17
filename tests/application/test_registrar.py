@@ -12,7 +12,6 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.catalogo.value_objects import MEDIDAS
 from domain.cotizaciones.entities import Atribucion, Mensaje
 from domain.cotizaciones.exceptions import ErrorDeEnvio
 from domain.cotizaciones.ports import CorreoGateway
@@ -22,6 +21,7 @@ from tests.application.fakes import (
     RepositorioEnMemoria,
     hash_ip_de_prueba,
 )
+from tests.catalogo.vigente import CATALOGO, MEDIDAS
 
 DATOS: dict[str, str] = {
     "nombre": "Ana Ficticia",
@@ -63,7 +63,7 @@ def _caso(
     if correo is None and (politica is None or politica.mail_habilitado):
         correo = CorreoEnMemoria()
     caso = RegistrarCotizacionUseCase(
-        repo, correo, reloj, hash_ip_de_prueba, politica or _politica()
+        repo, correo, reloj, hash_ip_de_prueba, politica or _politica(), catalogo=CATALOGO
     )
     return caso, repo, correo if isinstance(correo, CorreoEnMemoria) else None, reloj
 
@@ -240,12 +240,16 @@ def test_reintento_tras_fallo_reenvia_sin_duplicar_fila() -> None:
     repo = RepositorioEnMemoria()
     reloj = RelojFijo()
     primero = CorreoEnMemoria({"madypack"})
-    caso = RegistrarCotizacionUseCase(repo, primero, reloj, hash_ip_de_prueba, _politica())
+    caso = RegistrarCotizacionUseCase(
+        repo, primero, reloj, hash_ip_de_prueba, _politica(), catalogo=CATALOGO
+    )
     assert caso.execute(_entrada()).codigo == 200  # #179: la respuesta no depende del SMTP
     assert next(iter(repo.registros.values())).estado_mail == "pendiente"
 
     segundo = CorreoEnMemoria()
-    caso = RegistrarCotizacionUseCase(repo, segundo, reloj, hash_ip_de_prueba, _politica())
+    caso = RegistrarCotizacionUseCase(
+        repo, segundo, reloj, hash_ip_de_prueba, _politica(), catalogo=CATALOGO
+    )
     resultado = caso.execute(_entrada())
     assert resultado.codigo == 200 and resultado.ok
     assert len(repo.registros) == 1
@@ -312,7 +316,7 @@ def test_otro_proceso_con_el_reclamo_no_manda_el_mail_otra_vez() -> None:
     assert repo.reclamar(registro.id, "mail", ahora + timedelta(minutes=5), ahora)
     correo_nuevo = CorreoEnMemoria()
     caso_otro = RegistrarCotizacionUseCase(
-        repo, correo_nuevo, reloj, hash_ip_de_prueba, _politica()
+        repo, correo_nuevo, reloj, hash_ip_de_prueba, _politica(), catalogo=CATALOGO
     )
     resultado = caso_otro.execute(_entrada())
     assert resultado.codigo == 200 and resultado.ok
@@ -329,7 +333,7 @@ def test_reclamo_vencido_se_retoma_y_envia_una_vez() -> None:
     reloj.avanzar(600)  # el reclamo venció
     correo_nuevo = CorreoEnMemoria()
     caso_nuevo = RegistrarCotizacionUseCase(
-        repo, correo_nuevo, reloj, hash_ip_de_prueba, _politica()
+        repo, correo_nuevo, reloj, hash_ip_de_prueba, _politica(), catalogo=CATALOGO
     )
     assert caso_nuevo.execute(_entrada()).codigo == 200
     assert len(correo_nuevo.enviados) == 2  # MadyPack y confirmación, una sola vez
@@ -466,6 +470,7 @@ def _repeticion_con_fila_pendiente(mail_confirmacion_despues: bool) -> int:
         reloj,
         hash_ip_de_prueba,
         _politica(mail_habilitado=False, mail_confirmacion=True),
+        catalogo=CATALOGO,
     )
     original.execute(Entrada({**DATOS, "mensaje": "primera"}, "203.0.113.2", 5000, clave))
     repetida = RegistrarCotizacionUseCase(
@@ -474,6 +479,7 @@ def _repeticion_con_fila_pendiente(mail_confirmacion_despues: bool) -> int:
         reloj,
         hash_ip_de_prueba,
         _politica(mail_confirmacion=mail_confirmacion_despues),
+        catalogo=CATALOGO,
     )
     repetida.execute(Entrada({**DATOS, "mensaje": "segunda"}, "203.0.113.2", 5000, clave))
     return len([m for m in correo.enviados if "Recibimos" in m.asunto])

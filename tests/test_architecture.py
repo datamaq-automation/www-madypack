@@ -226,6 +226,8 @@ def v_estructura_infrastructure() -> list[str]:
         "sqlite": frozenset({"models", "repositories", "__init__.py"}),
         "mysql": frozenset({"models", "repositories", "__init__.py"}),
         "settings": None,
+        "plantillas": None,
+        "cli": None,
     }
     desvios = []
     for p in _src():
