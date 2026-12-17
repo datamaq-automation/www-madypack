@@ -51,7 +51,7 @@ La etiqueta conserva el historial del release. Nunca se borran `main` ni `develo
 
 - A `develop`: la sesión de trabajo que abrió el PR, por orden de la orquestadora. Condiciones: menos de 400 líneas cambiadas, `./scripts/ci.sh` en verde y PR mergeable.
 - A `main`: solo el dueño del proyecto.
-- El despliegue a producción es aparte del merge y lo decide el dueño. Ver `docs/release-produccion.md`.
+- El despliegue a producción es aparte del merge y lo decide el dueño. Ver `docs/checklist-despliegue-manual-produccion.md`.
 
 ## Ejemplo real
 
