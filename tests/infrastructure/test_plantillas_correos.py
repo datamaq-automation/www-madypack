@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Literal
 
 import jinja2
 import pytest
@@ -17,7 +18,10 @@ from infrastructure.plantillas.entorno import renderizar
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
 
 
-def _registro(canal: str = "formulario", nombre: str = "Ana <script>Pérez") -> Registro:
+def _registro(
+    canal: Literal["formulario", "correo", "asistente"] = "formulario",
+    nombre: str = "Ana <script>Pérez",
+) -> Registro:
     return Registro(
         cotizacion=Cotizacion(
             nombre=nombre,
