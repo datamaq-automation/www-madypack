@@ -199,3 +199,16 @@ def test_la_portada_con_enlaces_muestra_la_seccion_y_sin_enlaces_no() -> None:
     assert "mp-page-links" in con
     sin = sitio.renderizar_pagina(sitio.PAGINAS[0])
     assert "mp-page-links" not in sin
+
+
+def test_el_css_de_los_enlaces_usa_solo_tokens_existentes() -> None:
+    """La sección de enlaces no tiene colores propios: solo variables que ya están en tokens.css."""
+    css = (RAIZ_JS.parent / "css" / "estilos.css").read_text(encoding="utf-8")
+    tokens = (RAIZ_JS.parent / "css" / "tokens.css").read_text(encoding="utf-8")
+    bloques = re.findall(r"\.mp-page-links[^{]*\{[^}]*\}", css)
+    assert len(bloques) >= 4
+    definidas = set(re.findall(r"(--[\w-]+):", tokens))
+    for bloque in bloques:
+        assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(", bloque), bloque
+        for usada in re.findall(r"var\((--[\w-]+)\)", bloque):
+            assert usada in definidas, usada
