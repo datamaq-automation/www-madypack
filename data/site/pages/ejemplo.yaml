@@ -1,0 +1,20 @@
+# Página de ejemplo para copiar: NO se publica (publicada: false). Para publicar una página real:
+# copiar este archivo como data/site/pages/<slug>.yaml, cambiar slug, poner los textos aprobados por
+# ventas y pasar publicada a true. Ver docs/paginas.md.
+slug: ejemplo
+publicada: false
+meta:
+  title: "[Título de ventas pendiente]"
+  description: "[Descripción de ventas pendiente]"
+h1: "[Encabezado de ventas pendiente]"
+parrafos:
+  - "[Texto de ventas pendiente]"
+# Opcional: el formulario arranca con estas opciones (deben existir en data/catalog.yaml).
+preseleccion:
+  papel: Kraft marrón
+  manija: Con manija
+  logo: Sin logo
+# Opcional: si hay preguntas, se muestra la sección y se genera el FAQPage.
+preguntas:
+  - pregunta: "[Pregunta de ventas pendiente]"
+    respuesta: "[Respuesta de ventas pendiente]"
