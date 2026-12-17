@@ -121,6 +121,12 @@ jobs:
         run: echo "$RUNNER_TEMP/age-bin" >> "$GITHUB_PATH"
       # CI_ESTRICTO=1: ESLint y htmlhint no se omiten; si falta algo del lint, el job falla en vez de
       # imprimir «omitido» (mismo criterio que scripts/pre-merge.sh).
+      # El check requerido refleja ci.sh entero: lint primero (bloquea el merge si falla) y después pytest.
+      # Antes el lint vivía solo en lint-y-tipos, que no es requerido (no conformidad de #398).
+      - name: Lint, tipos y frontend (ci.sh --solo-lint)
+        env:
+          CI_ESTRICTO: "1"
+        run: ./scripts/ci.sh --solo-lint
       - name: Suite pytest con cobertura (env -i)
         env:
           CI_ESTRICTO: "1"
