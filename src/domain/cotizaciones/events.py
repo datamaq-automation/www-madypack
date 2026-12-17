@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import statistics
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
@@ -218,8 +218,11 @@ def archivo_de_ruta(ruta: str) -> str:
     return "index.html" if ruta == "/" else ruta.lstrip("/")
 
 
-def sitemap_xml(fechas: Mapping[str, str] | None = None) -> str:
-    """`fechas`: ruta pública -> AAAA-MM-DD del último cambio real. Sin fecha, no hay lastmod."""
+def sitemap_xml(
+    fechas: Mapping[str, str] | None = None, rutas: Sequence[str] = RUTAS_PUBLICAS
+) -> str:
+    """`fechas`: ruta pública -> AAAA-MM-DD del último cambio real. Sin fecha, no hay lastmod.
+    `rutas`: las rutas del sitemap; por defecto, las fijas. Las internas las suma la indexación."""
     fechas = fechas or {}
     for ruta, fecha in fechas.items():
         if not _FECHA.fullmatch(fecha):
@@ -228,7 +231,7 @@ def sitemap_xml(fechas: Mapping[str, str] | None = None) -> str:
         f"  <url>\n    <loc>{BASE_PUBLICA}{ruta}</loc>\n"
         + (f"    <lastmod>{fechas[ruta]}</lastmod>\n" if ruta in fechas else "")
         + "  </url>\n"
-        for ruta in RUTAS_PUBLICAS
+        for ruta in rutas
     )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'

@@ -9,7 +9,8 @@
   </div>
 </section>
 {% include "site/sections/quote.html.j2" %}{% include "site/sections/why-us.html.j2" %}{% if preguntas | default([]) %}{% include "site/sections/faq.html.j2" %}{% endif %}{% endblock %}
-{% block datos_estructurados %}<script type="application/ld+json">{{ migas_jsonld }}</script>
+{% block datos_estructurados %}<meta name="tipo-pagina" content="interna">
+<script type="application/ld+json">{{ migas_jsonld }}</script>
 <script type="application/ld+json">{{ servicio_jsonld }}</script>
 {% endblock %}
 {% block scripts %}<!-- Límites del pedido para el formulario: salen de data/catalog.yaml -->
