@@ -1,11 +1,11 @@
-# Despliegue a staging: BORRADOR para DevOps
+# Despliegue a staging y a producción
 
-Estado: **producción está en vivo desde el 05/11/2026.** Este repo no despliega nada solo. El job de
-despliegue de `.github/workflows/ci.yml` está comentado y no se activa.
+Estado: **producción está en vivo desde el 05/11/2026.** Este repo no despliega nada solo: cada despliegue lo
+dispara una persona desde Actions. `.github/workflows/ci.yml` solo verifica y arma el paquete; no tiene job de despliegue.
 
 - `develop` → staging.madypack.com.ar. Está desplegado y se actualiza a mano: no hay despliegue automático.
-- `main` → madypack.com.ar. Se despliega **a mano, con un disparador local** (`scripts/desplegar-produccion.sh`), no por
-  Actions: ver "Despliegue a producción" (más abajo). El corte de vhost se hizo el 05/11/2026 y el WordPress anterior se
+- `main` → madypack.com.ar. Desde el 14/12/2026 se despliega **a mano desde Actions** (`desplegar-produccion.yml`);
+  `scripts/desplegar-produccion.sh` queda como respaldo local. Ver "Despliegue a producción" (más abajo). El corte de vhost se hizo el 05/11/2026 y el WordPress anterior se
   retiró ese día. `main` se actualiza con un commit de merge desde `develop` (no por fast-forward: `main` tiene commits de merge de PR que `develop` no tiene, p. ej. #64, #67, #92 y #96).
 - Para comprobar un sitio después de cualquier cambio: `scripts/verificar-sitio.sh` (ver "Verificación automática").
 
@@ -221,7 +221,7 @@ Qué hace, en orden:
 
 **Alternativa local:** `scripts/desplegar-staging.sh` sigue existiendo para desplegar a mano desde una PC con su propia llave. No depende de GitHub Actions.
 
-**Producción no cambia.** Producción sigue con el disparador local (`scripts/desplegar-produccion.sh`, ver la sección siguiente). Ningún workflow de GitHub despliega a producción.
+**Producción tiene su propio flujo.** Desde el 14/12/2026 se despliega desde Actions con `desplegar-produccion.yml` (ver la sección siguiente); `scripts/desplegar-produccion.sh` queda como respaldo local.
 
 El paquete que llega al servidor es el del commit exacto de `develop`. La llave se escribe en un archivo 600 que se borra al final, y no se imprime en el log.
 
@@ -230,6 +230,8 @@ El paquete que llega al servidor es el del commit exacto de `develop`. La llave 
 La vía principal es el botón: en GitHub, Actions → «desplegar a producción» → Run workflow, sobre `main`. El archivo es `.github/workflows/desplegar-produccion.yml` y su único disparador es `workflow_dispatch`. No hay disparo por `push` ni por `pull_request`.
 
 **Decisión del dueño (14/12/2026):** esto reemplaza la decisión del 05/11/2026, que dejaba producción solo con el disparador local. Ahora el botón es la vía principal y `scripts/desplegar-produccion.sh` queda como respaldo local.
+
+**Aprobación:** el environment `produccion` tiene como único revisor requerido a `datamaq-automation` (el dueño), con `prevent_self_review: false`: el dueño aprueba sus propias corridas.
 
 Qué hace, en orden:
 
