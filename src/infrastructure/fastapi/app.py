@@ -26,11 +26,12 @@ from adapters.cotizaciones.gateways.resenas.google_places import (
     SinResenas,
 )
 from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTurnstile
-from application.cotizaciones.gateways import ConfiguracionDePrecios, Reloj
+from application.cotizaciones.gateways import ConfiguracionDePrecios
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
+from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.ports import (
     CorreoGateway,
@@ -162,7 +163,7 @@ def crear_app(
     *,
     repositorio: CotizacionesRepository | None = None,
     correo: CorreoGateway | None = None,
-    reloj: Reloj | None = None,
+    reloj: RelojGateway | None = None,
     fuente_precios: ConfiguracionDePrecios | None = None,
     despachador: DespachadorGateway | None = None,
 ) -> FastAPI:
@@ -231,7 +232,7 @@ def _caso(
     ajustes: Ajustes,
     repo: CotizacionesRepository,
     correo: CorreoGateway | None,
-    reloj: Reloj | None,
+    reloj: RelojGateway | None,
     fuente: ConfiguracionDePrecios | SinConfiguracion,
     despachador: DespachadorGateway | None = None,
 ) -> RegistrarCotizacion:

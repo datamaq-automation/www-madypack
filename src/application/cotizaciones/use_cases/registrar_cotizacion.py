@@ -31,10 +31,10 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from application.cotizaciones.dtos import Resultado
-from application.cotizaciones.gateways import Reloj
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMails
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
+from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import CanalEntrada, Registro
 from domain.cotizaciones.exceptions import ErroresDeValidacion
 from domain.cotizaciones.ports import CorreoGateway, DespachadorGateway, TurnstileGateway
@@ -119,7 +119,7 @@ class RegistrarCotizacion:
         self,
         repositorio: CotizacionesRepository,
         correo: CorreoGateway | None,
-        reloj: Reloj,
+        reloj: RelojGateway,
         hash_ip: Callable[[str], str],
         politica: Politica,
         *,

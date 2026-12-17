@@ -10,6 +10,3 @@ from application.cotizaciones.gateways.puertos import (
 from application.cotizaciones.gateways.puertos import (
     FuentePrecios as FuentePrecios,
 )
-from application.cotizaciones.gateways.puertos import (
-    Reloj as Reloj,
-)

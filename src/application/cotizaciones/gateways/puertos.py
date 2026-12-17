@@ -4,18 +4,11 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
 
 from domain.catalogo.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
-
-
-class Reloj(Protocol):
-    def ahora(self) -> datetime:
-        """Momento actual con zona horaria UTC."""
-        ...
 
 
 class FuentePrecios(Protocol):

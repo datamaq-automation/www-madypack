@@ -11,9 +11,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
-from application.cotizaciones.gateways import Reloj
 from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
 from application.cotizaciones.use_cases.envio_mails import confirmacion_permitida
+from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Registro, TipoEnvio
 from domain.cotizaciones.exceptions import ErrorDeEnvio
 from domain.cotizaciones.ports import CorreoGateway
@@ -39,7 +39,7 @@ class ReenviarPendientes:
         self,
         repositorio: CotizacionesRepository,
         correo: CorreoGateway | None,
-        reloj: Reloj,
+        reloj: RelojGateway,
         destino: str,
         respuestas: str,
         mail_confirmacion: bool,
