@@ -64,7 +64,6 @@ def registrar_rutas_chatwoot(
     chatwoot: CanalChatwoot | None,
     secreto_webhook: str,
     notificador: NotificadorWs,
-    websocket_habilitado: bool,
 ) -> None:
     @router.get("/conversaciones/{id_}/mensajes")
     def listar_mensajes(id_: str, desde: Annotated[int, Query(ge=0)] = 0) -> JSONResponse:
@@ -81,10 +80,6 @@ def registrar_rutas_chatwoot(
 
     @router.websocket("/conversaciones/{id_}/ws")
     async def websocket_mensajes(websocket: WebSocket, id_: str, desde: int = 0) -> None:
-        if not websocket_habilitado:
-            log.warning("asistente ws rechazado sesion=%s motivo=deshabilitado", id_[:8])
-            await websocket.close(code=1008)
-            return
         await websocket.accept()
         log.info("asistente ws conectado sesion=%s desde=%d", id_[:8], max(0, desde))
         cola = notificador.suscribir(id_)

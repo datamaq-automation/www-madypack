@@ -106,7 +106,6 @@ def crear_router_asistente(
     *,
     chatwoot: CanalChatwoot | None = None,
     secreto_webhook: str = "",
-    websocket_habilitado: bool = False,
     audio_habilitado: bool = False,
     modelo_audio: ClasificadorHMM | None = None,
     umbral_audio: float = 0.65,
@@ -124,7 +123,7 @@ def crear_router_asistente(
     registrar_ruta_errores(router)
 
     _registrar_conversacion(router, conversar, admitir, chatwoot, textos)
-    registrar_rutas_chatwoot(router, chatwoot, secreto_webhook, notificador, websocket_habilitado)
+    registrar_rutas_chatwoot(router, chatwoot, secreto_webhook, notificador)
     _registrar_bot_y_metricas(
         router,
         secreto_agent_bot,

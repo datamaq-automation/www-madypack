@@ -49,7 +49,7 @@ def _instancia(ruta: Path, transporte=None):  # type: ignore[no-untyped-def]
     )
     notificador = NotificadorWs()
     router = APIRouter(prefix="/api/asistente")
-    registrar_rutas_chatwoot(router, adaptador, SECRETO, notificador, websocket_habilitado=True)
+    registrar_rutas_chatwoot(router, adaptador, SECRETO, notificador)
     app = FastAPI()
     app.include_router(router)
     return TestClient(app), adaptador

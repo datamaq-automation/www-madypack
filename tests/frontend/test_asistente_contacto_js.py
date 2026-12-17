@@ -109,7 +109,7 @@ const doc = {
 
 globalThis.location = { search: '?utm_source=meta', protocol: 'https:', host: 'madypack.com.ar' };
 globalThis.fetch = async () => ({
-  json: async () => ({ asistente_websocket: false, chatwoot_activo: false }),
+  json: async () => ({ chatwoot_activo: false }),
 });
 
 const enviadosContacto = [];

@@ -47,7 +47,6 @@ def test_ajustes_lee_las_variables_de_chat_esperadas() -> None:
         "CHATWOOT_URL",
         "CHATWOOT_INBOX_ID",
         "CHATWOOT_WEBHOOK_SECRET",
-        "ASISTENTE_WEBSOCKET_HABILITADO",
         "ES_WHATSAPP",
     }
 
