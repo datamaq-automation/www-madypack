@@ -658,7 +658,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     ),
     "sufijo_repository": frozenset(
         {
-            "src/domain/asistente/repositories.py:RepositorioConversaciones",
             "src/domain/costeo/repositories.py:FuenteDeGastos",
             "src/domain/costeo/repositories.py:FuenteDeGastosFinancieros",
             "src/domain/costeo/repositories.py:ParametrosDeCombinacion",

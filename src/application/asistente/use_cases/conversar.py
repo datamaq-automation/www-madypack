@@ -21,7 +21,7 @@ from application.asistente.gateways.ngrams import ClasificadorNGrams
 from application.asistente.gateways.segmentacion import segmentar_oraciones
 from domain.asistente.entities import Conversacion, Paso
 from domain.asistente.ports import CotizadorDePedido
-from domain.asistente.repositories import RepositorioConversaciones
+from domain.asistente.repositories import ConversacionesRepository
 from domain.asistente.services import (
     IndiceFaq,
     Lexico,
@@ -50,7 +50,7 @@ class Turno:
 class Conversar:
     def __init__(
         self,
-        repositorio: RepositorioConversaciones,
+        repositorio: ConversacionesRepository,
         cotizador: CotizadorDePedido,
         reloj: RelojGateway,
         *,

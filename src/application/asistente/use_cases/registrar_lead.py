@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from application.asistente.use_cases.conversar import Turno
 from domain.asistente.entities import Conversacion, con_precio, contacto_recibido, resumen
 from domain.asistente.ports import CotizadorDePedido
-from domain.asistente.repositories import RepositorioConversaciones
+from domain.asistente.repositories import ConversacionesRepository
 from domain.asistente.value_objects import Slots
 from domain.catalogo.ports import RelojGateway
 
@@ -75,7 +75,7 @@ class RegistrarLeadAsistenteUseCase:
 
     def __init__(
         self,
-        repositorio: RepositorioConversaciones,
+        repositorio: ConversacionesRepository,
         cotizador: CotizadorDePedido,
         reloj: RelojGateway,
         registrar_cotizacion: RegistradorCotizacion,

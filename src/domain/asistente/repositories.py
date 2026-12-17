@@ -9,7 +9,7 @@ from typing import Protocol
 from domain.asistente.entities import Conversacion
 
 
-class RepositorioConversaciones(Protocol):
+class ConversacionesRepository(Protocol):
     def guardar(self, id: str, conversacion: Conversacion, momento: datetime) -> None:
         """Crea o reemplaza la conversación. Solo estado y datos del catálogo: sin texto libre."""
         ...
