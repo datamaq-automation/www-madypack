@@ -1,6 +1,6 @@
 # Contenido de la política de privacidad (fuente de verdad de public/politica-de-privacidad.html).
 # Tras editar este archivo, regenerar con:
-#   PYTHONPATH=src .venv/bin/python -m infrastructure.operacion.generar_politica_privacidad
+#   PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio
 
 meta:
   lang: es-AR
