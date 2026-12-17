@@ -113,7 +113,7 @@ button, input, select, textarea { font: inherit; }
 .mp-wa-float {
   position: fixed; right: 24px; bottom: 24px; z-index: 40;
   display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
-  background: #128c7e;                  /* verde WhatsApp oscuro: el ícono blanco cumple contraste */
+  background: var(--color-whatsapp-hover);                  /* verde WhatsApp oscuro: el ícono blanco cumple contraste */
   box-shadow: 0 6px 20px rgba(15, 23, 42, .28);
   transition: transform .15s, box-shadow .15s;
 }
@@ -355,19 +355,19 @@ button, input, select, textarea { font: inherit; }
   border: 2px solid transparent; border-radius: var(--radius-8);
   background: var(--neutral-white);
   font-size: 14px; line-height: 18px;
-  color: #0f172a;                       /* el campo siempre es claro: el texto va oscuro en ambos modos */
+  color: var(--color-text-fixed-dark);                       /* el campo siempre es claro: el texto va oscuro en ambos modos */
 }
 .mp-input::placeholder { color: var(--color-text-secondary); opacity: 1; }
-:root[data-theme="dark"] .mp-input::placeholder { color: #4b5563; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mp-input::placeholder { color: #4b5563; } }
-.mp-input[aria-invalid="true"] { border-color: #f87171; }
+:root[data-theme="dark"] .mp-input::placeholder { color: var(--color-text-fixed-muted); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mp-input::placeholder { color: var(--color-text-fixed-muted); } }
+.mp-input[aria-invalid="true"] { border-color: var(--color-error-border); }
 .mp-select {
   appearance: none; -webkit-appearance: none;
   padding-top: 0; padding-bottom: 0; padding-right: 40px; letter-spacing: .16px;
   background: var(--field-contextual) url("../icons/chevron.svg") no-repeat right 16px center / 16px 16px;
   cursor: pointer;
 }
-.mp-select:has(option[value=""]:checked) { color: #4b5563; }
+.mp-select:has(option[value=""]:checked) { color: var(--color-text-fixed-muted); }
 .mp-field--full { grid-column: 1 / -1; }
 .mp-textarea {
   height: auto; min-height: 96px; padding-block: 11px;
@@ -442,7 +442,7 @@ button, input, select, textarea { font: inherit; }
 }
 .mp-check input::before {
   content: ""; width: 6px; height: 3px; margin-top: -1px;
-  border: solid #1e3a7b; border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg) scale(0);
+  border: solid var(--color-brand-fixed); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg) scale(0);
   transition: transform .12s;
 }
 .mp-check input:checked { background: var(--neutral-white); }
@@ -457,7 +457,7 @@ button, input, select, textarea { font: inherit; }
 .mp-form__status:empty { display: none; }
 .mp-form__status--error {
   padding: 12px 16px; border-radius: var(--radius-8);
-  background: rgba(248, 113, 113, .18); border: 1px solid #f87171;
+  background: rgba(248, 113, 113, .18); border: 1px solid var(--color-error-border);
 }
 .mp-form__status--error a { text-decoration: underline; font-weight: 600; }
 .mp-form button[type="submit"][aria-busy="true"] { opacity: .7; cursor: progress; }
@@ -470,7 +470,7 @@ button, input, select, textarea { font: inherit; }
 .mp-success[hidden] { display: none; }
 .mp-success__icon {
   display: grid; place-content: center; width: 48px; height: 48px; border-radius: 50%;
-  background: var(--color-brand-light); color: #1e3a7b;
+  background: var(--color-brand-light); color: var(--color-brand-fixed);
 }
 .mp-success__title {
   font-size: 24px; line-height: 32px; font-weight: 800; letter-spacing: -.25px;

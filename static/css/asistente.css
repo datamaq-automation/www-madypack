@@ -4,7 +4,7 @@
 .mp-asistente__abrir {
   position: fixed; right: 24px; bottom: 24px; z-index: 41;
   display: grid; place-items: center; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%;
-  background: var(--color-brand-accent); color: #fff; cursor: pointer;
+  background: var(--color-brand-accent); color: var(--neutral-white); cursor: pointer;
   box-shadow: 0 6px 20px rgba(15, 23, 42, .28);
   transition: transform .15s, box-shadow .15s;
 }
@@ -48,7 +48,7 @@
 .mp-asistente__audio-btn, .mp-asistente__mic-btn { padding: 8px 10px; font-size: 0.85rem; }
 .mp-asistente__mic-btn { display: inline-flex; align-items: center; gap: 6px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .mp-asistente__mic-tiempo { min-width: 2.2em; font-variant-numeric: tabular-nums; font-size: 0.8rem; }
-.mp-asistente__mic-btn.is-recording { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+.mp-asistente__mic-btn.is-recording { background: var(--color-danger); color: var(--neutral-white); border-color: var(--color-danger); }
 .mp-asistente__audio-player { max-width: 100%; height: 34px; display: block; }
 .mp-asistente__contacto {
   display: flex;
@@ -57,18 +57,18 @@
   width: 100%;
   padding: 0.55rem;
   border-radius: 12px;
-  border: 1px solid var(--mp-border, #d8d4cc);
-  background: var(--mp-surface, #fff);
+  border: 1px solid var(--mp-border, var(--color-input-border-fallback));
+  background: var(--mp-surface, var(--neutral-white));
 }
 .mp-asistente__contacto input {
   width: 100%;
   padding: 0.45rem 0.65rem;
-  border: 1px solid var(--mp-border, #d8d4cc);
+  border: 1px solid var(--mp-border, var(--color-input-border-fallback));
   border-radius: 8px;
   font-size: 0.85rem;
 }
 .mp-asistente__contacto-error {
   margin: 0;
-  color: #b42318;
+  color: var(--color-danger-text);
   font-size: 0.78rem;
 }
