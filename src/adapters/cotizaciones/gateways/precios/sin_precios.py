@@ -11,7 +11,7 @@ from decimal import Decimal
 from domain.catalogo.value_objects import Cantidad, Combinacion
 
 
-class SinPrecios:
+class SinPreciosGateway:
     origen = "sin-precios"
 
     def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:

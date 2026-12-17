@@ -87,7 +87,7 @@ class Ajustes(BaseSettings):
     smtp_contrasena: SecretStr = SecretStr("")
     smtp_starttls: bool = True
 
-    # Precios desde xubio-api (SPEC 09). Sin URL y token: SinPrecios, y el valor queda null.
+    # Precios desde xubio-api (SPEC 09). Sin URL y token: SinPreciosGateway, y el valor queda null.
     xubio_api_url: str = ""
     xubio_api_token: SecretStr = SecretStr("")
     xubio_api_timeout_seg: float = Field(default=2.0, gt=0, le=10)

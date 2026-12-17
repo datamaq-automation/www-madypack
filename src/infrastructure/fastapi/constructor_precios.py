@@ -3,7 +3,7 @@
 
 Variable: PRECIOS_CONSTRUCTOR, con la forma "modulo:funcion"
 (por ejemplo "infrastructure.composicion.precios:construir").
-- Vacía: sin fuente de precios (SinPrecios). El valor de cada cotización queda null.
+- Vacía: sin fuente de precios (SinPreciosGateway). El valor de cada cotización queda null.
 - Con valor: se valida AL ARRANCAR. El módulo tiene que estar dentro del paquete
   permitido (`infrastructure.composicion`), la función tiene que existir, ser invocable
   sin argumentos y devolver un objeto con `precios` y `resumen()`. Si algo falla, el
@@ -20,7 +20,7 @@ import inspect
 from collections.abc import Callable
 from typing import cast
 
-from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
+from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
 from domain.catalogo.services import todas_las_combinaciones
 from domain.cotizaciones.ports import ConfiguracionDePreciosGateway
 
@@ -36,7 +36,7 @@ class SinConfiguracion:
     """Sin constructor configurado: ninguna combinación tiene precio."""
 
     def __init__(self) -> None:
-        self.precios = SinPrecios()
+        self.precios = SinPreciosGateway()
 
     def resumen(self) -> dict[str, object]:
         combinaciones = len(list(todas_las_combinaciones()))

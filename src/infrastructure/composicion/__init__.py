@@ -7,7 +7,7 @@ necesita la app (hoy: la fuente de precios) y se las pasa a `crear_app` como par
 
     entorno ──► composicion.fuentes_precios.elegir()
                     │  (registro: nombre -> fabricante)
-                    ├── sin_precios      -> SinPrecios            (por defecto)
+                    ├── sin_precios      -> SinPreciosGateway            (por defecto)
                     ├── costeador_yaml   -> presupuestador (YAML de costos, fuera del repo)
                     └── xubio, tabla_propia: reservadas (no implementadas)
                     ▼

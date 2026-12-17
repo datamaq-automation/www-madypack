@@ -23,7 +23,7 @@ class CorrespondenciaInvalida(ValueError):
     """El archivo no cubre exactamente el catálogo o tiene datos mal formados."""
 
 
-class Correspondencia:
+class CorrespondenciaGateway:
     def __init__(
         self,
         lista_precio_id: int | None,
@@ -56,7 +56,7 @@ def _entero_o_none(valor: object, campo: str) -> int | None:
     return valor
 
 
-def cargar_correspondencia(ruta: Path = RUTA_POR_DEFECTO) -> Correspondencia:
+def cargar_correspondencia(ruta: Path = RUTA_POR_DEFECTO) -> CorrespondenciaGateway:
     datos = json.loads(ruta.read_text(encoding="utf-8"))
     codigos: dict[Combinacion, str] = {}
     productos: dict[Combinacion, int | None] = {}
@@ -83,4 +83,4 @@ def cargar_correspondencia(ruta: Path = RUTA_POR_DEFECTO) -> Correspondencia:
     if faltan:
         raise CorrespondenciaInvalida(f"faltan {len(faltan)} combinaciones del catálogo")
     lista = _entero_o_none(datos.get("lista_precio_id"), "lista_precio_id")
-    return Correspondencia(lista, codigos, productos, skus)
+    return CorrespondenciaGateway(lista, codigos, productos, skus)

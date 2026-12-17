@@ -89,13 +89,14 @@ EXCEPCIONES_NOMBRADAS: dict[str, str] = {
     "adapters/cotizaciones/gateways/bandeja/memoria.py:BandejaMemoriaGateway.obtener": (
         "consulta por clave del puerto de la bandeja"
     ),
-    "adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia.codigo": (
+    "adapters/cotizaciones/gateways/precios/correspondencia.py:CorrespondenciaGateway.codigo": (
         "consulta del índice de correspondencia"
     ),
-    "adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia.producto_id": (
-        "consulta del índice de correspondencia"
-    ),
-    "adapters/cotizaciones/gateways/precios/correspondencia.py:Correspondencia.sku": (
+    (
+        "adapters/cotizaciones/gateways/precios/correspondencia.py:"
+        "CorrespondenciaGateway.producto_id"
+    ): ("consulta del índice de correspondencia"),
+    "adapters/cotizaciones/gateways/precios/correspondencia.py:CorrespondenciaGateway.sku": (
         "consulta del índice de correspondencia por SKU"
     ),
     (

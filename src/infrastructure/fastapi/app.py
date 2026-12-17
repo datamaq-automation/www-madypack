@@ -171,7 +171,7 @@ def crear_app(
     despachador: DespachadorGateway | None = None,
 ) -> FastAPI:
     """`fuente_precios` la arma la raíz de composición (`infrastructure.composicion`). Sin ella, los
-    valores de las cotizaciones quedan null (SinPrecios), como en las pruebas."""
+    valores de las cotizaciones quedan null (SinPreciosGateway), como en las pruebas."""
     repo = repositorio or RepositorioSQLite(
         ajustes.ruta_base_datos, plazo_datos_meses=ajustes.retencion_cotizaciones_meses
     )
@@ -290,7 +290,7 @@ def crear_app_desde_entorno() -> FastAPI:
     ajustes = cargar_ajustes(Path(ruta) if ruta else None)
     configurar_logging(ajustes.nivel_log)
     # La fuente de precios la arma la raíz de composición, cargada por nombre (PRECIOS_CONSTRUCTOR).
-    # Sin la variable: SinPrecios. Una configuración inválida impide arrancar.
+    # Sin la variable: SinPreciosGateway. Una configuración inválida impide arrancar.
     fuente = constructor_precios.desde_entorno(os.environ.get(constructor_precios.VARIABLE))
     # Los mails se envían en hilos del proceso: la respuesta no espera al SMTP (#179).
     return crear_app(ajustes, fuente_precios=fuente, despachador=DespachadorEnHilos())

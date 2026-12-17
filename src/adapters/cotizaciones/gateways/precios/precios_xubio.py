@@ -17,7 +17,7 @@ from collections.abc import Callable, Mapping
 from decimal import Decimal
 from typing import Any
 
-from adapters.cotizaciones.gateways.precios.correspondencia import Correspondencia
+from adapters.cotizaciones.gateways.precios.correspondencia import CorrespondenciaGateway
 from domain.catalogo.value_objects import Cantidad, Combinacion
 
 log = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ class ErrorListaPrecios(Exception):
     """No se pudo leer la lista de precios de xubio-api."""
 
 
-class ClienteXubioHttp:
+class ClienteXubioHttpGateway:
     def __init__(
         self,
         base_url: str,
@@ -57,13 +57,13 @@ class ClienteXubioHttp:
         return datos
 
 
-class PreciosXubio:
+class PreciosXubioGateway:
     origen = "xubio"
 
     def __init__(
         self,
         cliente: Any,
-        correspondencia: Correspondencia,
+        correspondencia: CorrespondenciaGateway,
         ttl: float = 300.0,
         ttl_error: float = 30.0,
         reloj: Callable[[], float] = time.monotonic,

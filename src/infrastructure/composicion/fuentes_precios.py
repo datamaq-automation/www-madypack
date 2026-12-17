@@ -29,8 +29,11 @@ from adapters.costeo.gateways.parametros_yaml import (
     ruta_desde_entorno,
 )
 from adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
-from adapters.cotizaciones.gateways.precios.precios_xubio import ClienteXubioHttp, PreciosXubio
-from adapters.cotizaciones.gateways.precios.sin_precios import SinPrecios
+from adapters.cotizaciones.gateways.precios.precios_xubio import (
+    ClienteXubioHttpGateway,
+    PreciosXubioGateway,
+)
+from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad
 from domain.cotizaciones.ports import FuentePreciosGateway
@@ -53,7 +56,7 @@ class ConfiguracionInvalida(ValueError):
 
 
 def _sin_precios(entorno: Mapping[str, str]) -> FuentePreciosGateway:
-    return SinPrecios()
+    return SinPreciosGateway()
 
 
 def _costeador_yaml(entorno: Mapping[str, str]) -> FuentePreciosGateway:
@@ -106,7 +109,9 @@ def _xubio(entorno: Mapping[str, str]) -> FuentePreciosGateway:
         raise ValueError("faltan " + " y ".join(faltan) + " (van juntas)")
     validar_url_xubio(url)
     timeout = _timeout_xubio(entorno)
-    return PreciosXubio(ClienteXubioHttp(url, token, timeout=timeout), cargar_correspondencia())
+    return PreciosXubioGateway(
+        ClienteXubioHttpGateway(url, token, timeout=timeout), cargar_correspondencia()
+    )
 
 
 REGISTRO: dict[str, Fabrica] = {

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""PreciosXubio y su cliente HTTP, contra un xubio-api simulado (sin red)."""
+"""PreciosXubioGateway y su cliente HTTP, contra un xubio-api simulado (sin red)."""
 
 import io
 import json
@@ -10,11 +10,11 @@ from typing import Any
 
 import pytest
 
-from adapters.cotizaciones.gateways.precios.correspondencia import Correspondencia
+from adapters.cotizaciones.gateways.precios.correspondencia import CorrespondenciaGateway
 from adapters.cotizaciones.gateways.precios.precios_xubio import (
-    ClienteXubioHttp,
+    ClienteXubioHttpGateway,
     ErrorListaPrecios,
-    PreciosXubio,
+    PreciosXubioGateway,
 )
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad
@@ -51,10 +51,12 @@ class Reloj:
         return self.ahora
 
 
-def _fuente(cliente: ClienteFalso, reloj: Reloj, codigos: dict | None = None) -> PreciosXubio:  # type: ignore[type-arg]
+def _fuente(
+    cliente: ClienteFalso, reloj: Reloj, codigos: dict | None = None
+) -> PreciosXubioGateway:  # type: ignore[type-arg]
     mapa = codigos if codigos is not None else {A: "BOLSA-001", B: "BOLSA-002"}
-    corr = Correspondencia(5, mapa, skus=mapa)
-    return PreciosXubio(cliente, corr, ttl=300, ttl_error=30, reloj=reloj)
+    corr = CorrespondenciaGateway(5, mapa, skus=mapa)
+    return PreciosXubioGateway(cliente, corr, ttl=300, ttl_error=30, reloj=reloj)
 
 
 def test_devuelve_el_precio_decimal_de_la_lista_y_cumple_el_puerto() -> None:
@@ -137,9 +139,9 @@ def test_el_estado_refleja_la_ultima_consulta() -> None:
 
 
 def test_sin_lista_precio_id_el_estado_lo_dice() -> None:
-    fuente = PreciosXubio(
+    fuente = PreciosXubioGateway(
         ClienteFalso(LISTA),
-        Correspondencia(None, {A: "BOLSA-001"}, skus={A: "BOLSA-001"}),
+        CorrespondenciaGateway(None, {A: "BOLSA-001"}, skus={A: "BOLSA-001"}),
         reloj=Reloj(),
     )
     fuente.precio_unitario(A, Cantidad(1))
@@ -153,8 +155,10 @@ def test_moneda_distinta_de_ars_no_da_precio() -> None:
 
 def test_sin_lista_precio_id_no_consulta() -> None:
     cliente = ClienteFalso(LISTA)
-    fuente = PreciosXubio(
-        cliente, Correspondencia(None, {A: "BOLSA-001"}, skus={A: "BOLSA-001"}), reloj=Reloj()
+    fuente = PreciosXubioGateway(
+        cliente,
+        CorrespondenciaGateway(None, {A: "BOLSA-001"}, skus={A: "BOLSA-001"}),
+        reloj=Reloj(),
     )
     assert fuente.precio_unitario(A, Cantidad(1)) is None
     assert cliente.llamadas == []
@@ -175,7 +179,7 @@ def test_cliente_http_pide_la_lista_con_bearer_y_timeout() -> None:
         vistos.update(url=pedido.full_url, auth=pedido.get_header("Authorization"), t=timeout)
         return Respuesta(json.dumps(LISTA).encode())
 
-    cliente = ClienteXubioHttp("http://127.0.0.1:8201/", "tok", timeout=1.5, abrir=abrir)
+    cliente = ClienteXubioHttpGateway("http://127.0.0.1:8201/", "tok", timeout=1.5, abrir=abrir)
     assert cliente.lista(5) == LISTA
     assert vistos == {
         "url": "http://127.0.0.1:8201/v1/listas-precio/5",
@@ -192,7 +196,7 @@ def test_cliente_http_convierte_cualquier_fallo_sin_filtrar_el_token(respuesta: 
         raise respuesta
 
     with pytest.raises(ErrorListaPrecios) as info:
-        ClienteXubioHttp("http://x", "secreto-123", abrir=abrir).lista(1)
+        ClienteXubioHttpGateway("http://x", "secreto-123", abrir=abrir).lista(1)
     assert "secreto-123" not in str(info.value)
 
 
@@ -201,4 +205,4 @@ def test_cliente_http_rechaza_una_respuesta_que_no_es_objeto() -> None:
         return Respuesta(b"[1]")
 
     with pytest.raises(ErrorListaPrecios):
-        ClienteXubioHttp("http://x", "t", abrir=abrir).lista(1)
+        ClienteXubioHttpGateway("http://x", "t", abrir=abrir).lista(1)

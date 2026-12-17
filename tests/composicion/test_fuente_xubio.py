@@ -11,7 +11,10 @@ from typing import Any
 import pytest
 
 from adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
-from adapters.cotizaciones.gateways.precios.precios_xubio import ErrorListaPrecios, PreciosXubio
+from adapters.cotizaciones.gateways.precios.precios_xubio import (
+    ErrorListaPrecios,
+    PreciosXubioGateway,
+)
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad
 from infrastructure.composicion import fuentes_precios as fp
@@ -43,14 +46,14 @@ def _lista_completa(precio: float = 100.0) -> dict[str, Any]:
 
 
 def _fuente_con(cliente: ClienteFalso) -> fp.Fuente:
-    precios = PreciosXubio(cliente, cargar_correspondencia(), reloj=lambda: 0.0)
+    precios = PreciosXubioGateway(cliente, cargar_correspondencia(), reloj=lambda: 0.0)
     return fp.Fuente("xubio", precios, "xubio")
 
 
 def test_con_url_loopback_y_token_la_fuente_es_xubio() -> None:
     fuente = fp.elegir(_env())
     assert fuente.nombre == "xubio"
-    assert isinstance(fuente.precios, PreciosXubio)
+    assert isinstance(fuente.precios, PreciosXubioGateway)
 
 
 def test_https_a_un_host_remoto_se_acepta_sin_llamar_a_la_red() -> None:
