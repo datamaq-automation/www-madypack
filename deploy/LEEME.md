@@ -259,16 +259,18 @@ Nota: `/api/health` de producción da 403 desde afuera, a propósito. El commit 
 
 ## Respaldo local: despliegue a producción (disparador local)
 
-Este texto describe el respaldo local. Decisión original del dueño (05/11/2026): producción se despliega con un **disparador local**, no con GitHub Actions. No hay
-ninguna llave de producción en GitHub (RFC #1 §7): el repo es de una cuenta personal, todo colaborador tiene escritura
-completa y el plan gratuito no permite proteger `main` ni exigir aprobación. El job de Actions se evaluó y se retiró
+Este texto describe el respaldo local.
+
+**Antecedente:** decisión original del dueño (05/11/2026): producción se despliega con un **disparador local**, no con GitHub Actions. Esa decisión la reemplazó la del dueño del 14/12/2026 (ver «Despliegue a producción», más arriba): desde entonces el botón de Actions es la vía principal y este respaldo queda por si Actions no sirve. En el 05/11/2026 no había llaves de producción en GitHub (RFC #1 §7): el repo era de una cuenta personal, todo colaborador tenía escritura completa y el plan gratuito no permitía proteger `main` ni exigir aprobación.
+
+**Estado actual (17/12/2026):** las llaves `PROD_SSH_KEY`, `PROD_HOST`, `PROD_PORT` y `PROD_HOST_KEY` están en el environment `produccion` de GitHub, con el dueño como revisor requerido y la rama limitada a `main`. Esto se verificó por nombres (solo lectura). El job de Actions se evaluó y se retiró
 (vive en la historia: `9302816`, retirado en `6ca1fc0`). Estado al 05/11/2026: se desplegó cuatro veces a producción
 (`f143a07`, `829c117`, `538a626` y `ddb93e3`), el instalador terminó bien en las cuatro y DevOps verificó cada release (`current`,
 servicio activo, `/api/health` con el commit). Ese mismo día se hizo el corte (sección siguiente): `madypack.com.ar` sirve
 el release activo. Antes del corte, instalar un release no cambiaba lo que ve el público; desde el corte, **cada despliegue
 de `main` cambia el sitio público**.
 
-**Cómo se dispara.** Lo corre el dueño en su PC, con la llave de la cuenta `deploy-madypack` (solo está ahí):
+**Cómo se dispara.** Lo corre el dueño en su PC, con la llave de la cuenta `deploy-madypack` (la copia local; también hay llaves en el environment `produccion`, ver el estado actual arriba):
 
 ```bash
 scripts/desplegar-produccion.sh --llave RUTA --known-hosts RUTA --host HOST --puerto PUERTO \
