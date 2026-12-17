@@ -28,7 +28,7 @@ import { montar, crearConversacion } from './asistente.js';
 
 const escenario = process.argv[2];
 globalThis.location = { protocol: 'https:', host: 'madypack.com.ar' };
-globalThis.fetch = async () => ({ json: async () => ({ asistente_websocket: false, audio_habilitado: true }) });
+globalThis.fetch = async () => ({ json: async () => ({ audio_habilitado: true }) });
 globalThis.setInterval = () => 1;
 globalThis.clearInterval = () => {};
 Object.defineProperty(globalThis, 'navigator', {

@@ -223,7 +223,6 @@ def router_asistente(
         cargar_textos(),
         chatwoot=_construir_chatwoot(ajustes, EstadoChatwootSQLite(ruta)),
         secreto_webhook=ajustes.chatwoot_webhook_secret.get_secret_value(),
-        websocket_habilitado=ajustes.asistente_websocket_habilitado,
         audio_habilitado=modelo_audio is not None,
         modelo_audio=modelo_audio,
         umbral_audio=ajustes.asistente_audio_umbral_confianza,

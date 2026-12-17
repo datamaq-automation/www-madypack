@@ -23,7 +23,7 @@ import { crearConversacion, montar } from './asistente.js';
 const audioHabilitado = process.argv[2] === 'true';
 globalThis.location = { protocol: 'https:', host: 'madypack.com.ar' };
 globalThis.fetch = async () => ({
-  json: async () => ({ asistente_websocket: false, audio_habilitado: audioHabilitado }),
+  json: async () => ({ audio_habilitado: audioHabilitado }),
 });
 globalThis.setInterval = () => ({ unref() {} });
 Object.defineProperty(globalThis, 'navigator', {

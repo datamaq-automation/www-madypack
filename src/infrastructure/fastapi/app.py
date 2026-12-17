@@ -150,7 +150,6 @@ def _ip_config(ajustes: Ajustes) -> IpConfig:
 
 def _config_publica(ajustes: Ajustes) -> dict[str, object]:
     return {
-        "asistente_websocket": ajustes.asistente_websocket_habilitado,
         "chatwoot_activo": bool(ajustes.chatwoot_url and ajustes.chatwoot_inbox_id),
         # «chatwoot»: el sitio no responde solo, atiende un operador. «local»: responde MadyBot.
         "modo_asistente": "chatwoot"

@@ -51,8 +51,6 @@ class Ajustes(BaseSettings):
     # (chat widget, «asistido»). Solo «true» o «false» en minúsculas (vacío = ausente = true); otro
     # valor hace fallar el arranque. Debe coincidir con ES_WHATSAPP del instalador (instalar.env).
     es_whatsapp: bool | None = Field(default=None, validation_alias="ES_WHATSAPP")
-    # Transporte del chat: false = polling HTTP (por defecto); true = WebSocket con fallback.
-    asistente_websocket_habilitado: bool = False
     # Audio WAV en el asistente: vacío por defecto (solo texto); con ruta válida activa audio.
     asistente_audio_umbral_confianza: float = Field(default=0.65, ge=0.0, le=1.0)
     asistente_audio_modelo_ruta: str = ""
