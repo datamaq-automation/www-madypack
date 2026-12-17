@@ -15,21 +15,21 @@ class PreciosConVersion(PreciosFalsos):
 
 def test_el_registro_guarda_la_version_con_el_valor() -> None:
     repo = RepositorioEnMemoria()
-    _caso(repo, PreciosConVersion({COMBINACION: Decimal("100")})).ejecutar(_entrada())
+    _caso(repo, PreciosConVersion({COMBINACION: Decimal("100")})).execute(_entrada())
     (guardado,) = repo.registros.values()
     assert guardado.version_precios == VERSION
 
 
 def test_una_fuente_sin_version_deja_la_version_vacia() -> None:
     repo = RepositorioEnMemoria()
-    _caso(repo, PreciosFalsos({COMBINACION: Decimal("100")})).ejecutar(_entrada())
+    _caso(repo, PreciosFalsos({COMBINACION: Decimal("100")})).execute(_entrada())
     (guardado,) = repo.registros.values()
     assert guardado.version_precios == ""
 
 
 def test_sin_precio_no_hay_version() -> None:
     repo = RepositorioEnMemoria()
-    _caso(repo, PreciosConVersion({})).ejecutar(_entrada())
+    _caso(repo, PreciosConVersion({})).execute(_entrada())
     (guardado,) = repo.registros.values()
     assert guardado.valor_estimado is None
     assert guardado.version_precios == ""

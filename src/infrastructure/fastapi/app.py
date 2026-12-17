@@ -29,7 +29,10 @@ from adapters.cotizaciones.gateways.verificacion.turnstile import VerificadorTur
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
-from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    Politica,
+    RegistrarCotizacionUseCase,
+)
 from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.ports import (
@@ -235,8 +238,8 @@ def _caso(
     reloj: RelojGateway | None,
     fuente: ConfiguracionDePreciosGateway | SinConfiguracion,
     despachador: DespachadorGateway | None = None,
-) -> RegistrarCotizacion:
-    return RegistrarCotizacion(
+) -> RegistrarCotizacionUseCase:
+    return RegistrarCotizacionUseCase(
         repositorio=repo,
         correo=correo if correo is not None else construir_correo(ajustes),
         reloj=reloj or RelojSistema(),

@@ -19,7 +19,10 @@ from adapters.cotizaciones.view_models.presentacion import PRESENTACION_VIGENTE
 from application.cotizaciones.dtos import CotizacionResponse
 from application.cotizaciones.mappers.mensajes import url_whatsapp
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
-from application.cotizaciones.use_cases.registrar_cotizacion import Entrada, RegistrarCotizacion
+from application.cotizaciones.use_cases.registrar_cotizacion import (
+    Entrada,
+    RegistrarCotizacionUseCase,
+)
 from domain.catalogo.value_objects import CANTIDAD_MINIMA, LOGOS, MANIJAS, MEDIDAS, PAPELES
 from domain.cotizaciones.ports import FuenteResenasGateway
 from domain.cotizaciones.value_objects import DesgloseIva, Resenas
@@ -81,7 +84,7 @@ def _respuesta_sin_js(resultado: CotizacionResponse, ancla: str = "cotizar") -> 
 
 async def _recibir_cotizacion(
     request: Request,
-    caso: RegistrarCotizacion,
+    caso: RegistrarCotizacionUseCase,
     ip_config: IpConfig,
     idempotency_key: str | None,
 ) -> Response:
@@ -93,7 +96,7 @@ async def _recibir_cotizacion(
         return formulario
     datos = {k: v for k, v in formulario.items() if isinstance(v, str)}
     entrada = _entrada(request, datos, idempotency_key, ip_config)
-    resultado = await run_in_threadpool(caso.ejecutar, entrada)
+    resultado = await run_in_threadpool(caso.execute, entrada)
     if _quiere_json(request):
         return _respuesta_json(resultado)
     return _respuesta_sin_js(resultado)
@@ -142,7 +145,7 @@ def _entrada(
 
 
 def crear_router(
-    caso: RegistrarCotizacion,
+    caso: RegistrarCotizacionUseCase,
     ip_config: IpConfig,
     commit: str,
     resenas: FuenteResenasGateway | None = None,
@@ -220,7 +223,9 @@ def _rutas_de_redireccion(router: APIRouter, clics: ContarClicWhatsappUseCase | 
         return RedirectResponse(url_whatsapp(), status_code=302)
 
 
-def _rutas_de_cotizacion(router: APIRouter, caso: RegistrarCotizacion, ip_config: IpConfig) -> None:
+def _rutas_de_cotizacion(
+    router: APIRouter, caso: RegistrarCotizacionUseCase, ip_config: IpConfig
+) -> None:
     @router.post("/cotizaciones")
     async def crear_cotizacion(
         request: Request,

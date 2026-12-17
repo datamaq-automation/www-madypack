@@ -114,7 +114,7 @@ def _validar(entrada: Entrada, politica: Politica) -> Cotizacion:
     return validar_cotizacion(entrada.datos)
 
 
-class RegistrarCotizacion:
+class RegistrarCotizacionUseCase:
     def __init__(
         self,
         repositorio: CotizacionesRepository,
@@ -142,7 +142,7 @@ class RegistrarCotizacion:
         self._al_registrar = al_registrar
         self._envio = EnviadorDeMailsUseCase(repositorio, correo, reloj, politica)
 
-    def ejecutar(self, entrada: Entrada) -> CotizacionResponse:
+    def execute(self, entrada: Entrada) -> CotizacionResponse:
         inicio_total = time.perf_counter()
         p = self._politica
         ahora = self._reloj.ahora()

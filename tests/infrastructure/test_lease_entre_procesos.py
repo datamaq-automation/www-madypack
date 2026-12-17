@@ -8,7 +8,7 @@ import sqlite3
 from datetime import timedelta
 from pathlib import Path
 
-from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacion
+from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.application.fakes import CorreoEnMemoria, RelojFijo, hash_ip_de_prueba
 from tests.application.test_registrar import _entrada, _politica
@@ -17,14 +17,14 @@ from tests.application.test_registrar import _entrada, _politica
 def test_dos_repositorios_sobre_la_misma_base_no_mandan_el_mail_dos_veces(tmp_path: Path) -> None:
     ruta = tmp_path / "datos" / "madypack.db"
     # Proceso A: guarda la cotización con el mail deshabilitado: queda pendiente.
-    caso_a = RegistrarCotizacion(
+    caso_a = RegistrarCotizacionUseCase(
         RepositorioSQLite(ruta),
         None,
         RelojFijo(),
         hash_ip_de_prueba,
         _politica(mail_habilitado=False),
     )
-    assert caso_a.ejecutar(_entrada()).ok
+    assert caso_a.execute(_entrada()).ok
     with sqlite3.connect(ruta) as con:
         (id_,) = con.execute("SELECT id FROM cotizaciones").fetchone()
     reloj = RelojFijo()
@@ -34,10 +34,10 @@ def test_dos_repositorios_sobre_la_misma_base_no_mandan_el_mail_dos_veces(tmp_pa
 
     # Proceso B recibe el mismo formulario y reintenta el envío: no debe mandar nada.
     correo_b = CorreoEnMemoria()
-    caso_b = RegistrarCotizacion(
+    caso_b = RegistrarCotizacionUseCase(
         RepositorioSQLite(ruta), correo_b, reloj, hash_ip_de_prueba, _politica()
     )
-    resultado = caso_b.ejecutar(_entrada())
+    resultado = caso_b.execute(_entrada())
     assert resultado.ok and resultado.codigo == 200
     assert correo_b.enviados == []
     with sqlite3.connect(ruta) as con:

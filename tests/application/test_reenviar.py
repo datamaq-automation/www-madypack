@@ -8,7 +8,7 @@ from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendi
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
-    RegistrarCotizacion,
+    RegistrarCotizacionUseCase,
 )
 from tests.application.fakes import (
     CorreoEnMemoria,
@@ -41,8 +41,8 @@ def _politica(mail_habilitado: bool, confirmacion: bool = True) -> Politica:
 
 def _pendiente(repo: RepositorioEnMemoria, reloj: RelojFijo, email: str) -> int:
     """Cotización guardada con el mail sin enviar (MAIL_HABILITADO=false al crearla)."""
-    caso = RegistrarCotizacion(repo, None, reloj, hash_ip_de_prueba, _politica(False))
-    caso.ejecutar(Entrada({**DATOS, "email": email}, "203.0.113.1", 5000))
+    caso = RegistrarCotizacionUseCase(repo, None, reloj, hash_ip_de_prueba, _politica(False))
+    caso.execute(Entrada({**DATOS, "email": email}, "203.0.113.1", 5000))
     return max(r.id or 0 for r in repo.registros.values())
 
 
@@ -142,10 +142,10 @@ def test_pausa_entre_envios_no_antes_del_primero() -> None:
 
 def test_confirmacion_fallida_se_reintenta() -> None:
     repo, reloj = RepositorioEnMemoria(), RelojFijo()
-    caso = RegistrarCotizacion(
+    caso = RegistrarCotizacionUseCase(
         repo, CorreoEnMemoria({"confirmacion"}), reloj, hash_ip_de_prueba, _politica(True)
     )
-    caso.ejecutar(Entrada(DATOS, "203.0.113.1", 5000))
+    caso.execute(Entrada(DATOS, "203.0.113.1", 5000))
     registro = next(iter(repo.registros.values()))
     assert registro.estado_mail == "enviado" and registro.estado_confirmacion == "fallida"
     sano = CorreoEnMemoria()
@@ -157,9 +157,9 @@ def test_confirmacion_fallida_se_reintenta() -> None:
 
 def test_reenviar_no_manda_confirmaciones_sobre_el_tope() -> None:
     repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
-    caso = RegistrarCotizacion(repo, None, reloj, hash_ip_de_prueba, _politica(False))
+    caso = RegistrarCotizacionUseCase(repo, None, reloj, hash_ip_de_prueba, _politica(False))
     for i in range(5):
-        caso.ejecutar(
+        caso.execute(
             Entrada(
                 {**DATOS, "email": "tope@ejemplo.test", "mensaje": f"n{i}"}, "203.0.113.1", 5000
             )

@@ -17,7 +17,7 @@ import infrastructure.operacion.respaldar_base as cli
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
-    RegistrarCotizacion,
+    RegistrarCotizacionUseCase,
 )
 from infrastructure.operacion.respaldar_base import (
     ErrorDeCifrado,
@@ -35,7 +35,7 @@ EMAIL = "respaldo-ficticio@ejemplo.test"
 def _base_con_cotizaciones(ruta: Path, n: int) -> None:
     repo = RepositorioSQLite(ruta)
     politica = Politica(1000, 0, 600, False, True, "d@ejemplo.test", "r@ejemplo.test", "v")
-    caso = RegistrarCotizacion(repo, None, RelojFijo(), hash_ip_de_prueba, politica)
+    caso = RegistrarCotizacionUseCase(repo, None, RelojFijo(), hash_ip_de_prueba, politica)
     for i in range(n):
         datos = {
             "nombre": "Ana Ficticia",
@@ -43,7 +43,7 @@ def _base_con_cotizaciones(ruta: Path, n: int) -> None:
             "bolsas[0][cantidad]": "2000",
             "t": "5000",
         }
-        caso.ejecutar(Entrada(datos, "203.0.113.1", 5000))
+        caso.execute(Entrada(datos, "203.0.113.1", 5000))
 
 
 def test_respaldo_consistente_con_los_mismos_datos(tmp_path: Path) -> None:
@@ -104,13 +104,13 @@ def test_respaldo_mientras_se_escribe_es_consistente(tmp_path: Path) -> None:
     _base_con_cotizaciones(origen, 2)
     repo = RepositorioSQLite(origen)
     politica = Politica(100000, 0, 600, False, True, "d@ejemplo.test", "r@ejemplo.test", "v")
-    caso = RegistrarCotizacion(repo, None, RelojFijo(), hash_ip_de_prueba, politica)
+    caso = RegistrarCotizacionUseCase(repo, None, RelojFijo(), hash_ip_de_prueba, politica)
     parar = threading.Event()
 
     def escribir() -> None:
         i = 0
         while not parar.is_set():
-            caso.ejecutar(
+            caso.execute(
                 Entrada(
                     {
                         "nombre": "X",

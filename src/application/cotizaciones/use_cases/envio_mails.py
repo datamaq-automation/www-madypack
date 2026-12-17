@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Envío de los mails de una cotización: el aviso a MadyPack y la confirmación al cliente.
 
-Lo usa RegistrarCotizacion en el despachador (fuera de la respuesta, #179) y no conoce HTTP.
+Lo usa RegistrarCotizacionUseCase en el despachador (fuera de la respuesta, #179) y no conoce HTTP.
 Un mail que falla deja la fila "pendiente" y se reenvía con reenviar-pendientes.
 """
 

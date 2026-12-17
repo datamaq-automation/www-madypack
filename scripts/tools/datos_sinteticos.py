@@ -42,7 +42,7 @@ from application.cotizaciones.use_cases.estimar_valor import EstimarValorConvers
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
-    RegistrarCotizacion,
+    RegistrarCotizacionUseCase,
 )
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Cantidad, Combinacion
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
@@ -115,7 +115,7 @@ def _ip(i: int) -> str:
     return f"198.51.{(i // 250) % 256}.{i % 250 + 1}" if i < 64_000 else f"203.0.113.{i % 250 + 1}"
 
 
-def _caso(ruta: Path, reloj: RelojDeSerie, con_precio: bool) -> RegistrarCotizacion:
+def _caso(ruta: Path, reloj: RelojDeSerie, con_precio: bool) -> RegistrarCotizacionUseCase:
     estimador = (
         EstimarValorConversionUseCase(
             {CANAL_FORMULARIO: EstrategiaFormulario()}, FuenteDePruebaSintetica()
@@ -123,7 +123,7 @@ def _caso(ruta: Path, reloj: RelojDeSerie, con_precio: bool) -> RegistrarCotizac
         if con_precio
         else None
     )
-    return RegistrarCotizacion(
+    return RegistrarCotizacionUseCase(
         RepositorioSQLite(ruta),
         None,
         reloj,
@@ -145,7 +145,7 @@ def generar(ruta: Path, n: int, meses: int, semilla: int, esquema_previo: bool) 
     for i in range(n):
         momento = inicio + (fin - inicio) * (i / max(n - 1, 1))
         caso = _caso(ruta, RelojDeSerie(momento), con_precio=False)
-        resultado = caso.ejecutar(Entrada(datos=_datos(rng, i), ip=_ip(i), tiempo_relleno_ms=5000))
+        resultado = caso.execute(Entrada(datos=_datos(rng, i), ip=_ip(i), tiempo_relleno_ms=5000))
         if resultado.ok:
             cargadas += 1
     if esquema_previo:
@@ -176,7 +176,7 @@ def verificar(ruta: Path, con_version: int, semilla: int) -> int:
         i = base + j
         momento = datetime(2026, 11, 29, 12, tzinfo=UTC)
         caso = _caso(ruta, RelojDeSerie(momento), con_precio=True)
-        caso.ejecutar(Entrada(datos=_datos(rng, i), ip=_ip(i), tiempo_relleno_ms=5000))
+        caso.execute(Entrada(datos=_datos(rng, i), ip=_ip(i), tiempo_relleno_ms=5000))
     with sqlite3.connect(ruta) as con:
         viejas_sin_version = con.execute(
             "SELECT COUNT(*) FROM cotizaciones WHERE version_precios = ''"

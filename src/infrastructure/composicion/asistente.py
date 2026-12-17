@@ -28,7 +28,7 @@ from application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE, WHATSAPP
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     VENTANA_LIMITE,
     Entrada,
-    RegistrarCotizacion,
+    RegistrarCotizacionUseCase,
 )
 from domain.catalogo.ports import RelojGateway
 from domain.cotizaciones.entities import Registro
@@ -109,9 +109,9 @@ def _cargar_modelo_audio(ajustes: Ajustes) -> ClasificadorHMM | None:
     return ClasificadorHMM.desde_dict(datos["modelo"])
 
 
-def _adaptar_registrador(caso: RegistrarCotizacion) -> RegistradorCotizacion:
+def _adaptar_registrador(caso: RegistrarCotizacionUseCase) -> RegistradorCotizacion:
     def registrar(datos: Mapping[str, str], ip: str) -> ResultadoCotizacionExterna:
-        res = caso.ejecutar(
+        res = caso.execute(
             Entrada(datos=datos, ip=ip, tiempo_relleno_ms=5000, canal_entrada="asistente")
         )
         return ResultadoCotizacionExterna(
@@ -154,7 +154,7 @@ def _registrar_lead(
     conversaciones: RepositorioConversacionesSQLite,
     cotizador: CotizadorConFuentePrecios,
     reloj: RelojGateway,
-    registrar_cotizacion: RegistrarCotizacion | None,
+    registrar_cotizacion: RegistrarCotizacionUseCase | None,
 ) -> RegistrarLeadAsistente | None:
     if registrar_cotizacion is None:
         return None
@@ -179,7 +179,7 @@ def router_asistente(
     hash_ip: Callable[[str], str],
     verificador: TurnstileGateway | None,
     ip_config: IpConfig,
-    registrar_cotizacion: RegistrarCotizacion | None = None,
+    registrar_cotizacion: RegistrarCotizacionUseCase | None = None,
 ) -> APIRouter:
     conversaciones = RepositorioConversacionesSQLite(
         ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, PLAZO_ASISTENTE_MESES)
