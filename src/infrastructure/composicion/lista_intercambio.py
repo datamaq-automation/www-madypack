@@ -23,7 +23,6 @@ from decimal import Decimal
 from pathlib import Path
 
 from adapters.costeo.gateways.config_mysql import conectar, desde_entorno
-from adapters.costeo.gateways.repositorio_valores_sql import RepositorioDeValoresSQL
 from application.precios.use_cases.lista_intercambio import generar_lista
 from application.precios.use_cases.valores_de_lista import (
     leer_valores_de_lista,
@@ -34,6 +33,7 @@ from domain.precios.events import DatosDeLista
 from domain.precios.exceptions import ListaInvalida
 from infrastructure.composicion.costo_sku import precios_por_sku
 from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
+from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
 
 CARGO = "CARGO-001"
 

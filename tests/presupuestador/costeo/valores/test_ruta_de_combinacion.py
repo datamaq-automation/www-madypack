@@ -4,7 +4,6 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from adapters.costeo.gateways.repositorio_rutas import RepositorioDeRutas
 from application.costeo.use_cases.ruta_de_combinacion import (
     costo_de_bolsa_por_ruta,
     nombre_ruta_por_defecto,
@@ -12,6 +11,7 @@ from application.costeo.use_cases.ruta_de_combinacion import (
 from domain.catalogo.value_objects import LOGOS, MANIJAS, MEDIDAS, PAPELES, Combinacion, Medida
 from domain.costeo.repositories import RepositorioDeValores
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
+from infrastructure.mysql.repositories.repositorio_rutas import RepositorioDeRutas
 
 AHORA = datetime(2026, 11, 29, 12)
 FECHA = date(2026, 12, 1)

@@ -7,13 +7,6 @@ from datetime import date, datetime
 
 import pytest
 
-from adapters.costeo.gateways.repositorio_valores_memoria import (
-    RepositorioDeValoresEnMemoria,
-)
-from adapters.costeo.gateways.repositorio_valores_sql import (
-    RepositorioDeValoresSQL,
-    esquema_valores,
-)
 from application.precios.use_cases.valores_de_lista import (
     CLAVE_MANIJAS,
     CLAVE_MARGEN,
@@ -26,6 +19,13 @@ from application.precios.use_cases.valores_de_lista import (
 )
 from domain.precios.value_objects import MARGEN_MAXIMO
 from infrastructure.composicion.registrar_valor_lista import main
+from infrastructure.mysql.repositories.repositorio_valores_memoria import (
+    RepositorioDeValoresEnMemoria,
+)
+from infrastructure.mysql.repositories.repositorio_valores_sql import (
+    RepositorioDeValoresSQL,
+    esquema_valores,
+)
 
 DESDE = "2026-12-01"
 

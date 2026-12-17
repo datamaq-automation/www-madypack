@@ -6,9 +6,9 @@ from decimal import Decimal
 
 import pytest
 
-from adapters.costeo.gateways.repositorio_rutas import RepositorioDeRutas
 from domain.costeo.repositories import RepositorioDeValores
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
+from infrastructure.mysql.repositories.repositorio_rutas import RepositorioDeRutas
 
 AHORA = datetime(2026, 11, 29, 12)
 CORTADO = Etapa("cortado", TipoEtapa.EXTERNA, "tercerizacion", "bolsas_lisas")

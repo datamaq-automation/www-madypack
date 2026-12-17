@@ -10,7 +10,7 @@ from adapters.costeo.gateways.config_mysql import (
     ConfiguracionMysqlInvalida,
     desde_entorno,
 )
-from adapters.costeo.gateways.migraciones import aplicar_migraciones
+from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
 from tests.presupuestador.costeo.valores.conftest import CARPETA_MIGRACIONES
 
 

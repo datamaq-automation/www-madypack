@@ -13,8 +13,10 @@ from adapters.costeo.gateways.parametros_yaml import (
     CLAVES_GASTOS_FIJOS,
     cargar_gastos_fijos,
 )
-from adapters.costeo.gateways.repositorio_valores_memoria import RepositorioDeValoresEnMemoria
 from domain.costeo.value_objects import GrupoDeCosto
+from infrastructure.mysql.repositories.repositorio_valores_memoria import (
+    RepositorioDeValoresEnMemoria,
+)
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
 GASTOS_FIJOS_VALIDOS: dict[str, Any] = {

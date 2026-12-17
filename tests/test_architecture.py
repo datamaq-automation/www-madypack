@@ -417,14 +417,7 @@ DESVIOS: dict[str, frozenset[str]] = {
             "src/application/cotizaciones/gateways/estrategias.py",
         }
     ),
-    "estructura_adapters": frozenset(
-        {
-            "src/adapters/costeo/gateways/migraciones.py (persistencia en gateways)",
-            "src/adapters/costeo/gateways/repositorio_rutas.py (persistencia en gateways)",
-            "src/adapters/costeo/gateways/repositorio_valores_memoria.py (persistencia en gateways)",
-            "src/adapters/costeo/gateways/repositorio_valores_sql.py (persistencia en gateways)",
-        }
-    ),
+    "estructura_adapters": frozenset(),
     "estructura_infrastructure": frozenset(
         {
             "src/infrastructure/composicion/__init__.py",
@@ -671,9 +664,6 @@ DESVIOS: dict[str, frozenset[str]] = {
             "src/adapters/costeo/gateways/parametros_combinacion_json.py:ParametrosDeCombinacionJson",
             "src/adapters/costeo/gateways/parametros_json.py:ParametrosJson",
             "src/adapters/costeo/gateways/produccion_csv.py:ProduccionDesdeCsv",
-            "src/adapters/costeo/gateways/repositorio_rutas.py:RepositorioDeRutas",
-            "src/adapters/costeo/gateways/repositorio_valores_memoria.py:RepositorioDeValoresEnMemoria",
-            "src/adapters/costeo/gateways/repositorio_valores_sql.py:RepositorioDeValoresSQL",
             "src/adapters/cotizaciones/gateways/bandeja/memoria.py:BandejaDeSalidaEnMemoria",
             "src/adapters/cotizaciones/gateways/correo/smtp.py:CorreoSMTP",
             "src/adapters/cotizaciones/gateways/precios/cliente_xubio_oficial.py:ClienteXubioOficialHttp",

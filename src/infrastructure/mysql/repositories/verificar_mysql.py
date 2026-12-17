@@ -3,7 +3,7 @@
 
 Uso (DevOps, como el usuario de la app, desde current/backend con el venv del release):
 
-    PYTHONPATH=src <raiz>/venv/bin/python -m adapters.costeo.gateways.verificar_mysql
+    PYTHONPATH=src <raiz>/venv/bin/python -m infrastructure.operacion.verificar_mysql
     (credenciales: MADY_MYSQL_OPCIONES=/ruta/opciones.cnf, o las variables MADY_MYSQL_*)
 
 Qué hace: aplica las migraciones pendientes (solo esquema), escribe una clave de prueba con prefijo
@@ -25,8 +25,8 @@ from adapters.costeo.gateways.config_mysql import (
     conectar,
     desde_entorno,
 )
-from adapters.costeo.gateways.migraciones import aplicar_migraciones
-from adapters.costeo.gateways.repositorio_valores_sql import (
+from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
+from infrastructure.mysql.repositories.repositorio_valores_sql import (
     TABLA,
     RepositorioDeValoresSQL,
 )

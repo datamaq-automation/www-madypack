@@ -20,7 +20,6 @@ from datetime import date, datetime
 from typing import TextIO
 
 from adapters.costeo.gateways.config_mysql import conectar, desde_entorno
-from adapters.costeo.gateways.repositorio_valores_sql import RepositorioDeValoresSQL
 from application.precios.use_cases.valores_de_lista import (
     CLAVE_MARGEN_PISO,
     CLAVE_MARGEN_TECHO,
@@ -30,6 +29,7 @@ from application.precios.use_cases.valores_de_lista import (
 )
 from domain.costeo.repositories import RepositorioDeValores
 from domain.costeo.services import validar_cambio
+from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
 
 
 def _validar_piso_y_techo(
