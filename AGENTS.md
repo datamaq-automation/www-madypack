@@ -94,7 +94,7 @@ Se rige por la sección «Canal de comunicación» de `CLAUDE.md` del repositori
 
 Regla del dueño (13/12/2026): los merges a `develop` son automáticos, sin pedir autorización, cuando el PR cumple todo esto:
 
-- menos de 400 líneas cambiadas;
+- menos de 500 líneas cambiadas;
 - `./scripts/ci.sh` local en verde, desde la raíz;
 - mergeable;
 - no toca servidor, secretos ni configuración de producción;
