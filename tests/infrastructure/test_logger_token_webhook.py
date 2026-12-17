@@ -12,11 +12,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.asistente.controllers.api import crear_router_asistente
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
+from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from infrastructure.settings.logger import FiltroTokenWebhook, configurar_logging
 
 TOKEN = "token-secreto-de-prueba-0123456789abcdef"

@@ -13,13 +13,13 @@ from decimal import Decimal
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.asistente.controllers.agent_bot import procesar_evento
-from adapters.asistente.controllers.api import crear_router_asistente
 from adapters.asistente.gateways.faq_yaml import cargar_textos
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
+from infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
+from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 
 SECRETO = "secreto-del-agent-bot-de-prueba"
 

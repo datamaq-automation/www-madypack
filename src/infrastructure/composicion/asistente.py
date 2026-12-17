@@ -11,8 +11,6 @@ from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Request
 
-from adapters.asistente.controllers.agent_bot import PoliticaWhatsApp
-from adapters.asistente.controllers.api import crear_router_asistente
 from adapters.asistente.controllers.estados_bot import EstadoCompartidoBot, EstadosBotSobreAlmacen
 from adapters.asistente.controllers.metricas import Contadores
 from adapters.asistente.gateways.agent_bot_http import AdaptadorAgentBotHttp
@@ -40,6 +38,8 @@ from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
 from infrastructure.fastapi.ip_cliente import IpConfig, ip_del_cliente
+from infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp
+from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from infrastructure.settings.config import Ajustes
 from infrastructure.sqlite.asistente import RepositorioConversacionesSQLite
 from infrastructure.sqlite.chatwoot import (

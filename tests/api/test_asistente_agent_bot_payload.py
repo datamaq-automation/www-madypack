@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from adapters.asistente.controllers.agent_bot import PoliticaWhatsApp, procesar_evento
 from adapters.asistente.controllers.estados_bot import EstadosBotMemoria
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from domain.asistente.value_objects import Respuesta
+from infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp, procesar_evento
 
 
 class _Turno:

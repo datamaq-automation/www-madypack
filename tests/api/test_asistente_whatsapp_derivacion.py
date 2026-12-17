@@ -5,11 +5,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from adapters.asistente.controllers.agent_bot import (
-    ETIQUETA_WHATSAPP,
-    PoliticaWhatsApp,
-    procesar_evento,
-)
 from adapters.asistente.controllers.estados_bot import (
     EstadoBot,
     EstadosBot,
@@ -17,6 +12,11 @@ from adapters.asistente.controllers.estados_bot import (
 )
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from domain.asistente.value_objects import Respuesta
+from infrastructure.fastapi.routers.asistente.agent_bot import (
+    ETIQUETA_WHATSAPP,
+    PoliticaWhatsApp,
+    procesar_evento,
+)
 
 ENLACE = "https://api.whatsapp.com/send/?ref=prueba"
 MOTIVOS = frozenset({"fuera_de_catalogo", "precio_con_datos", "pedido_cliente"})
@@ -140,8 +140,8 @@ def test_endpoint_con_politica_manda_el_enlace_por_la_firma_valida() -> None:
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from adapters.asistente.controllers.api import crear_router_asistente
     from adapters.asistente.gateways.faq_yaml import cargar_textos
+    from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 
     secreto = "secreto-de-prueba"
     motor, buzon, responder = _entorno([_Turno("derivar_fuera_de_catalogo", "derivada")])

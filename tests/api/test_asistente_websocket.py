@@ -12,9 +12,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from adapters.asistente.controllers.api import crear_router_asistente
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from application.asistente.use_cases.conversar import Conversar
+from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from tests.api.test_asistente_chatwoot import _CotizadorFijo, _RelojFijo, _RepoMemoria
 from tests.api.test_rutas import _ajustes, _cliente
 

@@ -145,8 +145,8 @@ def test_turnstile_al_crear_la_conversacion(
 def test_el_texto_sale_de_textos_yaml_con_el_dato() -> None:
     from fastapi import FastAPI
 
-    from adapters.asistente.controllers.api import crear_router_asistente
     from application.asistente.use_cases.conversar import Conversar
+    from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
     from tests.application.fakes import RelojFijo
     from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
 

@@ -16,11 +16,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.asistente.controllers.api import crear_router_asistente
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
+from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 
 TEXTO_VISITANTE = "necesito cotizar bolsas secretas"
 TEXTO_OPERADOR = "Soy un asesor de confianza"

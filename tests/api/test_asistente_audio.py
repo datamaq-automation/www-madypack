@@ -11,7 +11,6 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.asistente.controllers.api import crear_router_asistente
 from adapters.asistente.gateways.audio_wav import guardar_wav
 from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
@@ -19,6 +18,7 @@ from application.asistente.gateways.espectro import extraer_mfcc
 from application.asistente.gateways.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha
 from application.asistente.gateways.sintesis import sintetizar_vocal
 from application.asistente.use_cases.conversar import Conversar
+from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from tests.api.test_asistente import _con_asistente
 from tests.application.fakes import RelojFijo
 from tests.asistente.test_conversar import CotizadorFijo, RepoEnMemoria

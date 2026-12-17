@@ -511,23 +511,7 @@ DESVIOS: dict[str, frozenset[str]] = {
             "tests/widget/__init__.py",
         }
     ),
-    "frameworks": frozenset(
-        {
-            "src/adapters/asistente/controllers/agent_bot.py:fastapi",
-            "src/adapters/asistente/controllers/agent_bot.py:fastapi.responses",
-            "src/adapters/asistente/controllers/api.py:fastapi",
-            "src/adapters/asistente/controllers/api.py:fastapi.responses",
-            "src/adapters/asistente/controllers/chatwoot_rutas.py:fastapi",
-            "src/adapters/asistente/controllers/chatwoot_rutas.py:fastapi.responses",
-            "src/adapters/asistente/controllers/contacto.py:fastapi",
-            "src/adapters/asistente/controllers/contacto.py:fastapi.responses",
-            "src/adapters/asistente/controllers/errores_widget.py:fastapi",
-            "src/adapters/asistente/controllers/errores_widget.py:fastapi.responses",
-            "src/adapters/asistente/controllers/metricas.py:fastapi",
-            "src/adapters/asistente/controllers/metricas.py:fastapi.responses",
-            "src/adapters/asistente/controllers/modo_chatwoot.py:fastapi.responses",
-        }
-    ),
+    "frameworks": frozenset(),
     "direccion_dependencias": frozenset(),
     "estructura_tests": frozenset(
         {
@@ -635,11 +619,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     "sufijo_mapper": frozenset(),
     "sufijo_controller": frozenset(
         {
-            "src/adapters/asistente/controllers/agent_bot.py:PoliticaWhatsApp",
-            "src/adapters/asistente/controllers/api.py:Mensaje",
-            "src/adapters/asistente/controllers/api.py:NuevaConversacion",
-            "src/adapters/asistente/controllers/chatwoot_rutas.py:NotificadorWs",
-            "src/adapters/asistente/controllers/contacto.py:ContactoAsistente",
             "src/adapters/asistente/controllers/decision_agent_bot.py:Decision",
             "src/adapters/asistente/controllers/estados_bot.py:AlmacenDatosBot",
             "src/adapters/asistente/controllers/estados_bot.py:EstadoBot",

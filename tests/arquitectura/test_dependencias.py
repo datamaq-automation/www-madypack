@@ -59,6 +59,8 @@ def _canonico(modulo: str) -> str:
     if partes[:2] == ["application", "cotizaciones"]:
         # Aplicación de cotizaciones (#586, fase 5b): se compara como `cotizaciones.application`.
         return ".".join(["cotizaciones", "application", *partes[2:]])
+    if partes[:4] == ["infrastructure", "fastapi", "routers", "asistente"]:
+        return ".".join(["asistente", "infrastructure", *partes[4:]])
     if (
         partes[:2] == ["infrastructure", "fastapi"]
         or partes[:2] == ["infrastructure", "settings"]

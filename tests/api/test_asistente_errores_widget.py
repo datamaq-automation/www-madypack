@@ -10,7 +10,10 @@ import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.asistente.controllers.errores_widget import MAXIMO_POR_VENTANA, registrar_ruta_errores
+from infrastructure.fastapi.routers.asistente.errores_widget import (
+    MAXIMO_POR_VENTANA,
+    registrar_ruta_errores,
+)
 
 
 def _cliente(reloj: Callable[[], float] | None = None) -> TestClient:

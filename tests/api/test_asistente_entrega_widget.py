@@ -17,9 +17,12 @@ import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.asistente.controllers import chatwoot_rutas
-from adapters.asistente.controllers.chatwoot_rutas import NotificadorWs, registrar_rutas_chatwoot
 from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
+from infrastructure.fastapi.routers.asistente import chatwoot_rutas
+from infrastructure.fastapi.routers.asistente.chatwoot_rutas import (
+    NotificadorWs,
+    registrar_rutas_chatwoot,
+)
 from infrastructure.sqlite.chatwoot import EstadoChatwootSQLite
 
 SECRETO = "secreto-de-prueba-para-el-webhook-del-canal"

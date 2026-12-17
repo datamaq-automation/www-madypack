@@ -8,13 +8,9 @@ reinician al reiniciar el servicio.
 
 from __future__ import annotations
 
-import hmac
 import threading
 from collections import Counter
 from typing import Protocol
-
-from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
 
 
 class AlmacenContadores(Protocol):
@@ -72,18 +68,3 @@ class Contadores:
 
 # Contadores del proceso (memoria). En producción se pasa un almacén SQLite compartido.
 CONTADORES_AGENT_BOT = Contadores()
-
-
-def registrar_metricas(
-    router: APIRouter, token: str, contadores: Contadores = CONTADORES_AGENT_BOT
-) -> None:
-    """Si hay token, monta GET /api/asistente/metricas con los contadores del Agent Bot."""
-    if not token:
-        return
-
-    @router.get("/metricas")
-    def metricas(request: Request) -> JSONResponse:
-        recibido = request.headers.get("x-metricas-token", "")
-        if not hmac.compare_digest(recibido.encode("utf-8"), token.encode("utf-8")):
-            return JSONResponse({"ok": False}, status_code=404)
-        return JSONResponse(contadores.snapshot())

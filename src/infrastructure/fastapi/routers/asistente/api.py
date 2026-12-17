@@ -24,32 +24,33 @@ from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
-from adapters.asistente.controllers.agent_bot import PoliticaWhatsApp, registrar_agent_bot_si_hay
-from adapters.asistente.controllers.chatwoot_rutas import (
-    NotificadorWs,
-    registrar_rutas_chatwoot,
-)
-from adapters.asistente.controllers.contacto import registrar_ruta_contacto
-from adapters.asistente.controllers.errores_widget import registrar_ruta_errores
 from adapters.asistente.controllers.estados_bot import (
     EstadoCompartidoBot,
     EstadosBotMemoria,
 )
-from adapters.asistente.controllers.metricas import (
-    CONTADORES_AGENT_BOT,
-    registrar_metricas,
-)
-from adapters.asistente.controllers.modo_chatwoot import (
-    inicio_chatwoot,
-    mensaje_chatwoot,
-    respuesta_sin_bot,
-)
+from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT
 from application.asistente.gateways.chatwoot import CanalChatwoot, ResponderAgentBot
 from application.asistente.gateways.espectro import extraer_mfcc
 from application.asistente.gateways.hmm import ClasificadorHMM
 from application.asistente.use_cases.conversar import Conversar, Turno
 from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistente
 from domain.asistente.value_objects import Respuesta, SenalAudio
+from infrastructure.fastapi.routers.asistente.agent_bot import (
+    PoliticaWhatsApp,
+    registrar_agent_bot_si_hay,
+)
+from infrastructure.fastapi.routers.asistente.chatwoot_rutas import (
+    NotificadorWs,
+    registrar_rutas_chatwoot,
+)
+from infrastructure.fastapi.routers.asistente.contacto import registrar_ruta_contacto
+from infrastructure.fastapi.routers.asistente.errores_widget import registrar_ruta_errores
+from infrastructure.fastapi.routers.asistente.metricas import registrar_metricas
+from infrastructure.fastapi.routers.asistente.modo_chatwoot import (
+    inicio_chatwoot,
+    mensaje_chatwoot,
+    respuesta_sin_bot,
+)
 
 LARGO_MAXIMO_MENSAJE = 500
 # admitir(request, token) -> None si pasa, o el código HTTP del rechazo (422, 429).
