@@ -6,12 +6,15 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import yaml
 from markupsafe import Markup
 
+from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
+from domain.catalogo.value_objects import Catalogo
 from infrastructure.plantillas.entorno import RAIZ_PLANTILLAS, renderizar
 from infrastructure.settings.config import RAIZ_REPO
 
@@ -29,6 +32,28 @@ class Pagina:
     cargar_datos: Callable[[], dict[str, Any]]
 
 
+def miles(numero: int) -> str:
+    """Un entero con punto de miles, como se escribe en el sitio: 1000 -> «1.000»."""
+    return f"{numero:,}".replace(",", ".")
+
+
+def limites_json(catalogo: Catalogo) -> Markup:
+    """Los límites del pedido que usa el JavaScript del formulario."""
+    limites = {"cantidad_minima": catalogo.cantidad_minima, "max_bolsas": catalogo.max_bolsas}
+    return Markup(json.dumps(limites, separators=(",", ":")))
+
+
+def _validar_tarjeta(tarjeta: Mapping[str, Any], catalogo: Catalogo) -> None:
+    """Una tarjeta completa el formulario: sus datos tienen que ser opciones del catálogo."""
+    for campo, opciones in (
+        ("papel", catalogo.papeles),
+        ("manija", catalogo.manijas),
+        ("logo", ("", *catalogo.logos)),
+    ):
+        if tarjeta[campo] not in opciones:
+            raise ValueError(f"tarjeta con {campo} fuera de catálogo: {tarjeta[campo]!r}")
+
+
 def cargar_datos_inicio(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]:
     """Carga los YAML de contenido de la portada (`catalogo.yaml` y `preguntas.yaml`)."""
     datos: dict[str, Any] = {}
@@ -38,6 +63,12 @@ def cargar_datos_inicio(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]
             cargado = yaml.safe_load(ruta.read_text(encoding="utf-8"))
             if isinstance(cargado, dict):
                 datos.update(cargado)
+    catalogo = YamlCatalogoGateway().cargar()
+    for tarjeta in datos.get("tarjetas", []):
+        _validar_tarjeta(tarjeta, catalogo)
+    minimo = miles(catalogo.cantidad_minima)
+    for pregunta in datos.get("preguntas", []):
+        pregunta["respuesta"] = pregunta["respuesta"].format(cantidad_minima=minimo)
     return datos
 
 
@@ -89,6 +120,17 @@ ARCHIVOS_A_MANO: frozenset[str] = frozenset(
 )
 
 
+def globales_del_sitio() -> dict[str, Any]:
+    """Lo que toda plantilla del sitio puede usar sin recibirlo en su contexto."""
+    catalogo = YamlCatalogoGateway().cargar()
+    return {
+        "catalogo": catalogo,
+        "limites_json": partial(limites_json, catalogo),
+        "mapa_modulos_js": mapa_de_modulos_js,
+        "miles": miles,
+    }
+
+
 def renderizar_pagina(
     pagina: Pagina,
     *,
@@ -102,6 +144,6 @@ def renderizar_pagina(
         pagina.plantilla,
         contexto,
         raiz_plantillas=raiz_plantillas,
-        globales={"mapa_modulos_js": mapa_de_modulos_js},
+        globales=globales_del_sitio(),
         politicas={"json.dumps_kwargs": {"ensure_ascii": False}},
     )
