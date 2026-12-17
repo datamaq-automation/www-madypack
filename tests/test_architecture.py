@@ -417,7 +417,6 @@ DESVIOS: dict[str, frozenset[str]] = {
             "src/application/asistente/gateways/reloj.py",
             "src/application/cotizaciones/gateways/__init__.py",
             "src/application/cotizaciones/gateways/estrategias.py",
-            "src/application/cotizaciones/gateways/puertos.py",
         }
     ),
     "estructura_adapters": frozenset(

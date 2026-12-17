@@ -5,8 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from application.cotizaciones.gateways import EstrategiaValor
-from domain.cotizaciones.ports import FuentePreciosGateway
+from domain.cotizaciones.ports import EstrategiaValor, FuentePreciosGateway
 from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 
 

@@ -3,13 +3,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from decimal import Decimal
 from typing import Literal, Protocol
 
 from domain.catalogo.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.entities import Mensaje
-from domain.cotizaciones.value_objects import Resenas
+from domain.cotizaciones.value_objects import LineaPedido, Resenas, ValorEstimado
 
 
 class CorreoGateway(Protocol):
@@ -55,3 +55,13 @@ class ConfiguracionDePreciosGateway(Protocol):
     precios: FuentePreciosGateway
 
     def resumen(self) -> dict[str, object]: ...
+
+
+class EstrategiaValor(Protocol):
+    """Cómo se estima el valor de un canal. Una estrategia por canal."""
+
+    def estimar(
+        self, lineas: Sequence[LineaPedido], precios: FuentePreciosGateway
+    ) -> ValorEstimado | None:
+        """None si no se puede estimar (por ejemplo, falta el precio de una línea)."""
+        ...
