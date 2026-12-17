@@ -11,8 +11,8 @@ import pytest
 import yaml
 
 from adapters.catalogo.gateways.yaml_catalogo import RUTA_POR_DEFECTO, YamlCatalogoGateway
-from domain.catalogo import value_objects as vo
 from domain.catalogo.ports import CatalogoGateway
+from domain.catalogo.value_objects import Catalogo, LimitesMaquina
 
 
 def _con(tmp_path: Path, cambios: dict[str, Any], limites: dict[str, Any] | None = None) -> Path:
@@ -24,26 +24,43 @@ def _con(tmp_path: Path, cambios: dict[str, Any], limites: dict[str, Any] | None
     return ruta
 
 
-def test_el_yaml_tiene_los_valores_del_dominio() -> None:
+def test_el_yaml_tiene_los_valores_vigentes() -> None:
+    """Cambiar un valor del catálogo es una decisión del negocio: se cambia también acá."""
     gateway: CatalogoGateway = YamlCatalogoGateway()
-    c = gateway.cargar()
-    assert (c.medidas, c.papeles, c.manijas, c.logos) == (
-        vo.MEDIDAS,
-        vo.PAPELES,
-        vo.MANIJAS,
-        vo.LOGOS,
-    )
-    assert c.textos_anteriores == vo.TEXTOS_ANTERIORES
-    assert (c.max_bolsas, c.cantidad_minima) == (vo.MAX_BOLSAS, vo.CANTIDAD_MINIMA)
-    assert c.limites == vo.LimitesMaquina(
-        anchos_mm=vo.ANCHOS_MM,
-        fuelle_minimo_mm=vo.FUELLE_MINIMO_MM,
-        fuelle_maximo_mm=vo.FUELLE_MAXIMO_MM,
-        cutoff_maximo_cm=vo.CUTOFF_MAXIMO_CM,
-        gramajes=vo.GRAMAJES,
-        colores=vo.COLORES,
-        solapa_minima_cm=vo.SOLAPA_MINIMA_CM,
-        solapa_maxima_cm=vo.SOLAPA_MAXIMA_CM,
+    assert gateway.cargar() == Catalogo(
+        medidas=(
+            "12,5 x 8 x 19 cm",
+            "12,5 x 8 x 26 cm",
+            "12,5 x 8 x 40 cm",
+            "12,5 x 8 x 41 cm",
+            "16 x 10 x 24 cm",
+            "22 x 10 x 30 cm",
+            "22 x 10 x 41 cm",
+            "26 x 12 x 36 cm",
+            "28 x 16 x 38 cm",
+            "30 x 12 x 32 cm",
+            "30 x 12 x 41 cm",
+        ),
+        textos_anteriores={
+            "12 x 8 x 19 cm": "12,5 x 8 x 19 cm",
+            "12 x 8 x 26 cm": "12,5 x 8 x 26 cm",
+            "12 x 8 x 41 cm": "12,5 x 8 x 41 cm",
+        },
+        papeles=("Kraft marrón", "Kraft blanco"),
+        manijas=("Con manija", "Sin manija"),
+        logos=("Sin logo", "Con logo"),
+        max_bolsas=10,
+        cantidad_minima=1000,
+        limites=LimitesMaquina(
+            anchos_mm=(125, 160, 220, 260, 280, 300),
+            fuelle_minimo_mm=80,
+            fuelle_maximo_mm=180,
+            cutoff_maximo_cm=Decimal(53),
+            gramajes=(80, 100),
+            colores=("marron", "blanco"),
+            solapa_minima_cm=Decimal(2),
+            solapa_maxima_cm=Decimal(4),
+        ),
     )
 
 

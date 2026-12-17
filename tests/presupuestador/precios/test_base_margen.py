@@ -14,12 +14,12 @@ import yaml
 
 from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
+from domain.catalogo.value_objects import Cantidad, Combinacion
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 from tests.catalogo.vigente import CATALOGO
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
-COMBINACION = Combinacion("Kraft marrón", "Sin manija", Medida("12 x 8 x 19 cm"), "Sin logo")
+COMBINACION = CATALOGO.combinacion("Kraft marrón", "Sin manija", "12 x 8 x 19 cm", "Sin logo")
 
 
 def _datos(base: str | None = None, referencia: int = 1000) -> dict[str, Any]:

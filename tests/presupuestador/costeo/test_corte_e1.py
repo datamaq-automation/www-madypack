@@ -14,18 +14,10 @@ from application.costeo.use_cases.ruta_de_combinacion import (
     costo_corte_e1,
     costo_de_bolsa_por_ruta,
 )
-from domain.catalogo.value_objects import (
-    LOGOS,
-    MANIJAS,
-    MEDIDAS,
-    PAPELES,
-    Combinacion,
-    FormatoBolsa,
-    Medida,
-)
+from domain.catalogo.value_objects import FormatoBolsa
 from domain.costeo.services import costo_de_ruta
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
-from tests.catalogo.vigente import LIMITES
+from tests.catalogo.vigente import CATALOGO, LIMITES, LOGOS, MANIJAS, MEDIDAS, PAPELES
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
 FECHA = date(2026, 12, 14)
@@ -89,8 +81,8 @@ def test_e1_entra_en_el_costo_de_r1_r2_y_r5_y_queda_pendiente_si_falta() -> None
         {"R1": r1, "R2": r2},
         {"cortado": None, "pegado-manijas": Decimal("4"), "impresion-externa": Decimal("5")},
     )
-    comb_r1 = Combinacion(PAPELES[0], MANIJAS[0], Medida(MEDIDAS[0]), LOGOS[1])
-    comb_r2 = Combinacion(PAPELES[0], MANIJAS[1], Medida(MEDIDAS[0]), LOGOS[1])
+    comb_r1 = CATALOGO.combinacion(PAPELES[0], MANIJAS[0], MEDIDAS[0], LOGOS[1])
+    comb_r2 = CATALOGO.combinacion(PAPELES[0], MANIJAS[1], MEDIDAS[0], LOGOS[1])
 
     assert costo_de_bolsa_por_ruta(comb_r1, FECHA, rutas) is None
     assert costo_de_bolsa_por_ruta(comb_r2, FECHA, rutas) is None

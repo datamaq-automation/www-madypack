@@ -9,7 +9,6 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from domain.catalogo.value_objects import MEDIDAS
 from infrastructure.fastapi.app import crear_app
 from infrastructure.fastapi.ip_cliente import (
     DESCONOCIDA,
@@ -18,6 +17,7 @@ from infrastructure.fastapi.ip_cliente import (
 )
 from infrastructure.settings.config import Ajustes
 from tests.application.fakes import RelojFijo
+from tests.catalogo.vigente import MEDIDAS
 
 CONFIANZA = parsear_redes("127.0.0.1,::1,10.0.0.0/8")
 

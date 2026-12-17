@@ -14,7 +14,7 @@ from application.costeo.use_cases.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,
 )
-from domain.catalogo.value_objects import Combinacion, Medida
+from domain.catalogo.value_objects import Combinacion
 from domain.costeo.services import Costeador
 from tests.catalogo.vigente import CATALOGO, LIMITES, PAPELES
 
@@ -57,7 +57,7 @@ def _costo(catalogo: dict[str, Any] | None = None) -> CostoDeCombinacion:
 def _bolsa(
     manija: str = "Sin manija", logo: str = "Sin logo", medida: str = "12 x 8 x 19 cm"
 ) -> Combinacion:
-    return Combinacion("Kraft marrón", manija, Medida(medida), logo)
+    return CATALOGO.combinacion("Kraft marrón", manija, medida, logo)
 
 
 def test_el_formato_sale_de_la_medida_del_catalogo_y_el_ancho_12_pasa_a_12_5() -> None:

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Objetos de valor del catálogo: medida, cantidad, combinación, formato de bolsa y opciones.
 
-Las opciones son la fuente de verdad del backend. Una combinación válida es la clave para buscar
-un precio (papel + manija + medida + logo). El frontend (index.html) repite estas listas: si
-cambian, hay que actualizar el HTML.
+Las opciones y los límites están en data/catalogo.yaml y llegan como `Catalogo`, que crea y valida
+medidas y combinaciones. Una combinación válida es la clave para buscar un precio (papel + manija +
+medida + logo).
 """
 
 from __future__ import annotations
@@ -12,30 +12,6 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
-
-ANCHOS_MM: tuple[int, ...] = (125, 160, 220, 260, 280, 300)
-
-
-FUELLE_MINIMO_MM = 80
-
-
-FUELLE_MAXIMO_MM = 180
-
-
-CUTOFF_MAXIMO_CM = Decimal(53)
-
-
-GRAMAJES: tuple[int, ...] = (80, 100)
-
-
-COLORES: tuple[str, ...] = ("marron", "blanco")
-
-
-SOLAPA_MINIMA_CM = Decimal(2)
-
-
-SOLAPA_MAXIMA_CM = Decimal(4)
-
 
 _MM_POR_CM = Decimal(10)
 
@@ -65,16 +41,10 @@ class FormatoBolsa:
 
 @dataclass(frozen=True, slots=True)
 class Medida:
-    """Una medida del catálogo, en el texto que muestra el formulario (ancho x fuelle x largo)."""
+    """Una medida, en el texto que muestra el formulario (ancho x fuelle x largo).
+    La crea `Catalogo.medida`, que la valida."""
 
     texto: str
-
-    def __post_init__(self) -> None:
-        # Compatibilidad: un texto anterior (p. ej. de una cotización guardada) se lleva al actual.
-        if self.texto in TEXTOS_ANTERIORES:
-            object.__setattr__(self, "texto", TEXTOS_ANTERIORES[self.texto])
-        if self.texto not in MEDIDAS:
-            raise ValueError(f"medida fuera de catálogo: {self.texto!r}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,17 +60,12 @@ class Cantidad:
 
 @dataclass(frozen=True, slots=True)
 class Combinacion:
-    """Una bolsa del catálogo: papel, manija, medida y logo, todos dentro de sus opciones."""
+    """Una bolsa: papel, manija, medida y logo. La crea `Catalogo.combinacion`, que la valida."""
 
     papel: str
     manija: str
     medida: Medida
     logo: str
-
-    def __post_init__(self) -> None:
-        _exigir("papel", self.papel, PAPELES)
-        _exigir("manija", self.manija, MANIJAS)
-        _exigir("logo", self.logo, LOGOS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +93,7 @@ class Catalogo:
     manijas: tuple[str, str]
     logos: tuple[str, str]
     max_bolsas: int
+    # Mínimo de venta sobre el total del pedido.
     cantidad_minima: int
     limites: LimitesMaquina
 
@@ -156,47 +122,6 @@ class Catalogo:
 def _exigir(campo: str, valor: str, opciones: tuple[str, ...]) -> None:
     if valor not in opciones:
         raise ValueError(f"{campo} fuera de catálogo: {valor!r}")
-
-
-MEDIDAS: Final[tuple[str, ...]] = (
-    "12,5 x 8 x 19 cm",
-    "12,5 x 8 x 26 cm",
-    "12,5 x 8 x 40 cm",
-    "12,5 x 8 x 41 cm",
-    "16 x 10 x 24 cm",
-    "22 x 10 x 30 cm",
-    "22 x 10 x 41 cm",
-    "26 x 12 x 36 cm",
-    "28 x 16 x 38 cm",
-    "30 x 12 x 32 cm",
-    "30 x 12 x 41 cm",
-)
-
-
-# Textos anteriores de las medidas «12» (nominal 12 cm). Se aceptan al leer cotizaciones guardadas y
-# en el cálculo; nunca se muestran ni se aceptan como opción nueva. Decisión del dueño, 29/11/2026.
-TEXTOS_ANTERIORES: Final[dict[str, str]] = {
-    "12 x 8 x 19 cm": "12,5 x 8 x 19 cm",
-    "12 x 8 x 26 cm": "12,5 x 8 x 26 cm",
-    "12 x 8 x 41 cm": "12,5 x 8 x 41 cm",
-}
-
-
-MANIJAS: Final[tuple[str, ...]] = ("Con manija", "Sin manija")
-
-
-PAPELES: Final[tuple[str, ...]] = ("Kraft marrón", "Kraft blanco")
-
-
-LOGOS: Final[tuple[str, ...]] = ("Sin logo", "Con logo")
-
-
-MAX_BOLSAS: Final[int] = 10
-
-
-# Mínimo de venta sobre el total del pedido. Es informativo: el frontend avisa y no bloquea el
-# envío, así que la validación no lo exige.
-CANTIDAD_MINIMA: Final[int] = 1000
 
 
 # Tope por línea del pedido: descarta valores absurdos.

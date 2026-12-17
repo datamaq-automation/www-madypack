@@ -1,21 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Servicios de dominio del catálogo: validación de formatos y enumeración de combinaciones."""
+"""Servicios de dominio del catálogo: medidas de fabricación y validación de formatos."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from decimal import Decimal
 
 from domain.catalogo.value_objects import (
     _MM_POR_CM,
-    LOGOS,
-    MANIJAS,
-    MEDIDAS,
-    PAPELES,
-    Combinacion,
     FormatoBolsa,
     LimitesMaquina,
-    Medida,
 )
 
 
@@ -60,12 +53,3 @@ def motivos_de_rechazo(formato: FormatoBolsa, limites: LimitesMaquina) -> tuple[
 
 def es_formato_valido(formato: FormatoBolsa, limites: LimitesMaquina) -> bool:
     return not motivos_de_rechazo(formato, limites)
-
-
-def todas_las_combinaciones() -> Iterator[Combinacion]:
-    """Las combinaciones válidas del catálogo: 10 medidas x 2 manijas x 2 papeles x 2 logos."""
-    for papel in PAPELES:
-        for manija in MANIJAS:
-            for texto in MEDIDAS:
-                for logo in LOGOS:
-                    yield Combinacion(papel, manija, Medida(texto), logo)

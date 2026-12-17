@@ -3,26 +3,17 @@
 
 import pytest
 
-from domain.catalogo.services import todas_las_combinaciones
-from domain.catalogo.value_objects import (
-    LOGOS,
-    MANIJAS,
-    MEDIDAS,
-    PAPELES,
-    Cantidad,
-    Combinacion,
-    Medida,
-)
-from tests.catalogo.vigente import CATALOGO
+from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
+from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 
 def test_medida_acepta_las_del_catalogo() -> None:
-    assert Medida(MEDIDAS[0]).texto == MEDIDAS[0]
+    assert CATALOGO.medida(MEDIDAS[0]).texto == MEDIDAS[0]
 
 
 def test_medida_fuera_de_catalogo_falla() -> None:
     with pytest.raises(ValueError, match="medida fuera de catálogo"):
-        Medida("1 x 1 x 1 cm")
+        CATALOGO.medida("1 x 1 x 1 cm")
 
 
 def test_cantidad_cero_es_valida() -> None:
@@ -40,8 +31,8 @@ def test_cantidad_por_encima_del_tope_falla() -> None:
 
 
 def test_combinacion_valida() -> None:
-    c = Combinacion(PAPELES[0], MANIJAS[0], Medida(MEDIDAS[0]), LOGOS[0])
-    assert c.papel == PAPELES[0]
+    c = CATALOGO.combinacion(PAPELES[0], MANIJAS[0], MEDIDAS[0], LOGOS[0])
+    assert c == Combinacion(PAPELES[0], MANIJAS[0], Medida(MEDIDAS[0]), LOGOS[0])
 
 
 @pytest.mark.parametrize(
@@ -54,11 +45,11 @@ def test_combinacion_valida() -> None:
 )
 def test_combinacion_con_opcion_fuera_de_catalogo_falla(papel: str, manija: str, logo: str) -> None:
     with pytest.raises(ValueError, match="fuera de catálogo"):
-        Combinacion(papel, manija, Medida(MEDIDAS[0]), logo)
+        CATALOGO.combinacion(papel, manija, MEDIDAS[0], logo)
 
 
-def test_hay_80_combinaciones_distintas_y_validas() -> None:
-    combinaciones = list(todas_las_combinaciones())
+def test_hay_88_combinaciones_distintas_y_validas() -> None:
+    combinaciones = list(CATALOGO.combinaciones())
     assert len(combinaciones) == 88
     assert len(set(combinaciones)) == 88
 
@@ -85,7 +76,3 @@ def test_el_catalogo_rechaza_lo_que_no_es_una_opcion(
 ) -> None:
     with pytest.raises(ValueError, match="fuera de catálogo"):
         CATALOGO.combinacion(papel, manija, medida, logo)
-
-
-def test_las_combinaciones_del_catalogo_son_las_de_antes() -> None:
-    assert list(CATALOGO.combinaciones()) == list(todas_las_combinaciones())

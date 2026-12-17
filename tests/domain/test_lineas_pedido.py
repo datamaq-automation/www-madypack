@@ -3,17 +3,9 @@
 
 import pytest
 
-from domain.catalogo.value_objects import (
-    LOGOS,
-    MANIJAS,
-    MEDIDAS,
-    PAPELES,
-    Cantidad,
-    Combinacion,
-    Medida,
-)
+from domain.catalogo.value_objects import Cantidad
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
-from tests.catalogo.vigente import CATALOGO
+from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 
 def _cotizacion(*bolsas: LineaBolsa) -> Cotizacion:
@@ -33,7 +25,7 @@ def test_convierte_cada_bolsa_en_una_linea_del_catalogo() -> None:
 
     (linea,) = _cotizacion(bolsa).lineas_pedido(CATALOGO)
 
-    assert linea.combinacion == Combinacion(PAPELES[0], MANIJAS[0], Medida(MEDIDAS[0]), LOGOS[0])
+    assert linea.combinacion == CATALOGO.combinacion(PAPELES[0], MANIJAS[0], MEDIDAS[0], LOGOS[0])
     assert linea.cantidad == Cantidad(1500)
 
 

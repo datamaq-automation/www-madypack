@@ -11,22 +11,15 @@ from application.cotizaciones.use_cases.estimar_valor import (
     CanalSinEstrategia,
     EstimarValorConversionUseCase,
 )
-from domain.catalogo.value_objects import (
-    LOGOS,
-    MANIJAS,
-    MEDIDAS,
-    PAPELES,
-    Cantidad,
-    Combinacion,
-    Medida,
-)
+from domain.catalogo.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.value_objects import LineaPedido
 from tests.application.fakes import PreciosFalsos
+from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 
 def _combinacion(i: int = 0) -> Combinacion:
-    return Combinacion(PAPELES[0], MANIJAS[0], Medida(MEDIDAS[i]), LOGOS[0])
+    return CATALOGO.combinacion(PAPELES[0], MANIJAS[0], MEDIDAS[i], LOGOS[0])
 
 
 def _estimador(precios: PreciosFalsos) -> EstimarValorConversionUseCase:

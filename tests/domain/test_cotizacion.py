@@ -3,11 +3,10 @@ from __future__ import annotations
 
 import pytest
 
-from domain.catalogo.value_objects import MEDIDAS
 from domain.cotizaciones.exceptions import ErroresDeValidacion
 from domain.cotizaciones.services import validar_cotizacion
 from domain.cotizaciones.value_objects import LineaBolsa
-from tests.catalogo.vigente import CATALOGO
+from tests.catalogo.vigente import CATALOGO, MEDIDAS
 
 BASE: dict[str, str] = {
     "nombre": "Ana Ficticia",
