@@ -14,8 +14,8 @@ import pytest
 RAIZ = Path(__file__).resolve().parents[2]
 INDEX = RAIZ / "public" / "index.html"
 # SHA-256 de la portada «original» tras unificar la portada y retirar #escribinos (#124).
-# Se actualizó al versionar todos los módulos de static/js en el import map (versión del JS).
-HUELLA_ORIGINAL = "364f6b821ccc8acc6929688f8749e76336ff888a3df18de9b3537c7709ea7a39"
+# Se actualizó al extraer tokens.css compartido desde estilos.css.
+HUELLA_ORIGINAL = "c80253607a8cbbefd12f9dab6a4fa300217cf39fd75139b624d86a6e9198272a"
 INSTALAR = RAIZ / "deploy" / "instalar.sh"
 
 pytestmark = pytest.mark.skipif(shutil.which("awk") is None, reason="awk no está instalado")

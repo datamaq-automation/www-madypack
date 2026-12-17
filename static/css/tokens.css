@@ -1,0 +1,109 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* =========================================================================
+   MadyPack · Tokens compartidos (tipografía, paleta claro/oscuro y utilidades)
+   ========================================================================= */
+
+@font-face {
+  font-family: "Inter";
+  src: url("../fonts/inter-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* =========================================================================
+   1. TOKENS — mismos nombres que las variables de color de Figma
+   ========================================================================= */
+:root {
+  /* Color · modo claro */
+  --color-brand-primary: #1e3a7b;
+  --color-brand-accent: #0b6bcb;
+  --color-brand-light: #93c5fd;
+  --color-brand-fixed: #1e3a7b;
+  --color-text-brand: #1e3a7b;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #4b5563;
+  --color-text-fixed-dark: #0f172a;
+  --color-text-fixed-muted: #4b5563;
+  --color-border-default: #0b6bcb;
+  --color-input-border-fallback: #d8d4cc;
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #eef1f6;
+  --color-bg-color: #1e3a7b;            /* fondo del bloque "Pedí tu cotización" */
+  --color-surface-card: #eef1f6;
+  --color-surface-elevated: #ffffff;
+  --color-interactive-primary: #0b6bcb;
+  --color-interactive-on-primary: #ffffff;
+  --neutral-white: #ffffff;
+  --neutral-400: #94a3b8;
+  --field-contextual: #f4f4f4;
+  --color-surface-subtle: #f9fafb;      /* en Figma es un valor fijo; lo tokenizo para el modo oscuro */
+  --color-error: #fecaca;
+  --color-error-border: #f87171;
+  --color-danger: #b91c1c;
+  --color-danger-text: #b42318;
+  --color-whatsapp-hover: #128c7e;
+
+  /* Assets que cambian según el modo (logo, íconos con color propio) */
+  --show-light: inline-block;
+  --show-dark: none;
+
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-card: 16px;
+  --radius-24: 24px;
+  --radius-button: 8px;
+  --shadow-madypack: 0 2px 10px rgba(0, 0, 0, .1);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --container: 1152px;
+  --header-h: 76px;
+
+  color-scheme: light;
+}
+
+/* Modo oscuro · valores del modo "Dark" de las variables de Figma.
+   Se aplica si el dispositivo lo prefiere (y no se eligió "claro" a mano) o si se eligió "oscuro" con el switch. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-brand-primary: #ffffff;
+    --color-brand-accent: #5ba3fb;
+    --color-text-brand: #5ba3fb;
+    --color-text-primary: #ffffff;
+    --color-text-secondary: #94a3b8;
+    --color-border-default: #5ba3fb;
+    --color-bg-primary: #0f172a;
+    --color-bg-secondary: #1a253c;
+    --color-bg-color: #1a253c;
+    --color-surface-card: #1a253c;
+    --color-surface-elevated: #1a253c;
+    --color-interactive-primary: #5ba3fb;
+    --color-interactive-on-primary: #0f172a;
+    --color-surface-subtle: #0f172a;
+    --show-light: none;
+    --show-dark: inline-block;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-brand-primary: #ffffff;
+  --color-brand-accent: #5ba3fb;
+  --color-text-brand: #5ba3fb;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #94a3b8;
+  --color-border-default: #5ba3fb;
+  --color-bg-primary: #0f172a;
+  --color-bg-secondary: #1a253c;
+  --color-bg-color: #1a253c;
+  --color-surface-card: #1a253c;
+  --color-surface-elevated: #1a253c;
+  --color-interactive-primary: #5ba3fb;
+  --color-interactive-on-primary: #0f172a;
+  --color-surface-subtle: #0f172a;
+  --show-light: none;
+  --show-dark: inline-block;
+  color-scheme: dark;
+}
+
+.mp-only-light { display: var(--show-light) !important; }
+.mp-only-dark { display: var(--show-dark) !important; }
