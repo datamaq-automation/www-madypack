@@ -26,10 +26,10 @@ from adapters.asistente.controllers.decision_agent_bot import (
     tipo_sender,
 )
 from adapters.asistente.controllers.estados_bot import (
-    EstadoBot,
-    EstadoCompartidoBot,
-    EstadosBot,
-    EstadosBotMemoria,
+    EstadoBotController,
+    EstadoCompartidoBotController,
+    EstadosBotController,
+    EstadosBotMemoriaController,
 )
 from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
 from adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
@@ -90,7 +90,7 @@ def procesar_evento(
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp | None = None,
-    estados: EstadosBot | None = None,
+    estados: EstadosBotController | None = None,
     *,
     contadores: ContadoresController | None = None,
 ) -> bool:
@@ -115,10 +115,12 @@ def _decidir(
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp | None,
-    estados: EstadosBot | None,
+    estados: EstadosBotController | None,
 ) -> DecisionController:
     if _es_saliente_humano(evento):
-        _silenciar(evento, responder, estados if estados is not None else EstadosBotMemoria())
+        _silenciar(
+            evento, responder, estados if estados is not None else EstadosBotMemoriaController()
+        )
         return DecisionController(False, "agente_humano")
     datos = _mensaje_del_visitante(evento)
     if datos is None:
@@ -134,7 +136,7 @@ def _decidir(
     return _atender_con_politica(
         remota_id,
         contenido,
-        estados if estados is not None else EstadosBotMemoria(),
+        estados if estados is not None else EstadosBotMemoriaController(),
         conversar,
         chatwoot,
         responder,
@@ -161,11 +163,13 @@ def _es_saliente_humano(evento: dict[str, Any]) -> bool:
     )
 
 
-def _silenciar(evento: dict[str, Any], responder: ResponderAgentBot, estados: EstadosBot) -> None:
+def _silenciar(
+    evento: dict[str, Any], responder: ResponderAgentBot, estados: EstadosBotController
+) -> None:
     remota_id = str((evento.get("conversation") or {}).get("id", ""))
     if not remota_id:
         return
-    estado = estados.obtener(remota_id) or EstadoBot(motor="")
+    estado = estados.obtener(remota_id) or EstadoBotController(motor="")
     if not estado.silenciada:
         estado.silenciada = True
         estados.guardar(remota_id, estado)
@@ -195,10 +199,10 @@ def _atender_sin_politica(
 def _estado_de(
     remota_id: str,
     sesion_conocida: str | None,
-    estados: EstadosBot,
+    estados: EstadosBotController,
     conversar: Conversar,
     responder: ResponderAgentBot,
-) -> EstadoBot | None:
+) -> EstadoBotController | None:
     """Estado de la conversación. Sin estado en memoria, arma uno: con la sesión que ya conoce la
     bandeja o, tras un reinicio, una sesión nueva del motor sin saludo, con las etiquetas
     de Chatwoot.
@@ -210,7 +214,7 @@ def _estado_de(
     etiquetas = responder.leer_etiquetas(remota_id)
     if etiquetas is None:
         return None
-    estado = EstadoBot(
+    estado = EstadoBotController(
         motor=sesion_conocida or conversar.iniciar().id,
         wa_enviado=ETIQUETA_WHATSAPP in etiquetas,
         silenciada=ETIQUETA_HUMANO in etiquetas,
@@ -222,7 +226,7 @@ def _estado_de(
 def _atender_con_politica(
     remota_id: str,
     contenido: str,
-    estados: EstadosBot,
+    estados: EstadosBotController,
     conversar: Conversar,
     chatwoot: CanalChatwoot,
     responder: ResponderAgentBot,
@@ -253,7 +257,7 @@ def _atender_con_politica(
 def _turno_con_estado(
     remota_id: str,
     contenido: str,
-    estado: EstadoBot,
+    estado: EstadoBotController,
     sesion_conocida: str | None,
     conversar: Conversar,
     chatwoot: CanalChatwoot,
@@ -328,13 +332,13 @@ def registrar_ruta_agent_bot(
     *,
     ahora: Callable[[], float] = time.time,
     contadores: ContadoresController | None = CONTADORES_AGENT_BOT,
-    estados: EstadosBot | None = None,
+    estados: EstadosBotController | None = None,
 ) -> None:
     """Cerrado por defecto: sin CHATWOOT_AGENT_BOT_SECRET la ruta no se monta."""
     if not secreto:
         log.error("agent bot sin CHATWOOT_AGENT_BOT_SECRET: /api/asistente/agent-bot no se monta")
         return
-    estados_bot = estados if estados is not None else EstadosBotMemoria()
+    estados_bot = estados if estados is not None else EstadosBotMemoriaController()
 
     @router.post("/agent-bot")
     async def agent_bot(request: Request) -> JSONResponse:
@@ -376,7 +380,7 @@ def registrar_agent_bot_si_hay(
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp | None,
-    compartido: EstadoCompartidoBot,
+    compartido: EstadoCompartidoBotController,
 ) -> None:
     """Sin bandeja o sin agente configurado, no hay endpoint del bot."""
     if chatwoot is None or responder is None:

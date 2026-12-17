@@ -6,9 +6,9 @@ from __future__ import annotations
 from typing import Any
 
 from adapters.asistente.controllers.estados_bot import (
-    EstadoBot,
-    EstadosBot,
-    EstadosBotMemoria,
+    EstadoBotController,
+    EstadosBotController,
+    EstadosBotMemoriaController,
 )
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from domain.asistente.value_objects import Respuesta
@@ -88,7 +88,7 @@ def _atender(
     motor: Any,
     buzon: BuzonChatwootEnMemoria,
     responder: _Responder,
-    estados: EstadosBot,
+    estados: EstadosBotController,
     texto: str = "hola",
 ) -> bool:
     return procesar_evento(
@@ -105,14 +105,14 @@ def _atender(
 
 def test_derivacion_con_motivo_de_whatsapp_manda_enlace_y_etiqueta() -> None:
     motor, buzon, responder = _entorno([_Turno("derivar_fuera_de_catalogo", "derivada")])
-    assert _atender(motor, buzon, responder, EstadosBotMemoria()) is True
+    assert _atender(motor, buzon, responder, EstadosBotMemoriaController()) is True
     assert responder.enviados == [f"Te derivo.\n{ENLACE}"]
     assert responder.etiquetas == [ETIQUETA_WHATSAPP]
 
 
 def test_derivacion_al_proveedor_no_da_enlace_ni_etiqueta() -> None:
     motor, buzon, responder = _entorno([_Turno("derivar_bajo_el_minimo", "derivada")])
-    _atender(motor, buzon, responder, EstadosBotMemoria())
+    _atender(motor, buzon, responder, EstadosBotMemoriaController())
     assert responder.enviados == ["Al proveedor."]
     assert responder.etiquetas == []
 
@@ -124,7 +124,7 @@ def test_tras_derivar_el_bot_sigue_en_conversacion_nueva_y_repite_el_enlace() ->
             _Turno("estado_contacto", "contacto"),
         ]
     )
-    estados = EstadosBotMemoria()
+    estados = EstadosBotMemoriaController()
     _atender(motor, buzon, responder, estados)
     assert _atender(motor, buzon, responder, estados, "otra vez el precio") is True
     assert motor.iniciados == 1  # conversación nueva del motor, sin saludo
@@ -179,7 +179,7 @@ def _visitante_en(remota: str) -> dict[str, Any]:
 
 def test_agente_humano_silencia_la_conversacion_con_etiqueta() -> None:
     motor, buzon, responder = _entorno([])  # sin turnos: si el bot respondiera, fallaría
-    estados = EstadosBotMemoria()
+    estados = EstadosBotMemoriaController()
     humano = {**_visitante("te atiendo yo"), "message_type": "outgoing", "sender": {"type": "user"}}
     assert (
         procesar_evento(
@@ -212,14 +212,17 @@ def test_reinicio_con_derivado_no_saluda_y_repite_el_enlace_al_pedir_contacto() 
     motor, buzon, responder = _tras_reinicio(
         [_Turno("estado_contacto", "contacto")], frozenset({ETIQUETA_WHATSAPP})
     )
-    assert _atender(motor, buzon, responder, EstadosBotMemoria(), "quiero que me contacten") is True
+    assert (
+        _atender(motor, buzon, responder, EstadosBotMemoriaController(), "quiero que me contacten")
+        is True
+    )
     assert responder.enviados == [ENLACE]  # sin saludo y sin pedir datos otra vez
     assert motor.iniciados == 1  # sesión nueva del motor, la que hace falta para responder
 
 
 def test_reinicio_con_atiende_agente_calla_y_no_guarda_nada_que_responda() -> None:
     motor, buzon, responder = _tras_reinicio([], frozenset({"atiende_agente"}))
-    estados = EstadosBotMemoria()
+    estados = EstadosBotMemoriaController()
     assert _atender(motor, buzon, responder, estados, "¿hay alguien?") is False
     assert _atender(motor, buzon, responder, estados, "sigo esperando") is False
     assert responder.enviados == []
@@ -230,7 +233,7 @@ def test_reinicio_sin_etiquetas_atiende_con_normalidad() -> None:
     motor, buzon, responder = _tras_reinicio(
         [_Turno("derivar_fuera_de_catalogo", "derivada")], frozenset()
     )
-    assert _atender(motor, buzon, responder, EstadosBotMemoria()) is True
+    assert _atender(motor, buzon, responder, EstadosBotMemoriaController()) is True
     assert responder.enviados == [f"Te derivo.\n{ENLACE}"]
     assert responder.etiquetas == [ETIQUETA_WHATSAPP]
 
@@ -239,7 +242,7 @@ def test_si_no_se_pueden_leer_las_etiquetas_no_contesta_y_reintenta() -> None:
     motor, buzon, responder = _tras_reinicio(
         [_Turno("derivar_fuera_de_catalogo", "derivada")], None
     )
-    estados = EstadosBotMemoria()
+    estados = EstadosBotMemoriaController()
     assert _atender(motor, buzon, responder, estados) is False
     assert responder.enviados == []
     assert (
@@ -249,7 +252,7 @@ def test_si_no_se_pueden_leer_las_etiquetas_no_contesta_y_reintenta() -> None:
     assert _atender(motor, buzon, responder, estados) is True
 
 
-def _estado(estados: EstadosBot, remota_id: str) -> EstadoBot:
+def _estado(estados: EstadosBotController, remota_id: str) -> EstadoBotController:
     estado = estados.obtener(remota_id)
     assert estado is not None
     return estado

@@ -25,8 +25,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from adapters.asistente.controllers.estados_bot import (
-    EstadoCompartidoBot,
-    EstadosBotMemoria,
+    EstadoCompartidoBotController,
+    EstadosBotMemoriaController,
 )
 from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT
 from application.asistente.gateways.chatwoot import CanalChatwoot, ResponderAgentBot
@@ -116,7 +116,7 @@ def crear_router_asistente(
     secreto_agent_bot: str = "",
     politica: PoliticaWhatsApp | None = None,
     metricas_token: str = "",
-    compartido: EstadoCompartidoBot | None = None,
+    compartido: EstadoCompartidoBotController | None = None,
 ) -> APIRouter:
     textos = dict(textos or {})
     router = APIRouter(prefix="/api/asistente")
@@ -191,10 +191,12 @@ def _registrar_bot_y_metricas(
     notificador: NotificadorWs,
     politica: PoliticaWhatsApp | None,
     metricas_token: str,
-    compartido: EstadoCompartidoBot | None,
+    compartido: EstadoCompartidoBotController | None,
 ) -> None:
     """Agent Bot y métricas sobre el estado compartido (en memoria si no se pasa)."""
-    bot = compartido or EstadoCompartidoBot(EstadosBotMemoria(), CONTADORES_AGENT_BOT)
+    bot = compartido or EstadoCompartidoBotController(
+        EstadosBotMemoriaController(), CONTADORES_AGENT_BOT
+    )
     registrar_metricas(router, metricas_token, bot.contadores)
     registrar_agent_bot_si_hay(
         router, secreto, conversar, chatwoot, agente, textos, notificador, politica, bot

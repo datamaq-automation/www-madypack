@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from adapters.asistente.controllers.estados_bot import EstadosBotMemoria
+from adapters.asistente.controllers.estados_bot import EstadosBotMemoriaController
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from domain.asistente.value_objects import Respuesta
 from infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp, procesar_evento
@@ -110,7 +110,7 @@ def test_mensaje_real_del_visitante_recibe_respuesta_sin_politica() -> None:
 def test_mensaje_real_del_visitante_recibe_respuesta_con_politica() -> None:
     motor: Any = _Motor()
     responder: Any = _Responder()
-    estados = EstadosBotMemoria()
+    estados = EstadosBotMemoriaController()
     respondio = procesar_evento(
         _payload_webhook_real("quiero cotizar"),
         motor,

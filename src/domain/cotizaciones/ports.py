@@ -8,8 +8,8 @@ from decimal import Decimal
 from typing import Literal, Protocol
 
 from domain.catalogo.value_objects import Cantidad, Combinacion
-from domain.cotizaciones.value_objects import LineaPedido, Resenas, ValorEstimado
 from domain.cotizaciones.entities import Cliente, Mensaje, Presupuesto
+from domain.cotizaciones.value_objects import LineaPedido, Resenas, ValorEstimado
 
 
 class CorreoGateway(Protocol):
@@ -65,6 +65,8 @@ class EstrategiaValor(Protocol):
     ) -> ValorEstimado | None:
         """None si no se puede estimar (por ejemplo, falta el precio de una línea)."""
         ...
+
+
 class ClientesPort(Protocol):
     def crear(self, cliente: Cliente) -> str: ...
 

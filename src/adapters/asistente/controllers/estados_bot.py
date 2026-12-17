@@ -2,7 +2,7 @@
 """Estado del Agent Bot por conversación (T9a): en memoria o compartido por la base SQLite.
 
 Un worker que atiende el inicio y otro que atiende el mensaje tienen que leer el mismo estado,
-por eso el controlador habla con el puerto `EstadosBot` y no con un diccionario.
+por eso el controlador habla con el puerto `EstadosBotController` y no con un diccionario.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from adapters.asistente.controllers.metricas import ContadoresController
 
 
 @dataclass
-class EstadoBot:
+class EstadoBotController:
     """Estado del bot en una conversación de Chatwoot, con política de WhatsApp."""
 
     motor: str
@@ -26,7 +26,7 @@ class EstadoBot:
     silenciada: bool = False
 
 
-class AlmacenDatosBot(Protocol):
+class AlmacenDatosBotController(Protocol):
     """Datos del estado del bot como JSON por conversación (la base SQLite en producción)."""
 
     def leer(self, remota_id: str) -> dict[str, Any] | None: ...
@@ -34,12 +34,12 @@ class AlmacenDatosBot(Protocol):
     def guardar(self, remota_id: str, datos: dict[str, Any]) -> None: ...
 
 
-class EstadosBot(Protocol):
+class EstadosBotController(Protocol):
     """Estado del Agent Bot por conversación. En producción lo comparten todos los procesos."""
 
-    def obtener(self, remota_id: str) -> EstadoBot | None: ...
+    def obtener(self, remota_id: str) -> EstadoBotController | None: ...
 
-    def guardar(self, remota_id: str, estado: EstadoBot) -> None: ...
+    def guardar(self, remota_id: str, estado: EstadoBotController) -> None: ...
 
 
 class _AlmacenDatosMemoria:
@@ -53,22 +53,22 @@ class _AlmacenDatosMemoria:
         self._datos[remota_id] = dict(datos)
 
 
-class EstadosBotSobreAlmacen:
+class EstadosBotSobreAlmacenController:
     """Estado del bot sobre un almacén compartido: se lee y se guarda como JSON."""
 
-    def __init__(self, almacen: AlmacenDatosBot) -> None:
+    def __init__(self, almacen: AlmacenDatosBotController) -> None:
         self._almacen = almacen
 
-    def obtener(self, remota_id: str) -> EstadoBot | None:
+    def obtener(self, remota_id: str) -> EstadoBotController | None:
         datos = self._almacen.leer(remota_id)
-        return None if datos is None else EstadoBot(**datos)
+        return None if datos is None else EstadoBotController(**datos)
 
-    def guardar(self, remota_id: str, estado: EstadoBot) -> None:
+    def guardar(self, remota_id: str, estado: EstadoBotController) -> None:
         datos = asdict(estado)
         self._almacen.guardar(remota_id, datos)
 
 
-class EstadosBotMemoria(EstadosBotSobreAlmacen):
+class EstadosBotMemoriaController(EstadosBotSobreAlmacenController):
     """Estado en memoria del proceso (tests y operación sin base)."""
 
     def __init__(self) -> None:
@@ -76,8 +76,8 @@ class EstadosBotMemoria(EstadosBotSobreAlmacen):
 
 
 @dataclass(frozen=True)
-class EstadoCompartidoBot:
+class EstadoCompartidoBotController:
     """Estado y contadores del Agent Bot que comparten todos los procesos del servicio."""
 
-    estados: EstadosBot
+    estados: EstadosBotController
     contadores: ContadoresController

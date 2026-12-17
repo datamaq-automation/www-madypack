@@ -13,8 +13,8 @@ import urllib.request
 from pathlib import Path
 
 from adapters.asistente.controllers.estados_bot import (
-    EstadoBot,
-    EstadosBotSobreAlmacen,
+    EstadoBotController,
+    EstadosBotSobreAlmacenController,
 )
 from adapters.asistente.controllers.metricas import ContadoresController
 from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
@@ -93,14 +93,14 @@ def test_el_adaptador_inicia_en_un_proceso_y_el_operador_responde_en_otro(tmp_pa
 
 def test_el_estado_del_bot_se_comparte_entre_procesos(tmp_path: Path) -> None:
     ruta = tmp_path / "asistente.sqlite"
-    estados_a = EstadosBotSobreAlmacen(AlmacenEstadosBotSQLite(ruta))
-    estados_b = EstadosBotSobreAlmacen(AlmacenEstadosBotSQLite(ruta))
+    estados_a = EstadosBotSobreAlmacenController(AlmacenEstadosBotSQLite(ruta))
+    estados_b = EstadosBotSobreAlmacenController(AlmacenEstadosBotSQLite(ruta))
 
     assert estados_b.obtener("562") is None
-    estados_a.guardar("562", EstadoBot(motor="motor-1", silenciada=True))
+    estados_a.guardar("562", EstadoBotController(motor="motor-1", silenciada=True))
 
     leido = estados_b.obtener("562")
-    assert leido == EstadoBot(motor="motor-1", silenciada=True)
+    assert leido == EstadoBotController(motor="motor-1", silenciada=True)
 
 
 def test_los_contadores_suman_todos_los_procesos(tmp_path: Path) -> None:

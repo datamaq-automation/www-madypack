@@ -591,16 +591,7 @@ DESVIOS: dict[str, frozenset[str]] = {
     ),
     "sufijo_dto": frozenset(),
     "sufijo_mapper": frozenset(),
-    "sufijo_controller": frozenset(
-        {
-            "src/adapters/asistente/controllers/estados_bot.py:AlmacenDatosBot",
-            "src/adapters/asistente/controllers/estados_bot.py:EstadoBot",
-            "src/adapters/asistente/controllers/estados_bot.py:EstadoCompartidoBot",
-            "src/adapters/asistente/controllers/estados_bot.py:EstadosBot",
-            "src/adapters/asistente/controllers/estados_bot.py:EstadosBotMemoria",
-            "src/adapters/asistente/controllers/estados_bot.py:EstadosBotSobreAlmacen",
-        }
-    ),
+    "sufijo_controller": frozenset(),
     "sufijo_presenter": frozenset(),
     "sufijo_gateway": frozenset(),
     "sufijo_repository": frozenset(),
