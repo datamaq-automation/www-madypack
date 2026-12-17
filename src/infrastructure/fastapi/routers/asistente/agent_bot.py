@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 
 from adapters.asistente.controllers.decision_agent_bot import (
     TIPOS_DEL_EQUIPO,
-    Decision,
+    DecisionController,
     motivo_sin_datos,
     registrar_decision,
     tipo_sender,
@@ -31,7 +31,7 @@ from adapters.asistente.controllers.estados_bot import (
     EstadosBot,
     EstadosBotMemoria,
 )
-from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, Contadores
+from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
 from adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
 from application.asistente.gateways.chatwoot import CanalChatwoot, ResponderAgentBot
 from application.asistente.use_cases.conversar import Conversar, Turno
@@ -92,7 +92,7 @@ def procesar_evento(
     politica: PoliticaWhatsApp | None = None,
     estados: EstadosBot | None = None,
     *,
-    contadores: Contadores | None = None,
+    contadores: ContadoresController | None = None,
 ) -> bool:
     """Atiende un evento. Devuelve True si el bot respondió y registra el motivo de la decisión.
 
@@ -116,18 +116,18 @@ def _decidir(
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp | None,
     estados: EstadosBot | None,
-) -> Decision:
+) -> DecisionController:
     if _es_saliente_humano(evento):
         _silenciar(evento, responder, estados if estados is not None else EstadosBotMemoria())
-        return Decision(False, "agente_humano")
+        return DecisionController(False, "agente_humano")
     datos = _mensaje_del_visitante(evento)
     if datos is None:
-        return Decision(False, motivo_sin_datos(evento))
+        return DecisionController(False, motivo_sin_datos(evento))
     remota_id, contenido = datos
     if politica is None:
         sesion = chatwoot.estado.sesion_de(remota_id)
         if sesion is None:
-            return Decision(False, "sin_sesion")
+            return DecisionController(False, "sin_sesion")
         return _atender_sin_politica(
             remota_id, sesion, contenido, conversar, chatwoot, responder, textos, notificador
         )
@@ -181,13 +181,13 @@ def _atender_sin_politica(
     responder: ResponderAgentBot,
     textos: dict[str, str],
     notificador: _NotificadorLike,
-) -> Decision:
+) -> DecisionController:
     estado = conversar.estado_actual(sesion)
     if not _atendible(estado):
-        return Decision(False, "sin_estado" if estado is None else "derivada")
+        return DecisionController(False, "sin_estado" if estado is None else "derivada")
     turno = conversar.mensaje(sesion, contenido)
     if turno is None:
-        return Decision(False, "sin_turno")
+        return DecisionController(False, "sin_turno")
     texto = _texto_del_turno(turno, textos)
     return _publicar(remota_id, sesion, texto, responder, chatwoot, notificador)
 
@@ -229,11 +229,11 @@ def _atender_con_politica(
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp,
-) -> Decision:
+) -> DecisionController:
     sesion_conocida = chatwoot.estado.sesion_de(remota_id)
     estado = _estado_de(remota_id, sesion_conocida, estados, conversar, responder)
     if estado is None:
-        return Decision(False, "error_chatwoot")
+        return DecisionController(False, "error_chatwoot")
     decision = _turno_con_estado(
         remota_id,
         contenido,
@@ -261,16 +261,16 @@ def _turno_con_estado(
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp,
-) -> Decision:
+) -> DecisionController:
     if estado.silenciada:
-        return Decision(False, "atiende_agente")
+        return DecisionController(False, "atiende_agente")
     sesion = sesion_conocida or estado.motor
     if estado.cerrada:
         estado.motor = conversar.iniciar().id
         estado.cerrada = False
     turno = conversar.mensaje(estado.motor, contenido)
     if turno is None:
-        return Decision(False, "sin_turno")
+        return DecisionController(False, "sin_turno")
     estado.cerrada = turno.estado in ("derivada", "cierre")
     if turno.respuesta.clave == TEXTO_CONTACTO and estado.wa_enviado:
         # Ya se derivó a WhatsApp: no se piden datos otra vez; se repite el enlace del mismo motivo.
@@ -303,17 +303,17 @@ def _publicar(
     chatwoot: CanalChatwoot,
     notificador: _NotificadorLike,
     etiqueta: str | None = None,
-) -> Decision:
+) -> DecisionController:
     if not texto:
-        return Decision(False, "sin_texto")
+        return DecisionController(False, "sin_texto")
     mensaje_id = responder.responder(remota_id, texto)
     if mensaje_id is None:
-        return Decision(False, "error_chatwoot")
+        return DecisionController(False, "error_chatwoot")
     if etiqueta is not None:
         responder.etiquetar(remota_id, etiqueta)
     chatwoot.registrar_mensaje_operador(remota_id, texto, mensaje_id=mensaje_id)
     notificador.notificar(sesion, {"id": mensaje_id, "texto": texto})
-    return Decision(True, "derivado" if etiqueta is not None else "respondio")
+    return DecisionController(True, "derivado" if etiqueta is not None else "respondio")
 
 
 def registrar_ruta_agent_bot(
@@ -327,7 +327,7 @@ def registrar_ruta_agent_bot(
     politica: PoliticaWhatsApp | None = None,
     *,
     ahora: Callable[[], float] = time.time,
-    contadores: Contadores | None = CONTADORES_AGENT_BOT,
+    contadores: ContadoresController | None = CONTADORES_AGENT_BOT,
     estados: EstadosBot | None = None,
 ) -> None:
     """Cerrado por defecto: sin CHATWOOT_AGENT_BOT_SECRET la ruta no se monta."""

@@ -11,7 +11,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from adapters.asistente.controllers.metricas import Contadores
+from adapters.asistente.controllers.metricas import ContadoresController
 
 log = logging.getLogger("asistente.agent_bot")
 
@@ -25,7 +25,7 @@ def tipo_sender(evento: dict[str, Any]) -> str:
 
 
 @dataclass(frozen=True)
-class Decision:
+class DecisionController:
     """Qué hizo el bot con un evento y por qué. Lo lee `_registrar` (log) y los contadores."""
 
     respondio: bool
@@ -43,7 +43,7 @@ def motivo_sin_datos(evento: dict[str, Any]) -> str:
 
 
 def registrar_decision(
-    evento: dict[str, Any], decision: Decision, contadores: Contadores | None
+    evento: dict[str, Any], decision: DecisionController, contadores: ContadoresController | None
 ) -> None:
     """Una línea de info por decisión y el conteo. Sin contenido de mensajes ni datos personales:
     solo metadatos del evento y el id de la conversación de Chatwoot (correlación)."""

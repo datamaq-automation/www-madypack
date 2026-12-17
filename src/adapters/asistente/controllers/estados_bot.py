@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol
 
-from adapters.asistente.controllers.metricas import Contadores
+from adapters.asistente.controllers.metricas import ContadoresController
 
 
 @dataclass
@@ -80,4 +80,4 @@ class EstadoCompartidoBot:
     """Estado y contadores del Agent Bot que comparten todos los procesos del servicio."""
 
     estados: EstadosBot
-    contadores: Contadores
+    contadores: ContadoresController

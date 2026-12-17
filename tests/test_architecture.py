@@ -593,39 +593,16 @@ DESVIOS: dict[str, frozenset[str]] = {
     "sufijo_mapper": frozenset(),
     "sufijo_controller": frozenset(
         {
-            "src/adapters/asistente/controllers/decision_agent_bot.py:Decision",
             "src/adapters/asistente/controllers/estados_bot.py:AlmacenDatosBot",
             "src/adapters/asistente/controllers/estados_bot.py:EstadoBot",
             "src/adapters/asistente/controllers/estados_bot.py:EstadoCompartidoBot",
             "src/adapters/asistente/controllers/estados_bot.py:EstadosBot",
             "src/adapters/asistente/controllers/estados_bot.py:EstadosBotMemoria",
             "src/adapters/asistente/controllers/estados_bot.py:EstadosBotSobreAlmacen",
-            "src/adapters/asistente/controllers/metricas.py:AlmacenContadores",
-            "src/adapters/asistente/controllers/metricas.py:Contadores",
         }
     ),
     "sufijo_presenter": frozenset(),
     "sufijo_gateway": frozenset(),
-    "sufijo_repository": frozenset(
-        {
-            "src/domain/asistente/repositories.py:RepositorioConversaciones",
-            "src/domain/costeo/repositories.py:FuenteDeGastos",
-            "src/domain/costeo/repositories.py:FuenteDeGastosFinancieros",
-            "src/domain/costeo/repositories.py:ParametrosDeCombinacion",
-            "src/domain/costeo/repositories.py:ParametrosDeCosteo",
-            "src/domain/costeo/repositories.py:ParametrosDeManoDeObra",
-            "src/domain/costeo/repositories.py:ParametrosDePegamento",
-            "src/domain/costeo/repositories.py:ParametrosDelCosteador",
-            "src/domain/costeo/repositories.py:PoliticaDeCapacidadNormal",
-            "src/domain/costeo/repositories.py:ProduccionHistorica",
-            "src/domain/costeo/repositories.py:RepositorioDeValores",
-            "src/domain/costeo/repositories.py:SistemaDeCosto",
-            "src/domain/precios/repositories.py:ProductosPort",
-            "src/domain/precios/repositories.py:StockPort",
-            "src/domain/remuneraciones/repositories.py:FuenteDeSalarios",
->>>>>>> 0cced42 (refactor(cotizaciones): renombrar MaestroFaltanteError y privatizar DTOs internos de xubio)
-        }
-    ),
     "sufijo_repository": frozenset(),
 }
 

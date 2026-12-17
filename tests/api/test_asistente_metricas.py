@@ -10,7 +10,7 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.asistente.controllers.metricas import Contadores
+from adapters.asistente.controllers.metricas import ContadoresController
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
@@ -62,7 +62,7 @@ class _Notificador:
 
 
 def test_contadores_cuentan_respondidos_ignorados_y_errores_sin_datos() -> None:
-    c = Contadores()
+    c = ContadoresController()
     c.registrar(True, "respondio")
     c.registrar(False, "ignorado_outgoing")
     c.registrar(False, "ignorado_outgoing")
@@ -76,7 +76,7 @@ def test_contadores_cuentan_respondidos_ignorados_y_errores_sin_datos() -> None:
 
 
 def test_procesar_evento_suma_en_los_contadores_del_agent_bot() -> None:
-    c = Contadores()
+    c = ContadoresController()
     evento = {
         "event": "message_created",
         "message_type": "outgoing",

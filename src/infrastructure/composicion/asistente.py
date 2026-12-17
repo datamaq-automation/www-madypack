@@ -12,7 +12,7 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Request
 
 from adapters.asistente.controllers.estados_bot import EstadoCompartidoBot, EstadosBotSobreAlmacen
-from adapters.asistente.controllers.metricas import Contadores
+from adapters.asistente.controllers.metricas import ContadoresController
 from adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
 from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
@@ -167,7 +167,7 @@ def _estado_compartido_bot(ruta: Path) -> EstadoCompartidoBot:
     """Estado del Agent Bot y contadores en la base SQLite, compartidos entre procesos (T9a)."""
     return EstadoCompartidoBot(
         EstadosBotSobreAlmacen(AlmacenEstadosBotSQLite(ruta)),
-        Contadores(ContadoresSQLite(ruta)),
+        ContadoresController(ContadoresSQLite(ruta)),
     )
 
 

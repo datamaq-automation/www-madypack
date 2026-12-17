@@ -16,7 +16,7 @@ from adapters.asistente.controllers.estados_bot import (
     EstadoBot,
     EstadosBotSobreAlmacen,
 )
-from adapters.asistente.controllers.metricas import Contadores
+from adapters.asistente.controllers.metricas import ContadoresController
 from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from application.asistente.gateways.chatwoot import MensajeOperador
 from infrastructure.sqlite.chatwoot import (
@@ -105,8 +105,8 @@ def test_el_estado_del_bot_se_comparte_entre_procesos(tmp_path: Path) -> None:
 
 def test_los_contadores_suman_todos_los_procesos(tmp_path: Path) -> None:
     ruta = tmp_path / "asistente.sqlite"
-    worker_a = Contadores(ContadoresSQLite(ruta))
-    worker_b = Contadores(ContadoresSQLite(ruta))
+    worker_a = ContadoresController(ContadoresSQLite(ruta))
+    worker_b = ContadoresController(ContadoresSQLite(ruta))
 
     worker_a.registrar(True, "respondio")
     worker_b.registrar(False, "atiende_agente")
