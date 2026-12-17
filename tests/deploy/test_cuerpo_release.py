@@ -26,7 +26,24 @@ def test_el_borrador_tiene_las_siete_secciones_y_las_marcas_a_completar() -> Non
 
 
 def test_lista_los_pr_agrupados_por_tema_y_calcula_la_portada() -> None:
-    texto = _correr("HEAD~40", "HEAD").stdout
+    # Desde antes del último PR mergeado: un número fijo de commits falla en ramas largas.
+    ultimo_merge = subprocess.run(
+        [
+            "git",
+            "log",
+            "--first-parent",
+            "--merges",
+            "--grep=^Merge pull request #",
+            "-1",
+            "--format=%H",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=RAIZ,
+    ).stdout.strip()
+    assert ultimo_merge, "no hay ningún PR mergeado en el historial"
+    texto = _correr(f"{ultimo_merge}^1", "HEAD").stdout
     assert "Portada en modo directo (ES_WHATSAPP=true)" in texto
     assert "- #" in texto and "**" in texto
 

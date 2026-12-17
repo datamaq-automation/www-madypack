@@ -132,9 +132,7 @@ vigencia. Los **datos confidenciales de planillas** entran por importación punt
 - Destino de los datos de planillas (recomendado: MySQL de www-madypack, por importación puntual).
 - Credenciales de MySQL y creación del esquema y del usuario en el servidor: plan de DevOps con OK del dueño.
 
-## 8. Convención de nombres de capas (decisión 29/11/2026, opción A del diagnóstico)
-
-Diagnóstico: `docs/diagnostico-estructura-carpetas.md`.
+## 8. Convención de nombres de capas (decisión 29/11/2026)
 
 - **Capas nuevas** usan los nombres en inglés de `cotizaciones`: `domain`, `application`, `adapters`,
   `infrastructure`. Un módulo nuevo no usa `dominio`, `aplicacion` ni `adaptadores`.
