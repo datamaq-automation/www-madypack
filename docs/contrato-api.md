@@ -228,6 +228,7 @@ Con `TURNSTILE_SECRET`:
 - La clave secreta no se escribe en ningún log ni respuesta. Orden de activación: `docs/activacion-turnstile.md`.
 
 ### 4.6 `POST /api/consultas` («Escribinos», SPEC 20)
+> **Retirado (#124, commit 9c687a0).** La ruta se borró al eliminar el formulario «Escribinos». Ya no responde en ningún modo. Esta sección queda como registro histórico.
 - Mismos campos de contacto que el formulario (`nombre`, `empresa`, `email`, `celular`, `novedades`), más `mensaje`, que es
   **obligatorio** (hasta 2000 caracteres; lo que sobra se recorta). Los campos `bolsas[i][…]` se ignoran.
 - Mismas protecciones y respuestas que `/api/cotizaciones`: `Sec-Fetch-Site`, honeypot `web`, tiempo `t`, Turnstile, límite

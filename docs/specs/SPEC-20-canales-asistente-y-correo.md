@@ -29,6 +29,7 @@ contradicción con los requisitos, valen los requisitos y se corrige este archiv
 - El export (`exportar_cotizaciones.py`) agrega la columna `canal_entrada`.
 
 ### 2.2 `POST /api/consultas`
+> **Retirado (#124, commit 9c687a0).** La ruta se borró al eliminar el formulario «Escribinos». Ya no responde en ningún modo. Esta sección queda como registro histórico.
 - Campos: `nombre` (obligatorio), `empresa` (opcional), `email` (obligatorio), `telefono` (opcional), `mensaje`
   (obligatorio, máximo 2000 caracteres) y `consentimiento` (obligatorio), más los ocultos de atribución, honeypot y
   Turnstile, como en el formulario actual.
