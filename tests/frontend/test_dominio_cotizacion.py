@@ -25,21 +25,20 @@ SCRIPT = """
 import * as d from './dominio.mjs';
 const formatear = (n) => n.toLocaleString('es-AR');
 const casos = {
-  total_vacio: d.textoTotal(['', ''], formatear),
-  total_bajo: d.textoTotal(['400', '300'], formatear),
-  total_ok: d.textoTotal(['600', '400'], formatear),
-  total_miles: d.textoTotal(['2000', '500'], formatear),
+  total_vacio: d.textoTotal(['', ''], formatear, 1000),
+  total_bajo: d.textoTotal(['400', '300'], formatear, 1000),
+  total_ok: d.textoTotal(['600', '400'], formatear, 1000),
+  total_miles: d.textoTotal(['2000', '500'], formatear, 1000),
   unidades: d.totalUnidades(['2000', '', 'x', '-5', '3']),
   lineas: d.lineasConCantidad(['2000', '', '0', '1']),
   celular_vacio: d.celularValido(''),
   celular_corto: d.celularValido('1234567'),
   celular_ok: d.celularValido('+54 11 5555-0000'),
   resumen: d.resumenPedido(['2000', '500']),
-  maximo: d.MAX_LINEAS,
-  minimo: d.MINIMO_TOTAL,
-  alcanza_bajo: d.alcanzaMinimo(['400', '599']),
-  alcanza_justo: d.alcanzaMinimo(['600', '400']),
-  alcanza_vacio: d.alcanzaMinimo(['', 'x']),
+  total_otro_minimo: d.textoTotal(['1000'], formatear, 2500),
+  alcanza_bajo: d.alcanzaMinimo(['400', '599'], 1000),
+  alcanza_justo: d.alcanzaMinimo(['600', '400'], 1000),
+  alcanza_vacio: d.alcanzaMinimo(['', 'x'], 1000),
 };
 console.log(JSON.stringify(casos));
 """
@@ -62,6 +61,7 @@ def test_el_total_muestra_el_minimo_y_marca_el_pedido_bajo(tmp_path: Path) -> No
     assert casos["total_bajo"]["bajo"] is True
     assert casos["total_bajo"]["texto"].endswith("El pedido mínimo es de 1.000 unidades en total.")
     assert casos["total_ok"] == {"texto": "Total: 1.000 unidades", "bajo": False}
+    assert casos["total_otro_minimo"]["texto"].endswith("es de 2.500 unidades en total.")
     assert casos["total_miles"]["texto"] == "Total: 2.500 unidades"
 
 
@@ -85,8 +85,6 @@ def test_el_evento_no_lleva_datos_personales(tmp_path: Path) -> None:
         "unidades": 2500,
         "content_name": "Cotización web",
     }
-    assert casos["maximo"] == 10
-    assert casos["minimo"] == 1000
 
 
 def test_el_pedido_solo_alcanza_el_minimo_con_1000_unidades_en_total(tmp_path: Path) -> None:

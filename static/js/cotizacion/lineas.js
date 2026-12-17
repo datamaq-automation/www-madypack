@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /* Líneas del pedido: una por cada tipo de bolsa. Agregar, quitar, renumerar y leer las cantidades.
- * El DOM llega por parámetro: este módulo no busca nada en el documento. Las reglas del pedido
- * (total, mínimo, máximo) siguen en dominio.js. */
-
-import { MAX_LINEAS } from './dominio.js';
+ * El DOM llega por parámetro: este módulo no busca nada en el documento. El máximo de
+ * líneas llega por parámetro (limites.js). */
 
 export const CAMPOS = ['papel', 'manija', 'medida', 'logo', 'cantidad'];
 
 /* lista: contenedor de las líneas. botonAgregar: "Agregar otro tipo de bolsa". molde: una línea
- * limpia (se clona al crear, antes de cualquier cambio). alRenumerar: se llama después de cada cambio. */
-export function crearLineas({ lista, botonAgregar, molde, alRenumerar = () => {} }) {
+ * limpia (se clona al crear, antes de cualquier cambio). maximo: cuántas líneas se admiten.
+ * alRenumerar: se llama después de cada cambio. */
+export function crearLineas({ lista, botonAgregar, molde, maximo, alRenumerar = () => {} }) {
   const plantilla = molde.cloneNode(true);
 
   function todas() {
@@ -43,13 +42,13 @@ export function crearLineas({ lista, botonAgregar, molde, alRenumerar = () => {}
       rm.hidden = todasLas.length === 1;
       rm.querySelector('.mp-sr-only').textContent = 'bolsa ' + (i + 1);
     });
-    botonAgregar.hidden = todasLas.length >= MAX_LINEAS;
+    botonAgregar.hidden = todasLas.length >= maximo;
     alRenumerar();
   }
 
   /* Agrega una línea limpia al final. Devuelve la línea nueva, o null si ya está en el máximo. */
   function agregar() {
-    if (todas().length >= MAX_LINEAS) return null;
+    if (todas().length >= maximo) return null;
     const linea = plantilla.cloneNode(true);
     lista.appendChild(linea);
     renumerar();

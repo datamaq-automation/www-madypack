@@ -33,8 +33,8 @@ def test_resumir_pedido_calcula_total_tipos_y_minimo() -> None:
         f"""
         import {{ resumirPedido }} from {json.dumps(VALIDACION)};
         console.log(JSON.stringify([
-          resumirPedido(['400', '0', '600']),
-          resumirPedido(['500', '']),
+          resumirPedido(['400', '0', '600'], 1000),
+          resumirPedido(['500', ''], 1000),
         ]));
         """
     )

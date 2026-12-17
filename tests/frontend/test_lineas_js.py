@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Líneas del pedido (assets/js/cotizacion/lineas.js) con un DOM simulado mínimo, ejecutadas con Node.
 
-El módulo y dominio.js se copian a una carpeta temporal, con un package.json de tipo module, y se
+El módulo se copia a una carpeta temporal, con un package.json de tipo module, y se
 importan desde Node. El DOM es un simulador chico: solo cubre los selectores que usa el adaptador.
 Sin Node, la prueba se omite (en CI falla): no se agrega ninguna dependencia al repo.
 """
@@ -85,7 +85,7 @@ const lista = nodo('div', { cls: 'mp-order-list' });
 lista.appendChild(linea());
 const botonAgregar = nodo('button');
 let alRenumerar = 0;
-const L = crearLineas({ lista, botonAgregar, molde: lista.querySelector('.mp-line'), alRenumerar: () => { alRenumerar++; } });
+const L = crearLineas({ lista, botonAgregar, molde: lista.querySelector('.mp-line'), maximo: 10, alRenumerar: () => { alRenumerar++; } });
 const todas = () => L.todas();
 const indiceDe = (x) => (x ? todas().indexOf(x) : -2);
 """
@@ -93,15 +93,13 @@ const indiceDe = (x) => (x ? todas().indexOf(x) : -2);
 SCRIPT_BASE = (
     """
 import { crearLineas } from './lineas.js';
-import { MAX_LINEAS } from './dominio.js';
 """
     + DOM_SIMULADO
 )
 
 
 def _correr_node(tmp_path: Path, cuerpo: str) -> dict[str, Any]:
-    for nombre in ("dominio.js", "lineas.js"):
-        shutil.copy(COTIZACION / nombre, tmp_path / nombre)
+    shutil.copy(COTIZACION / "lineas.js", tmp_path / "lineas.js")
     (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
     prueba = tmp_path / "prueba.js"
     prueba.write_text(
@@ -169,7 +167,7 @@ def test_agregar_clona_el_molde_renumera_y_avisa(tmp_path: Path, node_disponible
     assert r["valor_limpio"] == ""
 
 
-def test_el_maximo_de_lineas_viene_de_dominio_y_oculta_el_boton(
+def test_el_maximo_de_lineas_llega_por_parametro_y_oculta_el_boton(
     tmp_path: Path, node_disponible: None
 ) -> None:
     r = _correr_node(
@@ -178,7 +176,6 @@ def test_el_maximo_de_lineas_viene_de_dominio_y_oculta_el_boton(
         let agregadas = 0;
         while (L.agregar() !== null) agregadas++;
         var resultado = {
-          maximo: MAX_LINEAS,
           total: todas().length,
           agregadas,
           boton_oculto: botonAgregar.hidden,
@@ -186,7 +183,6 @@ def test_el_maximo_de_lineas_viene_de_dominio_y_oculta_el_boton(
         };
         """,
     )
-    assert r["maximo"] == 10
     assert r["total"] == 10
     assert r["agregadas"] == 9
     assert r["boton_oculto"] is True
