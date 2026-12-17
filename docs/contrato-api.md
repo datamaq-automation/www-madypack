@@ -190,7 +190,7 @@ El PHP redirige con `303` a `index.html#cotizar`. En FastAPI: `405`.
 
 ### 4.4 `GET /api/resenas` (reseñas de Google)
 
-Alimenta la sección de opiniones (`docs/para-el-backend.md` §5). Siempre responde `200` con este formato; sin
+Alimenta la sección de opiniones. Siempre responde `200` con este formato; sin
 datos, `promedio: null`, `total: 0`, `url: ""` y `resenas: []`, y el front se queda con el enlace a Google.
 
 ```json
