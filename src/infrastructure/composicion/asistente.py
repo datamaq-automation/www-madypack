@@ -13,8 +13,8 @@ from fastapi import APIRouter, Request
 
 from adapters.asistente.controllers.estados_bot import EstadoCompartidoBot, EstadosBotSobreAlmacen
 from adapters.asistente.controllers.metricas import Contadores
-from adapters.asistente.gateways.agent_bot_http import AdaptadorAgentBotHttp
-from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
+from adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
+from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
 from application.asistente.gateways.chatwoot import CanalChatwoot, EstadoChatwoot
 from application.asistente.gateways.hmm import ClasificadorHMM
@@ -60,13 +60,13 @@ def _construir_chatwoot(
     if not ajustes.chatwoot_url or not ajustes.chatwoot_inbox_id:
         log.warning("CHATWOOT_URL o CHATWOOT_INBOX_ID incompleto: usando asistente interno")
         return None
-    return AdaptadorChatwootHttp(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id, estado=estado)
+    return ChatwootHttpGateway(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id, estado=estado)
 
 
-def _construir_agente_bot(ajustes: Ajustes) -> AdaptadorAgentBotHttp | None:
+def _construir_agente_bot(ajustes: Ajustes) -> AgentBotHttpGateway | None:
     if not (ajustes.chatwoot_url and ajustes.chatwoot_account_id and ajustes.chatwoot_bot_token):
         return None
-    return AdaptadorAgentBotHttp(
+    return AgentBotHttpGateway(
         ajustes.chatwoot_url,
         ajustes.chatwoot_account_id,
         ajustes.chatwoot_bot_token.get_secret_value(),

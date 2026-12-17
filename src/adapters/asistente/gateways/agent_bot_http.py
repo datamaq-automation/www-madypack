@@ -16,7 +16,7 @@ from adapters.asistente.gateways.chatwoot_http import (
 log = logging.getLogger("asistente.agent_bot")
 
 
-class AdaptadorAgentBotHttp:
+class AgentBotHttpGateway:
     """Publica mensajes de salida con el access token del bot (api_access_token).
 
     Chatwoot 4.20.1: el encabezado legado `api_access_token` lo lee AccessTokenAuthHelper

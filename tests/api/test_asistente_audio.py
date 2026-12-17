@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from adapters.asistente.gateways.audio_wav import guardar_wav
-from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
+from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from application.asistente.gateways.chatwoot import BuzonChatwootEnMemoria
 from application.asistente.gateways.espectro import extraer_mfcc
 from application.asistente.gateways.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha
@@ -149,7 +149,7 @@ def test_adaptador_chatwoot_http_envia_audio_multipart() -> None:
         peticiones.append((req.full_url, cuerpo, req.get_header("Content-type") or ""))
         return 200, b'{"id": 1}'
 
-    adaptador = AdaptadorChatwootHttp("https://chat.ejemplo.test", "inbox-1", transporte=fake_tx)
+    adaptador = ChatwootHttpGateway("https://chat.ejemplo.test", "inbox-1", transporte=fake_tx)
     adaptador.iniciar_conversacion("s1")
     adaptador.enviar_audio("s1", b"RIFFfakewav", "clip.wav")
     assert len(peticiones) == 1

@@ -17,7 +17,7 @@ from adapters.asistente.controllers.estados_bot import (
     EstadosBotSobreAlmacen,
 )
 from adapters.asistente.controllers.metricas import Contadores
-from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
+from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from application.asistente.gateways.chatwoot import MensajeOperador
 from infrastructure.sqlite.chatwoot import (
     AlmacenEstadosBotSQLite,
@@ -68,13 +68,13 @@ def test_un_mensaje_del_operador_se_entrega_una_sola_vez_entre_procesos(tmp_path
 
 def test_el_adaptador_inicia_en_un_proceso_y_el_operador_responde_en_otro(tmp_path: Path) -> None:
     ruta = tmp_path / "asistente.sqlite"
-    worker_a = AdaptadorChatwootHttp(
+    worker_a = ChatwootHttpGateway(
         "https://cw.ejemplo.test",
         "inbox-1",
         transporte=_transporte_que_crea(562, "contacto-9"),
         estado=EstadoChatwootSQLite(ruta),
     )
-    worker_b = AdaptadorChatwootHttp(
+    worker_b = ChatwootHttpGateway(
         "https://cw.ejemplo.test",
         "inbox-1",
         estado=EstadoChatwootSQLite(ruta),

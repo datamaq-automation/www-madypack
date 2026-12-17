@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from adapters.asistente.gateways.audio_wav import AdaptadorAudioWav, guardar_wav
+from adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav
 from application.asistente.gateways.habla import FuenteAudio, SenalAudio, generar_tono
 
 
@@ -18,7 +18,7 @@ def test_ida_y_vuelta_wav_mono_pcm16(tmp_path: Path) -> None:
     ruta = tmp_path / "tono.wav"
     guardar_wav(ruta, tono)
 
-    fuente: FuenteAudio = AdaptadorAudioWav(ruta)
+    fuente: FuenteAudio = AudioWavGateway(ruta)
     leida = fuente.leer_senal()
 
     assert leida.frecuencia_muestreo == 16000
@@ -34,7 +34,7 @@ def test_wav_estereo_promedia_canales(tmp_path: Path) -> None:
         archivo.setframerate(8000)
         archivo.writeframes(struct.pack("<4h", 16384, -16384, 32767, 32767))
 
-    leida = AdaptadorAudioWav(ruta).leer_senal()
+    leida = AudioWavGateway(ruta).leer_senal()
     assert leida.frecuencia_muestreo == 8000
     assert len(leida.muestras) == 2
     assert abs(leida.muestras[0]) < 1e-6
@@ -50,12 +50,12 @@ def test_wav_ancho_no_soportado_falla(tmp_path: Path) -> None:
         archivo.writeframes(b"\x80\x80")
 
     with pytest.raises(ValueError, match="formato WAV no soportado"):
-        AdaptadorAudioWav(ruta).leer_senal()
+        AudioWavGateway(ruta).leer_senal()
 
 
 def test_guardar_wav_acota_amplitud_fuera_de_rango(tmp_path: Path) -> None:
     ruta = tmp_path / "sub" / "clipeado.wav"
     guardar_wav(ruta, SenalAudio((2.0, -2.0), frecuencia_muestreo=8000))
-    leida = AdaptadorAudioWav(ruta).leer_senal()
+    leida = AudioWavGateway(ruta).leer_senal()
     assert leida.muestras[0] > 0.99
     assert leida.muestras[1] < -0.99

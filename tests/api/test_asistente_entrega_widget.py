@@ -17,7 +17,7 @@ import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
+from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from infrastructure.fastapi.routers.asistente import chatwoot_rutas
 from infrastructure.fastapi.routers.asistente.chatwoot_rutas import (
     NotificadorWs,
@@ -41,7 +41,7 @@ def _transporte_que_crea(remota_id: int, source_id: str):  # type: ignore[no-unt
 
 def _instancia(ruta: Path, transporte=None):  # type: ignore[no-untyped-def]
     """Una «instancia» (proceso): su adaptador, su notificador en memoria y su app."""
-    adaptador = AdaptadorChatwootHttp(
+    adaptador = ChatwootHttpGateway(
         "https://cw.ejemplo.test",
         "inbox-1",
         transporte=transporte or (lambda req, t: (200, b"{}")),

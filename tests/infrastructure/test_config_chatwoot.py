@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from adapters.asistente.gateways.chatwoot_http import AdaptadorChatwootHttp
+from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from infrastructure.composicion.asistente import _construir_chatwoot
 from infrastructure.settings.config import Ajustes
 from infrastructure.settings.logger import FiltroPollingAsistente
@@ -55,7 +55,7 @@ def test_chatwoot_con_credenciales_construye_adaptador(tmp_path: Path) -> None:
         chatwoot_webhook_secret="sec-123",
     )
     canal = _construir_chatwoot(ajustes)
-    assert isinstance(canal, AdaptadorChatwootHttp)
+    assert isinstance(canal, ChatwootHttpGateway)
 
 
 def test_filtro_polling_silencia_solo_get_mensajes_200() -> None:

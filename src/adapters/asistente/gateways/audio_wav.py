@@ -29,7 +29,7 @@ def _decodificar_pcm16(crudo: bytes, canales: int) -> tuple[float, ...]:
     )
 
 
-class AdaptadorAudioWav:
+class AudioWavGateway:
     """Lee un archivo WAV PCM de 16 bits como ``SenalAudio``."""
 
     def __init__(self, ruta: Path) -> None:

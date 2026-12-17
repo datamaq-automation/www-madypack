@@ -16,7 +16,7 @@ RAIZ: Final = Path(__file__).resolve().parents[2]
 if str(RAIZ / "src") not in sys.path:
     sys.path.insert(0, str(RAIZ / "src"))
 
-from adapters.asistente.gateways.audio_wav import AdaptadorAudioWav, guardar_wav  # noqa: E402
+from adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav  # noqa: E402
 from application.asistente.gateways.espectro import (  # noqa: E402
     espectrograma_magnitud,
     extraer_mfcc,
@@ -83,7 +83,7 @@ def ejecutar_audio(frecuencia: float, salida_wav: Path) -> dict[str, object]:
     """Genera/modifica un WAV, extrae FFT/MFCC y clasifica con HMM."""
     senal = pre_enfasis(generar_tono(frecuencia, 0.08, frecuencia_muestreo=16000))
     guardar_wav(salida_wav, senal)
-    leida = AdaptadorAudioWav(salida_wav).leer_senal()
+    leida = AudioWavGateway(salida_wav).leer_senal()
     esp = espectrograma_magnitud(leida, tamano_trama=256, salto=128)
     mfcc = extraer_mfcc(leida, tamano_trama=256, salto=128, n_filtros=20, n_coef=13)
     tono_grave = extraer_mfcc(generar_tono(300.0, 0.08), tamano_trama=256, salto=128)
@@ -125,7 +125,7 @@ def _cargar_corpus_wav(carpeta: Path) -> dict[str, list[tuple[tuple[float, ...],
         if not sub.is_dir():
             continue
         muestras = [
-            extraer_mfcc(AdaptadorAudioWav(wav).leer_senal(), tamano_trama=256, salto=128)
+            extraer_mfcc(AudioWavGateway(wav).leer_senal(), tamano_trama=256, salto=128)
             for wav in sorted(sub.glob("*.wav"))
         ]
         if muestras:

@@ -617,9 +617,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     "sufijo_presenter": frozenset(),
     "sufijo_gateway": frozenset(
         {
-            "src/adapters/asistente/gateways/agent_bot_http.py:AdaptadorAgentBotHttp",
-            "src/adapters/asistente/gateways/audio_wav.py:AdaptadorAudioWav",
-            "src/adapters/asistente/gateways/chatwoot_http.py:AdaptadorChatwootHttp",
             "src/adapters/costeo/gateways/config_mysql.py:ConfiguracionMysql",
             "src/adapters/costeo/gateways/gastos_xubio.py:ClienteAsientosXubio",
             "src/adapters/costeo/gateways/gastos_xubio.py:FuenteDeGastosXubio",

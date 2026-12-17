@@ -69,7 +69,7 @@ def verificar_firma_agent_bot(
     return hmac.compare_digest(f"sha256={mac.hexdigest()}".encode(), firma.encode("utf-8"))
 
 
-class AdaptadorChatwootHttp(BuzonChatwootEnMemoria):
+class ChatwootHttpGateway(BuzonChatwootEnMemoria):
     """Conecta sesiones anónimas del asistente con la Public Client API de Chatwoot."""
 
     def __init__(

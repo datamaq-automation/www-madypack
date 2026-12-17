@@ -9,7 +9,7 @@ import urllib.request
 
 import pytest
 
-from adapters.asistente.gateways.agent_bot_http import AdaptadorAgentBotHttp
+from adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
 from adapters.asistente.gateways.chatwoot_http import USER_AGENT
 
 
@@ -20,7 +20,7 @@ def test_responder_publica_outgoing_con_el_token_del_bot() -> None:
         capturado.append(req)
         return 200, json.dumps({"id": 555}).encode()
 
-    adaptador = AdaptadorAgentBotHttp(
+    adaptador = AgentBotHttpGateway(
         "https://chat.ejemplo.test/", "9", "token-bot-de-prueba", transporte=transporte
     )
     assert adaptador.responder("cw-7", "Hola") == "555"
@@ -41,13 +41,13 @@ def test_responder_devuelve_none_si_falla_el_transporte() -> None:
     def roto(_req: urllib.request.Request, _timeout: float) -> tuple[int, bytes]:
         raise OSError("sin red")
 
-    adaptador = AdaptadorAgentBotHttp("https://chat.ejemplo.test", "9", "t", transporte=roto)
+    adaptador = AgentBotHttpGateway("https://chat.ejemplo.test", "9", "t", transporte=roto)
     assert adaptador.responder("cw-7", "Hola") is None
 
 
 def test_leer_etiquetas_devuelve_las_labels_de_la_conversacion() -> None:
     cuerpo = json.dumps({"id": 5, "labels": ["derivado_whatsapp", "otra"]}).encode("utf-8")
-    adaptador = AdaptadorAgentBotHttp(
+    adaptador = AgentBotHttpGateway(
         "https://chat.test", "1", "tok", transporte=lambda _req, _t: (200, cuerpo)
     )
     assert adaptador.leer_etiquetas("5") == frozenset({"derivado_whatsapp", "otra"})
@@ -57,13 +57,13 @@ def test_leer_etiquetas_ante_un_error_devuelve_none() -> None:
     def caido(_req: urllib.request.Request, _t: float) -> tuple[int, bytes]:
         raise OSError("sin respuesta")
 
-    adaptador = AdaptadorAgentBotHttp("https://chat.test", "1", "tok", transporte=caido)
+    adaptador = AgentBotHttpGateway("https://chat.test", "1", "tok", transporte=caido)
     assert adaptador.leer_etiquetas("5") is None
 
 
 def test_el_codigo_http_de_chatwoot_queda_en_el_log(caplog: pytest.LogCaptureFixture) -> None:
     cuerpo = json.dumps({"id": 9, "labels": []}).encode("utf-8")
-    adaptador = AdaptadorAgentBotHttp(
+    adaptador = AgentBotHttpGateway(
         "https://chat.test", "1", "tok", transporte=lambda _req, _t: (201, cuerpo)
     )
     with caplog.at_level(logging.INFO, logger="asistente.agent_bot"):

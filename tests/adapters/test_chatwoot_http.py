@@ -8,7 +8,7 @@ import urllib.request
 
 from adapters.asistente.gateways.chatwoot_http import (
     USER_AGENT,
-    AdaptadorChatwootHttp,
+    ChatwootHttpGateway,
     verificar_token_webhook,
 )
 
@@ -37,7 +37,7 @@ def test_adaptador_http_crea_contacto_anonimo_conversacion_y_mensajes() -> None:
             return 200, json.dumps({"id": 77}).encode("utf-8")
         return 200, json.dumps({"id": 900}).encode("utf-8")
 
-    adaptador = AdaptadorChatwootHttp(
+    adaptador = ChatwootHttpGateway(
         "https://chat.ejemplo.test/",
         "inbox-123",
         transporte=transporte_falso,
@@ -81,7 +81,7 @@ def test_requests_del_adaptador_mandan_user_agent_propio() -> None:
             return 200, json.dumps({"id": 5}).encode("utf-8")
         return 200, json.dumps({"id": 1}).encode("utf-8")
 
-    adaptador = AdaptadorChatwootHttp(
+    adaptador = ChatwootHttpGateway(
         "https://chat.ejemplo.test", "inbox-1", transporte=transporte_falso
     )
     adaptador.iniciar_conversacion("sesion-ua")
