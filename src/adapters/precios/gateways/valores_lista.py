@@ -14,7 +14,7 @@ from typing import Any
 SECCION_YAML = "valores_lista"
 
 
-class ValoresEnMemoria:
+class ValoresMemoriaGateway:
     """Clave → contenido, sin vigencia: rige en cualquier fecha. Para pruebas y ensayos."""
 
     def __init__(self, valores: Mapping[str, str] | None = None) -> None:
@@ -24,7 +24,7 @@ class ValoresEnMemoria:
         return self._valores.get(clave)
 
 
-def valores_desde_yaml(datos: Mapping[str, Any]) -> ValoresEnMemoria:
+def valores_desde_yaml(datos: Mapping[str, Any]) -> ValoresMemoriaGateway:
     """Sección `valores_lista` del archivo de parámetros: clave → número. Sin vigencia.
 
     Una clave con `PENDIENTE` o vacía cuenta como sin valor. Los mensajes nombran la clave, nunca
@@ -39,4 +39,4 @@ def valores_desde_yaml(datos: Mapping[str, Any]) -> ValoresEnMemoria:
         texto = str(valor).strip()
         if texto and texto.upper() != "PENDIENTE":
             valores[str(clave)] = texto
-    return ValoresEnMemoria(valores)
+    return ValoresMemoriaGateway(valores)

@@ -23,7 +23,7 @@ class ErrorStockXubio(RuntimeError):
     """La lectura de stock falló. Nunca muestra el token ni el cuerpo."""
 
 
-class StockXubioHttp:
+class StockXubioGateway:
     def __init__(
         self,
         base_url: str,

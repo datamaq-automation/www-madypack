@@ -6,8 +6,8 @@ from decimal import Decimal
 from typing import Any
 
 from adapters.precios.gateways.referencias import (
-    ReferenciaAutomatica,
-    ReferenciaManual,
+    ReferenciaAutomaticaGateway,
+    ReferenciaManualGateway,
     normalizar_fila,
 )
 from domain.precios.entities import (
@@ -59,7 +59,7 @@ def test_con_muestra_chica_no_hay_banda_sino_sin_dato() -> None:
 
 
 def test_el_automatico_junta_fuentes_y_registra_la_fuente_de_la_banda() -> None:
-    adaptador = ReferenciaAutomatica(
+    adaptador = ReferenciaAutomaticaGateway(
         [
             ("competidor-a", _fuente("100", "110", "120")),
             ("competidor-b", _fuente("130", "140")),
@@ -74,7 +74,7 @@ def test_una_fuente_que_falla_se_omite_y_no_tumba_el_calculo() -> None:
     def caida() -> Any:
         raise OSError("sin respuesta (ejemplo)")
 
-    adaptador = ReferenciaAutomatica(
+    adaptador = ReferenciaAutomaticaGateway(
         [("caida", caida), ("ok", _fuente("100", "110", "120", "130", "140"))]
     )
     banda = adaptador.banda(CLAVE, HOY)
@@ -82,10 +82,10 @@ def test_una_fuente_que_falla_se_omite_y_no_tumba_el_calculo() -> None:
 
 
 def test_sin_fuentes_no_hay_banda_y_no_se_llama_a_nadie() -> None:
-    assert ReferenciaAutomatica().banda(CLAVE, HOY) is None
+    assert ReferenciaAutomaticaGateway().banda(CLAVE, HOY) is None
 
 
 def test_la_banda_manual_es_el_respaldo_y_lleva_su_fecha() -> None:
     manual = BandaDeReferencia(CLAVE, Decimal("90"), Decimal("150"), 6, "manual (dueño)", HOY)
-    assert ReferenciaManual({CLAVE: manual}).banda(CLAVE, HOY) == manual
-    assert ReferenciaManual({}).banda(CLAVE, HOY) is None
+    assert ReferenciaManualGateway({CLAVE: manual}).banda(CLAVE, HOY) == manual
+    assert ReferenciaManualGateway({}).banda(CLAVE, HOY) is None

@@ -645,12 +645,6 @@ DESVIOS: dict[str, frozenset[str]] = {
             "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:PresupuestosXubioHttp",
             "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:ProductoParaPresupuesto",
             "src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py:Supuestos",
-            "src/adapters/precios/gateways/parametros_precios.py:ParametrosDePrecios",
-            "src/adapters/precios/gateways/productos_xubio.py:ProductosXubioHttp",
-            "src/adapters/precios/gateways/referencias.py:ReferenciaAutomatica",
-            "src/adapters/precios/gateways/referencias.py:ReferenciaManual",
-            "src/adapters/precios/gateways/stock_xubio.py:StockXubioHttp",
-            "src/adapters/precios/gateways/valores_lista.py:ValoresEnMemoria",
         }
     ),
     "sufijo_repository": frozenset(),

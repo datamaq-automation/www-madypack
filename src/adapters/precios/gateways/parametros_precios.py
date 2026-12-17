@@ -17,13 +17,13 @@ MARGEN_MAXIMO = Decimal(10)
 
 
 @dataclass(frozen=True, slots=True)
-class ParametrosDePrecios:
+class ParametrosPreciosGateway:
     margen: Decimal
     cantidad_de_referencia: int
     base_margen: str = BASE_POR_DEFECTO
 
     @classmethod
-    def desde_mapa(cls, datos: dict[str, Any]) -> ParametrosDePrecios:
+    def desde_mapa(cls, datos: dict[str, Any]) -> ParametrosPreciosGateway:
         seccion = datos.get("precios")
         if not isinstance(seccion, dict):
             raise ValueError("falta la sección 'precios'")

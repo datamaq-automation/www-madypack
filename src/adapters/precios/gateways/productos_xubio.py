@@ -22,7 +22,7 @@ class ErrorProductosXubio(RuntimeError):
     """La lectura de productos falló. Nunca muestra el token ni el cuerpo."""
 
 
-class ProductosXubioHttp:
+class ProductosXubioGateway:
     def __init__(
         self,
         base_url: str,

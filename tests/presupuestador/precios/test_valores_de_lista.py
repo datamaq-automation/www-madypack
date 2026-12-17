@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from adapters.precios.gateways.valores_lista import ValoresEnMemoria, valores_desde_yaml
+from adapters.precios.gateways.valores_lista import ValoresMemoriaGateway, valores_desde_yaml
 from application.precios.use_cases.valores_de_lista import (
     CLAVE_IMPRESION,
     CLAVE_MANIJAS,
@@ -32,7 +32,7 @@ def test_las_ternas_del_catalogo_no_se_repiten() -> None:
 
 
 def test_sin_valores_todo_queda_pendiente_y_nunca_en_cero() -> None:
-    valores = leer_valores_de_lista(ValoresEnMemoria(), FECHA)
+    valores = leer_valores_de_lista(ValoresMemoriaGateway(), FECHA)
     assert set(valores.base) == set(TERNAS)
     assert all(costo is None for costo in valores.base.values())
     assert valores.manijas is None and valores.impresion is None and valores.margen is None
@@ -40,7 +40,7 @@ def test_sin_valores_todo_queda_pendiente_y_nunca_en_cero() -> None:
 
 
 def test_lee_costos_y_margen_cargados() -> None:
-    fuente = ValoresEnMemoria(
+    fuente = ValoresMemoriaGateway(
         {
             clave_base(*PRIMERA): "12.5",
             CLAVE_MANIJAS: "3",
@@ -58,21 +58,21 @@ def test_lee_costos_y_margen_cargados() -> None:
 
 
 def test_el_margen_queda_pendiente_si_falta_el_piso_o_el_techo() -> None:
-    fuente = ValoresEnMemoria({CLAVE_MARGEN: "0.2", CLAVE_MARGEN_TECHO: "0.3"})
+    fuente = ValoresMemoriaGateway({CLAVE_MARGEN: "0.2", CLAVE_MARGEN_TECHO: "0.3"})
     assert leer_valores_de_lista(fuente, FECHA).margen is None
 
 
 @pytest.mark.parametrize("contenido", ["doce", "-1", "NaN", "Infinity"])
 def test_un_valor_invalido_es_error_y_el_mensaje_no_muestra_el_valor(contenido: str) -> None:
-    fuente = ValoresEnMemoria({CLAVE_MANIJAS: contenido})
+    fuente = ValoresMemoriaGateway({CLAVE_MANIJAS: contenido})
     with pytest.raises(ValorDeListaInvalido, match=CLAVE_MANIJAS) as error:
         leer_valores_de_lista(fuente, FECHA)
     assert contenido not in str(error.value)
 
 
 def test_el_respaldo_completa_solo_lo_que_falta_en_la_principal() -> None:
-    principal = ValoresEnMemoria({CLAVE_MANIJAS: "3"})
-    respaldo = ValoresEnMemoria({CLAVE_MANIJAS: "99", CLAVE_IMPRESION: "5"})
+    principal = ValoresMemoriaGateway({CLAVE_MANIJAS: "3"})
+    respaldo = ValoresMemoriaGateway({CLAVE_MANIJAS: "99", CLAVE_IMPRESION: "5"})
     valores = leer_valores_de_lista(ConRespaldo(principal, respaldo), FECHA)
     assert valores.manijas == Decimal("3")
     assert valores.impresion == Decimal("5")
@@ -104,16 +104,18 @@ MARGEN_COMPLETO = {CLAVE_MARGEN: "0.2", CLAVE_MARGEN_PISO: "0.1", CLAVE_MARGEN_T
 HUELLA_FIJA = "ca3f612b3c9684e0"
 
 
-def _con_manijas(valor: str) -> ValoresEnMemoria:
-    return ValoresEnMemoria({CLAVE_MANIJAS: valor, clave_base(*PRIMERA): "10", **MARGEN_COMPLETO})
+def _con_manijas(valor: str) -> ValoresMemoriaGateway:
+    return ValoresMemoriaGateway(
+        {CLAVE_MANIJAS: valor, clave_base(*PRIMERA): "10", **MARGEN_COMPLETO}
+    )
 
 
-def _version(fuente: ValoresEnMemoria, fecha: date = FECHA) -> str:
+def _version(fuente: ValoresMemoriaGateway, fecha: date = FECHA) -> str:
     return version_de_valores(leer_valores_de_lista(fuente, fecha), fecha)
 
 
 def test_sin_valores_la_version_es_pendiente() -> None:
-    assert _version(ValoresEnMemoria()) == "pendiente"
+    assert _version(ValoresMemoriaGateway()) == "pendiente"
 
 
 def test_el_mismo_conjunto_da_la_misma_huella_y_no_muestra_valores() -> None:

@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from adapters.costeo.gateways.parametros_yaml import leer_parametros
-from adapters.precios.gateways.valores_lista import ValoresEnMemoria, valores_desde_yaml
+from adapters.precios.gateways.valores_lista import ValoresMemoriaGateway, valores_desde_yaml
 from application.precios.use_cases.valores_de_lista import (
     ConRespaldo,
     FuenteDeValores,
@@ -37,7 +37,9 @@ class ValoresDelRepositorio:
 def armar_fuente(repositorio: ValoresRepository | None, ruta_yaml: Path | None) -> FuenteDeValores:
     """El repositorio manda; el YAML completa lo que falta. Sin ninguno, no hay valores."""
     respaldo = (
-        ValoresEnMemoria() if ruta_yaml is None else valores_desde_yaml(leer_parametros(ruta_yaml))
+        ValoresMemoriaGateway()
+        if ruta_yaml is None
+        else valores_desde_yaml(leer_parametros(ruta_yaml))
     )
     if repositorio is None:
         return respaldo

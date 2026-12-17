@@ -10,7 +10,7 @@ import pytest
 
 from adapters.precios.gateways.productos_xubio import (
     ErrorProductosXubio,
-    ProductosXubioHttp,
+    ProductosXubioGateway,
 )
 
 
@@ -28,8 +28,8 @@ class _Respuesta:
         return self._cuerpo
 
 
-def _cliente(cuerpo: Any) -> ProductosXubioHttp:
-    return ProductosXubioHttp(
+def _cliente(cuerpo: Any) -> ProductosXubioGateway:
+    return ProductosXubioGateway(
         "http://replica.local", "token-prueba", abrir=lambda p, timeout: _Respuesta(cuerpo)
     )
 
@@ -77,7 +77,7 @@ def test_un_401_no_muestra_el_token() -> None:
         error = urllib.error.HTTPError("http://x", 401, "m", {}, io.BytesIO(b"{}"))  # type: ignore[arg-type]
         raise error
 
-    cliente = ProductosXubioHttp("http://replica.local", "token-secreto", abrir=abrir)
+    cliente = ProductosXubioGateway("http://replica.local", "token-secreto", abrir=abrir)
     with pytest.raises(ErrorProductosXubio) as info:
         cliente.listar()
     assert "token-secreto" not in str(info.value)

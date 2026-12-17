@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 import yaml
 
-from adapters.precios.gateways.parametros_precios import ParametrosDePrecios
+from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from domain.catalogo.services import todas_las_combinaciones
 from domain.catalogo.value_objects import Cantidad, Combinacion
@@ -105,7 +105,7 @@ def test_los_parametros_de_precios_invalidos_se_rechazan_sin_repetir_el_valor(
     precios: dict[str, Any],
 ) -> None:
     with pytest.raises(ValueError) as error:
-        ParametrosDePrecios.desde_mapa({"precios": precios})
+        ParametrosPreciosGateway.desde_mapa({"precios": precios})
     assert "PENDIENTE" not in str(error.value) or "margen" in str(error.value)
     assert "11" not in str(error.value) and "999" not in str(error.value)
 

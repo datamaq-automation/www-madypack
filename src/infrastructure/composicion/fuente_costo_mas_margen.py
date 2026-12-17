@@ -16,7 +16,7 @@ from adapters.costeo.gateways.parametros_yaml import (
     leer_parametros,
     ruta_desde_entorno,
 )
-from adapters.precios.gateways.parametros_precios import ParametrosDePrecios
+from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
 from application.costeo.use_cases.costo_de_combinacion import CostoDeCombinacion
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from domain.costeo.services import Costeador
@@ -39,7 +39,7 @@ def precios_desde_archivo(ruta: Path) -> PreciosCostoMasMargen:
     # La huella sale de los bytes del archivo: si el archivo cambia, cambia la versión.
     contenido = ruta.read_bytes()
     costeo, combinacion = cargar_costeo(datos)
-    precios = ParametrosDePrecios.desde_mapa(datos)
+    precios = ParametrosPreciosGateway.desde_mapa(datos)
     costos = CostoDeCombinacion(Costeador(costeo), combinacion)
     version = version_de(contenido, precios.base_margen, date.today())
     return PreciosCostoMasMargen(

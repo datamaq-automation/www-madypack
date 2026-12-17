@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 import yaml
 
-from adapters.precios.gateways.parametros_precios import ParametrosDePrecios
+from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from domain.catalogo.value_objects import Cantidad, Combinacion, Medida
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
@@ -36,17 +36,17 @@ def _archivo(tmp_path: Path, datos: dict[str, Any]) -> Path:
 
 
 def test_sin_base_declarada_el_margen_va_sobre_el_costo_completo() -> None:
-    assert ParametrosDePrecios.desde_mapa(_datos()).base_margen == "completo"
+    assert ParametrosPreciosGateway.desde_mapa(_datos()).base_margen == "completo"
 
 
 def test_la_base_variable_se_puede_elegir() -> None:
-    assert ParametrosDePrecios.desde_mapa(_datos("variable")).base_margen == "variable"
+    assert ParametrosPreciosGateway.desde_mapa(_datos("variable")).base_margen == "variable"
 
 
 @pytest.mark.parametrize("malo", ["marginal", "Completo", "", 1])
 def test_una_base_invalida_se_rechaza_nombrando_el_parametro(malo: object) -> None:
     with pytest.raises(ValueError, match="base_margen") as error:
-        ParametrosDePrecios.desde_mapa(_datos(malo))  # type: ignore[arg-type]
+        ParametrosPreciosGateway.desde_mapa(_datos(malo))  # type: ignore[arg-type]
     assert str(malo) == "" or str(malo) not in str(error.value)
 
 
