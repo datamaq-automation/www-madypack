@@ -5,8 +5,9 @@ from __future__ import annotations
 
 from domain.asistente.services import Lexico, extraer, normalizar
 from domain.asistente.value_objects import Slots
+from tests.catalogo.vigente import CATALOGO
 
-LEXICO = Lexico()
+LEXICO = Lexico(CATALOGO)
 
 
 def _slots(frase: str) -> Slots:

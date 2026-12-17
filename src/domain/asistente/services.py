@@ -25,14 +25,14 @@ from domain.asistente.entities import (
 )
 from domain.asistente.value_objects import (
     _VACIAS,
-    FORMAS,
-    NEGADOS,
     Coincidencia,
     MedidaEscrita,
     PreguntaFrecuente,
     Slots,
     Termino,
     TextoNormalizado,
+    formas,
+    negados,
 )
 from domain.asistente.value_objects import (
     LARGO_MAXIMO as LARGO_MAXIMO,
@@ -67,7 +67,7 @@ from domain.asistente.value_objects import (
 from domain.asistente.value_objects import (
     sin_tildes as sin_tildes,
 )
-from domain.catalogo.value_objects import MEDIDAS, TEXTOS_ANTERIORES
+from domain.catalogo.value_objects import Catalogo
 
 UMBRAL_POR_DEFECTO: Final = 0.5
 
@@ -172,7 +172,7 @@ class _Analizador:
 
     def _medida(self) -> None:
         escrita = self._medidas.pop(0)
-        del_catalogo = medida_del_catalogo(escrita)
+        del_catalogo = self._lexico.medida_del_catalogo(escrita)
         if del_catalogo is None:
             self._poner("medida_fuera_de_catalogo", escrita.texto())
         else:
@@ -183,9 +183,9 @@ class _Analizador:
             return
         if termino.categoria == "negacion":
             negado = self._lexico.buscar(self._anticipar())
-            if negado is not None and negado.categoria in NEGADOS:
+            if negado is not None and negado.categoria in self._lexico.negados:
                 self._i += 1
-                self._poner(negado.categoria, NEGADOS[negado.categoria])
+                self._poner(negado.categoria, self._lexico.negados[negado.categoria])
             return
         self._poner(termino.categoria, termino.valor)
 
@@ -228,9 +228,21 @@ def clasificar(texto: TextoNormalizado, slots: Slots) -> str:
 
 
 class Lexico:
-    def __init__(self, formas: Mapping[str, Termino] = FORMAS) -> None:
+    """Palabras y medidas del cliente llevadas a los valores del catálogo."""
+
+    def __init__(
+        self, catalogo: Catalogo, formas_propias: Mapping[str, Termino] | None = None
+    ) -> None:
+        self.catalogo = catalogo
+        self.negados = negados(catalogo)
+        # Dimensiones (ancho x fuelle x alto) de cada medida, incluidos los textos anteriores.
+        self._medidas = {
+            **{_dimensiones(t): v for t, v in catalogo.textos_anteriores.items()},
+            **{_dimensiones(m): m for m in catalogo.medidas},
+        }
         self._por_raiz: dict[str, Termino] = {}
-        for forma, termino in formas.items():
+        propias = formas(catalogo) if formas_propias is None else formas_propias
+        for forma, termino in propias.items():
             clave = raiz(forma)
             if self._por_raiz.get(clave, termino) != termino:
                 raise ValueError(f"dos términos con la misma raíz: {clave!r}")
@@ -244,6 +256,15 @@ class Lexico:
         if len(palabra) < 4 or not palabra.isalpha():
             return None
         return self._corregir(clave)
+
+    def medida_del_catalogo(self, medida: MedidaEscrita) -> str | None:
+        """Medida del catálogo que corresponde a lo escrito, o None si no hay una sola.
+        Con tres valores, tienen que coincidir en orden. Con dos, se leen como ancho x alto."""
+        if len(medida.dimensiones) == 3:
+            return self._medidas.get(medida.dimensiones)
+        ancho, alto = medida.dimensiones
+        encontradas = {m for d, m in self._medidas.items() if (d[0], d[2]) == (ancho, alto)}
+        return encontradas.pop() if len(encontradas) == 1 else None
 
     def _corregir(self, clave: str) -> Termino | None:
         """Solo candidatos con la misma última letra: «cordoba» no es «cordon»."""
@@ -280,16 +301,6 @@ def _dimensiones(texto: str) -> tuple[Decimal, ...]:
     if coincidencia is None:  # pragma: no cover - el catálogo siempre trae medidas válidas
         raise ValueError(f"medida del catálogo ilegible: {texto!r}")
     return leer_medida(coincidencia).dimensiones
-
-
-def medida_del_catalogo(medida: MedidaEscrita) -> str | None:
-    """Medida del catálogo que corresponde a lo escrito, o None si no hay una sola.
-    Con tres valores, tienen que coincidir en orden. Con dos, se leen como ancho x alto."""
-    if len(medida.dimensiones) == 3:
-        return _CATALOGO.get(medida.dimensiones)
-    ancho, alto = medida.dimensiones
-    encontradas = {m for d, m in _CATALOGO.items() if (d[0], d[2]) == (ancho, alto)}
-    return encontradas.pop() if len(encontradas) == 1 else None
 
 
 # «1.000» y «2.500.000» son miles (convención argentina); «1,5» es decimal.
@@ -365,13 +376,6 @@ def _digitos(palabra: str) -> Decimal | None:
 
 def _entero(valor: Decimal) -> int | None:
     return int(valor) if valor == valor.to_integral_value() else None
-
-
-# Dimensiones de cada medida del catálogo (ancho x fuelle x alto), incluidas las «12» anteriores.
-_CATALOGO: Final[dict[tuple[Decimal, ...], str]] = {
-    **{_dimensiones(t): v for t, v in TEXTOS_ANTERIORES.items()},
-    **{_dimensiones(m): m for m in MEDIDAS},
-}
 
 
 _COLOR: Final = raiz("color")

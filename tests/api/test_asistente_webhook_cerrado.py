@@ -20,6 +20,7 @@ from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
+from tests.catalogo.vigente import CATALOGO
 
 RUTA = "/api/asistente/webhook/chatwoot"
 
@@ -49,7 +50,9 @@ class _RelojFijo:
 
 
 def _cliente(secreto: str, con_chatwoot: bool) -> TestClient:
-    conversar = Conversar(_RepoMemoria(), _CotizadorFijo(), _RelojFijo(), faq=None)
+    conversar = Conversar(
+        _RepoMemoria(), _CotizadorFijo(), _RelojFijo(), faq=None, catalogo=CATALOGO
+    )
     app = FastAPI()
     app.include_router(
         crear_router_asistente(

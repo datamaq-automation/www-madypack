@@ -21,6 +21,7 @@ from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
+from tests.catalogo.vigente import CATALOGO
 
 TEXTO_VISITANTE = "necesito cotizar bolsas secretas"
 TEXTO_OPERADOR = "Soy un asesor de confianza"
@@ -55,7 +56,7 @@ def cliente_y_buzon(
     caplog: pytest.LogCaptureFixture,
 ) -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
     caplog.set_level(logging.INFO, logger="asistente")
-    conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None)
+    conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None, catalogo=CATALOGO)
     buzon = BuzonChatwootMemoriaGateway()
     app = FastAPI()
     app.include_router(

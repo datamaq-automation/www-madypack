@@ -15,6 +15,7 @@ from application.asistente.use_cases.conversar import Conversar
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
+from tests.catalogo.vigente import CATALOGO
 
 
 class _RepoMemoria:
@@ -46,7 +47,7 @@ class _RelojFijo:
 
 def _cliente(secreto: str = "secreto-cw") -> tuple[TestClient, BuzonChatwootMemoriaGateway]:
     reloj = _RelojFijo(datetime(2026, 12, 15, 12, 0, tzinfo=UTC))
-    conversar = Conversar(_RepoMemoria(), _CotizadorFijo(), reloj, faq=None)
+    conversar = Conversar(_RepoMemoria(), _CotizadorFijo(), reloj, faq=None, catalogo=CATALOGO)
     buzon = BuzonChatwootMemoriaGateway()
     app = FastAPI()
     app.include_router(

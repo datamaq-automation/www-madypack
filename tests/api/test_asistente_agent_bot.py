@@ -20,6 +20,7 @@ from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 from infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
 from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
+from tests.catalogo.vigente import CATALOGO
 
 SECRETO = "secreto-del-agent-bot-de-prueba"
 
@@ -69,7 +70,7 @@ class _Notificador:
 
 
 def _conversar() -> Conversar:
-    return Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None)
+    return Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None, catalogo=CATALOGO)
 
 
 def _firmar(cuerpo: bytes, ts: str) -> str:

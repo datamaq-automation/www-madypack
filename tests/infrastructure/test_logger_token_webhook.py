@@ -18,6 +18,7 @@ from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from infrastructure.settings.logger import FiltroTokenWebhook, configurar_logging
+from tests.catalogo.vigente import CATALOGO
 
 TOKEN = "token-secreto-de-prueba-0123456789abcdef"
 
@@ -88,7 +89,7 @@ class _Reloj:
 
 
 def test_token_invalido_no_aparece_en_los_logs_propios(caplog: pytest.LogCaptureFixture) -> None:
-    conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None)
+    conversar = Conversar(_Repo(), _Cotizador(), _Reloj(), faq=None, catalogo=CATALOGO)
     app = FastAPI()
     app.include_router(
         crear_router_asistente(
