@@ -144,7 +144,7 @@ MAX_BOLSAS: Final[int] = 10
 
 
 # Mínimo de venta sobre el total del pedido. Es informativo: el frontend avisa y no bloquea el
-# envío, así que la validación no lo exige (docs/para-el-backend.md, sección 2).
+# envío, así que la validación no lo exige.
 CANTIDAD_MINIMA: Final[int] = 1000
 
 
