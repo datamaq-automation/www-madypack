@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Textos de la portada que van en <head>: título, descripción, canónica y los de redes.
+# Para cambiarlos se edita solo este archivo y se regenera el sitio:
+#   PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio
+# {cantidad_minima} se reemplaza por el mínimo de data/catalog.yaml: no se escribe a mano.
+# La sección opcional «wholesale» (compras por mayor) va ausente hasta que ventas la apruebe:
+# si falta, no se genera nada.
+
+meta:
+  title: "Bolsas de papel kraft a precio de fábrica | MadyPack"
+  description: "Fábrica cooperativa de bolsas de papel en Garín, Buenos Aires. Kraft marrón y kraft blanco, con y sin manija, personalizadas con tu logo. Pedido mínimo {cantidad_minima} unidades. Envíos a todo el país."
+  url: "https://madypack.com.ar/"
+  og_title: "MadyPack · Bolsas de papel a precio de fábrica"
+  og_description: "Bolsas de papel kraft marrón y kraft blanco, con y sin manija, personalizadas con tu logo. Fábrica cooperativa en Garín, Buenos Aires."
