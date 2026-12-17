@@ -1,7 +1,7 @@
 # Estructura objetivo del backend (épica #586)
 
 Documento de referencia. Lo verifica `tests/arquitectura/test_estructura.py`: si cambia una ruta de aquí,
-cambia el test. El plan de migración, por contexto y con un PR por fase, está en `docs/plan-estructura-por-fases.md`.
+cambia el test.
 
 Decisión del dueño (12/12/2026): `www-madypack` adopta la estructura de la plantilla
 (`datamaq-automation/spec/backend/srs-spec-backend-fastapi.md`, sección 4.3): cuatro capas bajo `src/`, con cada
