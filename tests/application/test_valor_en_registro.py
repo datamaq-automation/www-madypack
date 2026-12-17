@@ -21,6 +21,7 @@ from tests.application.fakes import (
     RepositorioEnMemoria,
     hash_ip_de_prueba,
 )
+from tests.catalogo.vigente import CATALOGO
 
 DATOS: dict[str, str] = {
     "nombre": "Ana Ficticia",
@@ -65,12 +66,7 @@ def _caso(repo: RepositorioEnMemoria, precios: object | None) -> RegistrarCotiza
         )
     )
     return RegistrarCotizacionUseCase(
-        repo,
-        None,
-        RelojFijo(),
-        hash_ip_de_prueba,
-        POLITICA,
-        estimador=estimador,
+        repo, None, RelojFijo(), hash_ip_de_prueba, POLITICA, estimador=estimador, catalogo=CATALOGO
     )
 
 
