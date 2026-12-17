@@ -13,14 +13,11 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Literal
 
-from application.cotizaciones.gateways import (
-    Correo,
-    ErrorDeEnvio,
-    Reloj,
-    RepositorioCotizaciones,
-)
+from application.cotizaciones.gateways import Correo, Reloj
 from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
 from domain.cotizaciones.entities import Mensaje, Registro
+from domain.cotizaciones.exceptions import ErrorDeEnvio
+from domain.cotizaciones.repositories import CotizacionesRepository
 
 if TYPE_CHECKING:
     from application.cotizaciones.use_cases.registrar_cotizacion import Politica
@@ -41,7 +38,7 @@ LIMITE_CONFIRMACIONES_POR_DIA = 3
 VENTANA_CONFIRMACIONES = timedelta(hours=24)
 
 
-def confirmacion_permitida(repo: RepositorioCotizaciones, email: str, ahora: datetime) -> bool:
+def confirmacion_permitida(repo: CotizacionesRepository, email: str, ahora: datetime) -> bool:
     """True si esa dirección todavía no alcanzó el tope de confirmaciones de las últimas 24 h.
     Cuenta cotizaciones (incluida la actual), no mails enviados: así el tope también frena a quien
     manda muchas cotizaciones con la misma dirección."""
@@ -52,7 +49,7 @@ def confirmacion_permitida(repo: RepositorioCotizaciones, email: str, ahora: dat
 class EnviadorDeMails:
     def __init__(
         self,
-        repositorio: RepositorioCotizaciones,
+        repositorio: CotizacionesRepository,
         correo: Correo | None,
         reloj: Reloj,
         politica: Politica,

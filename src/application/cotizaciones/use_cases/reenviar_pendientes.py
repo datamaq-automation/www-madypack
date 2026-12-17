@@ -11,10 +11,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 
-from application.cotizaciones.gateways import Correo, ErrorDeEnvio, Reloj, RepositorioCotizaciones
+from application.cotizaciones.gateways import Correo, Reloj
 from application.cotizaciones.mappers.mensajes import mensaje_al_cliente, mensaje_madypack
 from application.cotizaciones.use_cases.envio_mails import confirmacion_permitida
 from domain.cotizaciones.entities import Registro, TipoEnvio
+from domain.cotizaciones.exceptions import ErrorDeEnvio
+from domain.cotizaciones.repositories import CotizacionesRepository
 
 log = logging.getLogger("cotizaciones.reenvio")
 
@@ -34,7 +36,7 @@ class Resumen:
 class ReenviarPendientes:
     def __init__(
         self,
-        repositorio: RepositorioCotizaciones,
+        repositorio: CotizacionesRepository,
         correo: Correo | None,
         reloj: Reloj,
         destino: str,

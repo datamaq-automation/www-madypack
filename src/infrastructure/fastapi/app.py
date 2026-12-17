@@ -32,7 +32,6 @@ from application.cotizaciones.gateways import (
     Despachador,
     FuenteResenas,
     Reloj,
-    RepositorioCotizaciones,
     VerificadorHumano,
 )
 from application.cotizaciones.gateways.estrategias import CANAL_FORMULARIO, EstrategiaFormulario
@@ -40,6 +39,7 @@ from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsapp
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversion
 from application.cotizaciones.use_cases.registrar_cotizacion import Politica, RegistrarCotizacion
 from domain.cotizaciones.entities import Registro
+from domain.cotizaciones.repositories import CotizacionesRepository
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
 from infrastructure.fastapi.despachador import DespachadorEnHilos
@@ -152,14 +152,14 @@ def _config_publica(ajustes: Ajustes) -> dict[str, object]:
     }
 
 
-def _verificador_db(repo: RepositorioCotizaciones) -> Callable[[], bool] | None:
+def _verificador_db(repo: CotizacionesRepository) -> Callable[[], bool] | None:
     return partial(sqlite_disponible, repo._ruta) if isinstance(repo, RepositorioSQLite) else None
 
 
 def crear_app(
     ajustes: Ajustes,
     *,
-    repositorio: RepositorioCotizaciones | None = None,
+    repositorio: CotizacionesRepository | None = None,
     correo: Correo | None = None,
     reloj: Reloj | None = None,
     fuente_precios: ConfiguracionDePrecios | None = None,
@@ -228,7 +228,7 @@ def _espejar_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None]
 
 def _caso(
     ajustes: Ajustes,
-    repo: RepositorioCotizaciones,
+    repo: CotizacionesRepository,
     correo: Correo | None,
     reloj: Reloj | None,
     fuente: ConfiguracionDePrecios | SinConfiguracion,
