@@ -14,8 +14,8 @@ import pytest
 RAIZ = Path(__file__).resolve().parents[2]
 INDEX = RAIZ / "public" / "index.html"
 # SHA-256 de la portada «original» tras unificar la portada y retirar #escribinos (#124).
-# Se actualizó al extraer tokens.css y al tomar los límites del pedido de data/catalogo.yaml.
-HUELLA_ORIGINAL = "ed4bf0664d4a6633452e542e5ccee78aeee7c3a410b04b68f6e0defba00de8a3"
+# Se actualizó al extraer tokens.css y al tomar los límites del pedido de data/catalog.yaml.
+HUELLA_ORIGINAL = "bb8137838461df0f8a3eb2f28252bd22f01c3f08ef8cbc519c1aa652f0e6fd2a"
 INSTALAR = RAIZ / "deploy" / "instalar.sh"
 
 pytestmark = pytest.mark.skipif(shutil.which("awk") is None, reason="awk no está instalado")

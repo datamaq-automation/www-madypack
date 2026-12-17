@@ -54,7 +54,7 @@ def test_plantillas_correos_renderizan_y_escapan_html() -> None:
     whatsapp = mensaje_al_cliente(
         _registro("correo"), "respuestas@ejemplo.test", renderizar=renderizar
     )
-    prueba_smtp = renderizar("correos/prueba_smtp.html.j2", {"fecha": "23/10/2026 12:00"})
+    prueba_smtp = renderizar("emails/smtp-test.html.j2", {"fecha": "23/10/2026 12:00"})
 
     for html in (
         cotizacion_interna.html,
@@ -76,11 +76,11 @@ def test_plantillas_correos_renderizan_y_escapan_html() -> None:
 @pytest.mark.parametrize(
     "plantilla",
     [
-        "correos/cotizacion_interna.html.j2",
-        "correos/consulta_interna.html.j2",
-        "correos/confirmacion_cliente.html.j2",
-        "correos/whatsapp_consulta.html.j2",
-        "correos/prueba_smtp.html.j2",
+        "emails/internal-quote.html.j2",
+        "emails/internal-inquiry.html.j2",
+        "emails/customer-confirmation.html.j2",
+        "emails/whatsapp-inquiry.html.j2",
+        "emails/smtp-test.html.j2",
     ],
 )
 def test_plantillas_correos_exigen_variables_con_strict_undefined(plantilla: str) -> None:

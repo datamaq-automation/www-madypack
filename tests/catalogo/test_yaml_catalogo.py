@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""`data/catalogo.yaml` y su gateway: los valores vigentes y el esquema estricto."""
+"""`data/catalog.yaml` y su gateway: los valores vigentes y el esquema estricto."""
 
 from __future__ import annotations
 

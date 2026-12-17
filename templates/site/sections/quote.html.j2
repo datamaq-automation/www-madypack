@@ -1,4 +1,4 @@
-{% from "sitio/components/opciones.html.j2" import opciones %}<!-- ============================== COTIZACIÓN ============================== -->
+{% from "site/components/options.html.j2" import opciones %}<!-- ============================== COTIZACIÓN ============================== -->
 <section class="mp-quote-form" id="cotizar" aria-labelledby="mp-cotizar-title">
   <div class="mp-quote-form__inner">
     <p class="mp-eyebrow">Contacto</p>
@@ -32,7 +32,7 @@
             <span class="mp-field__error" id="mp-celular-error"></span>
           </div>
           <!-- Pedido: una línea por cada tipo de bolsa. La primera sirve de molde para "Agregar otro tipo de bolsa".
-               Las opciones salen de data/catalogo.yaml. -->
+               Las opciones salen de data/catalog.yaml. -->
           <fieldset class="mp-order mp-field--full" aria-describedby="mp-order-help">
             <legend class="mp-order__legend">Tu pedido</legend>
             <p class="mp-field__help" id="mp-order-help">Sumá una línea por cada tipo de bolsa. Pedido mínimo: {{ miles(catalogo.cantidad_minima) }} unidades en total. Medidas en cm: ancho x fuelle x largo.</p>

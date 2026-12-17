@@ -18,7 +18,7 @@ from domain.catalogo.value_objects import Catalogo
 from infrastructure.plantillas.entorno import RAIZ_PLANTILLAS, renderizar
 from infrastructure.settings.config import RAIZ_REPO
 
-RAIZ_CONTENIDO = RAIZ_REPO / "data" / "sitio"
+RAIZ_CONTENIDO = RAIZ_REPO / "data" / "site"
 RAIZ_PUBLIC = RAIZ_REPO / "public"
 RAIZ_JS = RAIZ_REPO / "static" / "js"
 
@@ -55,9 +55,9 @@ def _validar_tarjeta(tarjeta: Mapping[str, Any], catalogo: Catalogo) -> None:
 
 
 def cargar_datos_inicio(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]:
-    """Carga los YAML de contenido de la portada (`catalogo.yaml` y `preguntas.yaml`)."""
+    """Carga los YAML de contenido de la portada (`catalog-cards.yaml` y `faq.yaml`)."""
     datos: dict[str, Any] = {}
-    for nombre in ("catalogo.yaml", "preguntas.yaml"):
+    for nombre in ("catalog-cards.yaml", "faq.yaml"):
         ruta = raiz_contenido / nombre
         if ruta.is_file():
             cargado = yaml.safe_load(ruta.read_text(encoding="utf-8"))
@@ -74,7 +74,7 @@ def cargar_datos_inicio(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]
 
 def cargar_datos_politica(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]:
     """Lee el YAML de la política de privacidad y valida su estructura raíz."""
-    ruta_yaml = raiz_contenido / "politica-de-privacidad.yaml"
+    ruta_yaml = raiz_contenido / "privacy-policy.yaml"
     datos = yaml.safe_load(ruta_yaml.read_text(encoding="utf-8"))
     if not isinstance(datos, dict):
         raise ValueError(f"Se esperaba un mapeo YAML en {ruta_yaml}")
@@ -95,9 +95,9 @@ def mapa_de_modulos_js(raiz_js: Path = RAIZ_JS) -> Markup:
 
 
 PAGINAS: tuple[Pagina, ...] = (
-    Pagina("sitio/pages/inicio.html.j2", RAIZ_PUBLIC / "index.html", cargar_datos_inicio),
+    Pagina("site/pages/home.html.j2", RAIZ_PUBLIC / "index.html", cargar_datos_inicio),
     Pagina(
-        "sitio/pages/politica-de-privacidad.html.j2",
+        "site/pages/privacy-policy.html.j2",
         RAIZ_PUBLIC / "politica-de-privacidad.html",
         cargar_datos_politica,
     ),

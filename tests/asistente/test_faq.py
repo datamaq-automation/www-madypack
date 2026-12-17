@@ -63,7 +63,7 @@ def test_ids_repetidos_fallan() -> None:
 
 
 def test_el_yaml_del_repo_carga_preguntas_frecuentes() -> None:
-    datos = yaml.safe_load((CONTENIDO / "preguntas_frecuentes.yaml").read_text(encoding="utf-8"))
+    datos = yaml.safe_load((CONTENIDO / "faq.yaml").read_text(encoding="utf-8"))
     assert len(datos["preguntas"]) >= 4
     coincidencia = cargar_faq().buscar(normalizar("hacen envios?"))
     assert coincidencia is not None and coincidencia.id == "envios"
@@ -99,8 +99,8 @@ def test_los_datos_del_pedido_ganan_sobre_la_pregunta_frecuente() -> None:
 
 
 def test_textos_yaml_tiene_todas_las_claves_y_textos_completos() -> None:
-    textos = yaml.safe_load((CONTENIDO / "textos.yaml").read_text(encoding="utf-8"))
-    faq = yaml.safe_load((CONTENIDO / "preguntas_frecuentes.yaml").read_text(encoding="utf-8"))
+    textos = yaml.safe_load((CONTENIDO / "texts.yaml").read_text(encoding="utf-8"))
+    faq = yaml.safe_load((CONTENIDO / "faq.yaml").read_text(encoding="utf-8"))
     campos = [f.name for f in fields(Slots) if f.name != "conflictos"]
     esperadas = {
         "bienvenida", "saludo", "confirmar", "confirmar_audio", "que_cambiar", "calculando_precio",
