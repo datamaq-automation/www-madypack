@@ -21,7 +21,7 @@ Un release cualquiera suele traer muchos PR: tratarlo como release grande y leer
    `contacto@madypack.com.ar` (`docs/destinos-correo-por-entorno.md`) y que `MAIL_CONFIRMACION` sigue en `false` (#111).
 6. **Variables nuevas del release.** Todas opcionales con defecto seguro; comprobar que **no** estén cargadas por error:
    `ES_WHATSAPP` (en `instalar.env` y en el backend, deben valer lo mismo y activarse juntas (orden manual: primero backend y reinicio, después sitio y reinstalación; el chequeo automático ya no compara el backend, #124); `true` = WhatsApp directo, el sitio actual; `false` = Chatwoot; los nombres viejos `MADY_CTA_FILTRO`/`CTA_FILTRO` funcionan con aviso: renombrarlos),
-   `MAIL_WHATSAPP_CONSULTAS`, y las de Turnstile, Xubio y reseñas (`docs/activacion-turnstile.md`). Mirar las plantillas
+   y las de Turnstile, Xubio y reseñas (`docs/activacion-turnstile.md`). Mirar las plantillas
    `deploy/*.ejemplo` por variables nuevas (`cuerpo-release.sh` las lista).
 7. **Respaldo.** Una copia reciente de la base de cotizaciones, con fecha, y que el timer de respaldo corre
    (`docs/estado-respaldo.md`). Obligatoria si el release cambia el esquema (las migraciones son aditivas y automáticas al
