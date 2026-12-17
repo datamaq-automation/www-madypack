@@ -131,6 +131,14 @@ El árbol completo y las decisiones de mapeo (`M0`–`M3`) se documentan en `doc
    * `src/infrastructure/operacion/`: scripts programados de operación.
    * `src/application/asistente/gateways/` (14 módulos de cálculo NLP/IR): deuda técnica declarada explícitamente.
    * `tests/frontend/` y `tests/deploy/`: suites adicionales declaradas en `docs/estructura-objetivo.md`.
+6. **Jinja2 y generación de HTML (Regla 10 de plantilla):**
+   * FastAPI no renderiza plantillas en cada request (`0` usos de `fastapi.templating`, `Jinja2Templates` o `TemplateResponse`).
+   * **Brecha pendiente:** hoy `jinja2` se importa en `src/infrastructure/operacion/generar_sitio.py` y `generar_politica_privacidad.py` (sin paquete único `infrastructure/plantillas/` ni `StrictUndefined`), y existen 5 literales `<!DOCTYPE html><html` en Python (`src/application/cotizaciones/mappers/mensajes.py` y `src/infrastructure/operacion/probar_correo.py`) pendientes de migrar a plantillas de correo.
+
+### 4.4. Plantillas con Jinja2 y Sitio Estático
+* **Sitio estático (variante Alias):** `templates/` (`base.html.j2`, `pages/`, `sections/`, `components/`) + `content/` (`catalogo.yaml`, `preguntas.yaml`, `politica-de-privacidad.yaml`, `asistente/`) se renderizan antes del despliegue hacia `public/index.html` y `public/politica-de-privacidad.html`.
+* **Activos y versionado:** `static/` (`css/`, `js/`, `fonts/`, `img/`) se publica bajo `assets/` con marcador `?v=__VERSION__` sustituido en el despliegue (`tests/frontend/test_versiones.py`).
+* **Sincronía y verificación:** `tests/frontend/` valida coincidencia entre templates/YAML y `public/*.html`, existencia de URLs de `assets/` y reglas de modos (`test_cta_modos.py`, `test_validacion_html_css.py`).
 
 ---
 
