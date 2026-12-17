@@ -24,7 +24,7 @@ class ConfiguracionMysqlInvalida(ValueError):
 
 
 @dataclass(frozen=True, slots=True)
-class ConfiguracionMysql:
+class ConfiguracionMysqlGateway:
     host: str
     puerto: int
     usuario: str
@@ -33,12 +33,12 @@ class ConfiguracionMysql:
 
     def __repr__(self) -> str:  # la clave nunca aparece en logs ni en mensajes
         return (
-            f"ConfiguracionMysql(host={self.host!r}, puerto={self.puerto}, "
+            f"ConfiguracionMysqlGateway(host={self.host!r}, puerto={self.puerto}, "
             f"base={self.base!r}, clave=***)"
         )
 
 
-def _desde_opciones(ruta: Path) -> ConfiguracionMysql:
+def _desde_opciones(ruta: Path) -> ConfiguracionMysqlGateway:
     try:
         modo = stat.S_IMODE(ruta.stat().st_mode)
     except FileNotFoundError:
@@ -64,7 +64,7 @@ def _desde_opciones(ruta: Path) -> ConfiguracionMysql:
         puerto = int(seccion.get("port", "3306") or "3306")
     except ValueError:
         raise ConfiguracionMysqlInvalida("port en [client] debe ser un número") from None
-    return ConfiguracionMysql(
+    return ConfiguracionMysqlGateway(
         host=seccion["host"].strip(),
         puerto=puerto,
         usuario=seccion["user"].strip(),
@@ -73,7 +73,7 @@ def _desde_opciones(ruta: Path) -> ConfiguracionMysql:
     )
 
 
-def _desde_variables(entorno: Mapping[str, str]) -> ConfiguracionMysql:
+def _desde_variables(entorno: Mapping[str, str]) -> ConfiguracionMysqlGateway:
     obligatorias = ("MADY_MYSQL_HOST", "MADY_MYSQL_USUARIO", "MADY_MYSQL_CLAVE", "MADY_MYSQL_BASE")
     faltan = [v for v in obligatorias if not entorno.get(v, "").strip()]
     if faltan:
@@ -82,7 +82,7 @@ def _desde_variables(entorno: Mapping[str, str]) -> ConfiguracionMysql:
         puerto = int(entorno.get("MADY_MYSQL_PUERTO", "3306") or "3306")
     except ValueError:
         raise ConfiguracionMysqlInvalida("MADY_MYSQL_PUERTO debe ser un número") from None
-    return ConfiguracionMysql(
+    return ConfiguracionMysqlGateway(
         host=entorno["MADY_MYSQL_HOST"].strip(),
         puerto=puerto,
         usuario=entorno["MADY_MYSQL_USUARIO"].strip(),
@@ -91,7 +91,7 @@ def _desde_variables(entorno: Mapping[str, str]) -> ConfiguracionMysql:
     )
 
 
-def desde_entorno(entorno: Mapping[str, str]) -> ConfiguracionMysql:
+def desde_entorno(entorno: Mapping[str, str]) -> ConfiguracionMysqlGateway:
     """Si MADY_MYSQL_OPCIONES está definida, manda el archivo; si no, las variables."""
     ruta = entorno.get("MADY_MYSQL_OPCIONES", "").strip()
     if ruta:
@@ -99,7 +99,7 @@ def desde_entorno(entorno: Mapping[str, str]) -> ConfiguracionMysql:
     return _desde_variables(entorno)
 
 
-def conectar(cfg: ConfiguracionMysql) -> Any:
+def conectar(cfg: ConfiguracionMysqlGateway) -> Any:
     """Conexión DB-API con PyMySQL, importado aquí: el resto del código no depende del driver."""
     import pymysql  # import perezoso: solo el adaptador MySQL necesita el driver
 

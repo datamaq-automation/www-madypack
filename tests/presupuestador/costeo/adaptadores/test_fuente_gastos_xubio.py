@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""FuenteDeGastosXubio sobre una réplica simulada: un asiento por mes y 404 sin dato."""
+"""FuenteDeGastosXubioGateway sobre una réplica simulada: un asiento por mes y 404 sin dato."""
 
 import email.message
 import io
@@ -13,9 +13,9 @@ import pytest
 
 from adapters.costeo.gateways.gastos_xubio import (
     AsientoInvalido,
-    ClienteAsientosXubio,
+    ClienteAsientosXubioGateway,
     ErrorGastosXubio,
-    FuenteDeGastosXubio,
+    FuenteDeGastosXubioGateway,
     _meses,
 )
 from domain.costeo.value_objects import CentroDeCosto
@@ -55,7 +55,9 @@ class _Respuesta:
         return self._cuerpo
 
 
-def _replica(asientos: dict[str, dict[str, Any]], pedidos: list[str]) -> ClienteAsientosXubio:
+def _replica(
+    asientos: dict[str, dict[str, Any]], pedidos: list[str]
+) -> ClienteAsientosXubioGateway:
     """Réplica simulada: devuelve el asiento de cada AAAAMM o 404 si el mes no tiene datos."""
 
     def abrir(pedido: Any, timeout: float) -> Any:
@@ -67,11 +69,11 @@ def _replica(asientos: dict[str, dict[str, Any]], pedidos: list[str]) -> Cliente
             )
         return _Respuesta(json.dumps(asientos[id_mes]))
 
-    return ClienteAsientosXubio("http://replica.local", "token-prueba", abrir=abrir)
+    return ClienteAsientosXubioGateway("http://replica.local", "token-prueba", abrir=abrir)
 
 
-def _fuente(cliente: ClienteAsientosXubio) -> FuenteDeGastosXubio:
-    return FuenteDeGastosXubio(cliente, codigo_debe=1, codigo_haber=2, centros=CENTROS)
+def _fuente(cliente: ClienteAsientosXubioGateway) -> FuenteDeGastosXubioGateway:
+    return FuenteDeGastosXubioGateway(cliente, codigo_debe=1, codigo_haber=2, centros=CENTROS)
 
 
 def test_recorre_un_mes_por_asiento_y_junta_los_renglones() -> None:
@@ -128,7 +130,7 @@ def test_error_del_servidor_se_propaga() -> None:
             pedido.full_url, 500, "x", email.message.Message(), io.BytesIO(b"")
         )
 
-    cliente = ClienteAsientosXubio("http://replica.local", "token-prueba", abrir=abrir)
+    cliente = ClienteAsientosXubioGateway("http://replica.local", "token-prueba", abrir=abrir)
     with pytest.raises(ErrorGastosXubio):
         _fuente(cliente).renglones(date(2026, 1, 1), date(2026, 1, 31))
 

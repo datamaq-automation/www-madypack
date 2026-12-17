@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from adapters.costeo.gateways.parametros_json import ParametrosJson
+from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
 from adapters.costeo.gateways.parametros_yaml import (
     CLAVES_GASTOS_FIJOS,
     cargar_gastos_fijos,
@@ -43,7 +43,7 @@ def test_mano_de_obra_rechaza_pendiente_en_todos_sus_campos(campo: str) -> None:
     datos = copy.deepcopy(DATOS)
     datos["maquinas"]["m1"][campo] = "PENDIENTE"
     with pytest.raises(ValueError, match="PENDIENTE"):
-        ParametrosJson(datos)
+        ParametrosJsonGateway(datos)
 
 
 def test_gastos_fijos_carga_los_tres_grupos_y_rechaza_pendiente_o_invalido() -> None:

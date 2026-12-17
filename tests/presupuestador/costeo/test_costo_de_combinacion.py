@@ -7,9 +7,9 @@ from typing import Any
 import pytest
 
 from adapters.costeo.gateways.parametros_combinacion_json import (
-    ParametrosDeCombinacionJson,
+    ParametrosDeCombinacionJsonGateway,
 )
-from adapters.costeo.gateways.parametros_json import ParametrosJson
+from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
 from application.costeo.use_cases.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,
@@ -48,7 +48,9 @@ DATOS: dict[str, Any] = {
 
 def _costo(catalogo: dict[str, Any] | None = None) -> CostoDeCombinacion:
     datos = {**DATOS, "catalogo": {**DATOS["catalogo"], **(catalogo or {})}}
-    return CostoDeCombinacion(Costeador(ParametrosJson(datos)), ParametrosDeCombinacionJson(datos))
+    return CostoDeCombinacion(
+        Costeador(ParametrosJsonGateway(datos)), ParametrosDeCombinacionJsonGateway(datos)
+    )
 
 
 def _bolsa(
@@ -102,16 +104,18 @@ def test_una_bolsa_lisa_se_costea_aunque_falten_manija_y_logo() -> None:
 
 def test_una_bobina_que_no_entra_en_la_maquina_queda_sin_costo() -> None:
     datos = {**DATOS, "ancho_maximo_de_bobina_cm": "40"}
-    costo = CostoDeCombinacion(Costeador(ParametrosJson(datos)), ParametrosDeCombinacionJson(datos))
+    costo = CostoDeCombinacion(
+        Costeador(ParametrosJsonGateway(datos)), ParametrosDeCombinacionJsonGateway(datos)
+    )
     assert costo.costo_variable(_bolsa(), 1000) is None
 
 
 @pytest.mark.parametrize("falla", [{"gramaje_por_papel": {"Kraft marrón": "100"}}, {"maquina": ""}])
 def test_la_seccion_catalogo_incompleta_falla_al_cargar(falla: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
-        ParametrosDeCombinacionJson({**DATOS, "catalogo": {**DATOS["catalogo"], **falla}})
+        ParametrosDeCombinacionJsonGateway({**DATOS, "catalogo": {**DATOS["catalogo"], **falla}})
 
 
 def test_sin_la_seccion_catalogo_falla_al_cargar() -> None:
     with pytest.raises(ValueError):
-        ParametrosDeCombinacionJson({"solapa_cm": "3"})
+        ParametrosDeCombinacionJsonGateway({"solapa_cm": "3"})

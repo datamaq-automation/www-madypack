@@ -17,16 +17,16 @@ from typing import Any
 PENDIENTE = "PENDIENTE"
 
 
-def _acceso_maquina(clave: str) -> Callable[[ParametrosJson, str], Decimal]:
+def _acceso_maquina(clave: str) -> Callable[[ParametrosJsonGateway, str], Decimal]:
     """Acceso a un parámetro de una máquina. Se asigna como atributo de clase."""
 
-    def acceso(self: ParametrosJson, maquina: str) -> Decimal:
+    def acceso(self: ParametrosJsonGateway, maquina: str) -> Decimal:
         return self._maquina(maquina, clave)
 
     return acceso
 
 
-class ParametrosJson:
+class ParametrosJsonGateway:
     """Parámetros de costo leídos del archivo.
 
     PROVISORIO: los precios de insumos (papel por kilo, pegamento) se reemplazan por la lectura de
@@ -51,7 +51,7 @@ class ParametrosJson:
             self.precio_del_kilo_de_pegamento(aplicacion)
 
     @classmethod
-    def desde_archivo(cls, ruta: Path) -> ParametrosJson:
+    def desde_archivo(cls, ruta: Path) -> ParametrosJsonGateway:
         return cls(json.loads(ruta.read_text(encoding="utf-8")))
 
     def _mapa(self, clave: str) -> dict[str, Any]:

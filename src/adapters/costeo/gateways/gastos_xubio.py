@@ -90,7 +90,7 @@ def _centro(item: Mapping[str, Any], centros: Mapping[str, CentroDeCosto]) -> Ce
     return centros[codigo]
 
 
-class ClienteAsientosXubio:
+class ClienteAsientosXubioGateway:
     """GET /API/1.1/asientoContableManualBean/{id}, con id AAAAMM (transaccionid de costos fijos).
 
     404 → None («sin dato»). 401 → NoAutorizado. Otros códigos → ErrorGastosXubio, sin cuerpo.
@@ -145,7 +145,7 @@ def _meses(desde: date, hasta: date) -> list[str]:
     return ids
 
 
-class FuenteDeGastosXubio:
+class FuenteDeGastosXubioGateway:
     """GastosRepository sobre la API oficial: un asiento por mes (AAAAMM); 404 = mes sin datos.
 
     Junta el cliente con traducir_asiento. Un asiento que no cumple el contrato falla
@@ -155,7 +155,7 @@ class FuenteDeGastosXubio:
 
     def __init__(
         self,
-        cliente: ClienteAsientosXubio,
+        cliente: ClienteAsientosXubioGateway,
         *,
         codigo_debe: int,
         codigo_haber: int,

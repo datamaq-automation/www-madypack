@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from adapters.costeo.gateways.parametros_json import ParametrosJson
+from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
 from adapters.costeo.gateways.parametros_yaml import cargar_tarifa_corte_e1
 from application.costeo.use_cases.ruta_de_combinacion import (
     RUTAS_CON_CORTE_E1,
@@ -46,7 +46,7 @@ class _RutasFalsas:
 
 
 def test_costo_corte_e1_por_kg_escala_con_el_papel_comprado() -> None:
-    parametros = ParametrosJson(DATOS)
+    parametros = ParametrosJsonGateway(DATOS)
     formato = FormatoBolsa.desde_mm(300, 410, 120, 100, "marron")
     assert UNIDAD_CORTE_E1 == "por_kg"
     assert {"R1", "R2", "R5"} == RUTAS_CON_CORTE_E1
@@ -56,7 +56,7 @@ def test_costo_corte_e1_por_kg_escala_con_el_papel_comprado() -> None:
 
 
 def test_costo_corte_e1_pendiente_devuelve_none_y_negativo_falla() -> None:
-    parametros = ParametrosJson(DATOS)
+    parametros = ParametrosJsonGateway(DATOS)
     formato = FormatoBolsa.desde_mm(300, 410, 120, 100, "marron")
 
     assert costo_corte_e1(formato, parametros, 10000, None) is None

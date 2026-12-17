@@ -617,13 +617,7 @@ DESVIOS: dict[str, frozenset[str]] = {
     "sufijo_presenter": frozenset(),
     "sufijo_gateway": frozenset(
         {
-            "src/adapters/costeo/gateways/config_mysql.py:ConfiguracionMysql",
-            "src/adapters/costeo/gateways/gastos_xubio.py:ClienteAsientosXubio",
-            "src/adapters/costeo/gateways/gastos_xubio.py:FuenteDeGastosXubio",
             "src/adapters/costeo/gateways/gastos_xubio.py:NoAutorizado",
-            "src/adapters/costeo/gateways/parametros_combinacion_json.py:ParametrosDeCombinacionJson",
-            "src/adapters/costeo/gateways/parametros_json.py:ParametrosJson",
-            "src/adapters/costeo/gateways/produccion_csv.py:ProduccionDesdeCsv",
             "src/adapters/cotizaciones/gateways/bandeja/memoria.py:BandejaDeSalidaEnMemoria",
             "src/adapters/cotizaciones/gateways/correo/smtp.py:CorreoSMTP",
             "src/adapters/cotizaciones/gateways/precios/cliente_xubio_oficial.py:ClienteXubioOficialHttp",
