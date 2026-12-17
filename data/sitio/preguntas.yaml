@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Única fuente de verdad para las FAQ visibles y el JSON-LD FAQPage.
+# {cantidad_minima} se reemplaza por el valor de data/catalogo.yaml.
 preguntas:
   - pregunta: "¿Cuál es el pedido mínimo?"
-    respuesta: "El pedido mínimo es de 1.000 unidades."
+    respuesta: "El pedido mínimo es de {cantidad_minima} unidades."
   - pregunta: "¿Qué tipos de bolsa de papel fabrican?"
     respuesta: "Bolsas de papel kraft marrón y kraft blanco, con manija y sin manija."
   - pregunta: "¿Se pueden personalizar las bolsas con mi logo?"

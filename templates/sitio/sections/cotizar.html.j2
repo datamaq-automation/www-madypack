@@ -1,4 +1,4 @@
-<!-- ============================== COTIZACIÓN ============================== -->
+{% from "sitio/components/opciones.html.j2" import opciones %}<!-- ============================== COTIZACIÓN ============================== -->
 <section class="mp-quote-form" id="cotizar" aria-labelledby="mp-cotizar-title">
   <div class="mp-quote-form__inner">
     <p class="mp-eyebrow">Contacto</p>
@@ -32,10 +32,10 @@
             <span class="mp-field__error" id="mp-celular-error"></span>
           </div>
           <!-- Pedido: una línea por cada tipo de bolsa. La primera sirve de molde para "Agregar otro tipo de bolsa".
-               Si se agregan opciones, sumarlas también en enviar.php (OPCIONES). -->
+               Las opciones salen de data/catalogo.yaml. -->
           <fieldset class="mp-order mp-field--full" aria-describedby="mp-order-help">
             <legend class="mp-order__legend">Tu pedido</legend>
-            <p class="mp-field__help" id="mp-order-help">Sumá una línea por cada tipo de bolsa. Pedido mínimo: 1.000 unidades en total. Medidas en cm: ancho x fuelle x largo.</p>
+            <p class="mp-field__help" id="mp-order-help">Sumá una línea por cada tipo de bolsa. Pedido mínimo: {{ miles(catalogo.cantidad_minima) }} unidades en total. Medidas en cm: ancho x fuelle x largo.</p>
             <ol class="mp-order__list" id="mp-order-list">
               <li class="mp-line">
                 <fieldset class="mp-line__set">
@@ -43,47 +43,26 @@
                   <div class="mp-line__field">
                     <label class="mp-field__label" for="mp-l0-papel">Papel</label>
                     <select class="mp-select" id="mp-l0-papel" name="bolsas[0][papel]">
-                      <option value="" selected>Seleccionar</option>
-                      <option value="Kraft marrón">Kraft marrón</option>
-                      <option value="Kraft blanco">Kraft blanco</option>
-                    </select>
+{{ opciones(catalogo.papeles) }}                    </select>
                   </div>
                   <div class="mp-line__field">
                     <label class="mp-field__label" for="mp-l0-manija">Manija</label>
                     <select class="mp-select" id="mp-l0-manija" name="bolsas[0][manija]">
-                      <option value="" selected>Seleccionar</option>
-                      <option value="Con manija">Con manija</option>
-                      <option value="Sin manija">Sin manija</option>
-                    </select>
+{{ opciones(catalogo.manijas) }}                    </select>
                   </div>
                   <div class="mp-line__field">
                     <label class="mp-field__label" for="mp-l0-medida">Medida</label>
                     <select class="mp-select" id="mp-l0-medida" name="bolsas[0][medida]">
-                      <option value="" selected>Seleccionar</option>
-                      <option value="12,5 x 8 x 19 cm">12,5 x 8 x 19 cm</option>
-                      <option value="12,5 x 8 x 26 cm">12,5 x 8 x 26 cm</option>
-                      <option value="12,5 x 8 x 40 cm">12,5 x 8 x 40 cm</option>
-                      <option value="12,5 x 8 x 41 cm">12,5 x 8 x 41 cm</option>
-                      <option value="16 x 10 x 24 cm">16 x 10 x 24 cm</option>
-                      <option value="22 x 10 x 30 cm">22 x 10 x 30 cm</option>
-                      <option value="22 x 10 x 41 cm">22 x 10 x 41 cm</option>
-                      <option value="26 x 12 x 36 cm">26 x 12 x 36 cm</option>
-                      <option value="28 x 16 x 38 cm">28 x 16 x 38 cm</option>
-                      <option value="30 x 12 x 32 cm">30 x 12 x 32 cm</option>
-                      <option value="30 x 12 x 41 cm">30 x 12 x 41 cm</option>
-                    </select>
+{{ opciones(catalogo.medidas) }}                    </select>
                   </div>
                   <div class="mp-line__field">
                     <label class="mp-field__label" for="mp-l0-logo">Logo</label>
                     <select class="mp-select" id="mp-l0-logo" name="bolsas[0][logo]">
-                      <option value="" selected>Seleccionar</option>
-                      <option value="Sin logo">Sin logo</option>
-                      <option value="Con logo">Con logo</option>
-                    </select>
+{{ opciones(catalogo.logos) }}                    </select>
                   </div>
                   <div class="mp-line__field">
                     <label class="mp-field__label" for="mp-l0-cantidad">Cantidad*</label>
-                    <input class="mp-input" id="mp-l0-cantidad" name="bolsas[0][cantidad]" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej: 1000" required aria-describedby="mp-l0-cantidad-error">
+                    <input class="mp-input" id="mp-l0-cantidad" name="bolsas[0][cantidad]" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej: {{ catalogo.cantidad_minima }}" required aria-describedby="mp-l0-cantidad-error">
                     <span class="mp-field__error" id="mp-l0-cantidad-error"></span>
                   </div>
                   <button class="mp-line__remove" type="button" hidden>Quitar <span class="mp-sr-only">bolsa 1</span></button>

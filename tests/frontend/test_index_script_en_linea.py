@@ -2,12 +2,13 @@
 """Caracterización del JavaScript en línea de index.html (Issue #76, PR 1 del plan de migración).
 
 No prueba comportamiento del navegador: fija los datos que hoy están duplicados entre el script
-en línea, `cotizacion/dominio.js` y el catálogo del backend, y la forma del evento "pedido".
+en línea, el bloque de configuración y el catálogo del backend, y la forma del evento "pedido".
 Si un PR de la migración rompe alguna igualdad, falla acá.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -15,7 +16,6 @@ from tests.catalogo.vigente import CANTIDAD_MINIMA, LOGOS, MANIJAS, MAX_BOLSAS, 
 
 RAIZ = Path(__file__).resolve().parents[2]
 INDEX = (RAIZ / "public" / "index.html").read_text(encoding="utf-8")
-DOMINIO = (RAIZ / "static" / "js" / "cotizacion" / "dominio.js").read_text(encoding="utf-8")
 
 
 def _scripts_en_linea() -> list[str]:
@@ -29,23 +29,31 @@ def test_hay_un_solo_script_en_linea_el_del_tema() -> None:
     assert "madypack-theme" in scripts[0]
 
 
-def test_limites_del_pedido_en_validacion_igualan_a_dominio_y_catalogo() -> None:
-    validacion = (RAIZ / "static" / "js" / "cotizacion" / "validacion.js").read_text(
-        encoding="utf-8"
-    )
-    en_validacion = re.search(r"MIN_TOTAL_PEDIDO = (\d+)", validacion)
-    assert en_validacion is not None
-    minimo = int(en_validacion.group(1))
-    dominio_max = re.search(r"MAX_LINEAS = (\d+)", DOMINIO)
-    dominio_min = re.search(r"MINIMO_TOTAL = (\d+)", DOMINIO)
-    assert dominio_max is not None and dominio_min is not None
-    assert int(dominio_max.group(1)) == MAX_BOLSAS
-    assert minimo == int(dominio_min.group(1)) == CANTIDAD_MINIMA
+def test_los_limites_del_pedido_llegan_al_js_en_el_bloque_de_configuracion() -> None:
+    bloque = re.search(r'<script type="application/json" id="config">(.*?)</script>', INDEX)
+    assert bloque is not None
+    assert json.loads(bloque[1]) == {"cantidad_minima": CANTIDAD_MINIMA, "max_bolsas": MAX_BOLSAS}
 
 
-def test_las_opciones_del_selector_igualan_al_catalogo() -> None:
-    for opcion in (*PAPELES, *MANIJAS, *MEDIDAS, *LOGOS):
-        assert f">{opcion}<" in INDEX or f'value="{opcion}"' in INDEX, f"falta en el HTML: {opcion}"
+def test_el_js_de_cotizacion_no_copia_los_limites() -> None:
+    for archivo in sorted((RAIZ / "static" / "js" / "cotizacion").glob("*.js")):
+        texto = archivo.read_text(encoding="utf-8")
+        assert not re.search(r"\b1\.?000\b|MAX_LINEAS|MINIMO_TOTAL|MIN_TOTAL_PEDIDO", texto), (
+            archivo
+        )
+
+
+def test_las_opciones_del_selector_son_las_del_catalogo() -> None:
+    for campo, opciones in (
+        ("papel", PAPELES),
+        ("manija", MANIJAS),
+        ("medida", MEDIDAS),
+        ("logo", LOGOS),
+    ):
+        selector = re.search(rf'name="bolsas\[0\]\[{campo}\]">(.*?)</select>', INDEX, re.S)
+        assert selector is not None, campo
+        pares = re.findall(r'<option value="([^"]*)"[^>]*>([^<]*)</option>', selector[1])
+        assert pares == [("", "Seleccionar"), *((o, o) for o in opciones)]
 
 
 def test_el_evento_pedido_lleva_id_transaccion_y_valor_estimado() -> None:

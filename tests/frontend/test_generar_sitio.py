@@ -5,8 +5,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from infrastructure.cli import generar_sitio as cli
 from infrastructure.plantillas import entorno, sitio
+from tests.catalogo.vigente import CATALOGO
 
 
 def test_renderiza_plantilla_hija_sobre_base(tmp_path: Path) -> None:
@@ -47,7 +50,7 @@ def test_base_html_j2_existe_y_es_valida() -> None:
     html = entorno.renderizar(
         "sitio/base.html.j2",
         {"plantilla_origen": "sitio/base.html.j2"},
-        globales={"mapa_modulos_js": sitio.mapa_de_modulos_js},
+        globales=sitio.globales_del_sitio(),
     )
     assert "<!DOCTYPE html>" in html
     assert "<!-- GENERADO desde templates/sitio/base.html.j2: no editar -->" in html
@@ -57,3 +60,23 @@ def test_base_html_j2_existe_y_es_valida() -> None:
 
 def test_cli_verificar_paginas() -> None:
     assert cli.main(["--verificar"]) == 0
+
+
+def test_miles_escribe_el_punto_de_miles() -> None:
+    assert [sitio.miles(n) for n in (999, 1000, 2500000)] == ["999", "1.000", "2.500.000"]
+
+
+def test_una_tarjeta_con_un_dato_fuera_de_catalogo_no_se_genera(tmp_path: Path) -> None:
+    (tmp_path / "catalogo.yaml").write_text(
+        "tarjetas:\n  - {papel: Papel inventado, manija: Con manija, logo: ''}\n", encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="papel fuera de catálogo"):
+        sitio.cargar_datos_inicio(tmp_path)
+
+
+def test_las_preguntas_toman_el_minimo_del_catalogo(tmp_path: Path) -> None:
+    (tmp_path / "preguntas.yaml").write_text(
+        "preguntas:\n  - {pregunta: a, respuesta: 'Desde {cantidad_minima}.'}\n", encoding="utf-8"
+    )
+    minimo = sitio.miles(CATALOGO.cantidad_minima)
+    assert sitio.cargar_datos_inicio(tmp_path)["preguntas"][0]["respuesta"] == f"Desde {minimo}."

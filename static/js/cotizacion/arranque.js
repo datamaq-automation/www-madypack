@@ -2,9 +2,9 @@
 /* Composición del formulario de cotización: registra bloqueo nativo y conecta dominio y adaptadores. */
 
 import { crearLineas } from './lineas.js';
-import { mensajeDeCampo, textoMinimo } from './formulario.js';
+import { formatearUnidades, mensajeDeCampo, textoMinimo } from './formulario.js';
+import { leerLimites } from './limites.js';
 import {
-  MIN_TOTAL_PEDIDO,
   construirHtmlFallo,
   construirHtmlMinimo,
   construirOrigen,
@@ -18,6 +18,7 @@ export function iniciarCotizacion(doc = document, win = window) {
   const form = doc.getElementById('mp-form');
   if (!form) return;
 
+  const { maxBolsas, cantidadMinima } = leerLimites(doc);
   const esFiltro = Boolean(win.MP_CTA_FILTRO);
   const area = doc.querySelector('.js-form-area');
   const success = doc.getElementById('mp-success');
@@ -51,10 +52,16 @@ export function iniciarCotizacion(doc = document, win = window) {
   let lineas = null;
   const actualizarTotal = () => {
     const cants = lineas.todas().map((l) => lineas.cantidad(l).value);
-    const { total, tipos } = resumirPedido(cants, MIN_TOTAL_PEDIDO);
-    vista.actualizarTotal(total, tipos, MIN_TOTAL_PEDIDO);
+    const { total, tipos } = resumirPedido(cants, cantidadMinima);
+    vista.actualizarTotal(total, tipos, cantidadMinima);
   };
-  lineas = crearLineas({ lista: list, botonAgregar: addBtn, molde: list.querySelector('.mp-line'), alRenumerar: actualizarTotal });
+  lineas = crearLineas({
+    lista: list,
+    botonAgregar: addBtn,
+    molde: list.querySelector('.mp-line'),
+    maximo: maxBolsas,
+    alRenumerar: actualizarTotal,
+  });
 
   addBtn.addEventListener('click', () => {
     const line = lineas.agregar();
@@ -131,12 +138,12 @@ export function iniciarCotizacion(doc = document, win = window) {
 
     const { total, cumpleMinimo } = resumirPedido(
       lineas.todas().map((l) => lineas.cantidad(l).value),
-      MIN_TOTAL_PEDIDO,
+      cantidadMinima,
     );
     if (!cumpleMinimo) {
-      debug('minimo', { motivo: 'menos de 1.000 unidades en total', unidades: total });
+      debug('minimo', { motivo: `menos de ${formatearUnidades(cantidadMinima)} unidades en total`, unidades: total });
       actualizarTotal();
-      vista.mostrarErrorHtml(construirHtmlMinimo(total, MIN_TOTAL_PEDIDO, esFiltro, vista.urlWhatsapp(), textoMinimo));
+      vista.mostrarErrorHtml(construirHtmlMinimo(total, cantidadMinima, esFiltro, vista.urlWhatsapp(), textoMinimo));
       lineas.cantidad(lineas.todas()[0]).focus();
       return;
     }
