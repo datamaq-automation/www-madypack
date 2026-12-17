@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Adaptador de ParametrosDeCombinacion: la sección "catalogo" del archivo de parámetros.
+"""Adaptador de ParametrosCombinacionRepository: la sección "catalogo" del archivo de parámetros.
 
 Es el mismo archivo que lee `ParametrosJson`, fuera del repo. Los costos de manija y logo pueden
 ser null mientras no estén cargados: esas combinaciones quedan sin costo y sin precio.

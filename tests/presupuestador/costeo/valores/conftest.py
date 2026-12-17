@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import adapters.costeo as adaptadores
-from domain.costeo.repositories import RepositorioDeValores
+from domain.costeo.repositories import ValoresRepository
 from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
 from infrastructure.mysql.repositories.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
@@ -18,7 +18,7 @@ CARPETA_MIGRACIONES = Path(adaptadores.__file__).parent / "migraciones_sql"
 
 
 @pytest.fixture(params=["memoria", "sql"])
-def repo(request: pytest.FixtureRequest, tmp_path: Path) -> RepositorioDeValores:
+def repo(request: pytest.FixtureRequest, tmp_path: Path) -> ValoresRepository:
     if request.param == "memoria":
         return RepositorioDeValoresEnMemoria()
     con = sqlite3.connect(tmp_path / "valores.db")

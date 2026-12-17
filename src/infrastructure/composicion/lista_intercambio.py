@@ -28,7 +28,7 @@ from application.precios.use_cases.valores_de_lista import (
     leer_valores_de_lista,
     version_de_valores,
 )
-from domain.costeo.repositories import RepositorioDeValores
+from domain.costeo.repositories import ValoresRepository
 from domain.precios.events import DatosDeLista
 from domain.precios.exceptions import ListaInvalida
 from infrastructure.composicion.costo_sku import precios_por_sku
@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
             conexion.close()
 
 
-def _generar(args: argparse.Namespace, repositorio: RepositorioDeValores | None) -> int:
+def _generar(args: argparse.Namespace, repositorio: ValoresRepository | None) -> int:
     try:
         fuente = armar_fuente(repositorio, args.valores_yaml)
         valores = leer_valores_de_lista(fuente, args.vigencia_desde)

@@ -27,13 +27,13 @@ from application.precios.use_cases.valores_de_lista import (
     claves_de_lista,
     validar_contenido,
 )
-from domain.costeo.repositories import RepositorioDeValores
+from domain.costeo.repositories import ValoresRepository
 from domain.costeo.services import validar_cambio
 from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
 
 
 def _validar_piso_y_techo(
-    repositorio: RepositorioDeValores, clave: str, contenido: str, desde: date
+    repositorio: ValoresRepository, clave: str, contenido: str, desde: date
 ) -> None:
     if clave not in (CLAVE_MARGEN_PISO, CLAVE_MARGEN_TECHO):
         return
@@ -47,7 +47,7 @@ def _validar_piso_y_techo(
         raise ValorDeListaInvalido(f"'{clave}' dejaría el piso del margen por encima del techo")
 
 
-def revisar(repositorio: RepositorioDeValores, clave: str, contenido: str, desde: date) -> str:
+def revisar(repositorio: ValoresRepository, clave: str, contenido: str, desde: date) -> str:
     """Valida el cambio sin escribir. Devuelve qué haría, sin el valor."""
     if clave not in claves_de_lista():
         raise ValorDeListaInvalido(f"'{clave}' no es una clave de la lista v2")
@@ -65,7 +65,7 @@ def revisar(repositorio: RepositorioDeValores, clave: str, contenido: str, desde
 
 
 def registrar(
-    repositorio: RepositorioDeValores,
+    repositorio: ValoresRepository,
     *,
     clave: str,
     contenido: str,
@@ -83,7 +83,7 @@ def registrar(
 
 def main(
     argv: list[str] | None = None,
-    repositorio: RepositorioDeValores | None = None,
+    repositorio: ValoresRepository | None = None,
     entrada: TextIO | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(description="Registra un valor de la lista v2 con vigencia.")

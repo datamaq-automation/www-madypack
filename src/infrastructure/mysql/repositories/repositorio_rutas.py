@@ -13,7 +13,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from domain.costeo.repositories import RepositorioDeValores
+from domain.costeo.repositories import ValoresRepository
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 
 
@@ -54,7 +54,7 @@ def _json_a_ruta(texto: str) -> Ruta:
 
 
 class RepositorioDeRutas:
-    def __init__(self, valores: RepositorioDeValores) -> None:
+    def __init__(self, valores: ValoresRepository) -> None:
         self._valores = valores
 
     def registrar_ruta(self, ruta: Ruta, desde: date, quien: str, ahora: datetime) -> None:

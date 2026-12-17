@@ -17,7 +17,7 @@ from typing import Protocol
 
 from domain.catalogo.services import ancho_de_bobina_cm
 from domain.catalogo.value_objects import Combinacion, FormatoBolsa
-from domain.costeo.repositories import ParametrosDeCosteo
+from domain.costeo.repositories import ParametrosCosteoRepository
 from domain.costeo.services import (
     costo_de_ruta,
     papel_comprado_g,
@@ -32,7 +32,7 @@ _G_POR_KG = Decimal(1000)
 
 def costo_corte_e1(
     formato: FormatoBolsa,
-    parametros: ParametrosDeCosteo,
+    parametros: ParametrosCosteoRepository,
     bolsas: int,
     tarifa_por_kg: Decimal | None,
     bobina_cm: Decimal | None = None,

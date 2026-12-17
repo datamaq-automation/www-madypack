@@ -13,7 +13,7 @@ from collections.abc import Callable
 from decimal import Decimal
 
 from domain.catalogo.value_objects import Combinacion, FormatoBolsa
-from domain.costeo.repositories import ParametrosDeCombinacion
+from domain.costeo.repositories import ParametrosCombinacionRepository
 from domain.costeo.services import Costeador, CostoPorBolsa
 
 _MEDIDA = re.compile(r"^(\d+(?:,\d+)?) x (\d+) x (\d+) cm$")
@@ -56,7 +56,7 @@ def formato_de_combinacion(combinacion: Combinacion, gramaje: int) -> FormatoBol
 
 
 class CostoDeCombinacion:
-    def __init__(self, costeador: Costeador, parametros: ParametrosDeCombinacion) -> None:
+    def __init__(self, costeador: Costeador, parametros: ParametrosCombinacionRepository) -> None:
         self._costeador = costeador
         self._p = parametros
 

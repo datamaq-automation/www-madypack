@@ -656,21 +656,7 @@ DESVIOS: dict[str, frozenset[str]] = {
             "src/adapters/precios/gateways/valores_lista.py:ValoresEnMemoria",
         }
     ),
-    "sufijo_repository": frozenset(
-        {
-            "src/domain/costeo/repositories.py:FuenteDeGastos",
-            "src/domain/costeo/repositories.py:FuenteDeGastosFinancieros",
-            "src/domain/costeo/repositories.py:ParametrosDeCombinacion",
-            "src/domain/costeo/repositories.py:ParametrosDeCosteo",
-            "src/domain/costeo/repositories.py:ParametrosDeManoDeObra",
-            "src/domain/costeo/repositories.py:ParametrosDePegamento",
-            "src/domain/costeo/repositories.py:ParametrosDelCosteador",
-            "src/domain/costeo/repositories.py:PoliticaDeCapacidadNormal",
-            "src/domain/costeo/repositories.py:ProduccionHistorica",
-            "src/domain/costeo/repositories.py:RepositorioDeValores",
-            "src/domain/costeo/repositories.py:SistemaDeCosto",
-        }
-    ),
+    "sufijo_repository": frozenset(),
 }
 
 

@@ -35,7 +35,7 @@ def ruta_desde_entorno(entorno: Mapping[str, str] | None = None) -> Path:
 
 
 class ProduccionDesdeCsv:
-    """Adaptador del puerto ProduccionHistorica. Lee el archivo cada vez: sin caché oculta."""
+    """Adaptador del puerto ProduccionHistoricaRepository. Lee el archivo cada vez."""
 
     def __init__(self, ruta: Path) -> None:
         self._ruta = ruta

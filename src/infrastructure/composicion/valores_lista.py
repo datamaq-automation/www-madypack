@@ -18,7 +18,7 @@ from application.precios.use_cases.valores_de_lista import (
     FuenteDeValores,
     ValoresDeLista,
 )
-from domain.costeo.repositories import RepositorioDeValores
+from domain.costeo.repositories import ValoresRepository
 from domain.precios.value_objects import ParametrosDeMargen
 from infrastructure.composicion.costo_sku import CostosDeBolsa
 
@@ -26,7 +26,7 @@ from infrastructure.composicion.costo_sku import CostosDeBolsa
 class ValoresDelRepositorio:
     """FuenteDeValores sobre el repositorio de valores con vigencia (SQL o en memoria)."""
 
-    def __init__(self, repositorio: RepositorioDeValores) -> None:
+    def __init__(self, repositorio: ValoresRepository) -> None:
         self._repositorio = repositorio
 
     def contenido(self, clave: str, fecha: date) -> str | None:
@@ -34,9 +34,7 @@ class ValoresDelRepositorio:
         return None if valor is None else valor.contenido
 
 
-def armar_fuente(
-    repositorio: RepositorioDeValores | None, ruta_yaml: Path | None
-) -> FuenteDeValores:
+def armar_fuente(repositorio: ValoresRepository | None, ruta_yaml: Path | None) -> FuenteDeValores:
     """El repositorio manda; el YAML completa lo que falta. Sin ninguno, no hay valores."""
     respaldo = (
         ValoresEnMemoria() if ruta_yaml is None else valores_desde_yaml(leer_parametros(ruta_yaml))

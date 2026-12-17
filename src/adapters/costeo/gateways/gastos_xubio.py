@@ -146,7 +146,7 @@ def _meses(desde: date, hasta: date) -> list[str]:
 
 
 class FuenteDeGastosXubio:
-    """FuenteDeGastos sobre la API oficial: un asiento por mes (AAAAMM); 404 = mes sin datos.
+    """GastosRepository sobre la API oficial: un asiento por mes (AAAAMM); 404 = mes sin datos.
 
     Junta el cliente con traducir_asiento. Un asiento que no cumple el contrato falla
     (AsientoInvalido): no se descarta en silencio, porque dejaría un gasto fuera del costo sin
