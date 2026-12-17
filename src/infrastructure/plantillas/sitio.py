@@ -15,7 +15,7 @@ from markupsafe import Markup
 from infrastructure.plantillas.entorno import RAIZ_PLANTILLAS, renderizar
 from infrastructure.settings.config import RAIZ_REPO
 
-RAIZ_CONTENIDO = RAIZ_REPO / "content"
+RAIZ_CONTENIDO = RAIZ_REPO / "data" / "sitio"
 RAIZ_PUBLIC = RAIZ_REPO / "public"
 RAIZ_JS = RAIZ_REPO / "static" / "js"
 
