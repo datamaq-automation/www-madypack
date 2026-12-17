@@ -14,7 +14,9 @@ import yaml
 from infrastructure.cli import generar_sitio
 from infrastructure.plantillas import paginas_internas as pi
 from infrastructure.plantillas import sitio
+from infrastructure.settings.config import RAIZ_REPO
 
+RAIZ_JS = RAIZ_REPO / "static" / "js"
 URL_INICIO = "https://madypack.com.ar/"
 
 
@@ -138,3 +140,29 @@ def test_con_paginas_no_publicadas_la_portada_no_cambia() -> None:
         p.salida for p in sitio.PAGINAS
     ]
     assert generar_sitio.verificar_todas() == []
+
+
+def test_la_preseleccion_marca_la_opcion_solo_en_la_primera_linea(tmp_path: Path) -> None:
+    carpeta = tmp_path / "pages"
+    pre = {"papel": "Kraft blanco", "manija": "Sin manija", "logo": "Con logo"}
+    _escribir(carpeta, _pagina(publicada=True, preseleccion=pre))
+    html = _renderizar(carpeta, "bolsas-de-prueba")
+    assert '<option value="Kraft blanco" selected>' in html
+    assert '<option value="Sin manija" selected>' in html
+    assert '<option value="Con logo" selected>' in html
+    assert html.count(" selected>") == 3 + html.count('<option value="" selected>')
+
+
+def test_sin_preseleccion_no_hay_opciones_marcadas(tmp_path: Path) -> None:
+    carpeta = tmp_path / "pages"
+    _escribir(carpeta, _pagina(publicada=True))
+    html = _renderizar(carpeta, "bolsas-de-prueba")
+    assert html.count('value="Kraft blanco" selected') == 0
+    assert html.count('<option value="" selected>') == 4
+
+
+def test_el_pedido_lleva_page_location_en_la_lista_blanca_de_gtm() -> None:
+    valor = (RAIZ_JS / "medicion" / "valor.js").read_text(encoding="utf-8")
+    envio = (RAIZ_JS / "cotizacion" / "envio.js").read_text(encoding="utf-8")
+    assert "'page_location'" in valor
+    assert "page_location: location.origin + location.pathname" in envio

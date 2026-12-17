@@ -26,6 +26,7 @@ const CAMPOS_GTM = [
   'file_name',
   'ubicacion',
   'form_name',
+  'page_location',
   'cantidad_items',
   'tiene_precio',
   'motivo',

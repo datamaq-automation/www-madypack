@@ -53,6 +53,7 @@ export function enviarCotizacion({
         id_transaccion: data.id_transaccion,
         valor_estimado: data.valor_estimado,
         form_name: 'cotizacion',
+        page_location: location.origin + location.pathname,
         cantidad_items: tipos,
         tiene_precio: data.valor_estimado !== null && data.valor_estimado !== undefined,
       });
