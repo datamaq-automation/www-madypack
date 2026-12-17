@@ -42,7 +42,7 @@ def test_el_lugar_del_widget_esta_dentro_del_formulario_y_oculto_por_defecto() -
 
 
 def test_el_envio_exige_la_verificacion_y_la_reinicia_despues_de_cada_intento() -> None:
-    assert "verificacion && !verificacion.lista()" in ARRANQUE_JS
+    assert "estadoVerificacion === 'pendiente'" in ARRANQUE_JS
     assert "verificacion.reiniciar()" in ENVIO_JS
 
 

@@ -148,11 +148,22 @@ export function iniciarCotizacion(doc = document, win = window) {
       return;
     }
 
-    if (verificacion && !verificacion.lista()) {
+    const estadoVerificacion = verificacion ? verificacion.estado() : null;
+    if (estadoVerificacion === 'cargando') {
+      debug('verificacion', { motivo: 'todavía cargando' });
+      vista.mostrarErrorTexto('La verificación todavía está cargando. Esperá unos segundos y tocá Enviar de nuevo.');
+      doc.getElementById('mp-verificacion').scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (estadoVerificacion === 'pendiente') {
       debug('verificacion', { motivo: 'casilla de verificación sin marcar' });
       vista.mostrarErrorTexto('Confirmá que no sos un robot: tocá la casilla de verificación, arriba del botón.');
       doc.getElementById('mp-verificacion').scrollIntoView({ block: 'center' });
       return;
+    }
+    if (estadoVerificacion === 'fallo') {
+      /* Turnstile no está disponible (bloqueador o error): se envía sin token y decide el servidor. */
+      debug('verificacion', { motivo: 'sin verificación, envío sin token' });
     }
 
     enviarCotizacion({ form, started, startTime, lineas, vista, verificacion, esFiltro, fetchFn: win.fetch, track, debug });
