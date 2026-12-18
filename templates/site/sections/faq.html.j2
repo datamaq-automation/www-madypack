@@ -6,7 +6,7 @@
       <p class="mp-eyebrow">Preguntas frecuentes</p>
       <h2 class="mp-h2" id="mp-faq-title">Antes de pedir tu cotización</h2>
     </header>
-    {% from "sitio/components/preguntas.html.j2" import faq_html -%}
+    {% from "site/components/faq.html.j2" import faq_html -%}
     <div class="mp-faq__list">
 {% for item in preguntas %}{{ faq_html(item) }}
 {% endfor %}    </div>

@@ -1,0 +1,5 @@
+{% macro opciones(valores, elegida='') %}{% if elegida %}                      <option value="">Seleccionar</option>
+{% else %}                      <option value="" selected>Seleccionar</option>
+{% endif %}{% for valor in valores %}
+                      <option value="{{ valor }}"{% if valor == elegida %} selected{% endif %}>{{ valor }}</option>
+{% endfor %}{% endmacro %}

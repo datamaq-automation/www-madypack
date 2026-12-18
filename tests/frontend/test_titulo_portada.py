@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""<title> de la portada: marca, producto y propuesta de valor, coherente con h1 y og:title."""
+"""Reglas sobre los textos de <head> de la portada (data/site/home.yaml).
+
+No fijan el texto: cambiar el título o la descripción no obliga a tocar esta prueba. Lo que
+cuidan es que la página siga teniendo marca, largo razonable y una canónica coherente.
+"""
 
 from __future__ import annotations
 
@@ -17,20 +21,22 @@ def _unico(patron: str) -> str:
     return html.unescape(re.sub(r"\s+", " ", encontrados[0]).strip())
 
 
-def test_el_title_nombra_producto_propuesta_y_marca() -> None:
+def test_el_title_esta_presente_con_la_marca_y_largo_razonable() -> None:
     titulo = _unico(r"<title>(.*?)</title>")
-    assert titulo == "Bolsas de papel kraft a precio de fábrica | MadyPack"
+    assert "MadyPack" in titulo
+    assert 20 <= len(titulo) <= 60
 
 
-def test_el_title_no_se_corta_en_google() -> None:
-    assert len(_unico(r"<title>(.*?)</title>")) <= 60
+def test_la_descripcion_esta_presente_y_tiene_largo_razonable() -> None:
+    descripcion = _unico(r'<meta name="description" content="([^"]*)"')
+    assert 50 <= len(descripcion) <= 250
 
 
-def test_title_h1_y_og_title_comparten_la_propuesta_de_valor() -> None:
-    titulo = _unico(r"<title>(.*?)</title>").lower()
-    og = _unico(r'<meta property="og:title" content="([^"]*)"').lower()
-    h1 = _unico(r"<h1[^>]*>(.*?)</h1>").lower()
-    for texto in (titulo, og, h1):
-        assert "precio de fábrica" in texto
-    assert "madypack" in titulo and "madypack" in og
-    assert "bolsas de papel" in titulo and "bolsas de papel" in og and "bolsas de papel" in h1
+def test_la_canonica_y_og_url_coinciden_y_apuntan_al_dominio() -> None:
+    canonica = _unico(r'<link rel="canonical" href="([^"]*)"')
+    og_url = _unico(r'<meta property="og:url" content="([^"]*)"')
+    assert canonica == og_url == "https://madypack.com.ar/"
+
+
+def test_og_title_tiene_la_marca() -> None:
+    assert "MadyPack" in _unico(r'<meta property="og:title" content="([^"]*)"')

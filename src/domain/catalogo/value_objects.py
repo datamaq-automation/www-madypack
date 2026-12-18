@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Objetos de valor del catálogo: medida, cantidad, combinación, formato de bolsa y opciones.
 
-Las opciones y los límites están en data/catalogo.yaml y llegan como `Catalogo`, que crea y valida
+Las opciones y los límites están en data/catalog.yaml y llegan como `Catalogo`, que crea y valida
 medidas y combinaciones. Una combinación válida es la clave para buscar un precio (papel + manija +
 medida + logo).
 """
@@ -84,7 +84,7 @@ class LimitesMaquina:
 
 @dataclass(frozen=True, slots=True)
 class Catalogo:
-    """Opciones y parámetros del negocio. Los carga un `CatalogoGateway` (data/catalogo.yaml)."""
+    """Opciones y parámetros del negocio. Los carga un `CatalogoGateway` (data/catalog.yaml)."""
 
     medidas: tuple[str, ...]
     # Textos que tuvieron algunas medidas: se aceptan en cotizaciones guardadas, no como opción.

@@ -1,0 +1,18 @@
+{% extends "site/base.html.j2" %}
+{% block contenido %}<!-- ============================== PÁGINA INTERNA ============================== -->
+<section class="mp-page-intro" id="pagina" aria-labelledby="mp-pagina-title">
+  <div class="mp-container">
+    <header class="mp-page-intro__head">
+      <h1 class="mp-h2" id="mp-pagina-title">{{ pagina.h1 }}</h1>
+{% for parrafo in pagina.parrafos %}      <p class="mp-lead">{{ parrafo }}</p>
+{% endfor %}    </header>
+  </div>
+</section>
+{% include "site/sections/quote.html.j2" %}{% include "site/sections/why-us.html.j2" %}{% if preguntas | default([]) %}{% include "site/sections/faq.html.j2" %}{% endif %}{% endblock %}
+{% block datos_estructurados %}<meta name="tipo-pagina" content="interna">
+<script type="application/ld+json">{{ migas_jsonld }}</script>
+<script type="application/ld+json">{{ servicio_jsonld }}</script>
+{% endblock %}
+{% block scripts %}<!-- Límites del pedido para el formulario: salen de data/catalog.yaml -->
+<script type="application/json" id="config">{{ limites_json() }}</script>
+{% endblock %}

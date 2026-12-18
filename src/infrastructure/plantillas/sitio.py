@@ -18,7 +18,7 @@ from domain.catalogo.value_objects import Catalogo
 from infrastructure.plantillas.entorno import RAIZ_PLANTILLAS, renderizar
 from infrastructure.settings.config import RAIZ_REPO
 
-RAIZ_CONTENIDO = RAIZ_REPO / "data" / "sitio"
+RAIZ_CONTENIDO = RAIZ_REPO / "data" / "site"
 RAIZ_PUBLIC = RAIZ_REPO / "public"
 RAIZ_JS = RAIZ_REPO / "static" / "js"
 
@@ -54,10 +54,56 @@ def _validar_tarjeta(tarjeta: Mapping[str, Any], catalogo: Catalogo) -> None:
             raise ValueError(f"tarjeta con {campo} fuera de catálogo: {tarjeta[campo]!r}")
 
 
+CAMPOS_META_PORTADA: tuple[str, ...] = ("title", "description", "url", "og_title", "og_description")
+CAMPOS_MAYORISTA: tuple[str, ...] = ("title", "paragraph")
+
+
+def _leer_home(ruta: Path) -> dict[str, Any]:
+    """Lee `home.yaml`: los textos de <head> de la portada y la sección opcional de mayoristas."""
+    if not ruta.is_file():
+        raise ValueError(f"falta {ruta}: ahí están el título y la descripción de la portada")
+    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
+    if not isinstance(datos, dict):
+        raise ValueError(f"Se esperaba un mapeo YAML en {ruta}")
+    return datos
+
+
+def _faltantes(bloque: Any, campos: tuple[str, ...]) -> list[str]:
+    if not isinstance(bloque, dict):
+        return list(campos)
+    return [c for c in campos if not isinstance(bloque.get(c), str) or not bloque[c].strip()]
+
+
+def _meta_portada(home: Mapping[str, Any], ruta: Path, minimo: str) -> dict[str, str]:
+    """Textos de <head> de la portada. Un dato obligatorio ausente falla con su nombre."""
+    meta = home.get("meta")
+    faltan = _faltantes(meta, CAMPOS_META_PORTADA)
+    if faltan:
+        raise ValueError(f"faltan en {ruta} (bloque meta): {', '.join(faltan)}")
+    assert isinstance(meta, dict)
+    resultado = {campo: meta[campo] for campo in CAMPOS_META_PORTADA}
+    try:
+        resultado["description"] = meta["description"].format(cantidad_minima=minimo)
+    except (KeyError, IndexError) as error:
+        raise ValueError(f"marcador desconocido en {ruta} (meta.description): {error}") from error
+    return resultado
+
+
+def _mayorista(home: Mapping[str, Any], ruta: Path) -> dict[str, str] | None:
+    """Sección opcional: si el bloque no está, no se genera nada."""
+    bloque = home.get("wholesale")
+    if bloque is None:
+        return None
+    faltan = _faltantes(bloque, CAMPOS_MAYORISTA)
+    if faltan:
+        raise ValueError(f"faltan en {ruta} (bloque wholesale): {', '.join(faltan)}")
+    return {campo: bloque[campo] for campo in CAMPOS_MAYORISTA}
+
+
 def cargar_datos_inicio(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]:
-    """Carga los YAML de contenido de la portada (`catalogo.yaml` y `preguntas.yaml`)."""
+    """Carga los YAML de la portada: tarjetas y preguntas, y `home.yaml` (textos de <head>)."""
     datos: dict[str, Any] = {}
-    for nombre in ("catalogo.yaml", "preguntas.yaml"):
+    for nombre in ("catalog-cards.yaml", "faq.yaml"):
         ruta = raiz_contenido / nombre
         if ruta.is_file():
             cargado = yaml.safe_load(ruta.read_text(encoding="utf-8"))
@@ -69,12 +115,16 @@ def cargar_datos_inicio(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]
     minimo = miles(catalogo.cantidad_minima)
     for pregunta in datos.get("preguntas", []):
         pregunta["respuesta"] = pregunta["respuesta"].format(cantidad_minima=minimo)
+    ruta_home = raiz_contenido / "home.yaml"
+    home = _leer_home(ruta_home)
+    datos["meta"] = _meta_portada(home, ruta_home, minimo)
+    datos["wholesale"] = _mayorista(home, ruta_home)
     return datos
 
 
 def cargar_datos_politica(raiz_contenido: Path = RAIZ_CONTENIDO) -> dict[str, Any]:
     """Lee el YAML de la política de privacidad y valida su estructura raíz."""
-    ruta_yaml = raiz_contenido / "politica-de-privacidad.yaml"
+    ruta_yaml = raiz_contenido / "privacy-policy.yaml"
     datos = yaml.safe_load(ruta_yaml.read_text(encoding="utf-8"))
     if not isinstance(datos, dict):
         raise ValueError(f"Se esperaba un mapeo YAML en {ruta_yaml}")
@@ -95,9 +145,9 @@ def mapa_de_modulos_js(raiz_js: Path = RAIZ_JS) -> Markup:
 
 
 PAGINAS: tuple[Pagina, ...] = (
-    Pagina("sitio/pages/inicio.html.j2", RAIZ_PUBLIC / "index.html", cargar_datos_inicio),
+    Pagina("site/pages/home.html.j2", RAIZ_PUBLIC / "index.html", cargar_datos_inicio),
     Pagina(
-        "sitio/pages/politica-de-privacidad.html.j2",
+        "site/pages/privacy-policy.html.j2",
         RAIZ_PUBLIC / "politica-de-privacidad.html",
         cargar_datos_politica,
     ),

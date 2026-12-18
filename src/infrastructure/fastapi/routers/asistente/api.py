@@ -5,7 +5,7 @@
     POST /api/asistente/conversaciones/{id}/mensajes  → {ok, id, estado, respuesta}
 
 `respuesta` es {clave, opciones, dato, texto}: claves fijas, nunca el texto del cliente. `texto`
-es el aprobado para esa clave (textos.yaml), con «{dato}» reemplazado; vacío si no hay. Las
+es el aprobado para esa clave (texts.yaml), con «{dato}» reemplazado; vacío si no hay. Las
 protecciones (Turnstile, límite por IP) entran como `admitir`, que arma la composición: este
 módulo no conoce el resto del sitio.
 """
@@ -71,7 +71,7 @@ def _log_turno(evento: str, turno: Turno, textos: Mapping[str, str]) -> None:
         len(turno.respuesta.opciones),
     )
     if texto_vacio:
-        log.warning("asistente texto vacío para clave=%s (textos.yaml sin aprobar)", clave)
+        log.warning("asistente texto vacío para clave=%s (texts.yaml sin aprobar)", clave)
 
 
 class NuevaConversacion(BaseModel):

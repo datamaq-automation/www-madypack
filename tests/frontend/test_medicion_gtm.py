@@ -255,6 +255,7 @@ def test_los_payloads_de_la_pagina_solo_llevan_campos_permitidos() -> None:
         "cantidad_items",
         "tiene_precio",
         "motivo",
+        "page_location",
     }
     for nombre in ("form_submit_attempt", "generate_lead_error", "pedido"):
         cuerpos = re.findall(r"track\('" + nombre + r"', \{([^}]*)\}", texto)

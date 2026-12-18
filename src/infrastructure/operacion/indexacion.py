@@ -23,6 +23,8 @@ from domain.cotizaciones.value_objects import (
 )
 
 PAGINAS_HTML = ("index.html", "politica-de-privacidad.html")
+# Marca que lleva cada página interna publicada (templates/site/pages/internal.html.j2).
+MARCA_PAGINA_INTERNA = '<meta name="tipo-pagina" content="interna">'
 _META_ROBOTS = re.compile(r'<meta name="robots" content="[^"]*">')
 
 
@@ -58,7 +60,16 @@ def _ajustar_htaccess(ruta: Path, indexable: bool) -> None:
         ruta.write_text("".join(lineas), encoding="utf-8")
 
 
-def leer_fechas(destino: Path) -> dict[str, str]:
+def rutas_internas(destino: Path) -> tuple[str, ...]:
+    """Páginas internas publicadas del frontend: los .html que llevan la marca de página interna."""
+    return tuple(
+        f"/{html.name}"
+        for html in sorted(destino.glob("*.html"))
+        if MARCA_PAGINA_INTERNA in html.read_text(encoding="utf-8")
+    )
+
+
+def leer_fechas(destino: Path, rutas: tuple[str, ...] = RUTAS_PUBLICAS) -> dict[str, str]:
     """Fechas reales de cambio por ruta, del archivo LASTMOD que arma scripts/empaquetar.sh.
 
     LASTMOD está junto a la carpeta del frontend (en la raíz del release) y tiene líneas
@@ -73,7 +84,7 @@ def leer_fechas(destino: Path) -> dict[str, str]:
         if len(partes) == 2:
             por_archivo[partes[0]] = partes[1]
     fechas = {}
-    for ruta in RUTAS_PUBLICAS:
+    for ruta in rutas:
         if archivo_de_ruta(ruta) in por_archivo:
             fechas[ruta] = por_archivo[archivo_de_ruta(ruta)]
     return fechas
@@ -87,7 +98,8 @@ def generar(destino: Path, indexable: bool) -> None:
     (destino / "robots.txt").write_text(robots_txt(indexable), encoding="utf-8")
     sitemap = destino / "sitemap.xml"
     if indexable:
-        sitemap.write_text(sitemap_xml(leer_fechas(destino)), encoding="utf-8")
+        rutas = (*RUTAS_PUBLICAS, *rutas_internas(destino))
+        sitemap.write_text(sitemap_xml(leer_fechas(destino, rutas), rutas), encoding="utf-8")
     else:
         sitemap.unlink(missing_ok=True)
     llms = destino / "llms.txt"

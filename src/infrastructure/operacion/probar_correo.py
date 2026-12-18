@@ -31,7 +31,7 @@ def mensaje_de_prueba(destinatario: str, responder_a: str) -> Mensaje:
         "Datos ficticios: Ana Ficticia, ana@ejemplo.test.\n"
         "Si recibiste este mail, el envío por SMTP funciona.\n"
     )
-    html = renderizar_plantilla("correos/prueba_smtp.html.j2", {"fecha": fecha})
+    html = renderizar_plantilla("emails/smtp-test.html.j2", {"fecha": fecha})
     return Mensaje(
         destinatario=destinatario,
         asunto="Prueba de correo · MadyPack",

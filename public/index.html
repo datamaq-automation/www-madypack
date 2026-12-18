@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- GENERADO desde templates/sitio/pages/inicio.html.j2: no editar -->
+<!-- GENERADO desde templates/site/pages/home.html.j2: no editar -->
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
@@ -62,11 +62,11 @@
   "areaServed": { "@type": "Country", "name": "Argentina" },
   "paymentAccepted": "Transferencia, efectivo",
   "makesOffer": [
-    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel kraft blanco con manija" } },
-    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel kraft marrón con manija" } },
-    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel kraft blanco sin manija" } },
-    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel kraft marrón sin manija" } },
-    { "@type": "Offer", "itemOffered": { "@type": "Product", "name": "Bolsa de papel personalizada con logo" } }
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Bolsa de papel kraft blanco con manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Bolsa de papel kraft marrón con manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Bolsa de papel kraft blanco sin manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Bolsa de papel kraft marrón sin manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Bolsa de papel personalizada con logo" } }
   ]
 }
 </script>
@@ -480,7 +480,7 @@
             <span class="mp-field__error" id="mp-celular-error"></span>
           </div>
           <!-- Pedido: una línea por cada tipo de bolsa. La primera sirve de molde para "Agregar otro tipo de bolsa".
-               Las opciones salen de data/catalogo.yaml. -->
+               Las opciones salen de data/catalog.yaml. -->
           <fieldset class="mp-order mp-field--full" aria-describedby="mp-order-help">
             <legend class="mp-order__legend">Tu pedido</legend>
             <p class="mp-field__help" id="mp-order-help">Sumá una línea por cada tipo de bolsa. Pedido mínimo: 1.000 unidades en total. Medidas en cm: ancho x fuelle x largo.</p>
@@ -747,7 +747,7 @@
 </section>
 
 
-<!-- Límites del pedido para el formulario: salen de data/catalogo.yaml -->
+<!-- Límites del pedido para el formulario: salen de data/catalog.yaml -->
 <script type="application/json" id="config">{"cantidad_minima":1000,"max_bolsas":10}</script>
 </body>
 </html>

@@ -1,0 +1,8 @@
+{# Enlaces de la portada a páginas internas: salen solo si su YAML pide aparecer (en_portada). #}
+<section class="mp-page-links" aria-label="Más información">
+  <div class="mp-container">
+    <ul class="mp-page-links__list">
+{% for enlace in enlaces_paginas %}      <li><a href="{{ enlace.href }}">{{ enlace.texto }}</a></li>
+{% endfor %}    </ul>
+  </div>
+</section>
