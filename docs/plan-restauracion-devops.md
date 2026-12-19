@@ -19,29 +19,30 @@ systemctl list-timers madypack-respaldo.timer --no-pager
 Si el timer no está instalado (`is-enabled` no responde `enabled`), la prueba no puede hacerse sobre un respaldo diario: se avisa al dueño y el issue #46 sigue abierto.
 
 ## Paso 1: traer la última copia cifrada (requiere OK del dueño)
-La copia cifrada es la única que sale del servidor (`/var/lib/madypack-cifrados`). Se copian el `.db.age` más reciente y su `.sha256` a la máquina del dueño. Nada se descifra en el servidor.
+La copia cifrada es la única que sale del servidor (`/var/lib/madypack-cifrados`). Se copian el `.db.age` más reciente y su `.sha256` a la máquina del dueño. Nada se descifra en el servidor. Se ejecuta en la PC del dueño, con el alias `vps-mady` que ya usa el dueño para el servidor.
 
 ```
-ULTIMO=$(ls -t /var/lib/madypack-cifrados/*.db.age | head -1)
-scp -P 22 "$ULTIMO" "$ULTIMO.sha256" usuario-del-dueño@su-pc:/tmp/restauracion/
+mkdir -p /tmp/restauracion
+ULTIMO=$(ssh vps-mady 'ls -t /var/lib/madypack-cifrados/*.db.age | head -1')
+scp "vps-mady:$ULTIMO" "vps-mady:$ULTIMO.sha256" /tmp/restauracion/
 ```
 
-Nota: el puerto y el usuario del servidor de respaldo los confirma DevOps antes de correr el comando. No se pasan secretos por chat.
+Dato pendiente del dueño: la ruta, en su PC, del archivo con la clave PRIVADA de `age`. El comando del paso 2 la usa; no se adivina ni se pasa por chat.
 
-## Paso 2: en la máquina del dueño
+## Paso 2: en la PC del dueño
 1. Verificar la integridad de la copia traída:
    ```
-   cd /tmp/restauracion && sha256sum -c madypack-*.db.age.sha256
+   cd /tmp/restauracion && sha256sum -c "$(basename "$(ls -t /tmp/restauracion/*.db.age | head -1)").sha256"
    ```
 2. Ejecutar la prueba desde el repo (versión de `develop` que tenga el script):
    ```
-   cd /ruta/al/repo/www-madypack
+   cd /home/agustin/proyectos_software/mady/www-madypack
    PYTHONPATH=src .venv/bin/python -m infrastructure.operacion.verificar_respaldo \
-     /tmp/restauracion/madypack-AAAAMMDD-HHMMSS.db.age \
-     --identidad ~/.config/age/madypack-respaldo.txt \
+     "$(ls -t /tmp/restauracion/*.db.age | head -1)" \
+     --identidad RUTA_DE_LA_CLAVE_PRIVADA_DE_AGE \
      --edad-maxima-horas 26
    ```
-   Con `--base` se compara contra la base viva solo si se copia también la base; sin `--base` la prueba es de restauración pura. Sale con 0 si la restauración es correcta.
+   `RUTA_DE_LA_CLAVE_PRIVADA_DE_AGE` es el único dato que falta: lo confirma el dueño. Sin `--base` la prueba es de restauración pura. Sale con 0 si la restauración es correcta.
 3. Anotar fecha, nombre del archivo probado y las líneas de salida (sin datos personales) en el registro de evidencia.
 
 ## Verificación
