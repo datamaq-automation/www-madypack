@@ -5,11 +5,11 @@ agrega con un YAML. No hace falta tocar código.
 
 ## Cómo se agrega una página
 
-1. Copiar `data/site/pages/ejemplo.yaml` como `data/site/pages/<slug>.yaml`. El nombre del archivo y el
+1. Copiar `data/sitio/pages/ejemplo.yaml` como `data/sitio/pages/<slug>.yaml`. El nombre del archivo y el
    campo `slug` tienen que ser iguales, con minúsculas, números y guiones.
 2. Poner los textos que aprobó ventas: `meta.title`, `meta.description`, `h1` y `parrafos`.
 3. Opcional:
-   - `preseleccion`: papel, manija y logo que el formulario deja elegidos. Tienen que existir en `data/catalog.yaml`.
+   - `preseleccion`: papel, manija y logo que el formulario deja elegidos. Tienen que existir en `data/catalogo.yaml`.
    - `preguntas`: si hay, se muestra la sección de preguntas y se genera su `FAQPage`.
    - `en_portada`: texto del enlace desde la portada. Sin este campo, la portada no enlaza a la página.
 4. Dejar `publicada: false` mientras se revisa. Pasar a `publicada: true` cuando ventas lo apruebe.
@@ -27,7 +27,7 @@ Cada YAML se valida aunque no esté publicado: un error de forma aparece antes d
 - El formulario de la página deja `page_location` en el evento `pedido` (el mismo `generate_lead`).
 
 Si una página deja de estar publicada, el generador borra su archivo de `public/`. Solo toca archivos de
-páginas declaradas en `data/site/pages/`.
+páginas declaradas en `data/sitio/pages/`.
 
 ## Caché de Cloudflare: una regla por cada ruta nueva
 

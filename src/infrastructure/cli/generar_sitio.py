@@ -29,7 +29,7 @@ def _portada_con_enlaces(portada: Pagina, enlaces: list[dict[str, str]]) -> Pagi
 
 
 def paginas_a_generar() -> list[Pagina]:
-    """Las páginas fijas, más cada página interna con `publicada: true` en data/site/pages/."""
+    """Las páginas fijas, más cada página interna con `publicada: true` en data/sitio/pages/."""
     url = url_de_inicio()
     publicadas = paginas_publicadas()
     fijas = list(PAGINAS)

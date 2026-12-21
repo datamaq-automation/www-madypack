@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Reglas sobre los textos de <head> de la portada (data/site/home.yaml).
+"""Reglas sobre los textos de <head> de la portada (data/sitio/home.yaml).
 
 No fijan el texto: cambiar el título o la descripción no obliga a tocar esta prueba. Lo que
 cuidan es que la página siga teniendo marca, largo razonable y una canónica coherente.

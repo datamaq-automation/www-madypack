@@ -11,7 +11,7 @@ import yaml
 from domain.asistente.services import UMBRAL_POR_DEFECTO, IndiceFaq
 from domain.asistente.value_objects import PreguntaFrecuente
 
-CONTENIDO: Final = Path(__file__).resolve().parents[4] / "data" / "assistant"
+CONTENIDO: Final = Path(__file__).resolve().parents[4] / "data" / "asistente"
 RUTA_POR_DEFECTO: Final = CONTENIDO / "faq.yaml"
 RUTA_TEXTOS: Final = CONTENIDO / "texts.yaml"
 

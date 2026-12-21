@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Textos de <head> y sección opcional de mayoristas, desde data/site/home.yaml.
+"""Textos de <head> y sección opcional de mayoristas, desde data/sitio/home.yaml.
 
-Se trabaja sobre una copia de data/site/ en una carpeta temporal: el repo real no se toca.
+Se trabaja sobre una copia de data/sitio/ en una carpeta temporal: el repo real no se toca.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import yaml
 from infrastructure.plantillas import sitio
 from infrastructure.settings.config import RAIZ_REPO
 
-DATOS_REALES = RAIZ_REPO / "data" / "site"
+DATOS_REALES = RAIZ_REPO / "data" / "sitio"
 
 
 def _copia_de_datos(tmp_path: Path) -> Path:

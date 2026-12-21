@@ -29,7 +29,7 @@ Reglas de la arquitectura:
 - **Los tests no pueden depender de tu entorno** (Issue #240). `./scripts/ci.sh` corre pytest con `env -i` (solo `PATH`, un `HOME` temporal y lo mínimo de Python) y `tests/conftest.py` apunta la búsqueda de `.env` a una carpeta vacía. Un test que lea el `.env` o variables como `ENTORNO` o `SECRETO_IP` del usuario falla en el gate igual que en un checkout limpio: fijá la configuración con `monkeypatch.setenv` o con `cargar_ajustes(archivo)` sobre un archivo de `tmp_path`. Si el gate necesita una variable nueva, agregala al `env -i` de `scripts/ci.sh` y a `PERMITIDAS` en `tests/test_aislamiento.py`.
 - **Umbral de cobertura** (Issue #240): `./scripts/ci.sh` falla si la cobertura de líneas y ramas cae por debajo de `fail_under` en `pyproject.toml` (hoy 93 %; la cobertura real ronda 95 %). El umbral **solo sube**: `tests/test_umbral_cobertura.py` falla si baja del piso. Para subirlo, subí `fail_under` y `PISO` juntos en un PR propio; para bajarlo hace falta decisión de la orquestadora, con el motivo en el PR.
 - Pruebas del instalador de despliegue (`tests/deploy/`): ejecutan `deploy/instalar.sh` en una carpeta temporal con dobles de systemctl y de /api/health.
-- Regenerar `public/politica-de-privacidad.html` tras editar `data/site/privacy-policy.yaml`: `PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio`.
+- Regenerar `public/politica-de-privacidad.html` tras editar `data/sitio/privacy-policy.yaml`: `PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio`.
 - Regenerar `public/index.html` tras editar `templates/site/`: `PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio`.
 - Shellcheck (si está instalado) sobre `run.sh`, `scripts/` y `deploy/instalar.sh`.
 

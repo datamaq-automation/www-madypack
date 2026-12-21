@@ -18,7 +18,7 @@ from domain.catalogo.value_objects import Catalogo
 from infrastructure.plantillas.entorno import RAIZ_PLANTILLAS, renderizar
 from infrastructure.settings.config import RAIZ_REPO
 
-RAIZ_CONTENIDO = RAIZ_REPO / "data" / "site"
+RAIZ_CONTENIDO = RAIZ_REPO / "data" / "sitio"
 RAIZ_PUBLIC = RAIZ_REPO / "public"
 RAIZ_JS = RAIZ_REPO / "static" / "js"
 

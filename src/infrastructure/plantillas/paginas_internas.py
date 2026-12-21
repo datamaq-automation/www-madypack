@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Páginas internas del sitio, declaradas en `data/site/pages/<slug>.yaml`.
+"""Páginas internas del sitio, declaradas en `data/sitio/pages/<slug>.yaml`.
 
 Activar una página es agregar su YAML con `publicada: true`: no hace falta tocar código. Todos los
 YAML se validan aunque no estén publicados, así un error de forma aparece antes de publicar. Solo
