@@ -13,6 +13,7 @@ from domain.costeo.value_objects import (
     ElementosDelCosto,
     ProduccionMensual,
     RenglonDeGasto,
+    Ruta,
     ValorVigente,
 )
 
@@ -163,3 +164,11 @@ class ValoresRepository(Protocol):
     def historial(self, clave: str) -> list[ValorVigente]:
         """Todos los valores de la clave, del más viejo al más nuevo. Nunca se borran."""
         ...
+
+
+class RepositorioDeRutasLectura(Protocol):
+    """Lo que necesita el cálculo de rutas: la ruta y el costo de cada etapa."""
+
+    def ruta_vigente(self, nombre: str, fecha: date) -> Ruta | None: ...
+
+    def costo_etapa_vigente(self, etapa: str, fecha: date) -> Decimal | None: ...

@@ -470,8 +470,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     ),
     "sufijo_usecase": frozenset(
         {
-            "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:RepositorioDeRutasLectura",
             "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen",
             "src/application/precios/use_cases/valores_de_lista.py:ConRespaldo",
             "src/application/precios/use_cases/valores_de_lista.py:FuenteDeValores",
@@ -481,12 +479,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     ),
     "execute_usecase": frozenset(
         {
-            "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion sin execute",
-            "src/application/costeo/use_cases/costo_de_combinacion.py:formato_de_combinacion() (función, no clase)",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:RepositorioDeRutasLectura sin execute",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:costo_corte_e1() (función, no clase)",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:costo_de_bolsa_por_ruta() (función, no clase)",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:nombre_ruta_por_defecto() (función, no clase)",
             "src/application/precios/use_cases/lista_intercambio.py:generar_lista() (función, no clase)",
             "src/application/precios/use_cases/lista_intercambio.py:precios_por_codigo() (función, no clase)",
             "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen sin execute",
