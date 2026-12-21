@@ -121,7 +121,7 @@ def mensaje_madypack(
     ]
     html = (
         renderizar(
-            "emails/internal-quote.html.j2",
+            "correos/internal-quote.html.j2",
             {
                 "fecha": fecha,
                 "tipos": _tipos(cot),
@@ -162,7 +162,7 @@ def _mensaje_consulta(
         _fila("Acepta promociones", cot.acepta_promociones),
     ]
     html = (
-        renderizar("emails/internal-inquiry.html.j2", {"fecha": fecha, "filas": filas})
+        renderizar("correos/internal-inquiry.html.j2", {"fecha": fecha, "filas": filas})
         if renderizar is not None
         else ""
     )
@@ -194,7 +194,7 @@ def mensaje_confirmacion(
     ]
     html = (
         renderizar(
-            "emails/customer-confirmation.html.j2",
+            "correos/customer-confirmation.html.j2",
             {
                 "nombre": nombre,
                 "bolsas": _bolsas_para_plantilla(cot),
@@ -241,7 +241,7 @@ def mensaje_whatsapp_consulta(
     nombre = cot.nombre.split(" ")[0][:40]
     html = (
         renderizar(
-            "emails/whatsapp-inquiry.html.j2",
+            "correos/whatsapp-inquiry.html.j2",
             {
                 "nombre": nombre,
                 "whatsapp_url": url_whatsapp(),
