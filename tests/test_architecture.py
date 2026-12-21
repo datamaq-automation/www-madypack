@@ -470,10 +470,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     ),
     "sufijo_usecase": frozenset(
         {
-            "src/application/asistente/use_cases/conversar.py:Conversar",
-            "src/application/asistente/use_cases/conversar.py:Turno",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoCotizacionExterna",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoLead",
             "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion",
             "src/application/costeo/use_cases/ruta_de_combinacion.py:RepositorioDeRutasLectura",
             "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen",
@@ -485,10 +481,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     ),
     "execute_usecase": frozenset(
         {
-            "src/application/asistente/use_cases/conversar.py:Conversar sin execute",
-            "src/application/asistente/use_cases/conversar.py:Turno sin execute",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoCotizacionExterna sin execute",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoLead sin execute",
             "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion sin execute",
             "src/application/costeo/use_cases/costo_de_combinacion.py:formato_de_combinacion() (función, no clase)",
             "src/application/costeo/use_cases/ruta_de_combinacion.py:RepositorioDeRutasLectura sin execute",

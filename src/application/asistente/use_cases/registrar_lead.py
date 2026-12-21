@@ -4,9 +4,16 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 
-from application.asistente.use_cases.conversar import Turno
+from application.asistente.dtos.conversacion import (
+    ResultadoCotizacionExterna as ResultadoCotizacionExterna,
+)
+from application.asistente.dtos.conversacion import (
+    ResultadoLead as ResultadoLead,
+)
+from application.asistente.dtos.conversacion import (
+    Turno,
+)
 from domain.asistente.entities import Conversacion, con_precio, contacto_recibido, resumen
 from domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
 from domain.asistente.value_objects import Slots
@@ -27,24 +34,7 @@ _CAMPOS_CONTACTO = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class ResultadoCotizacionExterna:
-    ok: bool
-    codigo: int = 200
-    id: int | None = None
-    errores: tuple[str, ...] = ()
-
-
 RegistradorCotizacion = Callable[[Mapping[str, str], str], ResultadoCotizacionExterna]
-
-
-@dataclass(frozen=True, slots=True)
-class ResultadoLead:
-    estado_http: int
-    turno: Turno | None = None
-    errores: tuple[str, ...] = ()
-    cotizacion_id: int | None = None
-    resumen_pedido: str = ""
 
 
 def _slots_completos(slots: Slots) -> bool:

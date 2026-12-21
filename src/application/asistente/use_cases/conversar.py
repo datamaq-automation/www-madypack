@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, fields, replace
+from dataclasses import fields, replace
 from typing import Final
 
+from application.asistente.dtos.conversacion import Turno as Turno
 from application.asistente.gateways.dcg import parsear_dcg
 from application.asistente.gateways.ir_grafos import combinar_ranking
 from application.asistente.gateways.ir_vectorial import MotorVectorial
@@ -40,14 +41,7 @@ MAXIMO_MENSAJES: Final = 30
 _CON_FAQ: Final = frozenset({"saludo", "pedido", "confirmacion"})
 
 
-@dataclass(frozen=True, slots=True)
-class Turno:
-    id: str
-    respuesta: Respuesta
-    estado: str
-
-
-class Conversar:
+class ConversarUseCase:
     def __init__(
         self,
         repositorio: ConversacionesRepository,
@@ -99,6 +93,9 @@ class Conversar:
         siguiente = replace(paso.conversacion, mensajes=conversacion.mensajes + 1)
         self._repo.guardar(id_, siguiente, self._reloj.ahora())
         return Turno(id_, paso.respuesta, siguiente.estado)
+
+    def execute(self, id_: str, texto: str) -> Turno | None:
+        return self.mensaje(id_, texto)
 
     def _extraer_slots(self, enmascarado: str, analizado: TextoNormalizado) -> Slots:
         if not self._usar_segmentacion:
@@ -165,3 +162,6 @@ def _fusionar_slots(base: Slots, extra: Slots | None) -> Slots:
     if not base.conflictos and extra.conflictos:
         cambios["conflictos"] = extra.conflictos
     return replace(base, **cambios) if cambios else base
+
+
+Conversar = ConversarUseCase
