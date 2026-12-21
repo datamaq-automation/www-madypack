@@ -226,6 +226,7 @@ def v_estructura_infrastructure() -> list[str]:
         "settings": None,
         "plantillas": None,
         "cli": None,
+        "composicion": None,
     }
     desvios = []
     for p in _src():
@@ -417,15 +418,6 @@ DESVIOS: dict[str, frozenset[str]] = {
     "estructura_adapters": frozenset(),
     "estructura_infrastructure": frozenset(
         {
-            "src/infrastructure/composicion/__init__.py",
-            "src/infrastructure/composicion/asistente.py",
-            "src/infrastructure/composicion/costo_sku.py",
-            "src/infrastructure/composicion/fuente_costo_mas_margen.py",
-            "src/infrastructure/composicion/fuentes_precios.py",
-            "src/infrastructure/composicion/lista_intercambio.py",
-            "src/infrastructure/composicion/precios.py",
-            "src/infrastructure/composicion/registrar_valor_lista.py",
-            "src/infrastructure/composicion/valores_lista.py",
             "src/infrastructure/fastapi/app.py",
             "src/infrastructure/fastapi/constructor_precios.py",
             "src/infrastructure/fastapi/cotizador_asistente.py",
@@ -536,3 +528,61 @@ def test_las_excepciones_no_cuentan_como_gateways(arbol: Path) -> None:
         "class ErrorDeGateway(Exception):\n    pass\n\nclass FuenteXGateway:\n    pass\n",
     )
     assert v_sufijo_gateway() == []
+
+
+def test_no_raw_sql_formatting() -> None:
+    hallazgos = []
+    for p in _src():
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if (
+                isinstance(nodo, ast.Call)
+                and isinstance(nodo.func, ast.Name)
+                and nodo.func.id == "text"
+                and nodo.args
+                and isinstance(nodo.args[0], (ast.JoinedStr, ast.BinOp))
+            ):
+                hallazgos.append(f"{_rel(p)}:{nodo.lineno}")
+    assert not hallazgos, f"SQL dinámico prohibido: {hallazgos}"
+
+
+def test_no_relative_imports() -> None:
+    hallazgos = []
+    for p in _src():
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.ImportFrom) and nodo.level > 0:
+                hallazgos.append(f"{_rel(p)}:{nodo.lineno}")
+    assert not hallazgos, f"imports relativos prohibidos: {hallazgos}"
+
+
+def test_jinja2_solo_en_plantillas() -> None:
+    for p in _src():
+        rel = _rel(p)
+        texto = p.read_text(encoding="utf-8")
+        if not rel.startswith("src/infrastructure/plantillas/"):
+            assert "jinja2" not in _modulos_importados(p), rel
+        assert "Jinja2Templates" not in texto and "TemplateResponse" not in texto, rel
+        assert "<!doctype" not in texto.lower() and "<html" not in texto.lower(), rel
+
+
+def test_no_unstructured_prints() -> None:
+    cli_legados = {
+        "src/infrastructure/composicion/lista_intercambio.py",
+        "src/infrastructure/composicion/registrar_valor_lista.py",
+        "src/infrastructure/mysql/repositories/verificar_mysql.py",
+    }
+    hallazgos = []
+    for p in _src():
+        rel = _rel(p)
+        if rel.startswith("src/infrastructure/cli/") or rel in cli_legados:
+            continue
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if (
+                isinstance(nodo, ast.Call)
+                and isinstance(nodo.func, ast.Name)
+                and nodo.func.id == "print"
+            ):
+                hallazgos.append(f"{rel}:{nodo.lineno}")
+    assert not hallazgos, f"print() en producción: {hallazgos}"

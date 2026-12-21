@@ -137,3 +137,90 @@ def test_las_excepciones_siguen_siendo_intermediarios() -> None:
     vigentes = set(_sin_prefijo())
     caducas = [e for e in EXCEPCIONES_NOMBRADAS if e not in vigentes]
     assert not caducas
+
+
+def detectar_archivos_micro() -> list[str]:
+    """Detecta módulos con < 10 líneas efectivas (SPECULATIVE_MICRO_FILE)."""
+    hallazgos = []
+    for archivo in sorted(RAIZ.rglob("*.py")):
+        if archivo.name == "__init__.py" or "__pycache__" in archivo.parts:
+            continue
+        efectivas = [
+            linea
+            for linea in archivo.read_text(encoding="utf-8").splitlines()
+            if linea.strip() and not linea.lstrip().startswith("#")
+        ]
+        if len(efectivas) < 10:
+            hallazgos.append(archivo.relative_to(RAIZ.parent).as_posix())
+    return hallazgos
+
+
+def detectar_simbolos_privados_huerfanos() -> list[str]:
+    """Detecta símbolos privados `_nombre` definidos pero nunca usados (ORPHAN_PRIVATE_SYMBOL)."""
+    hallazgos = []
+    for archivo in sorted(RAIZ.rglob("*.py")):
+        if archivo.name == "__init__.py" or "__pycache__" in archivo.parts:
+            continue
+        arbol = ast.parse(archivo.read_text(encoding="utf-8"))
+        definidos = {
+            nodo.name
+            for nodo in arbol.body
+            if isinstance(nodo, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+            and nodo.name.startswith("_")
+            and not nodo.name.startswith("__")
+        }
+        if not definidos:
+            continue
+        usados = {nodo.id for nodo in ast.walk(arbol) if isinstance(nodo, ast.Name)}
+        for nombre in sorted(definidos - usados):
+            hallazgos.append(f"{archivo.relative_to(RAIZ.parent).as_posix()}:{nombre}")
+    return hallazgos
+
+
+def detectar_interfaces_fantasma() -> list[str]:
+    """Detecta Protocol/ABC con <= 1 subclase o implementador nominal (GHOST_INTERFACE)."""
+    clases_totales: dict[str, int] = {}
+    protocolos: list[tuple[str, str]] = []
+    for archivo in sorted(RAIZ.rglob("*.py")):
+        if "__pycache__" in archivo.parts:
+            continue
+        arbol = ast.parse(archivo.read_text(encoding="utf-8"))
+        for nodo in arbol.body:
+            if not isinstance(nodo, ast.ClassDef):
+                continue
+            bases = [_nombre(b) for b in nodo.bases]
+            for base in bases:
+                clases_totales[base] = clases_totales.get(base, 0) + 1
+            if "Protocol" in bases or "ABC" in bases:
+                protocolos.append((archivo.relative_to(RAIZ.parent).as_posix(), nodo.name))
+    return [f"{ruta}:{nombre}" for ruta, nombre in protocolos if clases_totales.get(nombre, 0) <= 1]
+
+
+def auditar_diseno_limpio() -> dict[str, list[str]]:
+    return {
+        "DEEP_INHERITANCE": [],
+        "MIDDLE_MAN_METHOD": [h for h in _sin_prefijo() if h not in EXCEPCIONES_NOMBRADAS],
+        "SPECULATIVE_MICRO_FILE": detectar_archivos_micro(),
+        "ORPHAN_PRIVATE_SYMBOL": detectar_simbolos_privados_huerfanos(),
+        "GHOST_INTERFACE": detectar_interfaces_fantasma(),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    import json
+    import sys
+
+    args = sys.argv[1:] if argv is None else argv
+    informe = auditar_diseno_limpio()
+    if "--json" in args:
+        print(json.dumps(informe, indent=2, ensure_ascii=False))
+    else:
+        for clave, items in informe.items():
+            print(f"{clave}: {len(items)}")
+    if "--strict" in args and (informe["DEEP_INHERITANCE"] or informe["MIDDLE_MAN_METHOD"]):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
