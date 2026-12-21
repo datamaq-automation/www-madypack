@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/precios/gateways/parametros_precios.py
 """Sección "precios" del archivo de parámetros: margen y cantidad de referencia.
 
 Los mensajes nombran el parámetro y nunca su valor. `PENDIENTE` se rechaza.
@@ -10,7 +11,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from domain.precios.services import BASE_POR_DEFECTO, BASES_DEL_MARGEN
+from src.domain.precios.services import BASE_POR_DEFECTO, BASES_DEL_MARGEN
 
 MARGEN_MAXIMO = Decimal(10)
 

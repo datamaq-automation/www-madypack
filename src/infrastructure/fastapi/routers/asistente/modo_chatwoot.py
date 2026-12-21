@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/modo_chatwoot.py
 """Modo Chatwoot del asistente (T6a): con bandeja, el sitio no responde por su cuenta."""
 
 from __future__ import annotations
@@ -6,9 +7,8 @@ from __future__ import annotations
 import logging
 
 from fastapi.responses import JSONResponse
-
-from application.asistente.use_cases.conversar import Conversar
-from domain.asistente.ports import CanalChatwoot
+from src.application.asistente.use_cases.conversar import Conversar
+from src.domain.asistente.ports import CanalChatwoot
 
 log = logging.getLogger("asistente")
 

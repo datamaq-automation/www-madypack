@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_asistente_reporte_js.py
 """Reportador de errores del widget (T8d): límite por tipo y sesión, solo campos permitidos.
 
 reporte.js corre con Node, como los demás tests de frontend. Los puntos de enganche del widget

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/costeo/gateways/parametros_yaml.py
 """Carga del archivo YAML de parámetros de costos y márgenes (fuera del repo, nunca versionado).
 
 La ruta sale de la variable de entorno PARAMETROS_COSTOS_RUTA, sin valor por defecto. Falla de forma
@@ -16,12 +17,11 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
-from adapters.costeo.gateways.parametros_combinacion_json import (
+from src.adapters.costeo.gateways.parametros_combinacion_json import (
     ParametrosDeCombinacionJsonGateway,
 )
-from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
-from domain.costeo.value_objects import GrupoDeCosto
+from src.adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
+from src.domain.costeo.value_objects import GrupoDeCosto
 
 VARIABLE_DE_RUTA = "PARAMETROS_COSTOS_RUTA"
 SECCIONES = frozenset(

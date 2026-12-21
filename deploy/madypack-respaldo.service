@@ -20,7 +20,7 @@ Type=oneshot
 User=madypack
 Group=madypack
 WorkingDirectory=/opt/apache/madypack/current
-Environment=PYTHONPATH=/opt/apache/madypack/current/src
+Environment=PYTHONPATH=/opt/apache/madypack/current
 # Solo para que el programa sepa dónde está la base (RUTA_BASE_DATOS). Mismo archivo que madypack.service.
 EnvironmentFile=/etc/madypack/produccion.env
 # Carpeta del export y grupo que lee el hub: mismos valores que el export diario (ver deploy/LEEME.md).
@@ -28,7 +28,7 @@ EnvironmentFile=/etc/madypack/produccion.env
 Environment=EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes
 Environment=EXPORT_COTIZACIONES_GRUPO=madypack-exportes
 SupplementaryGroups=madypack-exportes
-ExecStart=/opt/apache/madypack/venv/bin/python -m infrastructure.operacion.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados
+ExecStart=/opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados
 # Endurecimiento, igual que el servicio de staging (ProtectSystem=full; strict quedó sin probar).
 NoNewPrivileges=true
 ProtectHome=true
@@ -38,7 +38,7 @@ ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
 # Solo si el respaldo terminó bien (ExecStart con código 0): escribe la hora UTC del último respaldo para mady-hub.
-# Si el respaldo o el cifrado fallan, no corre y el archivo queda viejo (ver docs/estado-respaldo.md).
-ExecStartPost=/opt/apache/madypack/venv/bin/python -m infrastructure.operacion.estado_respaldo
+# Si el respaldo o el cifrado fallan, no corre y el archivo queda viejo (ver docs/referencia/estado-respaldo.md).
+ExecStartPost=/opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.estado_respaldo
 # Los respaldos tienen datos personales: nadie más que el usuario madypack los lee.
 UMask=0077

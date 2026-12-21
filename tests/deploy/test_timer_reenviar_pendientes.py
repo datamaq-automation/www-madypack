@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_timer_reenviar_pendientes.py
 """Unidades de reenvío de mails pendientes (#179). Son borradores en deploy/: no se instalan acá."""
 
 from __future__ import annotations
@@ -21,15 +22,13 @@ def _claves(ruta: Path) -> dict[str, str]:
 
 def test_el_servicio_reenvia_con_confirmar_y_el_modulo_existe() -> None:
     claves = _claves(SERVICIO)
-    assert claves["ExecStart"].endswith(
-        "-m infrastructure.operacion.reenviar_pendientes --confirmar"
-    )
+    assert claves["ExecStart"].endswith("-m src.infrastructure.cli.reenviar_pendientes --confirmar")
     assert "EnvironmentFile" in claves
     assert (
         Path(__file__).resolve().parents[2]
         / "src"
         / "infrastructure"
-        / "operacion"
+        / "cli"
         / "reenviar_pendientes.py"
     ).exists()
 

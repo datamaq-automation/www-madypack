@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/settings/config.py
 """Configuración por variables de entorno. Ver .env.example."""
 
 from __future__ import annotations
 
 import ipaddress
+import os
+from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -11,8 +14,7 @@ from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-from domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
+from src.domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
 
 # src/infrastructure/settings/config.py -> raíz del repo
 RAIZ_REPO = Path(__file__).resolve().parents[3]
@@ -41,7 +43,8 @@ class Ajustes(BaseSettings):
     tiempo_minimo_ms: int = Field(default=3000, ge=0)
     idempotencia_ventana_seg: int = Field(default=600, ge=1)
     # Plazo de retención de los datos personales de las cotizaciones, en meses (SPEC 14; el dueño
-    # confirmó 12 el 26/11/2026). Se fija en cada fila al guardarla. Ver docs/retencion-plazos.md.
+    # confirmó 12 el 26/11/2026). Se fija en cada fila al guardarla.
+    # Ver docs/referencia/retencion-plazos.md.
     retencion_cotizaciones_meses: int = Field(default=12, ge=1)
     # Asistente «Cotizá online» (SPEC 20). Se monta automáticamente con ES_WHATSAPP=false.
     limite_conversaciones_hora: int = Field(default=10, ge=1)
@@ -111,7 +114,7 @@ class Ajustes(BaseSettings):
     @field_validator("proxies_confiables")
     @classmethod
     def _proxies_validos(cls, valor: str) -> str:
-        from infrastructure.fastapi.ip_cliente import parsear_redes
+        from src.infrastructure.fastapi.dependencies.ip_cliente import parsear_redes
 
         try:
             parsear_redes(valor)
@@ -243,3 +246,13 @@ def cargar_ajustes(archivo_env: Path | None = None) -> Ajustes:
     """Lee el entorno y, si existe, .env (o el archivo indicado)."""
     ruta = RUTA_ENV / ".env" if archivo_env is None else archivo_env
     return Ajustes(_env_file=ruta)  # type: ignore[call-arg]
+
+
+def entorno_actual() -> Mapping[str, str]:
+    """Acceso centralizado al mapa de variables de entorno del proceso."""
+    return os.environ
+
+
+def leer_variable_entorno(nombre: str, por_defecto: str | None = None) -> str | None:
+    """Lee una variable de entorno puntual desde el módulo central de configuración."""
+    return os.environ.get(nombre, por_defecto)

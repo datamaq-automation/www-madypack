@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/presupuestos/value_objects.py
 """Objetos de valor del presupuesto: dinero, estado del presupuesto y vigencia."""
 
 from __future__ import annotations
@@ -8,7 +9,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 
-from domain.presupuestos.exceptions import (
+from src.domain.presupuestos.exceptions import (
     MezclaDeIva,
     TransicionInvalida,
 )

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/cotizaciones/use_cases/reenviar_pendientes.py
 """Reenvío de mails pendientes o fallidos. Usa el mismo reclamo que el envío de la petición, así
 que un reenvío y una petición (o dos reenvíos) no mandan el mismo mail dos veces.
 
@@ -8,34 +9,23 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import timedelta
 
-from application.cotizaciones.mappers.mensajes import (
+from src.application.cotizaciones.dtos.cotizacion import Resumen as Resumen
+from src.application.cotizaciones.mappers.confirmacion import confirmacion_permitida
+from src.application.cotizaciones.mappers.mensajes import (
     RenderizadorPlantilla,
     mensaje_al_cliente,
     mensaje_madypack,
 )
-from application.cotizaciones.use_cases.envio_mails import confirmacion_permitida
-from domain.catalogo.ports import RelojGateway
-from domain.cotizaciones.entities import Registro, TipoEnvio
-from domain.cotizaciones.exceptions import ErrorDeEnvio
-from domain.cotizaciones.ports import CorreoGateway
-from domain.cotizaciones.repositories import CotizacionesRepository
+from src.domain.compartido.ports import RelojGateway
+from src.domain.cotizaciones.entities import Registro, TipoEnvio
+from src.domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
 
 log = logging.getLogger("cotizaciones.reenvio")
 
 LEASE = timedelta(minutes=5)
-
-
-@dataclass(frozen=True, slots=True)
-class Resumen:
-    confirmado: bool
-    pendientes_mail: int
-    pendientes_confirmacion: int
-    enviados: int = 0
-    fallidos: int = 0
-    omitidos: int = 0  # otro proceso ya lo tenía reclamado
 
 
 class ReenviarPendientesUseCase:

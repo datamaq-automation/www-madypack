@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_asistente_accesibilidad.py
 """Accesibilidad del panel y del formulario de contacto de MadyBot (#350, tarea 2).
 
 WCAG 2.2 AA: diálogo con nombre (4.1.2), Escape y foco de vuelta (2.1.1, 2.4.3), etiquetas
@@ -11,7 +12,7 @@ import re
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-PLANTILLA = (RAIZ / "templates/site/sections/assistant.html.j2").read_text(encoding="utf-8")
+PLANTILLA = (RAIZ / "templates/sitio/sections/assistant.html.j2").read_text(encoding="utf-8")
 ASISTENTE_JS = (RAIZ / "static/js/asistente/asistente.js").read_text(encoding="utf-8")
 CONTACTO_JS = (RAIZ / "static/js/asistente/contacto.js").read_text(encoding="utf-8")
 

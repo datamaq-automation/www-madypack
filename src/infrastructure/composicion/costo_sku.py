@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/composicion/costo_sku.py
 """Costo por SKU y por descartable a partir de los costos cargados. Sin dato, es None (pendiente).
 
 Un SKU de bolsa cuesta su base (papel, medida, gramaje) más lo que su variante lleva:
@@ -13,13 +14,13 @@ from dataclasses import dataclass
 from decimal import Decimal
 from itertools import product
 
-from domain.catalogo.value_objects import Catalogo
-from domain.costeo.services import costo_de_variante
-from domain.precios.services import (
+from src.domain.compartido.value_objects import Catalogo
+from src.domain.costeo.services import costo_de_variante
+from src.domain.precios.services import (
     gramaje_de_combinacion,
     sku_de_combinacion,
 )
-from domain.precios.value_objects import (
+from src.domain.precios.value_objects import (
     MARGEN_MAXIMO,
     MARGEN_MINIMO,
     ParametrosDeMargen,

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_cta_modos.py
 """Portada según el modo del CTA (#124): réplica unificada, solo cambia el botón flotante."""
 
 from __future__ import annotations
@@ -68,7 +69,7 @@ def test_original_tiene_whatsapp_flotante_y_filtro_tiene_asistente(tmp_path: Pat
     assert "mp-wa-float" not in filtro
     assert 'id="mp-asistente"' in filtro and 'data-habilitado="true"' in filtro
     assert "assets/js/asistente/asistente.js" in filtro and "assets/css/asistente.css" in filtro
-    assert "mp-asistente" not in (RAIZ / "static" / "css" / "estilos.css").read_text()
+    assert "mp-asistente" not in (RAIZ / "static" / "css" / "inicio.css").read_text()
 
 
 @pytest.mark.parametrize("modo", ["original", "filtro"])

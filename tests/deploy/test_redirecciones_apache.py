@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_redirecciones_apache.py
 """Las reglas de Apache del ejemplo tienen que dar los códigos del mapa de dominio.
 
 El ejemplo (`deploy/redirecciones-apache.conf.ejemplo`) es para un VirtualHost. En ese contexto
@@ -17,15 +18,14 @@ import re
 from pathlib import Path
 
 import pytest
-
-from domain.cotizaciones.value_objects import (
+from src.domain.cotizaciones.value_objects import (
     EXTENSIONES_410,
     PREFIJOS_410,
     REDIRECCIONES_301,
     RUTAS_410,
     Redireccion,
 )
-from infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.settings.config import RAIZ_REPO
 
 EJEMPLO = RAIZ_REPO / "deploy" / "redirecciones-apache.conf.ejemplo"
 FRONTEND = RAIZ_REPO / "public"
@@ -96,7 +96,7 @@ def test_las_rutas_410_del_dominio_dan_410(ruta: str) -> None:
 _DIVERGENCIAS: dict[str, str] = {
     "/productos/servicio-de-confeccion-de-bolsas-de-papel/": (
         "el dominio (23/10) manda a /#cotizar; "
-        "el ejemplo y docs/redirecciones.md (26/10) a /#catalogo"
+        "el ejemplo y docs/referencia/redirecciones.md (26/10) a /#catalogo"
     ),
 }
 

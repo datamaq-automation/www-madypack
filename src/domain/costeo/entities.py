@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/costeo/entities.py
 """Entidades del costeo: fuentes vacías, políticas de capacidad, sistemas de costo y vigencias."""
 
 from __future__ import annotations
@@ -9,9 +10,9 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from domain.costeo.exceptions import ValorNoAplicable
-from domain.costeo.repositories import CapacidadNormalRepository, SistemaCostoRepository
-from domain.costeo.value_objects import (
+from src.domain.costeo.exceptions import ValorNoAplicable
+from src.domain.costeo.ports import CapacidadNormalRepository, SistemaCostoRepository
+from src.domain.costeo.value_objects import (
     _PRODUCCION,
     _VARIABLES,
     Alcance,

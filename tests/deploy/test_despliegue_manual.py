@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_despliegue_manual.py
 """Flujo completo del primer despliegue manual, con los scripts reales:
 empaquetar.sh -> desplegar-staging.sh -> ssh simulado -> wrapper-ssh.sh -> instalar.sh
 -> release activo.

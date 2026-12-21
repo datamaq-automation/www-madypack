@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_verificar_instalador.py
 """scripts/verificar-instalador.sh: el instalador del servidor debe ser el de deploy/ del commit.
 
 Cada prueba arma un repo git temporal con deploy/instalar.sh y una copia del verificador: no toca

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- GENERADO desde templates/site/pages/home.html.j2: no editar -->
+<!-- GENERADO desde templates/sitio/pages/home.html.j2: no editar -->
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
@@ -165,9 +165,10 @@
       imagesrcset="assets/img/hero-bolsas-560.webp 560w, assets/img/hero-bolsas-1024.webp 1024w"
       imagesizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 40vw, 532px">
 
-<!-- Estilos: assets/css/tokens.css + estilos.css (cambiar ?v= cada vez que se edite el CSS, para que los navegadores tomen la versión nueva) -->
+<!-- Estilos: assets/css/tokens.css + inicio.css + componentes.css -->
 <link rel="stylesheet" href="assets/css/tokens.css?v=__VERSION__">
-<link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">
+<link rel="stylesheet" href="assets/css/inicio.css?v=__VERSION__">
+<link rel="stylesheet" href="assets/css/componentes.css?v=__VERSION__">
 <!-- mp-cta:filtro -->
 <link rel="stylesheet" href="assets/css/asistente.css?v=__VERSION__">
 <!-- /mp-cta -->
@@ -480,7 +481,7 @@
             <span class="mp-field__error" id="mp-celular-error"></span>
           </div>
           <!-- Pedido: una línea por cada tipo de bolsa. La primera sirve de molde para "Agregar otro tipo de bolsa".
-               Las opciones salen de data/catalog.yaml. -->
+               Las opciones salen de data/catalogo.yaml. -->
           <fieldset class="mp-order mp-field--full" aria-describedby="mp-order-help">
             <legend class="mp-order__legend">Tu pedido</legend>
             <p class="mp-field__help" id="mp-order-help">Sumá una línea por cada tipo de bolsa. Pedido mínimo: 1.000 unidades en total. Medidas en cm: ancho x fuelle x largo.</p>
@@ -747,7 +748,7 @@
 </section>
 
 
-<!-- Límites del pedido para el formulario: salen de data/catalog.yaml -->
+<!-- Límites del pedido para el formulario: salen de data/catalogo.yaml -->
 <script type="application/json" id="config">{"cantidad_minima":1000,"max_bolsas":10}</script>
 </body>
 </html>

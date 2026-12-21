@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_lastmod_paginas.py
 """LASTMOD del paquete cubre las páginas internas publicadas: su lastmod llega al sitemap."""
 
 from __future__ import annotations
@@ -8,8 +9,8 @@ import subprocess
 import tarfile
 from pathlib import Path
 
-from domain.cotizaciones.value_objects import HEADER_NOINDEX, META_NOINDEX
-from infrastructure.operacion.indexacion import generar
+from src.domain.cotizaciones.value_objects import HEADER_NOINDEX, META_NOINDEX
+from src.infrastructure.cli.indexacion import generar
 
 RAIZ = Path(__file__).resolve().parents[2]
 ENV_GIT = {
@@ -40,7 +41,8 @@ def _repo_minimo(repo: Path) -> None:
     (repo / "scripts").mkdir(parents=True)
     shutil.copy(RAIZ / "scripts" / "empaquetar.sh", repo / "scripts" / "empaquetar.sh")
     (repo / "static" / "css").mkdir(parents=True)
-    (repo / "static" / "css" / "estilos.css").write_text("/* css */\n", encoding="utf-8")
+    (repo / "static" / "css" / "inicio.css").write_text("/* css */\n", encoding="utf-8")
+    (repo / "static" / "css" / "componentes.css").write_text("/* css */\n", encoding="utf-8")
     (repo / "static" / "js" / "asistente").mkdir(parents=True)
     (repo / "static" / "js" / "asistente" / "asistente.js").write_text("// js\n", encoding="utf-8")
     (repo / "deploy").mkdir()

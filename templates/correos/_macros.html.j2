@@ -1,0 +1,32 @@
+{% import "correos/_tokens.j2" as t -%}
+{% macro tabla_datos(filas) -%}
+<table style="width:100%;border-collapse:collapse;font-size:14px;">
+  {%- for etiqueta, valor in filas -%}
+  <tr><th style="text-align:left;padding:8px;border:1px solid {{ t.color_border_table }};background:{{ t.color_bg_secondary }};">{{ etiqueta }}</th><td style="padding:8px;border:1px solid {{ t.color_border_table }};">{{ valor }}</td></tr>
+  {%- endfor -%}
+</table>
+{%- endmacro %}
+
+{% macro tabla_pedido(bolsas, total_numero) -%}
+<table style="width:100%;border-collapse:collapse;font-size:14px;margin:0 0 16px;">
+  <tr>
+    {%- for titulo in ("#", "Papel", "Manija", "Medida", "Logo", "Cantidad") -%}
+    <th style="text-align:left;background:{{ t.color_bg_secondary }};padding:8px;border:1px solid {{ t.color_border_table }};">{{ titulo }}</th>
+    {%- endfor -%}
+  </tr>
+  {%- for bolsa in bolsas -%}
+  <tr>
+    <td style="padding:8px;border:1px solid {{ t.color_border_table }};">{{ bolsa.indice }}</td>
+    <td style="padding:8px;border:1px solid {{ t.color_border_table }};">{{ bolsa.papel }}</td>
+    <td style="padding:8px;border:1px solid {{ t.color_border_table }};">{{ bolsa.manija }}</td>
+    <td style="padding:8px;border:1px solid {{ t.color_border_table }};">{{ bolsa.medida }}</td>
+    <td style="padding:8px;border:1px solid {{ t.color_border_table }};">{{ bolsa.logo }}</td>
+    <td style="text-align:right;white-space:nowrap;padding:8px;border:1px solid {{ t.color_border_table }};">{{ bolsa.cantidad }}</td>
+  </tr>
+  {%- endfor -%}
+  <tr>
+    <td colspan="5" style="text-align:right;font-weight:bold;padding:8px;border:1px solid {{ t.color_border_table }};">Total</td>
+    <td style="text-align:right;font-weight:bold;white-space:nowrap;padding:8px;border:1px solid {{ t.color_border_table }};">{{ total_numero }}</td>
+  </tr>
+</table>
+{%- endmacro %}

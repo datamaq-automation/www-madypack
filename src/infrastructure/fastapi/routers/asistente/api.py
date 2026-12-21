@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/api.py
 """API del asistente (SPEC 20, §4): crear una conversación y mandarle mensajes. Solo JSON.
 
     POST /api/asistente/conversaciones                → {ok, id, estado, respuesta}
@@ -23,30 +24,29 @@ from typing import Annotated
 from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
-
-from adapters.asistente.controllers.estados_bot import (
+from src.adapters.asistente.controllers.estados_bot import (
     EstadoCompartidoBotController,
     EstadosBotMemoriaController,
 )
-from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT
-from application.asistente.gateways.espectro import extraer_mfcc
-from application.asistente.gateways.hmm import ClasificadorHMM
-from application.asistente.use_cases.conversar import Conversar, Turno
-from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
-from domain.asistente.ports import CanalChatwoot, ResponderAgentBot
-from domain.asistente.value_objects import Respuesta, SenalAudio
-from infrastructure.fastapi.routers.asistente.agent_bot import (
+from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT
+from src.application.asistente.use_cases.conversar import Conversar, Turno
+from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
+from src.domain.asistente.ports import CanalChatwoot, ResponderAgentBot
+from src.domain.asistente.services.espectro import extraer_mfcc
+from src.domain.asistente.services.hmm import ClasificadorHMM
+from src.domain.asistente.value_objects import Respuesta, SenalAudio
+from src.infrastructure.fastapi.routers.asistente.agent_bot import (
     PoliticaWhatsApp,
     registrar_agent_bot_si_hay,
 )
-from infrastructure.fastapi.routers.asistente.chatwoot_rutas import (
+from src.infrastructure.fastapi.routers.asistente.chatwoot_rutas import (
     NotificadorWs,
     registrar_rutas_chatwoot,
 )
-from infrastructure.fastapi.routers.asistente.contacto import registrar_ruta_contacto
-from infrastructure.fastapi.routers.asistente.errores_widget import registrar_ruta_errores
-from infrastructure.fastapi.routers.asistente.metricas import registrar_metricas
-from infrastructure.fastapi.routers.asistente.modo_chatwoot import (
+from src.infrastructure.fastapi.routers.asistente.contacto import registrar_ruta_contacto
+from src.infrastructure.fastapi.routers.asistente.errores_widget import registrar_ruta_errores
+from src.infrastructure.fastapi.routers.asistente.metricas import registrar_metricas
+from src.infrastructure.fastapi.routers.asistente.modo_chatwoot import (
     inicio_chatwoot,
     mensaje_chatwoot,
     respuesta_sin_bot,

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/precios/gateways/productos_xubio.py
 """Lectura de productos por GET /API/1.1/ProductoVentaBean (ProductosRepository).
 
 La réplica devuelve arreglo (desvío, #149) y no filtra: el código se filtra en cliente.
@@ -13,7 +14,7 @@ import urllib.request
 from collections.abc import Callable
 from typing import Any
 
-from domain.precios.value_objects import Producto
+from src.domain.precios.value_objects import Producto
 
 RUTA = "/API/1.1/ProductoVentaBean"
 

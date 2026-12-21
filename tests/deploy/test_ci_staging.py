@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_ci_staging.py
 """CD manual a staging desde GitHub Actions (aprobado por el dueño, 14/12/2026).
 
 Reglas que se verifican sobre los YAML de .github/workflows/ (sin tocar GitHub ni un servidor):

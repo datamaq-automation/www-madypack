@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_paginas_internas.py
 """Páginas internas: se generan solo si están publicadas, con su canónica y datos estructurados."""
 
 from __future__ import annotations
@@ -10,11 +11,10 @@ from typing import Any
 
 import pytest
 import yaml
-
-from infrastructure.cli import generar_sitio
-from infrastructure.plantillas import paginas_internas as pi
-from infrastructure.plantillas import sitio
-from infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.cli import generar_sitio
+from src.infrastructure.plantillas import paginas_internas as pi
+from src.infrastructure.plantillas import sitio
+from src.infrastructure.settings.config import RAIZ_REPO
 
 RAIZ_JS = RAIZ_REPO / "static" / "js"
 URL_INICIO = "https://madypack.com.ar/"
@@ -203,7 +203,9 @@ def test_la_portada_con_enlaces_muestra_la_seccion_y_sin_enlaces_no() -> None:
 
 def test_el_css_de_los_enlaces_usa_solo_tokens_existentes() -> None:
     """La sección de enlaces no tiene colores propios: solo variables que ya están en tokens.css."""
-    css = (RAIZ_JS.parent / "css" / "estilos.css").read_text(encoding="utf-8")
+    css = (RAIZ_JS.parent / "css" / "inicio.css").read_text(encoding="utf-8") + (
+        RAIZ_JS.parent / "css" / "componentes.css"
+    ).read_text(encoding="utf-8")
     tokens = (RAIZ_JS.parent / "css" / "tokens.css").read_text(encoding="utf-8")
     bloques = re.findall(r"\.mp-page-(?:links|intro)[^{]*\{[^}]*\}", css)
     assert len(bloques) >= 5

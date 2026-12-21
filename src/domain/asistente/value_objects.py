@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/value_objects.py
 """Objetos de valor del asistente: medidas, texto, léxico, slots y respuestas del diálogo."""
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
 
-from domain.catalogo.value_objects import Catalogo
+from src.domain.compartido.value_objects import Catalogo
 
 ESTADOS: Final = ("saludo", "pedido", "confirmacion", "precio", "contacto", "cierre", "derivada")
 

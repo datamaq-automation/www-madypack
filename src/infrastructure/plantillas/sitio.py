@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/plantillas/sitio.py
 """Definición de páginas estáticas del sitio y archivos mantenidos a mano en `public/`."""
 
 from __future__ import annotations
@@ -12,13 +13,12 @@ from typing import Any
 
 import yaml
 from markupsafe import Markup
+from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
+from src.domain.compartido.value_objects import Catalogo
+from src.infrastructure.plantillas.entorno import RAIZ_PLANTILLAS, renderizar
+from src.infrastructure.settings.config import RAIZ_REPO
 
-from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from domain.catalogo.value_objects import Catalogo
-from infrastructure.plantillas.entorno import RAIZ_PLANTILLAS, renderizar
-from infrastructure.settings.config import RAIZ_REPO
-
-RAIZ_CONTENIDO = RAIZ_REPO / "data" / "site"
+RAIZ_CONTENIDO = RAIZ_REPO / "data" / "sitio"
 RAIZ_PUBLIC = RAIZ_REPO / "public"
 RAIZ_JS = RAIZ_REPO / "static" / "js"
 
@@ -145,9 +145,9 @@ def mapa_de_modulos_js(raiz_js: Path = RAIZ_JS) -> Markup:
 
 
 PAGINAS: tuple[Pagina, ...] = (
-    Pagina("site/pages/home.html.j2", RAIZ_PUBLIC / "index.html", cargar_datos_inicio),
+    Pagina("sitio/pages/home.html.j2", RAIZ_PUBLIC / "index.html", cargar_datos_inicio),
     Pagina(
-        "site/pages/privacy-policy.html.j2",
+        "sitio/pages/privacy-policy.html.j2",
         RAIZ_PUBLIC / "politica-de-privacidad.html",
         cargar_datos_politica,
     ),

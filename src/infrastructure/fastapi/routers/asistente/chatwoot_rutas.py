@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/chatwoot_rutas.py
 """Integración con Chatwoot del router del asistente: webhook de la bandeja y avisos al widget por
 WebSocket (T9a: el aviso al widget sigue el atajo de WS; el polling lee la base compartida)."""
 
@@ -12,9 +13,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
-
-from adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
-from domain.asistente.ports import CanalChatwoot
+from src.adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
+from src.domain.asistente.ports import CanalChatwoot
 
 log = logging.getLogger("asistente.api")
 

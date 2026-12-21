@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/mysql/repositories/repositorio_valores_memoria.py
 """Adaptador en memoria del ValoresRepository: para pruebas y ensayos. No persiste nada.
 
 El adaptador MySQL (siguiente PR) cumple el mismo puerto y pasa las mismas pruebas de contrato.
@@ -8,8 +9,8 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from domain.costeo.services import cerrar_vigente, validar_cambio
-from domain.costeo.value_objects import ValorVigente
+from src.domain.costeo.services import cerrar_vigente, validar_cambio
+from src.domain.costeo.value_objects import ValorVigente
 
 
 class RepositorioDeValoresEnMemoria:

@@ -1,16 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/cotizaciones/use_cases/estimar_valor.py
 """Caso de uso: estimar el valor de una conversión por canal (SPEC 09)."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from domain.cotizaciones.ports import EstrategiaValor, FuentePreciosGateway
-from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
-
-
-class CanalSinEstrategia(LookupError):
-    """No hay estrategia registrada para ese canal."""
+from src.domain.cotizaciones.exceptions import CanalSinEstrategia
+from src.domain.cotizaciones.ports import EstrategiaValor, FuentePreciosGateway
+from src.domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 
 
 class EstimarValorConversionUseCase:

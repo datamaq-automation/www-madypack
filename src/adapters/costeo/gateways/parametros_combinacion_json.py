@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/costeo/gateways/parametros_combinacion_json.py
 """Adaptador de ParametrosCombinacionRepository: la sección "catalogo" del archivo de parámetros.
 
 Es el mismo archivo que lee `ParametrosJsonGateway`, fuera del repo. Los costos de manija y

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/gateways/chatwoot_http.py
 """Adaptador HTTP para la Public Client API de Chatwoot y verificación de webhooks."""
 
 from __future__ import annotations
@@ -11,8 +12,8 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
-from domain.asistente.ports import EstadoChatwoot
+from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
+from src.domain.asistente.ports import EstadoChatwoot
 
 log = logging.getLogger("asistente.chatwoot")
 Transporte = Callable[[urllib.request.Request, float], tuple[int, bytes]]

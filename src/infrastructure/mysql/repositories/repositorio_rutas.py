@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/mysql/repositories/repositorio_rutas.py
 """Rutas y costos por etapa como datos con vigencia, sobre el repositorio de valores.
 
 Una ruta es un valor con clave «ruta/<nombre>» y contenido JSON. Un costo por etapa es un valor con
@@ -13,8 +14,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from domain.costeo.repositories import ValoresRepository
-from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
+from src.domain.costeo.ports import ValoresRepository
+from src.domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 
 
 def _ruta_a_json(ruta: Ruta) -> str:

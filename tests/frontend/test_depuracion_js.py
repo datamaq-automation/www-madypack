@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_depuracion_js.py
 """Depuración controlada (medicion/depuracion.js): sin datos personales y nada en uso normal.
 
 - depuracion.js se ejecuta con Node (copiado a una carpeta temporal) con datos sintéticos.

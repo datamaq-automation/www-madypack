@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/cotizaciones/gateways/correo/smtp.py
 """Correo por SMTP. Solo se usa si MAIL_HABILITADO=true. Nunca loguea contenido ni direcciones."""
 
 from __future__ import annotations
@@ -10,8 +11,8 @@ from collections.abc import Callable
 from email.message import EmailMessage
 from typing import Any
 
-from domain.cotizaciones.entities import Mensaje
-from domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.domain.cotizaciones.entities import Mensaje
+from src.domain.cotizaciones.exceptions import ErrorDeEnvio
 
 
 class CorreoSmtpGateway:

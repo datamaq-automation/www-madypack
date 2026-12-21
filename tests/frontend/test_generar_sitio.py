@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_generar_sitio.py
 """Pruebas unitarias para `infrastructure.plantillas` y `cli.generar_sitio`."""
 
 from __future__ import annotations
@@ -6,10 +7,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from src.infrastructure.cli import generar_sitio as cli
+from src.infrastructure.plantillas import entorno, sitio
 
-from infrastructure.cli import generar_sitio as cli
-from infrastructure.plantillas import entorno, sitio
-from tests.catalogo.vigente import CATALOGO
+from tests.unit.catalogo.vigente import CATALOGO
 
 HOME_MINIMO = """\
 meta:
@@ -61,9 +62,9 @@ def test_pagina_y_generar_todas(tmp_path: Path) -> None:
 
 def test_base_html_j2_existe_y_es_valida() -> None:
     html = entorno.renderizar(
-        "site/base.html.j2",
+        "sitio/base.html.j2",
         {
-            "plantilla_origen": "site/base.html.j2",
+            "plantilla_origen": "sitio/base.html.j2",
             "meta": {
                 "title": "Título de prueba | MadyPack",
                 "description": "Descripción de prueba.",
@@ -75,7 +76,7 @@ def test_base_html_j2_existe_y_es_valida() -> None:
         globales=sitio.globales_del_sitio(),
     )
     assert "<!DOCTYPE html>" in html
-    assert "<!-- GENERADO desde templates/site/base.html.j2: no editar -->" in html
+    assert "<!-- GENERADO desde templates/sitio/base.html.j2: no editar -->" in html
     assert '<main id="contenido"' in html
     assert '<footer class="mp-footer">' in html
 

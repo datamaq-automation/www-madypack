@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/test_architecture.py
 """Validador de la plantilla de 4 círculos (docs/arquitectura/plan-reestructuracion-4-circulos.md).
 
 Cada regla devuelve sus desvíos actuales. La lista declarada de cada regla (DESVIOS) solo puede
@@ -26,27 +27,11 @@ SRC = RAIZ / "src"
 TESTS = RAIZ / "tests"
 
 
-EXCEPCIONES: tuple[str, ...] = (
-    "src/infrastructure/operacion/",  # scripts programados: se quedan como están
-    "src/application/asistente/gateways/cfg.py",  # los 14 módulos de cálculo: deuda declarada
-    "src/application/asistente/gateways/dcg.py",
-    "src/application/asistente/gateways/espectro.py",
-    "src/application/asistente/gateways/habla.py",
-    "src/application/asistente/gateways/hmm.py",
-    "src/application/asistente/gateways/ir_booleano.py",
-    "src/application/asistente/gateways/ir_grafos.py",
-    "src/application/asistente/gateways/ir_vectorial.py",
-    "src/application/asistente/gateways/morfologia.py",
-    "src/application/asistente/gateways/ngrams.py",
-    "src/application/asistente/gateways/pcfg_evaluacion.py",
-    "src/application/asistente/gateways/segmentacion.py",
-    "src/application/asistente/gateways/sintesis.py",
-    "src/application/asistente/gateways/traza.py",
-)
+EXCEPCIONES: tuple[str, ...] = ()
 
 
 CARPETAS_DOMINIO = frozenset(
-    {"entities", "value_objects", "services", "repositories", "ports", "events", "exceptions"}
+    {"entities", "value_objects", "services", "ports", "events", "exceptions"}
 )
 
 
@@ -55,7 +40,6 @@ PLANTILLA_DOMINIO = frozenset(
         "entities.py",
         "value_objects.py",
         "services.py",
-        "repositories.py",
         "events.py",
         "exceptions.py",
         "ports.py",
@@ -66,7 +50,7 @@ PLANTILLA_DOMINIO = frozenset(
 SUBCARPETAS_APPLICATION = frozenset({"use_cases", "dtos", "mappers"})
 
 
-SUBCARPETAS_ADAPTERS = frozenset({"controllers", "presenters", "gateways", "view_models"})
+SUBCARPETAS_ADAPTERS = frozenset({"controllers", "presenters", "gateways"})
 
 
 RAICES_SRC = frozenset({"domain", "application", "adapters", "infrastructure"})
@@ -75,7 +59,7 @@ RAICES_SRC = frozenset({"domain", "application", "adapters", "infrastructure"})
 ARCHIVOS_RAIZ_SRC = frozenset({"main.py", "__init__.py"})
 
 
-CARPETAS_TESTS = frozenset({"unit", "integration", "e2e", "frontend", "deploy"})
+CARPETAS_TESTS = frozenset({"unit", "integration", "e2e", "docs", "scripts", "frontend", "deploy"})
 
 
 ARCHIVOS_RAIZ_TESTS = frozenset({"__init__.py", "conftest.py", "test_architecture.py"})
@@ -137,9 +121,9 @@ def _modulos_importados(ruta: Path) -> set[str]:
     mods: set[str] = set()
     for nodo in ast.walk(arbol):
         if isinstance(nodo, ast.Import):
-            mods.update(a.name for a in nodo.names)
+            mods.update(a.name.removeprefix("src.") for a in nodo.names)
         elif isinstance(nodo, ast.ImportFrom) and nodo.module and nodo.level == 0:
-            mods.add(nodo.module)
+            mods.add(nodo.module.removeprefix("src."))
     return mods
 
 
@@ -200,7 +184,7 @@ def v_estructura_application() -> list[str]:
 
 
 def v_estructura_adapters() -> list[str]:
-    """adapters/<contexto>/ solo tiene controllers, presenters, gateways y view_models."""
+    """adapters/<contexto>/ solo tiene controllers, presenters y gateways."""
     desvios = []
     for p in _src():
         partes = _partes(p)
@@ -222,12 +206,15 @@ def v_estructura_adapters() -> list[str]:
 def v_estructura_infrastructure() -> list[str]:
     """infrastructure: fastapi/{routers,dependencies}, {sqlite,mysql}/{models,repositories}."""
     permitidos_por_carpeta = {
-        "fastapi": frozenset({"routers", "dependencies.py", "dependencies", "__init__.py"}),
+        "fastapi": frozenset(
+            {"app.py", "routers", "dependencies.py", "dependencies", "__init__.py"}
+        ),
         "sqlite": frozenset({"models", "repositories", "__init__.py"}),
         "mysql": frozenset({"models", "repositories", "__init__.py"}),
         "settings": None,
         "plantillas": None,
         "cli": None,
+        "composicion": None,
     }
     desvios = []
     for p in _src():
@@ -283,7 +270,7 @@ def v_direccion_dependencias() -> list[str]:
                     raiz == "domain"
                     and contexto is not None
                     and len(mod.split(".")) > 1
-                    and mod.split(".")[1] not in (contexto, "catalogo")
+                    and mod.split(".")[1] not in (contexto, "compartido")
                 )
                 if mal or cruza:
                     desvios.append(f"{_rel(p)}:{mod}")
@@ -411,115 +398,15 @@ REGLAS: dict[str, Callable[[], list[str]]] = {
 DESVIOS: dict[str, frozenset[str]] = {
     "raiz_src": frozenset(),
     "estructura_domain": frozenset(),
-    "estructura_application": frozenset(
-        {
-            "src/application/asistente/gateways/__init__.py",
-        }
-    ),
+    "estructura_application": frozenset(),
     "estructura_adapters": frozenset(),
-    "estructura_infrastructure": frozenset(
-        {
-            "src/infrastructure/composicion/__init__.py",
-            "src/infrastructure/composicion/asistente.py",
-            "src/infrastructure/composicion/costo_sku.py",
-            "src/infrastructure/composicion/fuente_costo_mas_margen.py",
-            "src/infrastructure/composicion/fuentes_precios.py",
-            "src/infrastructure/composicion/lista_intercambio.py",
-            "src/infrastructure/composicion/precios.py",
-            "src/infrastructure/composicion/registrar_valor_lista.py",
-            "src/infrastructure/composicion/valores_lista.py",
-            "src/infrastructure/fastapi/app.py",
-            "src/infrastructure/fastapi/constructor_precios.py",
-            "src/infrastructure/fastapi/cotizador_asistente.py",
-            "src/infrastructure/fastapi/despachador.py",
-            "src/infrastructure/fastapi/endurecimiento.py",
-            "src/infrastructure/fastapi/ip_cliente.py",
-            "src/infrastructure/sqlite/asistente.py",
-            "src/infrastructure/sqlite/chatwoot.py",
-            "src/infrastructure/sqlite/esquema.py",
-            "src/infrastructure/sqlite/sqlite.py",
-            "src/infrastructure/sqlite/utiles.py",
-        }
-    ),
+    "estructura_infrastructure": frozenset(),
     "init_vacio": frozenset(),
     "frameworks": frozenset(),
     "direccion_dependencias": frozenset(),
-    "estructura_tests": frozenset(
-        {
-            "tests/adapters/",
-            "tests/api/",
-            "tests/application/",
-            "tests/arquitectura/",
-            "tests/asistente/",
-            "tests/catalogo/",
-            "tests/composicion/",
-            "tests/concurrencia/",
-            "tests/domain/",
-            "tests/estricto.py",
-            "tests/infrastructure/",
-            "tests/presupuestador/",
-            "tests/remuneraciones/",
-            "tests/test_aislamiento.py",
-            "tests/test_config.py",
-            "tests/test_estricto.py",
-            "tests/test_licencias.py",
-            "tests/test_parametros_no_versionados.py",
-            "tests/test_umbral_cobertura.py",
-            "tests/tools/",
-            "tests/widget/",
-        }
-    ),
-    "sufijo_usecase": frozenset(
-        {
-            "src/application/asistente/use_cases/conversar.py:Conversar",
-            "src/application/asistente/use_cases/conversar.py:Turno",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoCotizacionExterna",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoLead",
-            "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:RepositorioDeRutasLectura",
-            "src/application/cotizaciones/use_cases/reenviar_pendientes.py:Resumen",
-            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Entrada",
-            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Politica",
-            "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen",
-            "src/application/precios/use_cases/valores_de_lista.py:ConRespaldo",
-            "src/application/precios/use_cases/valores_de_lista.py:FuenteDeValores",
-            "src/application/precios/use_cases/valores_de_lista.py:MargenDeLista",
-            "src/application/precios/use_cases/valores_de_lista.py:ValoresDeLista",
-        }
-    ),
-    "execute_usecase": frozenset(
-        {
-            "src/application/asistente/use_cases/conversar.py:Conversar sin execute",
-            "src/application/asistente/use_cases/conversar.py:Turno sin execute",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoCotizacionExterna sin execute",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoLead sin execute",
-            "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion sin execute",
-            "src/application/costeo/use_cases/costo_de_combinacion.py:formato_de_combinacion() (función, no clase)",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:RepositorioDeRutasLectura sin execute",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:costo_corte_e1() (función, no clase)",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:costo_de_bolsa_por_ruta() (función, no clase)",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:nombre_ruta_por_defecto() (función, no clase)",
-            "src/application/cotizaciones/use_cases/envio_mails.py:confirmacion_permitida() (función, no clase)",
-            "src/application/cotizaciones/use_cases/estimar_valor.py:CanalSinEstrategia sin execute",
-            "src/application/cotizaciones/use_cases/reenviar_pendientes.py:Resumen sin execute",
-            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Entrada sin execute",
-            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Politica sin execute",
-            "src/application/precios/use_cases/lista_intercambio.py:generar_lista() (función, no clase)",
-            "src/application/precios/use_cases/lista_intercambio.py:precios_por_codigo() (función, no clase)",
-            "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:ConRespaldo sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:FuenteDeValores sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:MargenDeLista sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:ValorDeListaInvalido sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:ValoresDeLista sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:bases_del_catalogo() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:clave_base() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:claves_de_lista() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:leer_valores_de_lista() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:validar_contenido() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:version_de_valores() (función, no clase)",
-        }
-    ),
+    "estructura_tests": frozenset(),
+    "sufijo_usecase": frozenset(),
+    "execute_usecase": frozenset(),
     "sufijo_dto": frozenset(),
     "sufijo_mapper": frozenset(),
     "sufijo_controller": frozenset(),
@@ -582,11 +469,11 @@ def test_detecta_frameworks_fuera_de_infra_y_gateways(arbol: Path) -> None:
 def test_detecta_dependencia_hacia_afuera_y_entre_contextos(arbol: Path) -> None:
     _escribir(arbol, "src/domain/cotizaciones/services.py", "from application.x import y\n")
     _escribir(arbol, "src/domain/cotizaciones/entities.py", "from domain.costeo import z\n")
-    _escribir(arbol, "src/domain/catalogo/vo.py", "from domain.cotizaciones import w\n")
+    _escribir(arbol, "src/domain/compartido/vo.py", "from domain.cotizaciones import w\n")
     _escribir(arbol, "src/application/a/use_cases/u.py", "from adapters.x import q\n")
     assert v_direccion_dependencias() == [
         "src/application/a/use_cases/u.py:adapters.x",
-        "src/domain/catalogo/vo.py:domain.cotizaciones",
+        "src/domain/compartido/vo.py:domain.cotizaciones",
         "src/domain/cotizaciones/entities.py:domain.costeo",
         "src/domain/cotizaciones/services.py:application.x",
     ]
@@ -611,3 +498,81 @@ def test_las_excepciones_no_cuentan_como_gateways(arbol: Path) -> None:
         "class ErrorDeGateway(Exception):\n    pass\n\nclass FuenteXGateway:\n    pass\n",
     )
     assert v_sufijo_gateway() == []
+
+
+def test_no_raw_sql_formatting() -> None:
+    hallazgos = []
+    for p in _src():
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if (
+                isinstance(nodo, ast.Call)
+                and isinstance(nodo.func, ast.Name)
+                and nodo.func.id == "text"
+                and nodo.args
+                and isinstance(nodo.args[0], (ast.JoinedStr, ast.BinOp))
+            ):
+                hallazgos.append(f"{_rel(p)}:{nodo.lineno}")
+    assert not hallazgos, f"SQL dinámico prohibido: {hallazgos}"
+
+
+def test_no_relative_imports() -> None:
+    hallazgos = []
+    for p in _src():
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.ImportFrom) and nodo.level > 0:
+                hallazgos.append(f"{_rel(p)}:{nodo.lineno}")
+    assert not hallazgos, f"imports relativos prohibidos: {hallazgos}"
+
+
+def test_jinja2_solo_en_plantillas() -> None:
+    for p in _src():
+        rel = _rel(p)
+        texto = p.read_text(encoding="utf-8")
+        if not rel.startswith("src/infrastructure/plantillas/"):
+            assert "jinja2" not in _modulos_importados(p), rel
+        assert "Jinja2Templates" not in texto and "TemplateResponse" not in texto, rel
+        assert "<!doctype" not in texto.lower() and "<html" not in texto.lower(), rel
+
+
+def test_no_unstructured_prints() -> None:
+    hallazgos = []
+    for p in _src():
+        rel = _rel(p)
+        if rel.startswith("src/infrastructure/cli/"):
+            continue
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if (
+                isinstance(nodo, ast.Call)
+                and isinstance(nodo.func, ast.Name)
+                and nodo.func.id == "print"
+            ):
+                hallazgos.append(f"{rel}:{nodo.lineno}")
+    assert not hallazgos, f"print() en producción: {hallazgos}"
+
+
+def test_no_os_environ_direct_access() -> None:
+    hallazgos = []
+    for p in _src():
+        rel = _rel(p)
+        if rel == "src/infrastructure/settings/config.py":
+            continue
+        texto = p.read_text(encoding="utf-8")
+        if "os.environ" in texto or "os.getenv" in texto:
+            hallazgos.append(rel)
+    assert not hallazgos, f"acceso directo a os.environ/os.getenv: {hallazgos}"
+
+
+def test_relative_path_headers() -> None:
+    faltantes = []
+    for base in (SRC, TESTS):
+        for p in _py(base):
+            if p.name == "__init__.py":
+                continue
+            rel = _rel(p)
+            cabecera = "\n".join(p.read_text(encoding="utf-8").splitlines()[:5])
+            if rel not in cabecera:
+                faltantes.append(rel)
+    assert not faltantes, f"archivos sin cabecera de ruta relativa: {faltantes}"

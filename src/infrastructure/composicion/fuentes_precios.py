@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/composicion/fuentes_precios.py
 """Elige la fuente de precios desde el entorno (SPEC 09, 11 y 12).
 
 Variable: MADYPACK_FUENTE_PRECIOS. Sin valor rige `sin_precios`.
@@ -12,32 +13,32 @@ Reglas:
 - `resumen` informa qué fuente está activa y cuántas combinaciones tienen precio. No muestra costos
   ni márgenes.
 
-Para agregar una fuente: ver docs/composicion.md.
+Para agregar una fuente: ver docs/referencia/composicion.md.
 """
 
 from __future__ import annotations
 
 import ipaddress
 import logging
-import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from adapters.costeo.gateways.parametros_yaml import (
+from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
+from src.adapters.costeo.gateways.parametros_yaml import (
     ParametrosInvalidos,
     ruta_desde_entorno,
 )
-from adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
-from adapters.cotizaciones.gateways.precios.precios_xubio import (
+from src.adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
+from src.adapters.cotizaciones.gateways.precios.precios_xubio import (
     ClienteXubioHttpGateway,
     PreciosXubioGateway,
 )
-from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
-from domain.catalogo.value_objects import Cantidad, Catalogo
-from domain.cotizaciones.ports import FuentePreciosGateway
-from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
+from src.adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
+from src.domain.compartido.value_objects import Cantidad, Catalogo
+from src.domain.cotizaciones.ports import FuentePreciosGateway
+from src.infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
+from src.infrastructure.settings.config import entorno_actual
 
 log = logging.getLogger("composicion")
 
@@ -156,7 +157,7 @@ class Fuente:
 
 def elegir(entorno: Mapping[str, str] | None = None, catalogo: Catalogo | None = None) -> Fuente:
     """Fuente de precios según el entorno. Lanza ConfiguracionInvalida si el nombre no sirve."""
-    env: Mapping[str, str] = os.environ if entorno is None else entorno
+    env: Mapping[str, str] = entorno_actual() if entorno is None else entorno
     catalogo = catalogo or YamlCatalogoGateway().cargar()
     solicitada = (env.get(VARIABLE) or POR_DEFECTO).strip()
     if solicitada in RESERVADAS:

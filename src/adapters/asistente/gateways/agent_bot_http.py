@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/gateways/agent_bot_http.py
 """Application API de Chatwoot para responder como Agent Bot (T6b)."""
 
 from __future__ import annotations
@@ -7,7 +8,7 @@ import json
 import logging
 import urllib.request
 
-from adapters.asistente.gateways.chatwoot_http import (
+from src.adapters.asistente.gateways.chatwoot_http import (
     CABECERAS_BASE,
     Transporte,
     _transporte_urllib,

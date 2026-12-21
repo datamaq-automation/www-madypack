@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Verifica que `public/index.html` coincida byte a byte con su plantilla en `templates/site/`."""
+# tests/frontend/test_inicio_sincronizado.py
+"""Verifica que `public/index.html` coincida byte a byte con su plantilla en `templates/sitio/`."""
 
 from __future__ import annotations
 
-from infrastructure.cli import generar_sitio as cli
-from infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
+from src.infrastructure.cli import generar_sitio as cli
+from src.infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
 
 
 def test_index_html_esta_sincronizado_byte_a_byte() -> None:

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_escrituras_fuera_de_publico.py
 """Regresión: ninguna escritura por defecto del backend cae en la raíz pública que define deploy/.
 
 La raíz pública es el DocumentRoot del vhost de ejemplo (…/current/public). El backend no debe
@@ -11,9 +12,8 @@ import re
 from pathlib import Path
 
 import pytest
-
-from infrastructure.operacion import exportar_cotizaciones, respaldar_base
-from infrastructure.settings.config import RAIZ_REPO, Ajustes
+from src.infrastructure.cli import exportar_cotizaciones, respaldar_base
+from src.infrastructure.settings.config import RAIZ_REPO, Ajustes
 
 VHOST = RAIZ_REPO / "deploy" / "vhost-staging.conf.ejemplo"
 STAGING_ENV = RAIZ_REPO / "deploy" / "staging.env.ejemplo"

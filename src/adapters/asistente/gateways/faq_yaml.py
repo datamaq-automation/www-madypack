@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/gateways/faq_yaml.py
 """Carga el contenido del asistente desde YAML (SPEC 20, T8): preguntas frecuentes y textos."""
 
 from __future__ import annotations
@@ -7,11 +8,10 @@ from pathlib import Path
 from typing import Any, Final
 
 import yaml
+from src.domain.asistente.services.dialogo import UMBRAL_POR_DEFECTO, IndiceFaq
+from src.domain.asistente.value_objects import PreguntaFrecuente
 
-from domain.asistente.services import UMBRAL_POR_DEFECTO, IndiceFaq
-from domain.asistente.value_objects import PreguntaFrecuente
-
-CONTENIDO: Final = Path(__file__).resolve().parents[4] / "data" / "assistant"
+CONTENIDO: Final = Path(__file__).resolve().parents[4] / "data" / "asistente"
 RUTA_POR_DEFECTO: Final = CONTENIDO / "faq.yaml"
 RUTA_TEXTOS: Final = CONTENIDO / "texts.yaml"
 

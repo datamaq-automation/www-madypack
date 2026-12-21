@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<!-- GENERADO desde templates/{{ plantilla_origen }}: no editar -->
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- ===================== SEO ===================== -->
+<title>{{ meta.title }}</title>
+<meta name="description" content="{{ meta.description }}">
+<link rel="canonical" href="{{ meta.url }}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="MadyPack · Cooperativa de trabajo">
+<meta name="geo.region" content="AR-B">
+<meta name="geo.placename" content="Garín, Buenos Aires">
+
+<!-- Al compartir en WhatsApp, Facebook, LinkedIn, X -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="MadyPack">
+<meta property="og:url" content="{{ meta.url }}">
+<meta property="og:title" content="{{ meta.og_title }}">
+<meta property="og:description" content="{{ meta.og_description }}">
+<meta property="og:image" content="https://madypack.com.ar/assets/img/og-madypack.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bolsas de papel kraft marrón y kraft blanco de MadyPack junto al logo de la marca">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Íconos y color de la barra del navegador -->
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a253c" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+
+<!-- Datos estructurados: ayudan a Google a mostrar la ficha del negocio -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  "@id": "https://madypack.com.ar/#negocio",
+  "name": "MadyPack",
+  "legalName": "Cooperativa de Trabajo Madygraf Ltda.",
+  "taxID": "33-71465177-9",
+  "description": "Fábrica cooperativa de bolsas de papel kraft marrón y kraft blanco, con y sin manija, personalizadas con logo.",
+  "url": "https://madypack.com.ar/",
+  "logo": "https://madypack.com.ar/icon-512.png",
+  "image": "https://madypack.com.ar/assets/img/og-madypack.jpg",
+  "email": "atencionalcliente@madypack.com.ar",
+  "telephone": "+54 9 11 2579-4649",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Ruta Panamericana km 36,7",
+    "addressLocality": "Garín",
+    "addressRegion": "Buenos Aires",
+    "postalCode": "B1623",
+    "addressCountry": "AR"
+  },
+  "areaServed": { "@type": "Country", "name": "Argentina" },
+  "paymentAccepted": "Transferencia, efectivo",
+  "makesOffer": [
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Bolsa de papel kraft blanco con manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Bolsa de papel kraft marrón con manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Bolsa de papel kraft blanco sin manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Bolsa de papel kraft marrón sin manija" } },
+    { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Bolsa de papel personalizada con logo" } }
+  ]
+}
+</script>
+
+{% from "sitio/components/faq.html.j2" import faq_jsonld -%}
+{% if preguntas | default([]) %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+{% for item in preguntas %}{{ faq_jsonld(item) }}{% if not loop.last %},{% endif %}
+{% endfor %}  ]
+}
+</script>
+{% endif %}
+{% block datos_estructurados %}{% endblock %}
+
+<!-- Aplica el tema guardado antes de pintar (evita el parpadeo claro→oscuro) -->
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('madypack-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
+
+<!-- =====================================================================
+     MEDICIÓN (Google Analytics 4 y píxel de Meta)
+     Los IDs no están en esta página: se configuran en instalar.env (MADY_GA4 y
+     MADY_META_PIXEL) y se inyectan al instalar cada release. Ver assets/js/medicion-config.js.
+     ===================================================================== -->
+<!-- Import map: medicion.js importa ./consentimiento.js sin versión; el mapa lo lleva a la versión del commit
+     para que el navegador no reuse una copia vieja (la caché del borde dura 4 horas). -->
+<script type="importmap">{{ mapa_modulos_js() }}</script>
+<script src="assets/js/medicion-config.js?v=__VERSION__"></script>
+<!-- Formulario: clave pública de la verificación anti-robots (Cloudflare Turnstile), inyectada al instalar -->
+<script src="assets/js/formulario-config.js?v=__VERSION__"></script>
+<script type="module" src="assets/js/medicion/medicion.js?v=__VERSION__"></script>
+<script type="module" src="assets/js/sitio/tema.js?v=__VERSION__"></script>
+<script type="module" src="assets/js/sitio/menu.js?v=__VERSION__"></script>
+<script type="module" src="assets/js/opiniones/opiniones.js?v=__VERSION__"></script>
+<script type="module" src="assets/js/cotizacion/arranque.js?v=__VERSION__"></script>
+<!-- mp-cta:filtro -->
+<script type="module" src="assets/js/asistente/asistente.js?v=__VERSION__"></script>
+<!-- /mp-cta -->
+
+<!-- Tipografía Inter alojada en el propio sitio (sin pedir nada a Google Fonts) -->
+<link rel="preload" href="assets/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/hero-bolsas-1024.webp" as="image" type="image/webp"
+      imagesrcset="assets/img/hero-bolsas-560.webp 560w, assets/img/hero-bolsas-1024.webp 1024w"
+      imagesizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 40vw, 532px">
+
+<!-- Estilos: assets/css/tokens.css + inicio.css + componentes.css -->
+<link rel="stylesheet" href="assets/css/tokens.css?v=__VERSION__">
+<link rel="stylesheet" href="assets/css/inicio.css?v=__VERSION__">
+<link rel="stylesheet" href="assets/css/componentes.css?v=__VERSION__">
+<!-- mp-cta:filtro -->
+<link rel="stylesheet" href="assets/css/asistente.css?v=__VERSION__">
+<!-- /mp-cta -->
+</head>
+
+<body>
+<a class="mp-skip" href="#contenido">Saltar al contenido</a>
+
+<!-- ============================== HEADER ============================== -->
+<header class="mp-header">
+  <a class="mp-header__logo" href="#inicio">
+    <img class="mp-only-light" src="assets/icons/logo.svg" width="128" height="32" alt="MadyPack, bolsas sustentables. Ir al inicio">
+    <img class="mp-only-dark" src="assets/icons/logo-dark.svg" width="128" height="32" alt="MadyPack, bolsas sustentables. Ir al inicio">
+  </a>
+
+  <!-- Switch de modo y hamburguesa: en mobile quedan siempre visibles a la derecha del header -->
+  <div class="mp-header__actions">
+    <button class="mp-theme-toggle" type="button" aria-pressed="false" aria-label="Modo oscuro">
+      <span class="mp-theme-toggle__sun" aria-hidden="true">
+        <img class="mp-only-light" src="assets/icons/sun.svg" width="20" height="20" alt="">
+        <img class="mp-only-dark" src="assets/icons/sun-dark.svg" width="20" height="20" alt="">
+      </span>
+      <span class="mp-theme-toggle__knob" aria-hidden="true">
+        <img class="mp-knob mp-only-light" src="assets/icons/knob.svg" width="14" height="14" alt="">
+        <img class="mp-knob mp-only-dark" src="assets/icons/knob-dark.svg" width="14" height="14" alt="">
+      </span>
+    </button>
+    <button class="mp-menu-btn" type="button" aria-expanded="false" aria-controls="mp-nav" aria-label="Menú"><span></span></button>
+  </div>
+
+  <nav class="mp-nav" id="mp-nav" aria-label="Principal">
+    <a class="mp-nav__link" href="#catalogo">Productos</a>
+    <a class="mp-nav__link mp-nav__link--why" href="#por-que">Por qué MadyPack</a>
+    <a class="mp-nav__link" href="#contacto">Contacto</a>
+  </nav>
+</header>
+
+<main id="contenido" tabindex="-1">
+
+{% block contenido %}{% endblock %}<!-- ============================== FOOTER ============================== -->
+<footer class="mp-footer">
+  <p>© 2026 MADYPACK · Cooperativa de trabajo · Garín, Buenos Aires</p>
+  <p class="mp-footer__links"><a href="politica-de-privacidad.html">Política de privacidad</a><span class="js-consent-open-wrap" hidden> · <button class="mp-footer__btn js-consent-open" type="button">Configurar cookies</button></span></p>
+</footer>
+
+<!-- mp-cta:original -->
+<!-- Botón flotante de WhatsApp (visible en toda la página) -->
+<aside aria-label="Contacto rápido">
+  <a class="mp-wa-float js-whatsapp" href="https://api.whatsapp.com/send/?phone=541125794649&amp;text=%C2%A1Hola%21%20Estoy%20en%20su%20web%20y%20quiero%20hacerles%20una%20consulta%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F&amp;type=phone_number&amp;app_absent=0&amp;utm_source=web" target="_blank" rel="noopener">
+    <img src="assets/icons/icon-whatsapp-btn.svg" width="28" height="28" alt="">
+    <span class="mp-sr-only">Consultar por WhatsApp (se abre en una pestaña nueva)</span>
+  </a>
+</aside>
+<!-- /mp-cta -->
+
+<!-- Aviso de cookies: solo aparece si hay IDs de medición cargados arriba -->
+<section class="mp-consent-banner" id="mp-consent" aria-labelledby="mp-consent-title" hidden>
+  <h2 class="mp-consent-banner__title" id="mp-consent-title">Cookies</h2>
+  <p class="mp-consent-banner__text">Usamos cookies de Google y Meta para medir las visitas y mejorar nuestros anuncios. Podés aceptarlas o rechazarlas: el sitio funciona igual. <a href="politica-de-privacidad.html#cookies">Más información sobre cookies</a>.</p>
+  <div class="mp-consent-banner__actions">
+    <button class="mp-btn mp-btn--primary js-consent" type="button" data-consent="no">Rechazar</button>
+    <button class="mp-btn mp-btn--primary js-consent" type="button" data-consent="si">Aceptar</button>
+  </div>
+</section>
+
+
+{% block scripts %}{% endblock %}</body>
+</html>

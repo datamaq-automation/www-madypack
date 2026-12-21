@@ -34,7 +34,7 @@ if [ "$modo" != "solo-pytest" ]; then
     # Solo fallan los avisos de severidad warning o error. Los de nivel info y style cambian entre
     # versiones de shellcheck (GitHub trae una más nueva que la local): un aviso nuevo no debe romper
     # el CI sin motivo de seguridad. Los avisos reales siguen rompiendo el CI.
-    shellcheck -x -S warning run.sh scripts/ci.sh scripts/lib/venv.sh scripts/lib/estricto.sh scripts/cuerpo-release.sh scripts/commits-directos.sh scripts/publicacion/respaldo.sh scripts/publicacion/transferir-issues.sh scripts/publicacion/reescribir.sh scripts/publicacion/verificar-reescritura.sh scripts/release.sh scripts/lib/coherencia-cta.sh scripts/auditoria.sh scripts/pre-merge.sh .githooks/pre-push scripts/regenerar-requisitos.sh scripts/desplegar-staging.sh scripts/desplegar-produccion.sh scripts/verificar-instalador.sh scripts/verificar-sitio.sh deploy/instalar.sh deploy/wrapper-ssh.sh
+    git ls-files -z '*.sh' '.githooks/*' | xargs -0 shellcheck -x -S warning
   else
     echo "== shellcheck"
     omitir_paso shellcheck "no está instalado" || exit 1
@@ -70,13 +70,26 @@ if [ "$modo" != "solo-lint" ]; then
 fi
 
 if [ "$modo" != "solo-pytest" ]; then
-  echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/frontend-lint.md)"
+  echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/guias/frontend-lint.md)"
   if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/scripts/node/node_modules/.bin/eslint" ]; then
     (cd "$RAIZ" && scripts/node/node_modules/.bin/eslint -c scripts/node/eslint.config.mjs static/js)
     echo "== eslint (JS embebido en public/*.html, modos original y filtro)"
     (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$PY" -m tools.lint_html_inline)
   else
-    omitir_paso eslint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/frontend-lint.md)" || exit 1
+    omitir_paso eslint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/guias/frontend-lint.md)" || exit 1
+  fi
+  echo "== node --test (pruebas unitarias JS)"
+  if command -v node >/dev/null 2>&1; then
+    shopt -s nullglob
+    pruebas_js=(tests/frontend/js/*.test.mjs)
+    shopt -u nullglob
+    if [ "${#pruebas_js[@]}" -gt 0 ]; then
+      (cd "$RAIZ" && node --test "${pruebas_js[@]}")
+    else
+      echo "Sin archivos *.test.mjs en tests/frontend/js/; se omite node --test."
+    fi
+  else
+    omitir_paso "node --test" "falta Node 20+" || exit 1
   fi
   # HTML: htmlhint sobre lo que se publica en cada modo del CTA (#240, ítem 2). Bloquea: lo resuelve
   # tools.lint_html_modos con el mismo awk de instalar.sh, así que no ve los dos modos mezclados.
@@ -84,7 +97,7 @@ if [ "$modo" != "solo-pytest" ]; then
   if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/scripts/node/node_modules/.bin/htmlhint" ]; then
     (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$PY" -m tools.lint_html_modos)
   else
-    omitir_paso htmlhint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/frontend-lint.md)" || exit 1
+    omitir_paso htmlhint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/guias/frontend-lint.md)" || exit 1
   fi
   echo "== peso de la portada (informe, sin topes ni falla; #247)"
   (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$PY" -m tools.peso_portada)

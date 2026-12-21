@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/cotizaciones/use_cases/envio_mails.py
 """Envío de los mails de una cotización: el aviso a MadyPack y la confirmación al cliente.
 
 Lo usa RegistrarCotizacionUseCase en el despachador (fuera de la respuesta, #179) y no conoce HTTP.
@@ -10,22 +11,24 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import TYPE_CHECKING, Literal
 
-from application.cotizaciones.mappers.mensajes import (
+from src.application.cotizaciones.mappers.confirmacion import (
+    confirmacion_permitida,
+)
+from src.application.cotizaciones.mappers.mensajes import (
     RenderizadorPlantilla,
     mensaje_al_cliente,
     mensaje_madypack,
 )
-from domain.catalogo.ports import RelojGateway
-from domain.cotizaciones.entities import Mensaje, Registro
-from domain.cotizaciones.exceptions import ErrorDeEnvio
-from domain.cotizaciones.ports import CorreoGateway
-from domain.cotizaciones.repositories import CotizacionesRepository
+from src.domain.compartido.ports import RelojGateway
+from src.domain.cotizaciones.entities import Mensaje, Registro
+from src.domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
 
 if TYPE_CHECKING:
-    from application.cotizaciones.use_cases.registrar_cotizacion import Politica
+    from src.application.cotizaciones.use_cases.registrar_cotizacion import Politica
 
 log = logging.getLogger("cotizaciones")
 
@@ -35,20 +38,6 @@ LEASE_ENVIO = timedelta(minutes=5)
 # pendiente. La espera se lee al construir el objeto, así las pruebas la pueden anular.
 INTENTOS_MAIL = 2
 ESPERA_REINTENTO_SEG = 2.0
-
-
-# Tope de confirmaciones al visitante por dirección de correo y por día. Las cotizaciones de más
-# igual se guardan y MadyPack recibe su mail; solo se omite el mail de confirmación.
-LIMITE_CONFIRMACIONES_POR_DIA = 3
-VENTANA_CONFIRMACIONES = timedelta(hours=24)
-
-
-def confirmacion_permitida(repo: CotizacionesRepository, email: str, ahora: datetime) -> bool:
-    """True si esa dirección todavía no alcanzó el tope de confirmaciones de las últimas 24 h.
-    Cuenta cotizaciones (incluida la actual), no mails enviados: así el tope también frena a quien
-    manda muchas cotizaciones con la misma dirección."""
-    recientes = repo.contar_cotizaciones_de(email, ahora - VENTANA_CONFIRMACIONES)
-    return recientes <= LIMITE_CONFIRMACIONES_POR_DIA
 
 
 class EnviadorDeMailsUseCase:

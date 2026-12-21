@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/costeo/gateways/tiradas_csv.py
 """Lector de tiradas desde un CSV local con permisos 0600 (fuera del repo).
 
 Faltan encabezados: rechaza el archivo entero. Una fila mala se cuenta por motivo y sigue.
@@ -13,7 +14,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from domain.costeo.value_objects import InformeDeCalidad, RegistroTirada
+from src.domain.costeo.value_objects import InformeDeCalidad, RegistroTirada
 
 ENCABEZADOS = (
     "periodo",

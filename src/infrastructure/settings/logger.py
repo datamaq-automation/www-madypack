@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/settings/logger.py
 """Configuración centralizada de logging a partir de `Ajustes`."""
 
 from __future__ import annotations

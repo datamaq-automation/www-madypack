@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_vhost_staging_redirecciones.py
 """El vhost de staging incluye las redirecciones de WordPress, igual que producción.
 
 Sin el Include, staging responde 503 a los .php y pone la consulta de los anuncios tras el ancla.

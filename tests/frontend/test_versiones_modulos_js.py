@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_versiones_modulos_js.py
 """Todo import relativo de static/js resuelve a un módulo con ?v=__VERSION__ en el import map.
 
 Staging (316e888): asistente.js se cargaba con ?v=<commit>, pero los módulos que importa iban sin
@@ -14,8 +15,7 @@ import re
 from pathlib import Path
 
 import pytest
-
-from infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
+from src.infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
 
 RAIZ = Path(__file__).resolve().parents[2]
 RAIZ_JS = RAIZ / "static" / "js"

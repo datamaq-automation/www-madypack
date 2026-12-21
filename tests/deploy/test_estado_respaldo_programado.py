@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_estado_respaldo_programado.py
 """El estado del último respaldo (ExecStartPost de madypack-respaldo) tiene que ser coherente.
 No se prueba systemd: se prueba que la unidad de respaldo llama al módulo con el mismo intérprete y
 entorno, con la misma carpeta y grupo que el export, y que el LEEME lo documenta."""
@@ -7,14 +8,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import infrastructure.operacion.estado_respaldo as estado
+import src.infrastructure.cli.estado_respaldo as estado
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 DEPLOY = RAIZ_REPO / "deploy"
 RESPALDO = DEPLOY / "madypack-respaldo.service"
 EXPORT = DEPLOY / "madypack-export-cotizaciones.service"
 LEEME = DEPLOY / "LEEME.md"
-CONTRATO = RAIZ_REPO / "docs" / "estado-respaldo.md"
+CONTRATO = RAIZ_REPO / "docs" / "referencia" / "estado-respaldo.md"
 
 
 def _claves(archivo: Path) -> dict[str, list[str]]:
@@ -35,7 +36,7 @@ def test_el_estado_se_escribe_despues_del_respaldo_con_el_mismo_interprete() -> 
     # El mismo intérprete del venv de producción que el respaldo.
     assert inicio.split(" -m ")[0] == estado_post.split(" -m ")[0]
     assert estado_post == (
-        "/opt/apache/madypack/venv/bin/python -m infrastructure.operacion.estado_respaldo"
+        "/opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.estado_respaldo"
     )
     assert respaldo["EnvironmentFile"] == ["/etc/madypack/produccion.env"]
 

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_export_programado.py
 """El export diario de cotizaciones (deploy/madypack-export-cotizaciones.*) tiene que ser coherente.
 No se prueba systemd, que no está en CI: se prueba que lo que dicen los archivos coincide con el
 código y con la unidad de respaldo, que ya corre en el mismo servidor con la misma cuenta."""
@@ -12,7 +13,7 @@ DEPLOY = RAIZ_REPO / "deploy"
 SERVICIO = DEPLOY / "madypack-export-cotizaciones.service"
 TEMPORIZADOR = DEPLOY / "madypack-export-cotizaciones.timer"
 RESPALDO = DEPLOY / "madypack-respaldo.service"
-MODULO = RAIZ_REPO / "src" / "infrastructure" / "operacion" / "exportar_cotizaciones.py"
+MODULO = RAIZ_REPO / "src" / "infrastructure" / "cli" / "exportar_cotizaciones.py"
 LEEME = DEPLOY / "LEEME.md"
 
 
@@ -34,7 +35,7 @@ def test_la_unidad_corre_el_export_con_la_cuenta_madypack_y_el_dia_anterior() ->
     assert servicio["Group"] == ["madypack"]
     assert servicio["ExecStart"] == [
         "/opt/apache/madypack/venv/bin/python "
-        "-m infrastructure.operacion.exportar_cotizaciones --ayer"
+        "-m src.infrastructure.cli.exportar_cotizaciones --ayer"
     ]
     # Mismo entorno que el respaldo: misma base, mismo intérprete y mismo directorio de trabajo.
     respaldo = _claves(RESPALDO)

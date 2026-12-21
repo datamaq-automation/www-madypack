@@ -19,7 +19,8 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-mypy_path = ["src", "scripts"]
+explicit_package_bases = true
+mypy_path = [".", "scripts"]
 files = ["src", "tests"]
 cache_dir = "tmp/mypy_cache"
 
@@ -29,13 +30,13 @@ module = "yaml"
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-pythonpath = ["src", "scripts"]
+pythonpath = [".", "scripts"]
 testpaths = ["tests"]
 cache_dir = "tmp/pytest_cache"
 
 [tool.coverage.run]
 data_file = "tmp/.coverage"
-source = ["src/infrastructure/fastapi", "src/infrastructure/settings", "src/infrastructure/operacion", "src/infrastructure/plantillas", "src/infrastructure/cli", "src/adapters/catalogo", "src/domain/cotizaciones", "src/application/cotizaciones", "src/adapters/cotizaciones"]
+source = ["src/infrastructure/fastapi", "src/infrastructure/settings", "src/infrastructure/cli", "src/infrastructure/plantillas", "src/infrastructure/cli", "src/adapters/catalogo", "src/domain/cotizaciones", "src/application/cotizaciones", "src/adapters/cotizaciones"]
 branch = true
 
 [tool.coverage.report]

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/asistente/use_cases/conversar.py
 """Caso de uso del asistente (SPEC 20): recibe un mensaje y devuelve la respuesta.
 
 Analiza el texto (normalización, léxico, gramática e intención), avanza la máquina de estados,
@@ -11,18 +12,14 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, fields, replace
+from dataclasses import fields, replace
 from typing import Final
 
-from application.asistente.gateways.dcg import parsear_dcg
-from application.asistente.gateways.ir_grafos import combinar_ranking
-from application.asistente.gateways.ir_vectorial import MotorVectorial
-from application.asistente.gateways.ngrams import ClasificadorNGrams
-from application.asistente.gateways.segmentacion import segmentar_oraciones
-from domain.asistente.entities import Conversacion, Paso
-from domain.asistente.ports import CotizadorDePedido
-from domain.asistente.repositories import ConversacionesRepository
-from domain.asistente.services import (
+from src.application.asistente.dtos.conversacion import Turno as Turno
+from src.domain.asistente.entities import Conversacion, Paso
+from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
+from src.domain.asistente.services.dcg import parsear_dcg
+from src.domain.asistente.services.dialogo import (
     IndiceFaq,
     Lexico,
     clasificar,
@@ -32,23 +29,20 @@ from domain.asistente.services import (
     normalizar,
     responder,
 )
-from domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
-from domain.catalogo.ports import RelojGateway
-from domain.catalogo.value_objects import Catalogo
+from src.domain.asistente.services.ir_grafos import combinar_ranking
+from src.domain.asistente.services.ir_vectorial import MotorVectorial
+from src.domain.asistente.services.ngrams import ClasificadorNGrams
+from src.domain.asistente.services.segmentacion import segmentar_oraciones
+from src.domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
+from src.domain.compartido.ports import RelojGateway
+from src.domain.compartido.value_objects import Catalogo
 
 MAXIMO_MENSAJES: Final = 30
 # Estados en los que una pregunta frecuente se responde sin cambiar el estado.
 _CON_FAQ: Final = frozenset({"saludo", "pedido", "confirmacion"})
 
 
-@dataclass(frozen=True, slots=True)
-class Turno:
-    id: str
-    respuesta: Respuesta
-    estado: str
-
-
-class Conversar:
+class ConversarUseCase:
     def __init__(
         self,
         repositorio: ConversacionesRepository,
@@ -100,6 +94,9 @@ class Conversar:
         siguiente = replace(paso.conversacion, mensajes=conversacion.mensajes + 1)
         self._repo.guardar(id_, siguiente, self._reloj.ahora())
         return Turno(id_, paso.respuesta, siguiente.estado)
+
+    def execute(self, id_: str, texto: str) -> Turno | None:
+        return self.mensaje(id_, texto)
 
     def _extraer_slots(self, enmascarado: str, analizado: TextoNormalizado) -> Slots:
         if not self._usar_segmentacion:
@@ -166,3 +163,6 @@ def _fusionar_slots(base: Slots, extra: Slots | None) -> Slots:
     if not base.conflictos and extra.conflictos:
         cambios["conflictos"] = extra.conflictos
     return replace(base, **cambios) if cambios else base
+
+
+Conversar = ConversarUseCase

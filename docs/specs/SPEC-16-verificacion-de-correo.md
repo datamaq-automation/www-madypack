@@ -70,7 +70,7 @@ cambian de significado**. `verificacion_estado` es independiente de ambos.
 ## 5. Qué ve ventas
 
 - Mail a MadyPack: asunto y cuerpo igual que hoy, con la línea «Correo no verificado».
-- CSV (§7 de `docs/contrato-api.md`): columnas nuevas `Correo verificado` (Sí/No) y
+- CSV (§7 de `docs/referencia/contrato-api.md`): columnas nuevas `Correo verificado` (Sí/No) y
   `Verificado el`. Se llenan al exportar, no en el mail.
 - Ventas no puede verificar a nadie desde el mail: no hay enlace de verificación allí.
 
@@ -128,7 +128,7 @@ PR apilado, se mueve el siguiente a `develop` (regla de CLAUDE.md).
 | 1 | Esquema y migración (columnas, `CHECK`, `no_aplica` en filas viejas), `domain/verificacion.py` (token, hash, vencimiento) y sus tests | ~250 |
 | 2 | Aplicación: registro guarda hash y vencimiento; mail a ventas con la marca; mail de confirmación con enlace; idempotencia; rotación en `reenviar_pendientes`; tests de aplicación y persistencia | ~350 |
 | 3 | Caso de uso `verificar_correo`, ruta `GET /verificar`, páginas de resultado y sus tests (incluido el de dos clics) | ~320 |
-| 4 | Exportación CSV (columnas nuevas), retención sobre no verificadas, `docs/contrato-api.md` §6.2 y §7, test e2e | ~250 |
+| 4 | Exportación CSV (columnas nuevas), retención sobre no verificadas, `docs/referencia/contrato-api.md` §6.2 y §7, test e2e | ~250 |
 
 Ninguno supera 400 líneas. Si el PR 2 se pasa, se parte en 2a (registro) y 2b (reenvío).
 

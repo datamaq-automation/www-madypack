@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Reglas sobre los textos de <head> de la portada (data/site/home.yaml).
+# tests/frontend/test_titulo_portada.py
+"""Reglas sobre los textos de <head> de la portada (data/sitio/home.yaml).
 
 No fijan el texto: cambiar el título o la descripción no obliga a tocar esta prueba. Lo que
 cuidan es que la página siga teniendo marca, largo razonable y una canónica coherente.
@@ -10,7 +11,7 @@ from __future__ import annotations
 import html
 import re
 
-from infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.settings.config import RAIZ_REPO
 
 PORTADA = (RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8")
 

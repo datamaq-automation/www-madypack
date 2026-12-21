@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_publicacion_respaldo_issues.py
 """scripts/publicacion/respaldo.sh y transferir-issues.sh (#514, opción D).
 
 Con gh simulado y un origen local. Sin red.

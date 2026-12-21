@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/plantillas/entorno.py
 """Entorno único de Jinja2 para todo el proyecto."""
 
 from __future__ import annotations
@@ -8,8 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import jinja2
-
-from infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.settings.config import RAIZ_REPO
 
 RAIZ_PLANTILLAS = RAIZ_REPO / "templates"
 

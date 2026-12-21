@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_produccion_ejemplos.py
 """Los ejemplos de despliegue de producción no pueden alejarse de los de staging.
 
 authorized_keys y sudoers de producción son los de staging con otros nombres (cuenta, wrapper,

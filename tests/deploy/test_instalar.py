@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_instalar.py
 """Pruebas de deploy/instalar.sh en una carpeta temporal. No toca servicios ni servidores reales:
 systemctl y /api/health son dobles locales."""
 
@@ -120,14 +121,14 @@ _CODIGO_GENERADOR = (
     "src/domain/cotizaciones/entities.py",
     "src/domain/cotizaciones/events.py",
     "src/domain/__init__.py",
-    "src/domain/catalogo/__init__.py",
-    "src/domain/catalogo/value_objects.py",
+    "src/domain/compartido/__init__.py",
+    "src/domain/compartido/value_objects.py",
     "src/domain/cotizaciones/value_objects.py",
     "src/domain/cotizaciones/services.py",
     "src/domain/cotizaciones/exceptions.py",
-    "src/infrastructure/operacion/__init__.py",
-    "src/infrastructure/operacion/indexacion.py",
-    "src/infrastructure/operacion/csp_importmap.py",
+    "src/infrastructure/cli/__init__.py",
+    "src/infrastructure/cli/indexacion.py",
+    "src/infrastructure/cli/csp_importmap.py",
 )
 
 
@@ -163,7 +164,8 @@ def _paquete(
         "requirements/requirements-pip.txt": b"",  # vacío: el instalador no necesita red en pruebas
         "public/index.html": (
             b"<h1>ficticio</h1>\n"
-            b'<link rel="stylesheet" href="assets/css/estilos.css?v=__VERSION__">\n'
+            b'<link rel="stylesheet" href="assets/css/inicio.css?v=__VERSION__">\n'
+            b'<link rel="stylesheet" href="assets/css/componentes.css?v=__VERSION__">\n'
             b'<meta name="robots" content="index, follow">\n'
             b"<!-- CONSOLA_DESPLIEGUE -->\n"
             b"<script>console.info({commit: '__COMMIT__', rama: '__RAMA__', "

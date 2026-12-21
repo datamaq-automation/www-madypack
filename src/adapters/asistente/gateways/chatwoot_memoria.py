@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/gateways/chatwoot_memoria.py
 """Implementaciones en memoria de los puertos de Chatwoot."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 
-from domain.asistente.ports import EstadoChatwoot, MensajeOperador
+from src.domain.asistente.ports import EstadoChatwoot, MensajeOperador
 
 
 class EstadoChatwootMemoriaGateway:

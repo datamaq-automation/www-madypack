@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_commits_directos.py
 """scripts/commits-directos.sh: commits de la primera línea que no son el merge de un PR.
 
 Todo en repos git temporales armados acá (fixtures en tmp_path). Sin red.
@@ -126,7 +127,7 @@ def test_los_commits_de_dentro_de_un_pr_no_cuentan(repo: Repo) -> None:
 
 def test_un_merge_que_no_es_de_un_pr_es_directo(repo: Repo) -> None:
     repo.git("checkout", "-q", "-b", "otra")
-    repo.commit("public/estilos.css", "a{}\n", "cambio en otra rama")
+    repo.commit("public/inicio.css", "a{}\n", "cambio en otra rama")
     repo.git("checkout", "-q", "develop")
     repo.git("merge", "-q", "--no-ff", "otra", "-m", "Merge branch 'otra' into develop")
     resultado = repo.correr("main", "develop")

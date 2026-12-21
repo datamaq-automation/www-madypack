@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_resenas.py
 """Sección de reseñas oculta hasta tener reseñas reales (decisión del dueño, Issue #28).
 
 Mientras esté oculta, el script no pide /api/resenas, que todavía no existe.

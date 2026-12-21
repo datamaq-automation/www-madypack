@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_politica_privacidad_sincronizada.py
 """Verifica que `public/politica-de-privacidad.html` esté sincronizado con su YAML y plantilla."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from infrastructure.cli import generar_sitio as cli
-from infrastructure.plantillas.sitio import PAGINAS, Pagina, renderizar_pagina
+from src.infrastructure.cli import generar_sitio as cli
+from src.infrastructure.plantillas.sitio import PAGINAS, Pagina, renderizar_pagina
 
 
 def test_politica_privacidad_html_esta_sincronizada() -> None:

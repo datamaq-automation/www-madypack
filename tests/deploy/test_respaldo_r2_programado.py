@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_respaldo_r2_programado.py
 """Unidad y timer de la subida a R2: usuario sin privilegios y credenciales opcionales."""
 
 from __future__ import annotations

@@ -17,7 +17,7 @@
 # - Las cabeceras de seguridad (X-Content-Type-Options, Referrer-Policy, X-Frame-Options, Permissions-Policy)
 #   salen de este vhost. HSTS NO va aquí: se activa en Cloudflare (SSL/TLS → Edge Certificates). La CSP en
 #   modo Report-Only irá como `Header always set` en este mismo bloque, nunca en el .htaccess (ver
-#   docs/verificacion-ciberdefensa.md §4).
+#   docs/guias/verificacion-ciberdefensa.md §4).
 # - Requiere mod_ssl, mod_proxy, mod_proxy_http, mod_headers, mod_rewrite (para las redirecciones) y
 #   mod_authz_host (para `Require ip` de /api/health), mod_setenvif (access log sin el token del webhook)
 #   y mod_proxy_wstunnel (WebSocket del asistente);
@@ -148,6 +148,6 @@
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 
     # CSP en Report-Only: no bloquea nada, solo avisa en la consola del navegador. Pasar a
-    # Content-Security-Policy cuando salga limpio (docs/csp-report-only-borrador.md). Rollback: quitar la línea.
+    # Content-Security-Policy cuando salga limpio (docs/referencia/csp-report-only-borrador.md). Rollback: quitar la línea.
     Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.clarity.ms https://*.clarity.ms https://www.google.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://connect.facebook.net https://googleads.g.doubleclick.net https://www.google.com https://*.clarity.ms https://cloudflareinsights.com https://challenges.cloudflare.com; img-src 'self' data: https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.facebook.com https://googleads.g.doubleclick.net https://www.google.com https://*.clarity.ms; frame-src https://challenges.cloudflare.com https://maps.google.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 </VirtualHost>

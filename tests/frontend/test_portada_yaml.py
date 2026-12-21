@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Textos de <head> y sección opcional de mayoristas, desde data/site/home.yaml.
+# tests/frontend/test_portada_yaml.py
+"""Textos de <head> y sección opcional de mayoristas, desde data/sitio/home.yaml.
 
-Se trabaja sobre una copia de data/site/ en una carpeta temporal: el repo real no se toca.
+Se trabaja sobre una copia de data/sitio/ en una carpeta temporal: el repo real no se toca.
 """
 
 from __future__ import annotations
@@ -12,11 +13,10 @@ from typing import Any
 
 import pytest
 import yaml
+from src.infrastructure.plantillas import sitio
+from src.infrastructure.settings.config import RAIZ_REPO
 
-from infrastructure.plantillas import sitio
-from infrastructure.settings.config import RAIZ_REPO
-
-DATOS_REALES = RAIZ_REPO / "data" / "site"
+DATOS_REALES = RAIZ_REPO / "data" / "sitio"
 
 
 def _copia_de_datos(tmp_path: Path) -> Path:
@@ -106,7 +106,7 @@ def test_wholesale_incompleto_falla_con_su_nombre(tmp_path: Path) -> None:
 
 
 def test_la_base_no_tiene_textos_de_head_fijos() -> None:
-    base = (RAIZ_REPO / "templates" / "site" / "base.html.j2").read_text(encoding="utf-8")
+    base = (RAIZ_REPO / "templates" / "sitio" / "base.html.j2").read_text(encoding="utf-8")
     assert "<title>{{ meta.title }}</title>" in base
     assert '<link rel="canonical" href="{{ meta.url }}">' in base
     assert "Bolsas de papel kraft a precio de fábrica" not in base
@@ -121,5 +121,7 @@ def test_la_seccion_de_mayoristas_tiene_diseno_propio(tmp_path: Path) -> None:
     assert (
         'class="mp-wholesale"' in html and 'class="mp-container"' in html.split('id="mayorista"')[1]
     )
-    css = (RAIZ_REPO / "static" / "css" / "estilos.css").read_text(encoding="utf-8")
+    css = (RAIZ_REPO / "static" / "css" / "inicio.css").read_text(encoding="utf-8") + (
+        RAIZ_REPO / "static" / "css" / "componentes.css"
+    ).read_text(encoding="utf-8")
     assert ".mp-wholesale {" in css and ".mp-wholesale__head" in css

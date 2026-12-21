@@ -1,0 +1,397 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/dialogo.py
+"""Servicios del asistente: morfología, números, léxico, gramática, intención, FAQ y diálogo."""
+
+from __future__ import annotations
+
+import math
+import re
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
+from decimal import Decimal, InvalidOperation
+from typing import Any, Final
+
+from src.domain.asistente.entities import (
+    con_precio as con_precio,
+)
+from src.domain.asistente.entities import (
+    contacto_recibido as contacto_recibido,
+)
+from src.domain.asistente.entities import (
+    responder as responder,
+)
+from src.domain.asistente.entities import (
+    resumen as resumen,
+)
+from src.domain.asistente.value_objects import (
+    _VACIAS,
+    Coincidencia,
+    MedidaEscrita,
+    PreguntaFrecuente,
+    Slots,
+    Termino,
+    TextoNormalizado,
+    formas,
+    negados,
+)
+from src.domain.asistente.value_objects import (
+    LARGO_MAXIMO as LARGO_MAXIMO,
+)
+from src.domain.asistente.value_objects import (
+    MARCA_CORREO as MARCA_CORREO,
+)
+from src.domain.asistente.value_objects import (
+    MARCA_TELEFONO as MARCA_TELEFONO,
+)
+from src.domain.asistente.value_objects import (
+    MARCADOR_MEDIDA as MARCADOR_MEDIDA,
+)
+from src.domain.asistente.value_objects import (
+    PATRON_MEDIDA as PATRON_MEDIDA,
+)
+from src.domain.asistente.value_objects import (
+    enmascarar as enmascarar,
+)
+from src.domain.asistente.value_objects import (
+    es_palabra_numerica as es_palabra_numerica,
+)
+from src.domain.asistente.value_objects import (
+    leer_medida as leer_medida,
+)
+from src.domain.asistente.value_objects import (
+    leer_numero as leer_numero,
+)
+from src.domain.asistente.value_objects import (
+    raiz as raiz,
+)
+from src.domain.asistente.value_objects import (
+    sin_tildes as sin_tildes,
+)
+from src.domain.compartido.value_objects import Catalogo
+
+UMBRAL_POR_DEFECTO: Final = 0.5
+
+
+def terminos(texto: TextoNormalizado) -> list[str]:
+    """Raíces del texto sin palabras vacías (comparadas por raíz: «cuantas» es «cuanto»)."""
+    raices = (raiz(p) for p in texto.palabras if p.isalpha())
+    return [r for r in raices if r not in _RAICES_VACIAS]
+
+
+class IndiceFaq:
+    def __init__(
+        self, preguntas: Sequence[PreguntaFrecuente], umbral: float = UMBRAL_POR_DEFECTO
+    ) -> None:
+        _validar(preguntas, umbral)
+        self._umbral = umbral
+        documentos = _documentos(preguntas)
+        frecuencia = Counter(t for _, ts in documentos for t in set(ts))
+        total = len(documentos)
+        self._idf = {t: math.log((1 + total) / (1 + df)) + 1 for t, df in frecuencia.items()}
+        self._documentos = [(id_, self._vector(ts)) for id_, ts in documentos]
+
+    def buscar(self, texto: TextoNormalizado) -> Coincidencia | None:
+        consulta = self._vector(terminos(texto))
+        if not consulta:
+            return None
+        mejor: Coincidencia | None = None
+        for id_, vector in self._documentos:
+            similitud = _coseno(consulta, vector)
+            if mejor is None or similitud > mejor.similitud:
+                mejor = Coincidencia(id_, similitud)
+        return mejor if mejor is not None and mejor.similitud >= self._umbral else None
+
+    def _vector(self, ts: Iterable[str]) -> dict[str, float]:
+        cuenta = Counter(t for t in ts if t in self._idf)
+        return {t: n * self._idf[t] for t, n in cuenta.items()}
+
+
+def _validar(preguntas: Sequence[PreguntaFrecuente], umbral: float) -> None:
+    if not 0 < umbral <= 1:
+        raise ValueError(f"umbral fuera de (0, 1]: {umbral}")
+    ids = [p.id for p in preguntas]
+    if len(set(ids)) != len(ids):
+        raise ValueError("hay ids de preguntas frecuentes repetidos")
+
+
+def _documentos(preguntas: Sequence[PreguntaFrecuente]) -> list[tuple[str, list[str]]]:
+    """Una entrada por forma de preguntar, sin las que quedan vacías tras filtrar."""
+    documentos = [(p.id, terminos(normalizar(f))) for p in preguntas for f in p.formas]
+    return [(id_, ts) for id_, ts in documentos if ts]
+
+
+def _coseno(a: Mapping[str, float], b: Mapping[str, float]) -> float:
+    producto = sum(v * b.get(t, 0.0) for t, v in a.items())
+    normas = math.sqrt(sum(v * v for v in a.values())) * math.sqrt(sum(v * v for v in b.values()))
+    return producto / normas if normas else 0.0
+
+
+_UNIDADES_DE_CANTIDAD: Final = frozenset({"u", "un", "unidad", "unidades", "uds"})
+
+
+def extraer(texto: TextoNormalizado, lexico: Lexico) -> Slots:
+    return _Analizador(texto, lexico).pedido()
+
+
+class _Analizador:
+    def __init__(self, texto: TextoNormalizado, lexico: Lexico) -> None:
+        self._palabras = texto.palabras
+        self._medidas = list(texto.medidas)
+        self._lexico = lexico
+        self._i = 0
+        self._slots = Slots()
+
+    def pedido(self) -> Slots:
+        while self._i < len(self._palabras):
+            self._elemento()
+        return self._slots
+
+    def _elemento(self) -> None:
+        palabra = self._palabras[self._i]
+        valor, consumidas = numero_en(self._palabras, self._i)
+        if valor is not None:
+            self._i += consumidas
+            self._cantidad_o_colores(valor)
+        elif palabra == MARCADOR_MEDIDA:
+            self._i += 1
+            self._medida()
+        else:
+            self._i += 1
+            self._termino(self._lexico.buscar(palabra))
+
+    def _cantidad_o_colores(self, valor: int) -> None:
+        siguiente = self._anticipar()
+        if raiz(siguiente) == _COLOR:
+            self._i += 1
+            self._poner("colores", valor)
+            return
+        if siguiente in _UNIDADES_DE_CANTIDAD:
+            self._i += 1
+        if valor > 0:
+            self._poner("cantidad", valor)
+
+    def _medida(self) -> None:
+        escrita = self._medidas.pop(0)
+        del_catalogo = self._lexico.medida_del_catalogo(escrita)
+        if del_catalogo is None:
+            self._poner("medida_fuera_de_catalogo", escrita.texto())
+        else:
+            self._poner("medida", del_catalogo)
+
+    def _termino(self, termino: Termino | None) -> None:
+        if termino is None or termino.categoria in ("producto", "material"):
+            return
+        if termino.categoria == "negacion":
+            negado = self._lexico.buscar(self._anticipar())
+            if negado is not None and negado.categoria in self._lexico.negados:
+                self._i += 1
+                self._poner(negado.categoria, self._lexico.negados[negado.categoria])
+            return
+        self._poner(termino.categoria, termino.valor)
+
+    def _anticipar(self) -> str:
+        return self._palabras[self._i] if self._i < len(self._palabras) else ""
+
+    def _poner(self, campo: str, valor: object) -> None:
+        actual = getattr(self._slots, campo)
+        if actual is not None and actual != valor and campo not in self._slots.conflictos:
+            self._slots = replace(self._slots, conflictos=(*self._slots.conflictos, campo))
+        elif actual is None:
+            cambios: dict[str, Any] = {campo: valor}
+            self._slots = replace(self._slots, **cambios)
+
+
+INTENCIONES: Final = (
+    "persona",
+    "pedido_minimo",
+    "plazos",
+    "envios",
+    "cotizar",
+    "materiales",
+    "otro",
+)
+
+
+def _clausulas(*grupos: str) -> tuple[frozenset[str], ...]:
+    """Cada grupo es una cláusula: palabras separadas por espacios, todas obligatorias."""
+    return tuple(frozenset(raiz(p) for p in grupo.split()) for grupo in grupos)
+
+
+def clasificar(texto: TextoNormalizado, slots: Slots) -> str:
+    raices = {raiz(p) for p in texto.palabras}
+    activas = [i for i, reglas in _REGLAS.items() if any(c <= raices for c in reglas)]
+    if "persona" in activas:
+        return "persona"
+    if not slots.vacio():
+        return "cotizar"
+    return activas[0] if activas else "otro"
+
+
+class Lexico:
+    """Palabras y medidas del cliente llevadas a los valores del catálogo."""
+
+    def __init__(
+        self, catalogo: Catalogo, formas_propias: Mapping[str, Termino] | None = None
+    ) -> None:
+        self.catalogo = catalogo
+        self.negados = negados(catalogo)
+        # Dimensiones (ancho x fuelle x alto) de cada medida, incluidos los textos anteriores.
+        self._medidas = {
+            **{_dimensiones(t): v for t, v in catalogo.textos_anteriores.items()},
+            **{_dimensiones(m): m for m in catalogo.medidas},
+        }
+        self._por_raiz: dict[str, Termino] = {}
+        propias = formas(catalogo) if formas_propias is None else formas_propias
+        for forma, termino in propias.items():
+            clave = raiz(forma)
+            if self._por_raiz.get(clave, termino) != termino:
+                raise ValueError(f"dos términos con la misma raíz: {clave!r}")
+            self._por_raiz[clave] = termino
+
+    def buscar(self, palabra: str) -> Termino | None:
+        """Término de una palabra normalizada, con corrección de tipeo. None si no se conoce."""
+        clave = raiz(palabra)
+        if clave in self._por_raiz:
+            return self._por_raiz[clave]
+        if len(palabra) < 4 or not palabra.isalpha():
+            return None
+        return self._corregir(clave)
+
+    def medida_del_catalogo(self, medida: MedidaEscrita) -> str | None:
+        """Medida del catálogo que corresponde a lo escrito, o None si no hay una sola.
+        Con tres valores, tienen que coincidir en orden. Con dos, se leen como ancho x alto."""
+        if len(medida.dimensiones) == 3:
+            return self._medidas.get(medida.dimensiones)
+        ancho, alto = medida.dimensiones
+        encontradas = {m for d, m in self._medidas.items() if (d[0], d[2]) == (ancho, alto)}
+        return encontradas.pop() if len(encontradas) == 1 else None
+
+    def _corregir(self, clave: str) -> Termino | None:
+        """Solo candidatos con la misma última letra: «cordoba» no es «cordon»."""
+        tope = 2 if len(clave) > 7 else 1
+        distancias = {c: distancia(clave, c) for c in self._por_raiz if c[-1] == clave[-1]}
+        if not distancias:
+            return None
+        mejor = min(distancias.values())
+        candidatos = {self._por_raiz[c] for c, d in distancias.items() if d == mejor}
+        if mejor > tope or len(candidatos) != 1:
+            return None
+        return candidatos.pop()
+
+
+def distancia(a: str, b: str) -> int:
+    """Distancia de Damerau-Levenshtein restringida: inserción, borrado, cambio y trasposición
+    de dos letras vecinas cuestan 1."""
+    previa: list[int] = []
+    fila = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        anterior, fila = fila, [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            costo = 0 if a[i - 1] == b[j - 1] else 1
+            fila[j] = min(anterior[j] + 1, fila[j - 1] + 1, anterior[j - 1] + costo)
+            traspuestas = i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]
+            if traspuestas:
+                fila[j] = min(fila[j], previa[j - 2] + 1)
+        previa = anterior
+    return fila[-1]
+
+
+def _dimensiones(texto: str) -> tuple[Decimal, ...]:
+    coincidencia = PATRON_MEDIDA.search(texto)
+    if coincidencia is None:  # pragma: no cover - el catálogo siempre trae medidas válidas
+        raise ValueError(f"medida del catálogo ilegible: {texto!r}")
+    return leer_medida(coincidencia).dimensiones
+
+
+# «1.000» y «2.500.000» son miles (convención argentina); «1,5» es decimal.
+_MILES: Final = re.compile(r"^\d{1,3}(?:\.\d{3})+$")
+
+
+_DECIMAL: Final = re.compile(r"^\d+(?:,\d+)?$")
+
+
+_SIGNOS: Final = re.compile(r"[^\w<>,.\s]|(?<!\d)[,.]|[,.](?!\d)")
+
+
+_K_PEGADA: Final = re.compile(r"(?<=\d)k\b")
+
+
+_FACTORES: Final[dict[str, int]] = {
+    "mil": 1000,
+    "k": 1000,
+    "millon": 1_000_000,
+    "millones": 1_000_000,
+}
+
+
+_SIGNO_POR: Final = "\u00d7"
+
+
+def normalizar(texto: str) -> TextoNormalizado:
+    recortado = texto[:LARGO_MAXIMO]
+    base = _K_PEGADA.sub(" k", sin_tildes(recortado.lower()).replace(_SIGNO_POR, " x "))
+    medidas = tuple(leer_medida(m) for m in PATRON_MEDIDA.finditer(base))
+    con_marcador = PATRON_MEDIDA.sub(f" {MARCADOR_MEDIDA} ", base)
+    palabras = tuple(_SIGNOS.sub(" ", con_marcador).split())
+    return TextoNormalizado(recortado, palabras, medidas, tuple(_cantidades(palabras)))
+
+
+def _cantidades(palabras: tuple[str, ...]) -> list[int]:
+    """Enteros positivos del texto, fuera de las medidas: «500», «1.000», «2 mil», «1,5 mil»,
+    «quinientas», «dos mil quinientas». Un decimal sin multiplicador no es una cantidad."""
+    encontradas: list[int] = []
+    i = 0
+    while i < len(palabras):
+        valor, consumidas = numero_en(palabras, i)
+        if valor is not None and valor > 0:
+            encontradas.append(valor)
+        i += max(consumidas, 1)
+    return encontradas
+
+
+def numero_en(palabras: tuple[str, ...], i: int) -> tuple[int | None, int]:
+    """(entero o None, palabras consumidas) del número que empieza en `i`."""
+    leido = leer_numero(palabras, i)
+    if leido is not None:
+        return leido
+    base = _digitos(palabras[i])
+    if base is None:
+        return None, 1
+    siguiente = palabras[i + 1] if i + 1 < len(palabras) else ""
+    if siguiente in _FACTORES:
+        return _entero(base * _FACTORES[siguiente]), 2
+    return _entero(base), 1
+
+
+def _digitos(palabra: str) -> Decimal | None:
+    if _MILES.match(palabra):
+        return Decimal(palabra.replace(".", ""))
+    if _DECIMAL.match(palabra):
+        try:
+            return Decimal(palabra.replace(",", "."))
+        except InvalidOperation:  # pragma: no cover - el patrón ya lo garantiza
+            return None
+    return None
+
+
+def _entero(valor: Decimal) -> int | None:
+    return int(valor) if valor == valor.to_integral_value() else None
+
+
+_COLOR: Final = raiz("color")
+
+
+_REGLAS: Final[dict[str, tuple[frozenset[str], ...]]] = {
+    "persona": _clausulas(
+        "persona", "humano", "asesor", "vendedor", "llamar", "llamame", "hablar alguien"
+    ),
+    "pedido_minimo": _clausulas("minimo", "cuantas menos", "pocas", "cantidad chica"),
+    "plazos": _clausulas("plazo", "demora", "tardan", "cuando entregan", "urgente", "dias"),
+    "envios": _clausulas("envio", "envian", "enviar", "mandan", "domicilio", "flete", "retirar"),
+    "cotizar": _clausulas("precio", "cotizar", "cotizacion", "presupuesto", "cuesta", "sale"),
+    "materiales": _clausulas("material", "gramaje", "gramos", "reciclado", "resistente", "papel"),
+}
+
+
+_RAICES_VACIAS: Final = frozenset(raiz(p) for p in _VACIAS)
