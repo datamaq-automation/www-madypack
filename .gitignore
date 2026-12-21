@@ -19,7 +19,8 @@ parametros-costos*.yml
 .DS_Store
 Thumbs.db
 .idea/
-.vscode/
+.vscode/*
+!.vscode/settings.json
 
 # Python (backend)
 __pycache__/
