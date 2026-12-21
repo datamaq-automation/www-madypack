@@ -41,7 +41,7 @@ class Ajustes(BaseSettings):
     tiempo_minimo_ms: int = Field(default=3000, ge=0)
     idempotencia_ventana_seg: int = Field(default=600, ge=1)
     # Plazo de retención de los datos personales de las cotizaciones, en meses (SPEC 14; el dueño
-    # confirmó 12 el 26/11/2026). Se fija en cada fila al guardarla. Ver docs/retencion-plazos.md.
+    # confirmó 12 el 26/11/2026). Se fija en cada fila al guardarla. Ver docs/referencia/retencion-plazos.md.
     retencion_cotizaciones_meses: int = Field(default=12, ge=1)
     # Asistente «Cotizá online» (SPEC 20). Se monta automáticamente con ES_WHATSAPP=false.
     limite_conversaciones_hora: int = Field(default=10, ge=1)

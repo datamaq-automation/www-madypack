@@ -159,5 +159,5 @@ Un aporte cuyos commits no lleven `Signed-off-by` no se acepta.
 
 ## Estado
 
-- Backend implementado y con tests. Ver `docs/contrato-api.md` para el contrato y los supuestos pendientes.
+- Backend implementado y con tests. Ver `docs/referencia/contrato-api.md` para el contrato y los supuestos pendientes.
 - El sitio envía a `/api/cotizaciones`, el único endpoint del formulario. No hay PHP en el repo.

@@ -27,7 +27,7 @@ Editar `package.json`, correr `npm install --package-lock-only --ignore-scripts`
 ## Consola (`no-console`)
 
 Está prohibido escribir con `console` en `frontend/assets/js`, con una única excepción: `medicion/depuracion.js`, que
-expone `mpDebug` para la depuración controlada (ver `docs/medicion-gtm.md`, sección de depuración). Para depurar, usar
+expone `mpDebug` para la depuración controlada (ver `docs/referencia/medicion-gtm.md`, sección de depuración). Para depurar, usar
 `mpDebug` y no `console.log`.
 
 ## HTML y CSS sin Node (#240, ítem 2, opción C)

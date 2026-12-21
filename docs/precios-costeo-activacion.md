@@ -26,7 +26,7 @@ Partir de `docs/parametros-costos.ejemplo.yaml`, copiarlo a un archivo real con 
 | `catalogo` | Gramaje por papel, máquina que fabrica, costo de manija y de logo por bolsa. |
 | `precios` | Margen (fracción sobre el costo completo) y cantidad de referencia (mínimo 1.000). |
 
-Detalle y unidades: `docs/parametros-costos.md`.
+Detalle y unidades: `docs/referencia/parametros-costos.md`.
 
 ## Cómo activarlo (cuando el dueño decida)
 1. El dueño carga el YAML real en la PC o en el servidor, nunca por chat, issue, PR ni correo.

@@ -194,7 +194,7 @@ Cuando el asistente no puede cotizar sola una consulta, deriva a WhatsApp. Regla
   pedir contacto, el bot repite el mismo enlace sin volver a pedir datos. Si el motor llega a derivada o cierre, la
   próxima consulta arranca una conversación nueva del motor.
 - **Evento de medición** (T7): el clic en ese enlace empuja `whatsapp_madybot` al dataLayer con su motivo, solo con
-  consentimiento (ver `docs/medicion-gtm.md`).
+  consentimiento (ver `docs/referencia/medicion-gtm.md`).
 
 ### Silencio cuando atiende un agente
 

@@ -1,5 +1,5 @@
-# EJEMPLO, NO INSTALADO. Ver docs/retencion-plazos.md (fases y compuerta).
-# La unidad real arranca en --simular; el borrado real lo activa el dueño (docs/retencion-plazos.md).
+# EJEMPLO, NO INSTALADO. Ver docs/referencia/retencion-plazos.md (fases y compuerta).
+# La unidad real arranca en --simular; el borrado real lo activa el dueño (docs/referencia/retencion-plazos.md).
 [Unit]
 Description=Madypack: retención de cotizaciones (simulación)
 

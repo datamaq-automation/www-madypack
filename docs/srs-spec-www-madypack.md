@@ -8,7 +8,7 @@
 > **Repositorio / Módulo:** `www-madypack` (`src/` + `public/` + `static/`)
 
 Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md).  
-Este documento es la especificación técnica del repositorio; **no duplica** reglas que viven en `AGENTS.md`, `docs/estructura-objetivo.md`, `docs/arquitectura-ddd.md` ni `docs/contrato-api.md`, sino que las referencia y consolida.
+Este documento es la especificación técnica del repositorio; **no duplica** reglas que viven en `AGENTS.md`, `docs/referencia/estructura-objetivo.md`, `docs/referencia/arquitectura-ddd.md` ni `docs/referencia/contrato-api.md`, sino que las referencia y consolida.
 
 ---
 
@@ -21,7 +21,7 @@ Este documento es la especificación técnica del repositorio; **no duplica** re
   * Público externo: visitante del sitio que consulta el catálogo, interactúa con el asistente y envía solicitudes de cotización.
   * Operador interno: equipo comercial y dirección de Madypack que gestiona costeo, rutas, listas de precios, márgenes y sincronización con Xubio.
 * **Alcance Geográfico & Modalidad:** Sitio público estático (`public/`, `static/`) + backend FastAPI (`src/`) desplegado en VPS con despliegue manual (`scripts/desplegar-produccion.sh`, `scripts/desplegar-staging.sh`).
-* **Fuera de Alcance (*Out of Scope*):** Venta en línea, cobro, pasarela de pagos y facturación electrónica (los resuelve Xubio; ver `docs/uso-de-xubio-en-madypack.md`).
+* **Fuera de Alcance (*Out of Scope*):** Venta en línea, cobro, pasarela de pagos y facturación electrónica (los resuelve Xubio; ver `docs/referencia/uso-de-xubio-en-madypack.md`).
 
 ### 1.2. Pilares de Valor de la Solución
 | Pilar | Enfoque | Implementación en este Sistema |
@@ -43,7 +43,7 @@ Este documento es la especificación técnica del repositorio; **no duplica** re
 ## 2. Modelo de Negocio & Gobernanza
 
 ### 2.1. Matriz del Business Model Canvas (Resumen Operativo)
-Las decisiones de negocio y del dueño viven en `docs/uso-de-xubio-en-madypack.md`, `docs/contrato-api.md` y en el repositorio orquestador (`mady`). A nivel de software:
+Las decisiones de negocio y del dueño viven en `docs/referencia/uso-de-xubio-en-madypack.md`, `docs/referencia/contrato-api.md` y en el repositorio orquestador (`mady`). A nivel de software:
 
 | Bloque Canvas | Definición en este Proyecto | Componentes Clave en el Software |
 | :--- | :--- | :--- |
@@ -94,7 +94,7 @@ Las decisiones de negocio y del dueño viven en `docs/uso-de-xubio-en-madypack.m
 
 ### 4.1. Stack Tecnológico Base
 * **Lenguaje:** Python 3.12+ (`pyproject.toml`: `requires-python = ">=3.12"`).
-* **Arquitectura:** Clean Architecture de 4 Círculos + Bounded Contexts (`docs/estructura-objetivo.md`).
+* **Arquitectura:** Clean Architecture de 4 Círculos + Bounded Contexts (`docs/referencia/estructura-objetivo.md`).
 * **Framework Web:** FastAPI + Uvicorn (OpenAPI y WebSockets para asistente).
 * **Validación & Configuración:** Pydantic v2 y `pydantic-settings` (`src/infrastructure/settings/config.py`).
 * **Persistencia:** SQLite (`sqlite3`, `src/infrastructure/sqlite/`) y MySQL (`PyMySQL`, `src/adapters/costeo/gateways/`).
@@ -102,7 +102,7 @@ Las decisiones de negocio y del dueño viven en `docs/uso-de-xubio-en-madypack.m
 * **Testing & Calidad:** Pytest (`pytest-xdist`, `pytest-cov`, `httpx`), Ruff (`E, F, I, B, UP, SIM, RUF`), Mypy (`strict = true`), Shellcheck.
 
 ### 4.2. Estructura de Directorios (4 Círculos)
-El árbol completo y las decisiones de mapeo (`M0`–`M3`) se documentan en `docs/estructura-objetivo.md` y se verifican en `tests/arquitectura/test_estructura.py` y `tests/test_architecture.py`:
+El árbol completo y las decisiones de mapeo (`M0`–`M3`) se documentan en `docs/referencia/estructura-objetivo.md` y se verifican en `tests/arquitectura/test_estructura.py` y `tests/test_architecture.py`:
 
 * **Círculo 1 — `src/domain/`:**
   * Contextos activos: `catalogo` (núcleo compartido), `asistente`, `costeo`, `cotizaciones`, `precios`, `presupuestos`, `remuneraciones`.
@@ -130,7 +130,7 @@ El árbol completo y las decisiones de mapeo (`M0`–`M3`) se documentan en `doc
 5. **Excepciones declaradas en `tests/test_architecture.py` (`EXCEPCIONES`):**
    * `src/infrastructure/operacion/`: scripts programados de operación.
    * `src/application/asistente/gateways/` (14 módulos de cálculo NLP/IR): deuda técnica declarada explícitamente.
-   * `tests/frontend/` y `tests/deploy/`: suites adicionales declaradas en `docs/estructura-objetivo.md`.
+   * `tests/frontend/` y `tests/deploy/`: suites adicionales declaradas en `docs/referencia/estructura-objetivo.md`.
 6. **Jinja2 y generación de HTML (Regla 10 de plantilla — cumplida):**
    * FastAPI no renderiza plantillas en cada request (`0` usos de `fastapi.templating`, `Jinja2Templates` o `TemplateResponse`).
    * `jinja2` se importa únicamente en `src/infrastructure/plantillas/entorno.py` (con `StrictUndefined` y `select_autoescape`); `generar_sitio.py`, `generar_politica_privacidad.py` y `probar_correo.py` delegan en `renderizar()`.
@@ -152,7 +152,7 @@ El repositorio aplica el enfoque de verificación determinista por AST en dos su
 * **`tests/test_architecture.py`:** Valida la plantilla de 4 círculos con una **línea base de desvíos (`DESVIOS`) que solo puede achicarse** (un desvío nuevo falla; uno corregido que permanezca en la lista también falla). Cubre estructura de capas, dirección de dependencias, frameworks, sufijos (`UseCase`, `execute`, `Request`/`Response`, `Mapper`, `Controller`, `Presenter`, `Gateway`, `Repository`) e `__init__.py`. Actualmente **12 de 17 reglas** están en `0` desvíos (`direccion_dependencias`, `estructura_domain`, `estructura_adapters`, `frameworks`, `init_vacio`, `raiz_src`, `sufijo_dto`, `sufijo_mapper`, `sufijo_presenter`, `sufijo_gateway`, `sufijo_repository`, `sufijo_controller`).
 * **`tests/arquitectura/`:**
   * `test_dependencias.py` y `test_reglas_lote1.py`: aislamiento de dominio, contextos y `composicion/`.
-  * `test_estructura.py`: coincidencia con `docs/estructura-objetivo.md`.
+  * `test_estructura.py`: coincidencia con `docs/referencia/estructura-objetivo.md`.
   * `test_god_components.py`: límites de líneas por archivo, clase y función.
   * `test_clean_design.py`: profundidad de herencia y detección de métodos intermediarios (*middle man*).
   * `test_margenes_no_se_mezclan.py` y `test_main_al_final.py`: invariantes de dominio y scripts.
@@ -173,5 +173,5 @@ Todo cambio debe superar `./scripts/ci.sh` en local antes de abrir o mergear un 
 ## 6. Especificaciones Específicas de Dominio (www-madypack)
 
 * **Motor de costos y precios aislado:** Vive dentro de `www-madypack` sin servicio aparte (`src/domain/costeo/`, `precios/`, `presupuestos/`, `remuneraciones/`). Consume Xubio por puertos; nunca se mezcla contribución marginal con ganancia neta (`tests/arquitectura/test_margenes_no_se_mezclan.py`).
-* **Datos personales y retención:** Detalle legal y técnico en `docs/uso-de-xubio-en-madypack.md` y `docs/retencion-plazos.md`.
-* **Medición y analítica:** Bloque `MP_MEDICION` en `public/index.html` y guía en `docs/medicion-gtm.md` (no se modifica sin aprobación del dueño).
+* **Datos personales y retención:** Detalle legal y técnico en `docs/referencia/uso-de-xubio-en-madypack.md` y `docs/referencia/retencion-plazos.md`.
+* **Medición y analítica:** Bloque `MP_MEDICION` en `public/index.html` y guía en `docs/referencia/medicion-gtm.md` (no se modifica sin aprobación del dueño).

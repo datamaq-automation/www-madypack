@@ -7,10 +7,10 @@ Guía para agentes que trabajan en este repo.
 - `public/` y `static/`: onepage estática de El Maizal. HTML en `public/index.html`, activos (CSS, JS, imágenes) en `static/` (publicados bajo `assets/`). Sin build. La medición (GA4 y Meta, con aviso de cookies) vive en `index.html`, bloque `MP_MEDICION`.
 - `src/`: FastAPI con capas `domain/` (reglas puras e interfaces: `repositories.py` y `ports.py`), `application/`
   (casos de uso, DTOs y mappers), `adapters/` (controladores, presentadores y gateways) e `infrastructure/`
-  (FastAPI, SQLite, configuración y composición). Plantilla y excepciones: `docs/estructura-objetivo.md`;
+  (FastAPI, SQLite, configuración y composición). Plantilla y excepciones: `docs/referencia/estructura-objetivo.md`;
   validador: `tests/test_architecture.py`.
   Entrypoint ASGI en `src/main.py`. Jinja2 solo para generación estática de `public/politica-de-privacidad.html` en desarrollo/CI (sin renderizado dinámico en FastAPI). Python 3.12 o superior.
-- `docs/contrato-api.md`: contrato del formulario, decisiones del dueño y supuestos pendientes.
+- `docs/referencia/contrato-api.md`: contrato del formulario, decisiones del dueño y supuestos pendientes.
 - No hay PHP en el repo: el formulario es `POST /api/cotizaciones` (FastAPI). El PHP anterior quedó en el historial de git.
 
 Reglas de la arquitectura:
@@ -78,7 +78,7 @@ Lo propio de este repo:
 
 Se rige por la sección «Canal de comunicación» de `CLAUDE.md` del repositorio orquestador (`mady-orquestador`): esta sesión reporta solo a la orquestadora, con `SendMessage`.
 - No cambiar la casilla de promociones ni el bloque `MP_MEDICION` sin aprobación del dueño.
-- Los supuestos de `docs/contrato-api.md` se marcan como "supuesto, pendiente de confirmación". Cambiarlos requiere confirmación del dueño.
+- Los supuestos de `docs/referencia/contrato-api.md` se marcan como "supuesto, pendiente de confirmación". Cambiarlos requiere confirmación del dueño.
 
 
 ## Confidencialidad y trazabilidad (ISO 27001 / 9001)

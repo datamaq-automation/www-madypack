@@ -64,7 +64,7 @@ mantenimiento. No cambia ningún valor de precio, margen ni tarifa. Rollback: re
 |---|---|---|---|---|---|
 | `presupuestador/costeo/dominio/valores/vigencia.py` + `adaptadores/repositorio_valores_sql.py`, `repositorio_valores_memoria.py` | Valores con historial y vigencia (margen, piso, techo, costos) | MySQL (`valores_costeo`) / memoria | Margen y piso: no. Insumos: sí (detalle de compras) | propio para margen y rutas; insumos, ver fila siguiente | 81 + 102 + 52 |
 | `presupuestador/costeo/adapters/config_mysql.py`, `verificar_mysql.py` | Conexión y verificación de MySQL | Credenciales (archivo 0600) | — | propio (infraestructura) | 113 + 89 |
-| `presupuestador/costeo/adapters/parametros_json.py`, `parametros_yaml.py`, `parametros_combinacion_json.py` | Parámetros de costo desde archivos fuera del repo | Archivo 0600 | Sí: detalle de compras con ítems; `precioUltCompra` solo como último precio | **duplicado, migrar a Xubio cuando haya acceso** (papel y pegamento provisorios; ver `docs/parametros-costos.md`) | 118 + 74 + 54 |
+| `presupuestador/costeo/adapters/parametros_json.py`, `parametros_yaml.py`, `parametros_combinacion_json.py` | Parámetros de costo desde archivos fuera del repo | Archivo 0600 | Sí: detalle de compras con ítems; `precioUltCompra` solo como último precio | **duplicado, migrar a Xubio cuando haya acceso** (papel y pegamento provisorios; ver `docs/referencia/parametros-costos.md`) | 118 + 74 + 54 |
 | `presupuestador/costeo/dominio/costos_fijos/grupos.py`, `fuente_de_gastos.py` | Agrupa gastos fijos por grupo y centro | Gastos desde Xubio (asientos) | Asientos: sí (lectura); informes contables: no | consumo de Xubio por puerto; la agrupación es propia | 123 + 66 |
 | `presupuestador/costeo/dominio/sistemas/sistemas.py` | Sistema de costo (completo normalizado integral y variable) | Ninguno | — | propio, Xubio no lo tiene | 130 |
 | `presupuestador/costeo/dominio/capacidad/*`, `dominio/produccion/rutas.py`, `adaptadores/repositorio_rutas.py`, `aplicacion/ruta_de_combinacion.py` | Capacidad normal, rutas por etapa, ruta por defecto | Valores con vigencia | — | propio, Xubio no lo tiene | 23 + 60 + 75 + 54 |
@@ -184,6 +184,6 @@ motor. Este inventario no cambia por esta decisión: la clasificación de cada m
   los maestros (dueño, #150 y #254); el cableado de presupuestos al flujo (#255 y #291); el mapa insumo → código (#373).
 - Medición (30/11): borrado de `cotizacion/envio.js` (#409, sin uso; el plan de migración lo recrea en su PR 4).
   `generate_lead` suma `form_name`, `cantidad_items` y `tiene_precio`; `form_submit_attempt` y `generate_lead_error`
-  van solo a GA4 y dataLayer (#410). Guía: `docs/medicion-gtm.md`.
+  van solo a GA4 y dataLayer (#410). Guía: `docs/referencia/medicion-gtm.md`.
 - Retención (30/11): pruebas de la purga de la base con la API actual: vencidas, IP a 90 días, intentos y plazo en meses
   (#411). Stash viejo del 12/11 respaldado en `~/respaldos/` (sha256 en el reporte) y descartado.

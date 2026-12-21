@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Estructura objetivo (#586): `docs/estructura-objetivo.md` es la fuente; este test la verifica.
+"""Estructura objetivo (#586): `docs/referencia/estructura-objetivo.md` es la fuente; este test la verifica.
 
 - Rutas: cada ruta de la sección «Rutas obligatorias» existe, o queda como xfail (strict) hasta que
   una fase la mueve. Cuando la fase la crea, el xfail deja de aplicarse solo.
@@ -18,7 +18,7 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[2]
 SRC = RAIZ / "src"
-DOC = RAIZ / "docs" / "estructura-objetivo.md"
+DOC = RAIZ / "docs" / "referencia" / "estructura-objetivo.md"
 
 
 def rutas_objetivo() -> list[str]:
@@ -123,7 +123,7 @@ def test_la_regla_detecta_una_infraccion_de_dominio(tmp_path: Path) -> None:
     assert len(_infracciones_de_dominio(tmp_path)) == 2
 
 
-# Nombres de archivo de la plantilla dentro de domain/<contexto>/ (docs/estructura-objetivo.md).
+# Nombres de archivo de la plantilla dentro de domain/<contexto>/ (docs/referencia/estructura-objetivo.md).
 PLANTILLA_DOMINIO = frozenset(
     {
         "__init__.py",

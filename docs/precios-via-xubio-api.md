@@ -27,7 +27,7 @@ Decisión del dueño (23/11/2026): la fuente de precios es **costos más margen*
 2. La salida tiene `productos[].precio` y `estado` (`CARGADO` o `PENDIENTE`). **No incluye** el bloque `lista.iva` (`alicuota`, `precios_incluyen_iva`), que el sembrador exige antes de aceptar cualquier precio cargado.
 3. Ese archivo se commitea en `xubio-api` (solo precios, sin costos ni margen) y el sembrador lo carga en la copia. Hoy, según el archivo versionado, **0 de 80 están cargados** (`version: 2`).
 
-Parámetros que necesita el costeador (fuera del repo, `PARAMETROS_COSTOS_RUTA`): costos de papel, pegamento, máquina y mano de obra, cantidad de referencia y margen. Ver `docs/parametros-costos.md`.
+Parámetros que necesita el costeador (fuera del repo, `PARAMETROS_COSTOS_RUTA`): costos de papel, pegamento, máquina y mano de obra, cantidad de referencia y margen. Ver `docs/referencia/parametros-costos.md`.
 
 ## 4. Qué falta para que las 80 combinaciones tengan precio
 
