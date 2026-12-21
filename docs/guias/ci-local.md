@@ -7,6 +7,7 @@ El CI en GitHub Actions corre en runners estándar (`ubuntu-latest`); la verific
 | Suite completa | `./scripts/ci.sh` | desarrollo cotidiano; omite shellcheck o eslint con un aviso si faltan |
 | Estricto | `CI_ESTRICTO=1 ./scripts/ci.sh` | omitir shellcheck o eslint es un **error**: «verde» significa lo mismo en cualquier máquina |
 | Rápido | `./scripts/ci.sh --rapido` | shellcheck, ruff y mypy (~10 s); no corre pytest ni eslint |
+| En paralelo (GHA) | `./scripts/ci.sh --solo-lint` y `--solo-pytest --cov-salida RUTA -- ...` | `.github/workflows/ci.yml` corre lint y dos grupos de pytest en paralelo y luego combina `.coverage` |
 | Antes del merge | `scripts/pre-merge.sh NUMERO_DE_PR` | clon limpio, fusión con la base, `ci.sh` estricto, líneas (<400) y estado; imprime el bloque de evidencia para pegar en el PR |
 | Antes de cada push (opcional) | `git config core.hooksPath .githooks` (una vez por clon) | corre `ci.sh --rapido`; se saltea con `git push --no-verify` |
 
