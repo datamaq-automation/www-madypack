@@ -116,21 +116,19 @@ Las decisiones de negocio y del dueño viven en `docs/uso-de-xubio-en-madypack.m
 ### 4.2. Estructura de Directorios (4 Círculos)
 El árbol completo y las decisiones de mapeo se documentan en `docs/estructura-objetivo.md` y se verifican en `tests/unit/arquitectura/test_estructura.py` y `tests/test_architecture.py`:
 
-* **Círculo 1 — `src/domain/`:** Contextos `catalogo` (núcleo compartido), `asistente`, `costeo`, `cotizaciones`, `precios`, `presupuestos`, `remuneraciones`. Contienen `entities.py`, `value_objects.py`, `services.py`, `repositories.py`, `ports.py`, `events.py`, `exceptions.py`.
-* **Círculo 2 — `src/application/`:** Contextos `asistente`, `costeo`, `cotizaciones`, `precios`, `presupuestos`, `integracion_xubio`, con `use_cases/`, `dtos/` y `mappers/`.
-* **Círculo 3 — `src/adapters/`:** Contextos `asistente`, `costeo`, `cotizaciones`, `precios`, `presupuestos`, `integracion_xubio`, con `controllers/`, `presenters/`, `gateways/` y `view_models/`.
-* **Círculo 4 — `src/infrastructure/`:** `fastapi/` (`app.py`, `routers/`, `endurecimiento.py`, `ip_cliente.py`), `mysql/repositories/`, `sqlite/`, `settings/` (`config.py`, `logger.py`), `composicion/`, `cli/`, `plantillas/`, `operacion/`.
+* **Círculo 1 — `src/domain/`:** Contextos `compartido` (núcleo compartido), `asistente` (incluye `services/`), `costeo`, `cotizaciones`, `precios`, `presupuestos`, `remuneraciones`. Contienen `entities.py`, `value_objects.py`, `services.py`/`services/`, `ports.py`, `events.py`, `exceptions.py`.
+* **Círculo 2 — `src/application/`:** Contextos `asistente`, `costeo`, `cotizaciones`, `precios`, con `use_cases/`, `dtos/` y `mappers/`.
+* **Círculo 3 — `src/adapters/`:** Contextos `asistente`, `costeo`, `cotizaciones`, `precios`, con `controllers/`, `presenters/` y `gateways/`.
+* **Círculo 4 — `src/infrastructure/`:** `fastapi/` (`app.py`, `routers/`, `dependencies/`), `mysql/repositories/`, `sqlite/{models,repositories}/`, `settings/` (`config.py`, `logger.py`), `composicion/`, `cli/`, `plantillas/`.
 * **Entrypoint:** `src/main.py` (`app = create_app()`).
-* **Pruebas:** `tests/` (`unit`/`domain`/`application`, `adapters`, `api`, `arquitectura`, `composicion`, `concurrencia`, `deploy`, `e2e`, `frontend`, `infrastructure`, `presupuestador`, `remuneraciones`, `tools`, `widget`, `test_architecture.py`).
+* **Pruebas:** `tests/` (`unit/`, `integration/`, `e2e/`, `docs/`, `scripts/`, `deploy/`, `frontend/`, `test_architecture.py`).
 
 ### 4.3. Reglas de Arquitectura y Excepciones Declaradas
-1. **Dependencia entre capas:** `domain/<c>` solo importa `stdlib`, `catalogo` y `domain/<c>`; `application/<c>` no importa `adapters`, `infrastructure` ni frameworks; `adapters/<c>` no importa `infrastructure`.
-2. **Puertos en Dominio:** `repositories.py` (persistencia) y `ports.py` (servicios externos) viven en `src/domain/<ctx>/`.
+1. **Dependencia entre capas:** `domain/<c>` solo importa `stdlib`, `compartido` y `domain/<c>`; `application/<c>` no importa `adapters`, `infrastructure` ni frameworks; `adapters/<c>` no importa `infrastructure`.
+2. **Puertos en Dominio:** `ports.py` (persistencia y servicios externos) vive en `src/domain/<ctx>/`.
 3. **Crecimiento y God Components:** Ningún archivo de dominio/aplicación supera las 400 líneas efectivas (`tests/unit/arquitectura/test_god_components.py`).
-4. **Licencias e `__init__.py` de 0 bytes:** Todo `.py` nuevo lleva `# SPDX-License-Identifier: AGPL-3.0-or-later` (`tests/test_licencias.py`). Todo `__init__.py` nuevo debe crearse con 0 bytes (ver brecha en `src/infrastructure/cli/__init__.py` en [auditoria-srs-spec.md](referencia/auditoria-srs-spec.md)).
-5. **Excepciones declaradas en `tests/test_architecture.py` (`EXCEPCIONES`):**
-   * `src/infrastructure/cli/`: scripts programados de operación.
-   * `src/application/asistente/gateways/` (14 módulos de cálculo NLP/IR): deuda técnica declarada explícitamente.
+4. **Licencias, cabeceras e `__init__.py` de 0 bytes:** Todo `.py` lleva `# SPDX-License-Identifier: AGPL-3.0-or-later` (`tests/unit/test_licencias.py`), cabecera de ruta relativa (`test_relative_path_headers`) y todo `__init__.py` mide `0` bytes (`v_init_vacio`).
+5. **Excepciones declaradas en `tests/test_architecture.py` (`EXCEPCIONES`):** `()` (`0` excepciones y `0` desvíos en las 17 reglas de `DESVIOS`).
 6. **Jinja2 y generación de HTML (Regla 10 de plantilla — cumplida):**
    * FastAPI no renderiza plantillas en cada request (`0` usos de `fastapi.templating`, `Jinja2Templates` o `TemplateResponse`).
    * `jinja2` se importa únicamente en `src/infrastructure/plantillas/entorno.py` (con `StrictUndefined` y `select_autoescape`); `generar_sitio.py`, `paginas_internas.py` y `probar_correo.py` delegan en `renderizar()`.
