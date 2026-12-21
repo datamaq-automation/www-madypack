@@ -17,30 +17,28 @@ reemplaza el árbol de abajo en lo que toca a los puertos (que ya no viven en `a
 
 ### Árbol por círculo
 
-- **domain/<contexto>/** (círculo 1): `entities.py`, `value_objects.py`, `services.py`, `repositories.py`,
-  `ports.py`, `events.py`, `exceptions.py`. `repositories.py` tiene las interfaces de persistencia
-  (`{Entidad}Repository`); `ports.py`, las de servicios externos (`{Servicio}Gateway`: correo, Xubio, Chatwoot,
-  Turnstile, reloj, generador de ids).
+- **domain/<contexto>/** (círculo 1): `entities.py`, `value_objects.py`, `services.py`, `ports.py`, `events.py`, `exceptions.py`.
+  `ports.py` unifica las interfaces de persistencia (`{Entidad}Repository`) y servicios externos (`{Servicio}Gateway`).
   Un archivo que supera 400 líneas pasa a carpeta del mismo nombre (`services.py` → `services/`), con `__init__.py`
   vacío y archivos por tema. Esas carpetas no admiten subcarpetas.
 - **application/<contexto>/** (círculo 2): `use_cases/` (`{X}UseCase`, con método `execute`), `dtos/`
-  (`{X}Request` y `{X}Response`, en Pydantic) y `mappers/` (`{Entidad}Mapper`, opcional).
+  (`{X}Request` y `{X}Response`), y `mappers/`.
 - **adapters/<contexto>/** (círculo 3): `controllers/` (`{X}Controller`), `presenters/` (`{X}Presenter`, opcional),
-  `gateways/` (`{Tecnologia}{Servicio}Gateway`, por ejemplo `SmtpCorreoGateway`) y `view_models/`. Sin frameworks
+  `gateways/` (`{Tecnologia}{Servicio}Gateway`, por ejemplo `SmtpCorreoGateway`). Sin frameworks
   web, salvo los gateways (ver la regla de frameworks abajo).
-- **infrastructure/** (círculo 4): `fastapi/routers/`, `fastapi/dependencies.py` (o `dependencies/`, con un archivo
-  por contexto), `{driver}/models/`, `{driver}/repositories/` (por ejemplo `sqlite/` o `mysql/`) y `settings/`.
-- **tests/**: `unit/` (domain y use_cases), `integration/` (SQLite, gateways, migraciones), `e2e/` (endpoints) y
-  `test_architecture.py`. `tests/__init__.py` vacío.
+- **infrastructure/** (círculo 4): `fastapi/` (`app.py`, `routers/`, `dependencies/`), `{driver}/models/`,
+  `{driver}/repositories/` (`sqlite/` y `mysql/`), `composicion/`, `cli/`, `plantillas/` y `settings/`.
+- **tests/**: `unit/`, `integration/`, `e2e/`, `docs/`, `scripts/`, `deploy/`, `frontend/` y `test_architecture.py`.
+  `tests/__init__.py` vacío.
 
 ### Reglas de dependencia
 
-1. `domain/<c>` importa solo stdlib, `catalogo` y `domain/<c>`.
+1. `domain/<c>` importa solo stdlib, `compartido` y `domain/<c>`.
 2. `application/<c>` no importa `adapters`, `infrastructure` ni frameworks.
 3. `adapters/<c>` no importa `infrastructure`.
 4. Frameworks (`fastapi`, `starlette`, `sqlite3`, `httpx`) solo en `infrastructure/` y en `adapters/<c>/gateways/`.
-5. Un contexto de negocio no importa a otro, salvo `catalogo`.
-6. Los puertos no se definen en `application/`: viven en `domain/<c>/repositories.py` o `domain/<c>/ports.py`.
+5. Un contexto de negocio no importa a otro, salvo `compartido`.
+6. Los puertos no se definen en `application/`: viven en `domain/<c>/ports.py`.
 7. Tiempo, espera, logging y secretos entran por puertos inyectados (`Reloj`, `Espera`, `GeneradorDeIds`). Las
    conexiones se arman solo en `infrastructure/fastapi/dependencies.py`.
 
@@ -57,13 +55,7 @@ reemplaza el árbol de abajo en lo que toca a los puertos (que ya no viven en `a
 
 ### Excepciones declaradas
 
-El validador no las evalúa:
-
-- `infrastructure/cli/`: scripts programados (decisión del dueño).
-- `application/asistente/gateways/`: los 14 módulos de cálculo (`cfg`, `dcg`, `espectro`, `habla`, `hmm`,
-  `ir_booleano`, `ir_grafos`, `ir_vectorial`, `morfologia`, `ngrams`, `pcfg_evaluacion`, `segmentacion`, `sintesis`,
-  `traza`). Deuda declarada.
-- `tests/frontend/` y `tests/deploy/`: carpetas extra declaradas.
+Ninguna (`EXCEPCIONES = ()` y `0` desvíos en las 17 reglas de `tests/test_architecture.py`).
 
 ## Árbol
 
@@ -71,38 +63,35 @@ El validador no las evalúa:
 src/
   main.py                          entrypoint ASGI (`app = create_app()`)
   domain/                          CÍRCULO 1: dominio puro, un bounded context por carpeta
-    catalogo/                      núcleo compartido (decisión M1)
-    asistente/
-    cotizaciones/                  hoy en cotizaciones/domain/
+    compartido/                    núcleo compartido (decisión M1)
+    asistente/                     incluye services/ (dialogo + 14 módulos puros)
+    cotizaciones/
     costeo/
     precios/
     presupuestos/
-    integracion_xubio/
     remuneraciones/
-  application/                     CÍRCULO 2: casos de uso y puertos, por bounded context
+  application/                     CÍRCULO 2: casos de uso, dtos y mappers, por bounded context
     asistente/
     cotizaciones/
     costeo/
     precios/
-    presupuestos/
-    integracion_xubio/
-  adapters/                        CÍRCULO 3: implementaciones de los puertos, por bounded context
+  adapters/                        CÍRCULO 3: implementaciones de puertos, por bounded context
     asistente/
     cotizaciones/
     costeo/
     precios/
-    presupuestos/
-    integracion_xubio/
   infrastructure/                  CÍRCULO 4: frameworks y drivers
-    fastapi/                       app.py, routers/, endurecimiento.py, ip_cliente.py
-    sqlite/                        persistencia SQLite (sqlite.py, esquema.py, asistente.py)
+    fastapi/                       app.py, routers/, dependencies/
+    sqlite/                        models/ y repositories/
+    mysql/                         repositories/
     settings/                      config.py (Ajustes), logger.py
-    operacion/                     comandos de respaldo, exportes, purga y correo (decisión M3)
+    cli/                           comandos de respaldo, exportes, purga, sitio y correo
     composicion/                   raíz de composición (decisión M2)
+    plantillas/                    entorno Jinja2 único, sitio.py y paginas_internas.py
 ```
 
-Las subcarpetas `use_cases/`, `dtos/`, `mappers/`, `gateways/`, `controllers/` y `view_models/` ya están adoptadas
-y validadas por `test_estructura.py`.
+Las subcarpetas `use_cases/`, `dtos/`, `mappers/`, `gateways/`, `controllers/` y `presenters/` ya están adoptadas
+y validadas por `test_estructura.py` y `test_architecture.py`.
 
 ## Decisiones de mapeo
 
