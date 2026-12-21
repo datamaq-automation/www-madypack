@@ -6,6 +6,7 @@ from decimal import Decimal
 
 import pytest
 
+from adapters.precios.gateways.valores_con_respaldo import ConRespaldoGateway as ConRespaldo
 from adapters.precios.gateways.valores_lista import ValoresMemoriaGateway, valores_desde_yaml
 from application.precios.use_cases.valores_de_lista import (
     CLAVE_IMPRESION,
@@ -13,7 +14,6 @@ from application.precios.use_cases.valores_de_lista import (
     CLAVE_MARGEN,
     CLAVE_MARGEN_PISO,
     CLAVE_MARGEN_TECHO,
-    ConRespaldo,
     MargenDeLista,
     ValorDeListaInvalido,
     bases_del_catalogo,

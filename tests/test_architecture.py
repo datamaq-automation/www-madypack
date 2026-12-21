@@ -468,33 +468,8 @@ DESVIOS: dict[str, frozenset[str]] = {
             "tests/widget/",
         }
     ),
-    "sufijo_usecase": frozenset(
-        {
-            "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen",
-            "src/application/precios/use_cases/valores_de_lista.py:ConRespaldo",
-            "src/application/precios/use_cases/valores_de_lista.py:FuenteDeValores",
-            "src/application/precios/use_cases/valores_de_lista.py:MargenDeLista",
-            "src/application/precios/use_cases/valores_de_lista.py:ValoresDeLista",
-        }
-    ),
-    "execute_usecase": frozenset(
-        {
-            "src/application/precios/use_cases/lista_intercambio.py:generar_lista() (función, no clase)",
-            "src/application/precios/use_cases/lista_intercambio.py:precios_por_codigo() (función, no clase)",
-            "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:ConRespaldo sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:FuenteDeValores sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:MargenDeLista sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:ValorDeListaInvalido sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:ValoresDeLista sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:bases_del_catalogo() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:clave_base() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:claves_de_lista() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:leer_valores_de_lista() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:validar_contenido() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:version_de_valores() (función, no clase)",
-        }
-    ),
+    "sufijo_usecase": frozenset(),
+    "execute_usecase": frozenset(),
     "sufijo_dto": frozenset(),
     "sufijo_mapper": frozenset(),
     "sufijo_controller": frozenset(),

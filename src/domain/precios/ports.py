@@ -6,6 +6,7 @@ Movido desde productos.py y stock.py (#586, fase de precios); sin cambios de com
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Protocol
 
 from domain.precios.value_objects import Producto, SaldoStock
@@ -28,4 +29,10 @@ class StockRepository(Protocol):
 
     def por_nombre(self, nombre: str) -> SaldoStock | None:
         """El saldo de ese producto (por nombre), o None."""
+        ...
+
+
+class FuenteDeValores(Protocol):
+    def contenido(self, clave: str, fecha: date) -> str | None:
+        """El contenido vigente de la clave en esa fecha, o None si no hay (pendiente)."""
         ...

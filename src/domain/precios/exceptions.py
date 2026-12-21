@@ -8,3 +8,7 @@ class SkuInvalido(ValueError):
 
 class ListaInvalida(ValueError):
     """La lista no se puede exportar: falta un dato obligatorio o un precio o código no sirve."""
+
+
+class ValorDeListaInvalido(ValueError):
+    """Un valor cargado no es un número válido. El mensaje nombra la clave, nunca el valor."""

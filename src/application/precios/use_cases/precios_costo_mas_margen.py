@@ -20,7 +20,7 @@ from domain.precios.services import (
 )
 
 
-class PreciosCostoMasMargen:
+class PreciosCostoMasMargenUseCase:
     origen = "costo-mas-margen"
 
     def __init__(
@@ -48,6 +48,9 @@ class PreciosCostoMasMargen:
     def precio_unitario(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
         return self._precio(combinacion, cantidad.unidades)
 
+    def execute(self, combinacion: Combinacion, cantidad: Cantidad) -> Decimal | None:
+        return self.precio_unitario(combinacion, cantidad)
+
     def lista_de_precios(self, catalogo: Catalogo) -> dict[Combinacion, Decimal | None]:
         """Precio unitario de las combinaciones del catálogo con la cantidad de referencia."""
         return {c: self._precio(c, self._referencia) for c in catalogo.combinaciones()}
@@ -62,3 +65,6 @@ class PreciosCostoMasMargen:
         precio = precio_con_margen(costo, self._margen)
         # R11: un precio inválido se trata como «sin precio», nunca se muestra.
         return precio if precio_valido(precio, costo) else None
+
+
+PreciosCostoMasMargen = PreciosCostoMasMargenUseCase

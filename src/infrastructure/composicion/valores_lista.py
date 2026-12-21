@@ -12,9 +12,9 @@ from datetime import date
 from pathlib import Path
 
 from adapters.costeo.gateways.parametros_yaml import leer_parametros
+from adapters.precios.gateways.valores_con_respaldo import ConRespaldoGateway as ConRespaldo
 from adapters.precios.gateways.valores_lista import ValoresMemoriaGateway, valores_desde_yaml
 from application.precios.use_cases.valores_de_lista import (
-    ConRespaldo,
     FuenteDeValores,
     ValoresDeLista,
 )
