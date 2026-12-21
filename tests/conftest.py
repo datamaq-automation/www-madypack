@@ -17,7 +17,7 @@ from collections.abc import Iterator
 import pytest
 
 from infrastructure.settings import config
-from tests.estricto import pytest_runtest_makereport as pytest_runtest_makereport
+from tests.unit.estricto import pytest_runtest_makereport as pytest_runtest_makereport
 
 
 @pytest.fixture(autouse=True, scope="session")

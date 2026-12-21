@@ -8,7 +8,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from tools import lint_html_inline as herramienta
 
 RAIZ = herramienta.RAIZ

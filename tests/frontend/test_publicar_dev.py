@@ -6,7 +6,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from tools import mp_cta
 from tools import publicar_dev as herramienta
 

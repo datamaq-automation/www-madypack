@@ -73,7 +73,7 @@ RAICES_SRC = frozenset({"domain", "application", "adapters", "infrastructure"})
 ARCHIVOS_RAIZ_SRC = frozenset({"main.py", "__init__.py"})
 
 
-CARPETAS_TESTS = frozenset({"unit", "integration", "e2e", "docs", "frontend", "deploy"})
+CARPETAS_TESTS = frozenset({"unit", "integration", "e2e", "docs", "scripts", "frontend", "deploy"})
 
 
 ARCHIVOS_RAIZ_TESTS = frozenset({"__init__.py", "conftest.py", "test_architecture.py"})
@@ -442,31 +442,7 @@ DESVIOS: dict[str, frozenset[str]] = {
     "init_vacio": frozenset(),
     "frameworks": frozenset(),
     "direccion_dependencias": frozenset(),
-    "estructura_tests": frozenset(
-        {
-            "tests/adapters/",
-            "tests/api/",
-            "tests/application/",
-            "tests/arquitectura/",
-            "tests/asistente/",
-            "tests/catalogo/",
-            "tests/composicion/",
-            "tests/concurrencia/",
-            "tests/domain/",
-            "tests/estricto.py",
-            "tests/infrastructure/",
-            "tests/presupuestador/",
-            "tests/remuneraciones/",
-            "tests/test_aislamiento.py",
-            "tests/test_config.py",
-            "tests/test_estricto.py",
-            "tests/test_licencias.py",
-            "tests/test_parametros_no_versionados.py",
-            "tests/test_umbral_cobertura.py",
-            "tests/tools/",
-            "tests/widget/",
-        }
-    ),
+    "estructura_tests": frozenset(),
     "sufijo_usecase": frozenset(),
     "execute_usecase": frozenset(),
     "sufijo_dto": frozenset(),

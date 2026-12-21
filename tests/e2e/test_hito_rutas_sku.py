@@ -19,7 +19,7 @@ from infrastructure.mysql.repositories.repositorio_rutas import RepositorioDeRut
 from infrastructure.mysql.repositories.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from tests.catalogo.vigente import CATALOGO
+from tests.unit.catalogo.vigente import CATALOGO
 
 AHORA = datetime(2026, 11, 29, 12)
 FECHA = date(2026, 12, 1)

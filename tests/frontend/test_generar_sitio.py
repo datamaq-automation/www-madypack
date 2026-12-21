@@ -9,7 +9,7 @@ import pytest
 
 from infrastructure.cli import generar_sitio as cli
 from infrastructure.plantillas import entorno, sitio
-from tests.catalogo.vigente import CATALOGO
+from tests.unit.catalogo.vigente import CATALOGO
 
 HOME_MINIMO = """\
 meta:
