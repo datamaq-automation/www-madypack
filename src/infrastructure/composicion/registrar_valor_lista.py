@@ -5,10 +5,10 @@ Uso (en seco por defecto; el valor se lee de la entrada estándar, nunca de la l
     printf '%s' VALOR | python -m infrastructure.composicion.registrar_valor_lista \
         --clave lista/manijas --desde 2026-12-01 --por "nombre" [--aplicar]
 
-Solo acepta las claves que lee la lista (docs/primera-lista-de-precios.md). Valida el número, el
-margen de 0 a 0,30 y que el piso no supere al techo. Un valor nuevo cierra el anterior y nunca se
-borra (quién y cuándo quedan registrados). La base se indica con MADY_MYSQL_*. Ni la salida ni los
-errores muestran el valor: solo la clave.
+Solo acepta las claves que lee la lista (docs/guias/primera-lista-de-precios.md).
+Valida el número, el margen de 0 a 0,30 y que el piso no supere al techo. Un valor nuevo cierra
+el anterior y nunca se borra (quién y cuándo quedan registrados). La base se indica con
+MADY_MYSQL_*. Ni la salida ni los errores muestran el valor: solo la clave.
 """
 
 from __future__ import annotations

@@ -14,7 +14,7 @@ from domain.catalogo.value_objects import FormatoBolsa
 from domain.costeo.services import Costeador
 from tests.catalogo.vigente import LIMITES
 
-EJEMPLO = Path(__file__).parents[3] / "docs" / "costeo-parametros-ejemplo.json"
+EJEMPLO = Path(__file__).parents[3] / "docs" / "referencia" / "costeo-parametros-ejemplo.json"
 
 
 def _datos() -> dict[str, Any]:

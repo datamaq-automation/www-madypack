@@ -37,7 +37,7 @@ precios:
   cantidad_de_referencia: PENDIENTE     # unidades de la tirada con la que se calcula el precio unitario (mínimo 1000)
 
 # Valores de la lista v2 (#289), opcional. Respaldo de la base de valores con vigencia: una clave
-# que no está en la base se toma de acá. Claves: docs/primera-lista-de-precios.md. Sin valor, la
+# que no está en la base se toma de acá. Claves: docs/guias/primera-lista-de-precios.md. Sin valor, la
 # bolsa queda PENDIENTE (nunca cero).
 valores_lista:
   "lista/manijas": PENDIENTE            # $ por bolsa con manija

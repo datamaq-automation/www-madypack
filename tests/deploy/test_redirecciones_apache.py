@@ -96,7 +96,7 @@ def test_las_rutas_410_del_dominio_dan_410(ruta: str) -> None:
 _DIVERGENCIAS: dict[str, str] = {
     "/productos/servicio-de-confeccion-de-bolsas-de-papel/": (
         "el dominio (23/10) manda a /#cotizar; "
-        "el ejemplo y docs/redirecciones.md (26/10) a /#catalogo"
+        "el ejemplo y docs/referencia/redirecciones.md (26/10) a /#catalogo"
     ),
 }
 

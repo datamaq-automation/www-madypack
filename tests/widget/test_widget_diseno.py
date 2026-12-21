@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""El diseño del montaje del widget (docs/widget-chatwoot/montaje.js): los casos del modo."""
+"""El diseño del montaje del widget (`docs/referencia/widget-chatwoot-montaje.js`)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 RAIZ = Path(__file__).resolve().parents[2]
-MONTAJE = RAIZ / "docs" / "widget-chatwoot" / "montaje.js"
+MONTAJE = RAIZ / "docs" / "referencia" / "widget-chatwoot-montaje.js"
 TOKEN = "tokenDePruebaAbc123"
 
 

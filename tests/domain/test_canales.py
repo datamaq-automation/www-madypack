@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Regla de canal (cotizacion.domain.canales). Los casos de docs/canales-ejemplos.json son los
-mismos que usa mady-hub: si una regla cambia en un lado, estas pruebas lo avisan."""
+"""Regla de canal (cotizacion.domain.canales).
+
+Los casos de docs/referencia/canales-ejemplos.json son los mismos que usa mady-hub: si una regla
+cambia en un lado, estas pruebas lo avisan."""
 
 from __future__ import annotations
 
@@ -12,7 +14,7 @@ import pytest
 from domain.cotizaciones.services import canal_de
 from domain.cotizaciones.value_objects import CANALES
 
-EJEMPLOS = Path(__file__).resolve().parents[2] / "docs" / "canales-ejemplos.json"
+EJEMPLOS = Path(__file__).resolve().parents[2] / "docs" / "referencia" / "canales-ejemplos.json"
 
 
 def _ejemplos() -> list[dict[str, str]]:

@@ -12,7 +12,7 @@ Reglas:
 - `resumen` informa qué fuente está activa y cuántas combinaciones tienen precio. No muestra costos
   ni márgenes.
 
-Para agregar una fuente: ver docs/composicion.md.
+Para agregar una fuente: ver docs/referencia/composicion.md.
 """
 
 from __future__ import annotations

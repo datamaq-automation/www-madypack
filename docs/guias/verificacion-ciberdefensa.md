@@ -44,7 +44,7 @@ mismo 429. Reversible poniendo la variable en 0; no guarda nada nuevo.
 
 Antes, honeypot, tiempo y 429 no se contaban en ningún lado. Hoy está en `main` (ya no hay rama pendiente): la tabla
 `rechazos(dia, motivo, cantidad)` guarda solo conteos por día de negocio y motivo, sin IP, hash ni contenido. El
-export diario va en **v6** (`docs/export-cotizaciones.md`): `rechazos_robots` trae `honeypot`, `rapido`, `limite`,
+export diario va en **v6** (`docs/referencia/export-cotizaciones.md`): `rechazos_robots` trae `honeypot`, `rapido`, `limite`,
 `minimo`, `verificacion` y `verificacion_no_disponible`. Cambio aditivo; un lector tolerante ignora los motivos que no
 conoce. Un fallo al contar no afecta la respuesta al visitante.
 

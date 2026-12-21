@@ -106,7 +106,7 @@ El archivo es una **foto** tomada al correr el comando. El estado de envío del 
 - Dueño de los archivos: `madypack`. Grupo: `madypack-exportes`. Modo `0640`.
 - Lector: la cuenta `mady-hub`, miembro de `madypack-exportes`.
 - `EXPORT_COTIZACIONES_GRUPO=madypack-exportes` y `SupplementaryGroups=madypack-exportes` van en la unidad.
-- En la misma carpeta hay también `ultimo-respaldo.json`, con la hora UTC del último respaldo bueno (ver `docs/estado-respaldo.md`). No es un export: quien lea los exports mira solo el patrón `AAAA-MM-DD.json`.
+- En la misma carpeta hay también `ultimo-respaldo.json`, con la hora UTC del último respaldo bueno (ver `docs/referencia/estado-respaldo.md`). No es un export: quien lea los exports mira solo el patrón `AAAA-MM-DD.json`.
 
 ## Qué cambia en v2 y compatibilidad
 
@@ -117,7 +117,7 @@ El archivo es una **foto** tomada al correr el comando. El estado de envío del 
 
 ## Regla de canal
 
-Orden de prioridad (el mismo que usa mady-hub; los casos están en `docs/canales-ejemplos.json`):
+Orden de prioridad (el mismo que usa mady-hub; los casos están en `docs/referencia/canales-ejemplos.json`):
 
 1. gclid presente: `google_ads`.
 2. Meta por fuente (`facebook`, `instagram`, `fb`, `ig`, `meta`, `l.facebook.com`, `l.instagram.com`, `m.facebook.com`), aunque el medio sea pago: `meta`.

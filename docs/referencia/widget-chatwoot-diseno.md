@@ -16,7 +16,7 @@ Estado: diseño preparado. No está aplicado al sitio: falta la autorización de
   formulario, con una plantilla `__CHATWOOT_TOKEN__`, igual que el modo del CTA. Es un token de
   sitio de Chatwoot, que va en la página por diseño; el dueño decide si se publica en staging y
   en producción.
-- Montaje: `docs/widget-chatwoot/montaje.js` (`debeMontar`, `scriptDelSdk`). Al aplicarlo se copia
+- Montaje: `docs/referencia/widget-chatwoot-montaje.js` (`debeMontar`, `scriptDelSdk`). Al aplicarlo se copia
   al árbol del sitio y se llama después del consentimiento.
 
 ## Textos

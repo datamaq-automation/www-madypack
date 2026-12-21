@@ -5,7 +5,8 @@ Uso: python -m infrastructure.operacion.estado_respaldo
 
 Escribe <EXPORT_COTIZACIONES_RUTA>/ultimo-respaldo.json con:
     {"respaldo_utc": "AAAA-MM-DDTHH:MM:SSZ", "version": 1}
-Sin nombre de archivo, sin ruta y sin contenido del respaldo. Ver docs/estado-respaldo.md.
+Sin nombre de archivo, sin ruta y sin contenido del respaldo.
+Ver docs/referencia/estado-respaldo.md.
 
 Quién lo llama y por qué: madypack-respaldo.service lo corre con ExecStartPost. systemd solo ejecuta
 ExecStartPost si ExecStart terminó con código 0 (en una unidad oneshot). Así, si el respaldo falla

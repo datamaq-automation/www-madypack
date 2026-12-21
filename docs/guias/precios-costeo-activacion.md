@@ -2,7 +2,7 @@
 
 Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
 
-Estado: **cableado implementado** (raíz `infrastructure.composicion`, cargada por `PRECIOS_CONSTRUCTOR`). Sin activar en el servidor. Ver `docs/composicion.md`.
+Estado: **cableado implementado** (raíz `infrastructure.composicion`, cargada por `PRECIOS_CONSTRUCTOR`). Sin activar en el servidor. Ver `docs/referencia/composicion.md`.
 
 ## Qué hace el código
 - Si la variable de entorno `PARAMETROS_COSTOS_RUTA` apunta a un YAML válido, el valor estimado sale del costeo: **costo variable + margen**, en ARS **sin IVA** (por construcción: el costo no lleva IVA y el margen se aplica sobre él).
@@ -13,7 +13,7 @@ Estado: **cableado implementado** (raíz `infrastructure.composicion`, cargada p
 Activación: `PRECIOS_CONSTRUCTOR=infrastructure.composicion.precios:construir` y `MADYPACK_FUENTE_PRECIOS=costeador_yaml` más `PARAMETROS_COSTOS_RUTA`. Las tres son variables de entorno del servicio.
 
 ## Qué tiene que cargar el dueño (fuera del repo)
-Partir de `docs/parametros-costos.ejemplo.yaml`, copiarlo a un archivo real con permisos `0600` y reemplazar cada `PENDIENTE`. Lo que falta, sin valores:
+Partir de `docs/referencia/parametros-costos.ejemplo.yaml`, copiarlo a un archivo real con permisos `0600` y reemplazar cada `PENDIENTE`. Lo que falta, sin valores:
 
 | Sección | Qué falta |
 |---|---|

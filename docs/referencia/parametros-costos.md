@@ -3,11 +3,11 @@
 Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
 
 > **Provisorio:** los precios de insumos (papel por kilo, pegamento) se reemplazan por la lectura de compras de
-> Xubio. Hasta entonces, un valor faltante es «pendiente», nunca cero. Ver `docs/inventario-responsabilidades.md`.
+> Xubio. Hasta entonces, un valor faltante es «pendiente», nunca cero. Ver `docs/referencia/inventario-responsabilidades.md`.
 
 Decisión del dueño (14/11/2026): la fuente de los precios es **costos + margen** (SPEC 11 y 12) y los costos y el
 margen viven en un archivo YAML **que nunca se versiona**. En el repo solo hay un ejemplo con todo en `PENDIENTE`
-(`docs/parametros-costos.ejemplo.yaml`). Del sistema solo salen **precios**, nunca costos ni márgenes.
+(`docs/referencia/parametros-costos.ejemplo.yaml`). Del sistema solo salen **precios**, nunca costos ni márgenes.
 
 ## Dónde vive
 - **Variable de entorno `PARAMETROS_COSTOS_RUTA`**: ruta del archivo. No hay ruta por defecto dentro del repo.
@@ -20,7 +20,7 @@ margen viven en un archivo YAML **que nunca se versiona**. En el repo solo hay u
   válido.
 
 ## Cómo se carga y se actualiza
-1. Copiar `docs/parametros-costos.ejemplo.yaml` a la ruta real y reemplazar cada `PENDIENTE` por el valor (unidades en los
+1. Copiar `docs/referencia/parametros-costos.ejemplo.yaml` a la ruta real y reemplazar cada `PENDIENTE` por el valor (unidades en los
    comentarios del ejemplo). **Lo carga el dueño directamente: nunca por chat, issue, PR ni correo.**
 2. Para cambiar un costo o el margen se edita ese archivo y se vuelve a generar la lista de precios.
 3. Los errores dicen qué parámetro falla (por ejemplo `falta o es inválido el parámetro 'solapa_cm'`), nunca el valor.
@@ -32,7 +32,7 @@ margen viven en un archivo YAML **que nunca se versiona**. En el repo solo hay u
 - No sale en logs, en `/api/health` ni en el export. El paquete del release (`scripts/empaquetar.sh`) usa `git archive`: solo
   lleva lo versionado, así que el archivo real no viaja en el release.
 - **Respaldo:** el archivo forma parte de lo que se respalda del dueño (copia cifrada, mismo criterio que
-  `docs/estado-respaldo.md`), porque sin él no se pueden recalcular los precios. El respaldo tampoco muestra su contenido.
+  `docs/referencia/estado-respaldo.md`), porque sin él no se pueden recalcular los precios. El respaldo tampoco muestra su contenido.
 
 ## Formato
 Ver el ejemplo. Secciones: `solapa_cm`, `ancho_maximo_de_bobina_cm`, `precio_del_kilo_de_papel`, `calidad_por_tirada`,

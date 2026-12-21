@@ -1,5 +1,5 @@
 # BORRADOR para DevOps (no instalado todavía). Export diario agregado de cotizaciones: escribe el archivo del DÍA
-# ANTERIOR en /var/lib/madypack-exportes. Ver docs/export-cotizaciones.md (contrato) y "Export diario" en deploy/LEEME.md.
+# ANTERIOR en /var/lib/madypack-exportes. Ver docs/referencia/export-cotizaciones.md (contrato) y "Export diario" en deploy/LEEME.md.
 [Unit]
 Description=MadyPack: export diario de cotizaciones (día anterior)
 

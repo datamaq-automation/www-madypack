@@ -898,7 +898,7 @@ está escrita aquí. Hasta que se restaure, cualquiera puede llegar a `/api/`.
 
 ## Export diario de cotizaciones (vps-mady)
 
-Un archivo JSON por día con el conteo agregado de cotizaciones (fecha, total y cantidad por estado del mail), sin datos personales. Lo escribe `madypack-export-cotizaciones.timer` **todos los días a las 06:00, hora de Argentina**, y el archivo que queda es el del **día anterior**. El contrato para quien lo consume (mady-hub) está en `docs/export-cotizaciones.md`.
+Un archivo JSON por día con el conteo agregado de cotizaciones (fecha, total y cantidad por estado del mail), sin datos personales. Lo escribe `madypack-export-cotizaciones.timer` **todos los días a las 06:00, hora de Argentina**, y el archivo que queda es el del **día anterior**. El contrato para quien lo consume (mady-hub) está en `docs/referencia/export-cotizaciones.md`.
 
 - **Carpeta de salida:** `/var/lib/madypack-exportes` (`EXPORT_COTIZACIONES_RUTA`). La crea DevOps antes de instalar el timer, con dueño `madypack`, grupo `madypack-exportes` y modo `2750` (setgid: los archivos heredan el grupo). Fuera de los releases.
 - **Archivo:** `AAAA-MM-DD.json`, modo `0640`, dueño `madypack`, grupo `madypack-exportes`. El lector es la cuenta `mady-hub`, que es miembro de `madypack-exportes`.
@@ -959,7 +959,7 @@ Si la salida muestra `export escrito en ...` y un JSON con `version`, `fecha`, `
 
 ### Estado del último respaldo (ultimo-respaldo.json)
 
-Cuando el respaldo diario termina bien, `madypack-respaldo.service` escribe `/var/lib/madypack-exportes/ultimo-respaldo.json` con la hora UTC de la copia (`{"respaldo_utc": "AAAA-MM-DDTHH:MM:SSZ", "version": 1}`). Solo la hora: sin nombre de archivo, sin ruta y sin contenido. El contrato para mady-hub está en `docs/estado-respaldo.md`.
+Cuando el respaldo diario termina bien, `madypack-respaldo.service` escribe `/var/lib/madypack-exportes/ultimo-respaldo.json` con la hora UTC de la copia (`{"respaldo_utc": "AAAA-MM-DDTHH:MM:SSZ", "version": 1}`). Solo la hora: sin nombre de archivo, sin ruta y sin contenido. El contrato para mady-hub está en `docs/referencia/estado-respaldo.md`.
 
 - **Cómo se engancha:** `ExecStartPost` de la unidad de respaldo. En una unidad `oneshot`, systemd lo ejecuta solo si `ExecStart` sale con 0. Así, si el respaldo o el cifrado fallan, el archivo queda viejo y el hub avisa. Se descartó escribirlo dentro de `respaldar_base`: habría que cuidar ese caso en dos lugares.
 - **Cómo escribe:** la misma escritura del export (`escribir_atomico` y `resolver_grupo`, sin duplicar código): grupo `madypack-exportes`, modo `0640`, reemplazo atómico.
@@ -1014,7 +1014,7 @@ Son **dos variables en dos lugares** y las dos son booleanas (`true` o `false` e
 **Se activan juntas:** la ruta `POST /api/consultas` ya no existe, así que el chequeo automático no puede confirmar que backend y sitio coincidan. El orden de activación queda pendiente de decisión del dueño.
 
 **Qué verifica el instalador** (nada de esto depende del backend): `ES_WHATSAPP` debe ser `true` o `false`; cualquier línea con `mp-cta` que no sea un marcador válido (en una línea propia, `<!-- mp-cta:original -->`, `<!-- mp-cta:filtro -->` o `<!-- /mp-cta -->`, o su forma `/* … */` dentro de un `<script>`) aborta con el archivo y la línea; al terminar no puede quedar `__CTA_FILTRO__` ni un marcador `mp-cta` sin resolver en lo que se publica. Si algo falla, no se activa ningún release.
-**Chequeo automático de la coincidencia:** el instalador no lee el entorno del backend (es otro archivo, y puede tener secretos), así que no puede comparar. El chequeo lee desde afuera el modo que publica la página (`ctaFiltro` o `ctaAsistido` en `formulario-config.js`) e informa la coincidencia como no verificada. Ver `docs/cta-modo.md`.
+**Chequeo automático de la coincidencia:** el instalador no lee el entorno del backend (es otro archivo, y puede tener secretos), así que no puede comparar. El chequeo lee desde afuera el modo que publica la página (`ctaFiltro` o `ctaAsistido` en `formulario-config.js`) e informa la coincidencia como no verificada. Ver `docs/referencia/cta-modo.md`.
 
 ## Reenvío de mails pendientes (borrador, sin instalar)
 

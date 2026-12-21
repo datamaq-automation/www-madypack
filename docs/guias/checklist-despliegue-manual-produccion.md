@@ -18,13 +18,13 @@ Un release cualquiera suele traer muchos PR: tratarlo como release grande y leer
    `sha256sum /usr/local/sbin/madypack-install` y va en `INFORME.md` para comparar). Si cambió, DevOps lo actualiza con OK
    del dueño **antes** de desplegar. (Automatizar este paso toca el servidor: decisión del dueño, no implementada.)
 5. **Correo.** Confirmar en solo lectura (nombres, sin imprimir valores) que `MAIL_DESTINO` y `MAIL_RESPUESTAS` son
-   `contacto@madypack.com.ar` (`docs/destinos-correo-por-entorno.md`) y que `MAIL_CONFIRMACION` sigue en `false` (#111).
+   `contacto@madypack.com.ar` (`docs/referencia/destinos-correo-por-entorno.md`) y que `MAIL_CONFIRMACION` sigue en `false` (#111).
 6. **Variables nuevas del release.** Todas opcionales con defecto seguro; comprobar que **no** estén cargadas por error:
    `ES_WHATSAPP` (en `instalar.env` y en el backend, deben valer lo mismo y activarse juntas (orden manual: primero backend y reinicio, después sitio y reinstalación; el chequeo automático ya no compara el backend, #124); `true` = WhatsApp directo, el sitio actual; `false` = Chatwoot; los nombres viejos `MADY_CTA_FILTRO`/`CTA_FILTRO` funcionan con aviso: renombrarlos),
    y las de Turnstile, Xubio y reseñas (`docs/guias/activacion-turnstile.md`). Mirar las plantillas
    `deploy/*.ejemplo` por variables nuevas (`cuerpo-release.sh` las lista).
 7. **Respaldo.** Una copia reciente de la base de cotizaciones, con fecha, y que el timer de respaldo corre
-   (`docs/estado-respaldo.md`). Obligatoria si el release cambia el esquema (las migraciones son aditivas y automáticas al
+   (`docs/referencia/estado-respaldo.md`). Obligatoria si el release cambia el esquema (las migraciones son aditivas y automáticas al
    arrancar; `cuerpo-release.sh` lista las líneas `CREATE`/`ALTER`). Nada de esto se imprime ni se copia fuera del servidor.
 8. **Export y parte.** Avisar a `parte-diario` si cambia el esquema o los archivos de estado (`ultimo-respaldo-r2.json`, etc.).
 9. **Línea base.** `scripts/verificar-sitio.sh https://madypack.com.ar --produccion` (guardar la salida; con

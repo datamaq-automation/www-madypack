@@ -63,6 +63,6 @@ Nunca muestra costos, márgenes ni parámetros. Si hubo respaldo, agrega `"solic
 - Nada importa `infrastructure.composicion` de forma estática: la raíz se carga por nombre desde `PRECIOS_CONSTRUCTOR`. Esa es la única excepción, declarada en el test.
 
 ## Estado
-- Implementado: `sin_precios` (por defecto), `costeador_yaml` y `xubio` (copia de xubio-api, ver `docs/precios-via-xubio-api.md`).
+- Implementado: `sin_precios` (por defecto), `costeador_yaml` y `xubio` (copia de xubio-api, ver `docs/referencia/precios-via-xubio-api.md`).
 - Reservado, sin implementar: `tabla_propia` (sin decidir).
-- Activar `costeador_yaml` en producción es un cambio de servidor (variables de entorno): requiere OK previo del dueño. Ver `docs/precios-costeo-activacion.md`.
+- Activar `costeador_yaml` en producción es un cambio de servidor (variables de entorno): requiere OK previo del dueño. Ver `docs/guias/precios-costeo-activacion.md`.

@@ -18,7 +18,9 @@ from tests.catalogo.vigente import PAPELES
 
 from .test_costo_de_combinacion import DATOS
 
-EJEMPLO = Path(__file__).resolve().parents[3] / "docs" / "parametros-costos.ejemplo.yaml"
+EJEMPLO = (
+    Path(__file__).resolve().parents[3] / "docs" / "referencia" / "parametros-costos.ejemplo.yaml"
+)
 
 
 def _escribir(tmp_path: Path, contenido: str, modo: int = 0o600) -> Path:

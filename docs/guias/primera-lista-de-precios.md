@@ -13,7 +13,7 @@ sistema de costos**: no se carga a mano ni desde el histórico (decisión del du
   `BOLSA-NNN`) se retiró.
 - Una combinación sin costo cargado queda con `estado: PENDIENTE` y `precio: null`. **Esa es la lista parcial que ya
   existe**: no inventa valores, y cada bolsa tiene precio solo si todos sus insumos están cargados.
-- Los insumos viven en el YAML de parámetros, fuera del repo (`docs/parametros-costos.ejemplo.yaml`). La migración a
+- Los insumos viven en el YAML de parámetros, fuera del repo (`docs/referencia/parametros-costos.ejemplo.yaml`). La migración a
   MySQL con historial y vigencia es el siguiente paso de la arquitectura DDD (`docs/referencia/arquitectura-ddd.md`).
 - La cantidad de referencia para el precio unitario es 1 000 bolsas (`CANTIDAD_DE_REFERENCIA`). Es un parámetro
   de presentación, no de costo.

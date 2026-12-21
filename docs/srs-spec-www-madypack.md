@@ -35,7 +35,7 @@ Este documento es la especificación técnica del repositorio; **no duplica** re
 * **Ventanas Operativas & Disponibilidad:** Despliegues estrictamente manuales; respaldos y verificación de base de datos vía scripts de `src/infrastructure/operacion/`.
 * **Habilitaciones, Normativas & Seguridad:**
   * Trazabilidad y confidencialidad alineadas con ISO 27001 / 9001 (`AGENTS.md`): costos, márgenes y datos de clientes de planillas nunca entran al repo ni a endpoints públicos.
-  * Cabeceras de seguridad, CSP en modo informe (`docs/csp-report-only-borrador.md`), verificación antibots Turnstile (`docs/guias/activacion-turnstile.md`), límite de cuerpo (413) y tasa (429).
+  * Cabeceras de seguridad, CSP en modo informe (`docs/referencia/csp-report-only-borrador.md`), verificación antibots Turnstile (`docs/guias/activacion-turnstile.md`), límite de cuerpo (413) y tasa (429).
   * Secretos aislados fuera de git (`.env` y YAML de costos con permisos `0600`).
 
 ---

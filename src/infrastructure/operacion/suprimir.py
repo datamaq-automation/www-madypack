@@ -11,9 +11,10 @@ Qué hace:
   cotizaciones borradas. No guarda el e-mail ni nada que identifique a la persona.
 - Con --simular solo cuenta (abre la base en solo lectura) y no toca nada.
 
-Lo que NO hace, y hay que hacer a mano (ver docs/supresion-a-pedido.md): los respaldos ya tomados
-conservan la fila hasta que vencen a los 12 meses, y el correo interno de la cotización queda en
-las casillas de MadyPack. La salida es solo conteos: nunca imprime el e-mail ni otros datos.
+Lo que NO hace, y hay que hacer a mano (ver docs/guias/supresion-a-pedido.md):
+los respaldos ya tomados conservan la fila hasta que vencen a los 12 meses, y el correo interno
+de la cotización queda en las casillas de MadyPack. La salida es solo conteos: nunca imprime el
+e-mail ni otros datos.
 """
 
 from __future__ import annotations

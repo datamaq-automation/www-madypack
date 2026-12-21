@@ -22,7 +22,7 @@ Por bolsa buena, para una tirada de `n` bolsas en la máquina `m`:
 Lo que el SPEC 11 pide y el código **todavía no** aplica: `costo_hora_fijo` debe ser el costo por **hora productiva** (`MO_fija` dividido las horas productivas, no las pagadas), y la capacidad ociosa `MO_fija × (1 − O1)` se reporta aparte, fuera del precio.
 
 ## 3. Parámetros del YAML no versionado (`PARAMETROS_COSTOS_RUTA`)
-Nombres según `docs/parametros-costos.ejemplo.yaml`. **Sin valores** en este documento.
+Nombres según `docs/referencia/parametros-costos.ejemplo.yaml`. **Sin valores** en este documento.
 
 | Parámetro | Unidad | Estado hoy | Qué falta |
 |---|---|---|---|
