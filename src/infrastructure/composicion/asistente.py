@@ -39,13 +39,13 @@ from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.ports import CotizacionesRepository, FuentePreciosGateway, TurnstileGateway
 from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
-from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
-from infrastructure.fastapi.ip_cliente import IpConfig, ip_del_cliente
+from infrastructure.fastapi.dependencies.cotizador_asistente import CotizadorConFuentePrecios
+from infrastructure.fastapi.dependencies.ip_cliente import IpConfig, ip_del_cliente
 from infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp
 from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from infrastructure.settings.config import Ajustes
-from infrastructure.sqlite.asistente import RepositorioConversacionesSQLite
-from infrastructure.sqlite.chatwoot import (
+from infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
+from infrastructure.sqlite.repositories.chatwoot import (
     AlmacenEstadosBotSQLite,
     ContadoresSQLite,
     EstadoChatwootSQLite,

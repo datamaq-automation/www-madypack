@@ -8,7 +8,7 @@ from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.integration.adapters.test_sqlite import _registro
 
 

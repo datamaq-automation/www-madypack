@@ -26,8 +26,8 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
 from domain.compartido.value_objects import Catalogo
 from domain.cotizaciones.ports import FuenteResenasGateway
 from domain.cotizaciones.value_objects import DesgloseIva, Resenas
-from infrastructure.fastapi.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
-from infrastructure.fastapi.ip_cliente import IpConfig, ip_del_cliente
+from infrastructure.fastapi.dependencies.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
+from infrastructure.fastapi.dependencies.ip_cliente import IpConfig, ip_del_cliente
 
 log = logging.getLogger("cotizaciones")
 _CLAVE_IDEMPOTENCIA = re.compile(r"^[A-Za-z0-9._-]{8,128}$")

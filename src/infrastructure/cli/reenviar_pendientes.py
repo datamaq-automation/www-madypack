@@ -23,7 +23,7 @@ from infrastructure.cli.reloj import RelojSistema
 from infrastructure.fastapi.app import construir_correo
 from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from infrastructure.settings.config import Ajustes, cargar_ajustes
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 
 def ejecutar_reenvio(

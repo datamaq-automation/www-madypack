@@ -9,7 +9,7 @@
 - Asistente (SPEC 20): las filas de `asistente_conversaciones` y `asistente_no_entendidos` con
   `retencion_hasta` vencido se borran. Una base sin esas tablas (anterior al asistente) no cuenta.
 - Estado de Chatwoot (T9): el estado del bot vence a los 7 días; ids y mensajes pendientes, al
-  plazo de datos. Ver `infrastructure.sqlite.chatwoot.purgar_estado_chatwoot`.
+  plazo de datos. Ver `infrastructure.sqlite.repositories.chatwoot.purgar_estado_chatwoot`.
 
 Funciones puras de acceso a la base, sin reloj ni argumentos de línea de comando. Las usa el comando
 `infrastructure.cli.retencion`.
@@ -24,7 +24,7 @@ from pathlib import Path
 
 from domain.cotizaciones.services import sumar_meses, vencimientos
 from domain.cotizaciones.value_objects import PLAZO_IP
-from infrastructure.sqlite.chatwoot import purgar_estado_chatwoot
+from infrastructure.sqlite.repositories.chatwoot import purgar_estado_chatwoot
 
 
 @dataclass(frozen=True, slots=True)

@@ -12,7 +12,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
 )
 from infrastructure.cli.reenviar_pendientes import ejecutar_reenvio
 from infrastructure.settings.config import Ajustes
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.integration.adapters.test_correo_smtp import ConexionFalsa
 from tests.unit.application.fakes import RelojFijo, hash_ip_de_prueba
 from tests.unit.catalogo.vigente import CATALOGO

@@ -19,7 +19,7 @@ from application.precios.use_cases.valores_de_lista import (
     clave_base,
     leer_valores_de_lista,
 )
-from infrastructure.composicion.lista_intercambio import main
+from infrastructure.cli.lista_intercambio import main
 from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
 from infrastructure.mysql.repositories.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,

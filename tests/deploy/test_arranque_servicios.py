@@ -25,7 +25,7 @@ import pytest
 from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 from infrastructure.settings.config import RAIZ_REPO
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 DEPLOY = RAIZ_REPO / "deploy"
 SRC = RAIZ_REPO / "src"

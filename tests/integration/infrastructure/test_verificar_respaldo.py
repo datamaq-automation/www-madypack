@@ -13,7 +13,7 @@ import pytest
 
 from infrastructure.cli import verificar_respaldo as vr
 from infrastructure.cli.respaldar_base import cifrar, respaldar
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.integration.adapters.test_sqlite import _registro
 
 AHORA = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)

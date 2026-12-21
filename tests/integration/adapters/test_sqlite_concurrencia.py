@@ -11,8 +11,8 @@ import pytest
 
 from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
-from infrastructure.sqlite.sqlite import RepositorioSQLite
-from infrastructure.sqlite.utiles import _con_reintento_si_bloqueada
+from infrastructure.sqlite.models.utiles import _con_reintento_si_bloqueada
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
 

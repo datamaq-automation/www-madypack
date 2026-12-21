@@ -10,7 +10,7 @@ from adapters.costeo.gateways.config_mysql import (
     ConfiguracionMysqlInvalida,
     desde_entorno,
 )
-from infrastructure.mysql.repositories.verificar_mysql import CARPETA_MIGRACIONES, verificar
+from infrastructure.cli.verificar_mysql import CARPETA_MIGRACIONES, verificar
 
 
 def _opciones(tmp_path: Path, contenido: str, modo: int = 0o600) -> Path:

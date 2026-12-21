@@ -12,7 +12,7 @@ import pytest
 
 from application.cotizaciones.dtos.cotizacion import CANALES_ENTRADA
 from domain.cotizaciones.entities import CanalEntrada
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.integration.adapters.test_sqlite import _registro
 
 

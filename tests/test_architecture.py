@@ -205,7 +205,9 @@ def v_estructura_adapters() -> list[str]:
 def v_estructura_infrastructure() -> list[str]:
     """infrastructure: fastapi/{routers,dependencies}, {sqlite,mysql}/{models,repositories}."""
     permitidos_por_carpeta = {
-        "fastapi": frozenset({"routers", "dependencies.py", "dependencies", "__init__.py"}),
+        "fastapi": frozenset(
+            {"app.py", "routers", "dependencies.py", "dependencies", "__init__.py"}
+        ),
         "sqlite": frozenset({"models", "repositories", "__init__.py"}),
         "mysql": frozenset({"models", "repositories", "__init__.py"}),
         "settings": None,
@@ -397,21 +399,7 @@ DESVIOS: dict[str, frozenset[str]] = {
     "estructura_domain": frozenset(),
     "estructura_application": frozenset(),
     "estructura_adapters": frozenset(),
-    "estructura_infrastructure": frozenset(
-        {
-            "src/infrastructure/fastapi/app.py",
-            "src/infrastructure/fastapi/constructor_precios.py",
-            "src/infrastructure/fastapi/cotizador_asistente.py",
-            "src/infrastructure/fastapi/despachador.py",
-            "src/infrastructure/fastapi/endurecimiento.py",
-            "src/infrastructure/fastapi/ip_cliente.py",
-            "src/infrastructure/sqlite/asistente.py",
-            "src/infrastructure/sqlite/chatwoot.py",
-            "src/infrastructure/sqlite/esquema.py",
-            "src/infrastructure/sqlite/sqlite.py",
-            "src/infrastructure/sqlite/utiles.py",
-        }
-    ),
+    "estructura_infrastructure": frozenset(),
     "init_vacio": frozenset(),
     "frameworks": frozenset(),
     "direccion_dependencias": frozenset(),
@@ -548,15 +536,10 @@ def test_jinja2_solo_en_plantillas() -> None:
 
 
 def test_no_unstructured_prints() -> None:
-    cli_legados = {
-        "src/infrastructure/composicion/lista_intercambio.py",
-        "src/infrastructure/composicion/registrar_valor_lista.py",
-        "src/infrastructure/mysql/repositories/verificar_mysql.py",
-    }
     hallazgos = []
     for p in _src():
         rel = _rel(p)
-        if rel.startswith("src/infrastructure/cli/") or rel in cli_legados:
+        if rel.startswith("src/infrastructure/cli/"):
             continue
         arbol = ast.parse(p.read_text(encoding="utf-8"))
         for nodo in ast.walk(arbol):

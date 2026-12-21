@@ -25,7 +25,7 @@ from infrastructure.cli.respaldar_base import (
     conservar_ultimos,
     respaldar,
 )
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.unit.application.fakes import RelojFijo, hash_ip_de_prueba
 from tests.unit.catalogo.vigente import CATALOGO
 

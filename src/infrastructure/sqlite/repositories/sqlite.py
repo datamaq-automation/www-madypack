@@ -13,8 +13,8 @@ from typing import Final, Literal
 from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.services import dia_de_negocio, vencimientos
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
-from infrastructure.sqlite import esquema
-from infrastructure.sqlite.utiles import (
+from infrastructure.sqlite.models import esquema
+from infrastructure.sqlite.models.utiles import (
     _a_registro,
     _bolsas_a_json,
     _con_reintento_si_bloqueada,

@@ -14,7 +14,7 @@ from typing import Any, cast
 from domain.precios.events import DatosDeLista, TarifaDosPartes, construir_lista_intercambio
 from domain.precios.services import gramaje_de_combinacion
 from infrastructure.composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen, precios_por_sku
-from infrastructure.fastapi.ip_cliente import IpConfig
+from infrastructure.fastapi.dependencies.ip_cliente import IpConfig
 from infrastructure.fastapi.routers.cotizaciones import crear_router
 from tests.unit.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 

@@ -2,7 +2,7 @@
 """Genera la lista de intercambio v2 (SKU) para xubio-api (raíz de composición).
 
 Uso (los parámetros de costos y el resto, fuera del repo):
-    python -m infrastructure.composicion.lista_intercambio --version-capacidad VERSION --iva 21 \
+    python -m infrastructure.cli.lista_intercambio --version-capacidad VERSION --iva 21 \
         --lista-id 9101 --nombre "Lista 2026-12" --vigencia-desde 2026-12-01 \
         --fecha 2026-12-01 --salida /ruta/lista.json [--valores-mysql] [--valores-yaml RUTA]
 

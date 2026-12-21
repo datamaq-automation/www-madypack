@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from infrastructure.cli import estado_comercial as ec
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.integration.adapters.test_sqlite import _registro
 
 AHORA = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)

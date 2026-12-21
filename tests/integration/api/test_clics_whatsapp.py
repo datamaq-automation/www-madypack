@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.integration.api.test_rutas import _cliente
 from tests.unit.application.fakes import RelojFijo
 

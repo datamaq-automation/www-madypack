@@ -78,7 +78,7 @@ def test_infrastructure_fuera_de_composicion_no_cruza_contextos() -> None:
     infracciones: list[str] = []
     for archivo in _archivos("infrastructure"):
         relativo = archivo.relative_to(SRC).as_posix()
-        if relativo.startswith("infrastructure/composicion/"):
+        if relativo.startswith(("infrastructure/composicion/", "infrastructure/cli/")):
             continue
         contextos = {c for m in _modulos_importados(archivo) if (c := _contexto_de(m))}
         if len(contextos) > 1:

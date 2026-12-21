@@ -10,7 +10,7 @@ from pathlib import Path
 
 from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
-from infrastructure.sqlite.asistente import RepositorioConversacionesSQLite
+from infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
 
 MOMENTO = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
 PLAZO = timedelta(days=365)

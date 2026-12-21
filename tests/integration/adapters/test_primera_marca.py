@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
 DESDE = AHORA - timedelta(hours=1)

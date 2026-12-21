@@ -48,7 +48,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
 from domain.compartido.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 CATALOGO = YamlCatalogoGateway().cargar()
 PRECIO_DE_PRUEBA = 100

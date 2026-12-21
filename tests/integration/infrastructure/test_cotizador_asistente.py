@@ -9,7 +9,7 @@ import pytest
 
 from domain.asistente.value_objects import Slots
 from domain.compartido.value_objects import Cantidad, Combinacion
-from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
+from infrastructure.fastapi.dependencies.cotizador_asistente import CotizadorConFuentePrecios
 from tests.unit.application.fakes import PreciosFalsos
 from tests.unit.catalogo.vigente import CATALOGO
 

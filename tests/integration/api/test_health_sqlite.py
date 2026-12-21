@@ -12,8 +12,8 @@ from pydantic import SecretStr
 
 from infrastructure.fastapi.app import crear_app
 from infrastructure.settings.config import Ajustes
-from infrastructure.sqlite.sqlite import RepositorioSQLite
-from infrastructure.sqlite.utiles import sqlite_disponible
+from infrastructure.sqlite.models.utiles import sqlite_disponible
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.unit.application.fakes import RelojFijo
 
 
@@ -56,5 +56,5 @@ def test_sqlite_disponible_devuelve_false_si_hay_error(tmp_path: Path, monkeypat
     def _falla(*_args: object, **_kwargs: object) -> sqlite3.Connection:
         raise sqlite3.OperationalError("unable to open database file")
 
-    monkeypatch.setattr("infrastructure.sqlite.utiles.sqlite3.connect", _falla)
+    monkeypatch.setattr("infrastructure.sqlite.models.utiles.sqlite3.connect", _falla)
     assert sqlite_disponible(ruta) is False

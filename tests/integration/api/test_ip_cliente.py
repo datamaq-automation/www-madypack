@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from infrastructure.fastapi.app import crear_app
-from infrastructure.fastapi.ip_cliente import (
+from infrastructure.fastapi.dependencies.ip_cliente import (
     DESCONOCIDA,
     ip_del_cliente,
     parsear_redes,

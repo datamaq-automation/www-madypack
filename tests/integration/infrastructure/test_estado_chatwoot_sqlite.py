@@ -12,8 +12,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from domain.asistente.ports import MensajeOperador
-from infrastructure.sqlite import chatwoot as estado_sqlite
-from infrastructure.sqlite.chatwoot import (
+from infrastructure.sqlite.repositories import chatwoot as estado_sqlite
+from infrastructure.sqlite.repositories.chatwoot import (
     AlmacenEstadosBotSQLite,
     EstadoChatwootSQLite,
     purgar_estado_chatwoot,
@@ -72,7 +72,7 @@ _ESCRITOR = """
 import sys
 from pathlib import Path
 from domain.asistente.ports import MensajeOperador
-from infrastructure.sqlite.chatwoot import EstadoChatwootSQLite
+from infrastructure.sqlite.repositories.chatwoot import EstadoChatwootSQLite
 
 estado = EstadoChatwootSQLite(Path(sys.argv[1]))
 for i in range({n}):
@@ -179,7 +179,7 @@ def test_varios_procesos_migran_a_la_vez_una_base_del_esquema_anterior(tmp_path:
     entorno = {**os.environ, "PYTHONPATH": str(RAIZ / "src")}
     script = (
         "import sys\nfrom pathlib import Path\n"
-        "from infrastructure.sqlite.chatwoot import EstadoChatwootSQLite\n"
+        "from infrastructure.sqlite.repositories.chatwoot import EstadoChatwootSQLite\n"
         "EstadoChatwootSQLite(Path(sys.argv[1]))\n"
     )
     procesos = [

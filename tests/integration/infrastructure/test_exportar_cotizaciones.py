@@ -27,7 +27,7 @@ from infrastructure.cli.exportar_cotizaciones import (
     resolver_directorio,
 )
 from infrastructure.settings.config import RAIZ_REPO
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 DIA = date(2026, 10, 22)
 OTRO_DIA = date(2026, 10, 23)

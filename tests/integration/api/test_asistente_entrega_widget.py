@@ -23,7 +23,7 @@ from infrastructure.fastapi.routers.asistente.chatwoot_rutas import (
     NotificadorWs,
     registrar_rutas_chatwoot,
 )
-from infrastructure.sqlite.chatwoot import EstadoChatwootSQLite
+from infrastructure.sqlite.repositories.chatwoot import EstadoChatwootSQLite
 
 SECRETO = "secreto-de-prueba-para-el-webhook-del-canal"
 SESION = "sesion-1"

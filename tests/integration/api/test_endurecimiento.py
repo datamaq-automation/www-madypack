@@ -14,7 +14,7 @@ from pydantic import SecretStr
 
 from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
 from infrastructure.fastapi.app import crear_app
-from infrastructure.fastapi.endurecimiento import MAX_CUERPO_BYTES
+from infrastructure.fastapi.dependencies.endurecimiento import MAX_CUERPO_BYTES
 from infrastructure.settings.config import Ajustes
 from tests.unit.application.fakes import RelojFijo
 from tests.unit.catalogo.vigente import MEDIDAS

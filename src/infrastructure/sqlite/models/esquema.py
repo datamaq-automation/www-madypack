@@ -7,7 +7,7 @@ import sqlite3
 from datetime import datetime
 
 from domain.cotizaciones.services import vencimientos
-from infrastructure.sqlite.utiles import (
+from infrastructure.sqlite.models.utiles import (
     _iso_fijo,
 )
 

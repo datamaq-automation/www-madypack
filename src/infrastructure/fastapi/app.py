@@ -47,21 +47,21 @@ from domain.cotizaciones.ports import (
 )
 from infrastructure.cli.reloj import RelojSistema
 from infrastructure.cli.version import commit_desplegado
-from infrastructure.fastapi import constructor_precios
-from infrastructure.fastapi.constructor_precios import SinConfiguracion
-from infrastructure.fastapi.despachador import DespachadorEnHilos
-from infrastructure.fastapi.endurecimiento import (
+from infrastructure.fastapi.dependencies import constructor_precios
+from infrastructure.fastapi.dependencies.constructor_precios import SinConfiguracion
+from infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
+from infrastructure.fastapi.dependencies.endurecimiento import (
     LimiteCuerpo,
     NoGuardarEnCache,
     RequestIdMiddleware,
 )
-from infrastructure.fastapi.ip_cliente import IpConfig, parsear_redes
+from infrastructure.fastapi.dependencies.ip_cliente import IpConfig, parsear_redes
 from infrastructure.fastapi.routers.cotizaciones import crear_router
 from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
 from infrastructure.settings.logger import configurar_logging
-from infrastructure.sqlite.sqlite import RepositorioSQLite
-from infrastructure.sqlite.utiles import sqlite_disponible
+from infrastructure.sqlite.models.utiles import sqlite_disponible
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 log = logging.getLogger("cotizaciones")
 

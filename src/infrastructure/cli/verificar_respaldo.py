@@ -36,7 +36,7 @@ from pathlib import Path
 
 from infrastructure.cli.reloj import RelojSistema
 from infrastructure.cli.respaldar_base import COMANDO_AGE
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 TABLAS = ("cotizaciones", "intentos", "rechazos")
 _NOMBRE = re.compile(r"^madypack-(\d{8}-\d{6})(?:-\d+)?\.db(?:\.age)?$")

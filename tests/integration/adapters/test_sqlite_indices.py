@@ -6,8 +6,8 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from infrastructure.sqlite import esquema
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.models import esquema
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 
 def test_pragmas_rendimiento_e_indices(tmp_path: Path) -> None:

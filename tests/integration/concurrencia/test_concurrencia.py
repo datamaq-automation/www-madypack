@@ -20,7 +20,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
 )
 from domain.cotizaciones.entities import Mensaje
 from infrastructure.cli.reloj import RelojSistema
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.unit.application.fakes import RelojFijo, hash_ip_de_prueba
 from tests.unit.catalogo.vigente import CATALOGO
 

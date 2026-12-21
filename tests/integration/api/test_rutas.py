@@ -14,10 +14,10 @@ from fastapi.testclient import TestClient
 
 from application.cotizaciones.dtos.cotizacion import CotizacionResponse
 from infrastructure.fastapi.app import crear_app
-from infrastructure.fastapi.despachador import DespachadorEnHilos
+from infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
 from infrastructure.fastapi.routers.cotizaciones import _marca_de_error, motivo_de_error
 from infrastructure.settings.config import Ajustes
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.unit.application.fakes import CorreoEnMemoria, RelojFijo
 from tests.unit.catalogo.vigente import MEDIDAS
 

@@ -18,7 +18,7 @@ from application.precios.use_cases.valores_de_lista import (
     claves_de_lista,
 )
 from domain.precios.value_objects import MARGEN_MAXIMO
-from infrastructure.composicion.registrar_valor_lista import main
+from infrastructure.cli.registrar_valor_lista import main
 from infrastructure.mysql.repositories.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )

@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pytest
 
-from infrastructure.fastapi import constructor_precios as cp
-from infrastructure.fastapi.constructor_precios import ConstructorInvalido
+from infrastructure.fastapi.dependencies import constructor_precios as cp
+from infrastructure.fastapi.dependencies.constructor_precios import ConstructorInvalido
 from tests.unit.catalogo.vigente import CATALOGO
 
 

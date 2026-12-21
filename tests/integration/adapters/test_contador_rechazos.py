@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from infrastructure.cli.exportar_cotizaciones import exportar, leer_rechazos
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 # 02:30 UTC del 23 es todavía el 22 en Argentina.
 NOCHE = datetime(2026, 10, 23, 2, 30, tzinfo=UTC)

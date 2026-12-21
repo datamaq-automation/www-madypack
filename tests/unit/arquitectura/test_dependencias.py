@@ -245,4 +245,4 @@ def test_nada_importa_composicion_de_forma_estatica() -> None:
         for origen, destino in _imports(paquete)
         if _es_raiz(destino)
     }
-    assert importadores <= {"raiz"}
+    assert importadores <= {"raiz", "infrastructure"}
