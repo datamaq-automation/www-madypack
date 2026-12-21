@@ -12,7 +12,7 @@ DEPLOY = RAIZ_REPO / "deploy"
 SERVICIO = DEPLOY / "madypack-export-cotizaciones.service"
 TEMPORIZADOR = DEPLOY / "madypack-export-cotizaciones.timer"
 RESPALDO = DEPLOY / "madypack-respaldo.service"
-MODULO = RAIZ_REPO / "src" / "infrastructure" / "operacion" / "exportar_cotizaciones.py"
+MODULO = RAIZ_REPO / "src" / "infrastructure" / "cli" / "exportar_cotizaciones.py"
 LEEME = DEPLOY / "LEEME.md"
 
 

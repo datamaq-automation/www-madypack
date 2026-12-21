@@ -27,7 +27,7 @@ def test_el_servicio_reenvia_con_confirmar_y_el_modulo_existe() -> None:
         Path(__file__).resolve().parents[2]
         / "src"
         / "infrastructure"
-        / "operacion"
+        / "cli"
         / "reenviar_pendientes.py"
     ).exists()
 
