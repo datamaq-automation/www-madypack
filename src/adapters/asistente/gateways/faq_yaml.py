@@ -8,7 +8,7 @@ from typing import Any, Final
 
 import yaml
 
-from domain.asistente.services import UMBRAL_POR_DEFECTO, IndiceFaq
+from domain.asistente.services.dialogo import UMBRAL_POR_DEFECTO, IndiceFaq
 from domain.asistente.value_objects import PreguntaFrecuente
 
 CONTENIDO: Final = Path(__file__).resolve().parents[4] / "data" / "asistente"

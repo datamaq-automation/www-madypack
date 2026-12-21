@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from domain.asistente.services import Lexico, clasificar, extraer, normalizar
+from domain.asistente.services.dialogo import Lexico, clasificar, extraer, normalizar
 from domain.asistente.value_objects import Slots, raiz, sin_tildes
 
 _SUFIJOS_PLURAL: Final = ("ces", "es", "s")

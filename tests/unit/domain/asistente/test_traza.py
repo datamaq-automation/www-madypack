@@ -7,11 +7,11 @@ import json
 
 from tests.unit.catalogo.vigente import CATALOGO
 
-from application.asistente.gateways.ir_booleano import DocumentoIR, IndiceBooleano
-from application.asistente.gateways.ir_vectorial import DocumentoVectorial, MotorVectorial
-from application.asistente.gateways.ngrams import ClasificadorNGrams
-from application.asistente.gateways.traza import inspeccionar_mensaje
-from domain.asistente.services import Lexico
+from domain.asistente.services.dialogo import Lexico
+from domain.asistente.services.ir_booleano import DocumentoIR, IndiceBooleano
+from domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
+from domain.asistente.services.ngrams import ClasificadorNGrams
+from domain.asistente.services.traza import inspeccionar_mensaje
 
 LEXICO = Lexico(CATALOGO)
 

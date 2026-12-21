@@ -5,12 +5,12 @@ from __future__ import annotations
 
 from tests.unit.catalogo.vigente import CATALOGO
 
-from application.asistente.gateways.morfologia import (
+from domain.asistente.services.dialogo import Lexico
+from domain.asistente.services.morfologia import (
     analizar_morfologia,
     analizar_semantica,
     lematizar,
 )
-from domain.asistente.services import Lexico
 
 LEXICO = Lexico(CATALOGO)
 

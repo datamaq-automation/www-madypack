@@ -7,7 +7,7 @@ import math
 from collections.abc import Sequence
 from typing import Final
 
-from application.asistente.gateways.habla import normalizar_amplitud
+from domain.asistente.services.habla import normalizar_amplitud
 from domain.asistente.value_objects import SenalAudio
 
 FORMANTES_VOCALES: Final[dict[str, tuple[tuple[float, float], ...]]] = {

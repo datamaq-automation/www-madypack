@@ -29,11 +29,11 @@ from adapters.asistente.controllers.estados_bot import (
     EstadosBotMemoriaController,
 )
 from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT
-from application.asistente.gateways.espectro import extraer_mfcc
-from application.asistente.gateways.hmm import ClasificadorHMM
 from application.asistente.use_cases.conversar import Conversar, Turno
 from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
 from domain.asistente.ports import CanalChatwoot, ResponderAgentBot
+from domain.asistente.services.espectro import extraer_mfcc
+from domain.asistente.services.hmm import ClasificadorHMM
 from domain.asistente.value_objects import Respuesta, SenalAudio
 from infrastructure.fastapi.routers.asistente.agent_bot import (
     PoliticaWhatsApp,

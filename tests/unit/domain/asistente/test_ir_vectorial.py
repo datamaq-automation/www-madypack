@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from application.asistente.gateways.ir_vectorial import DocumentoVectorial, MotorVectorial
+from domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
 
 
 def _corpus() -> list[DocumentoVectorial]:

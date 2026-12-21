@@ -15,14 +15,10 @@ from dataclasses import fields, replace
 from typing import Final
 
 from application.asistente.dtos.conversacion import Turno as Turno
-from application.asistente.gateways.dcg import parsear_dcg
-from application.asistente.gateways.ir_grafos import combinar_ranking
-from application.asistente.gateways.ir_vectorial import MotorVectorial
-from application.asistente.gateways.ngrams import ClasificadorNGrams
-from application.asistente.gateways.segmentacion import segmentar_oraciones
 from domain.asistente.entities import Conversacion, Paso
 from domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
-from domain.asistente.services import (
+from domain.asistente.services.dcg import parsear_dcg
+from domain.asistente.services.dialogo import (
     IndiceFaq,
     Lexico,
     clasificar,
@@ -32,6 +28,10 @@ from domain.asistente.services import (
     normalizar,
     responder,
 )
+from domain.asistente.services.ir_grafos import combinar_ranking
+from domain.asistente.services.ir_vectorial import MotorVectorial
+from domain.asistente.services.ngrams import ClasificadorNGrams
+from domain.asistente.services.segmentacion import segmentar_oraciones
 from domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
 from domain.compartido.ports import RelojGateway
 from domain.compartido.value_objects import Catalogo

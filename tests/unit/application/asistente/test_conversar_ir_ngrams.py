@@ -9,10 +9,10 @@ from tests.unit.application.fakes import RelojFijo
 from tests.unit.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
 from tests.unit.catalogo.vigente import CATALOGO
 
-from application.asistente.gateways.ir_grafos import GrafoConocimiento, pagerank
-from application.asistente.gateways.ir_vectorial import DocumentoVectorial, MotorVectorial
-from application.asistente.gateways.ngrams import ClasificadorNGrams
 from application.asistente.use_cases.conversar import Conversar
+from domain.asistente.services.ir_grafos import GrafoConocimiento, pagerank
+from domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
+from domain.asistente.services.ngrams import ClasificadorNGrams
 
 
 def test_clasificador_ngrams_respalda_cuando_reglas_dan_otro() -> None:

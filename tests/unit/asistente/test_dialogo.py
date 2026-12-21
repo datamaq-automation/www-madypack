@@ -8,7 +8,7 @@ from decimal import Decimal
 import pytest
 
 from domain.asistente.entities import Conversacion, Paso
-from domain.asistente.services import (
+from domain.asistente.services.dialogo import (
     Lexico,
     clasificar,
     con_precio,

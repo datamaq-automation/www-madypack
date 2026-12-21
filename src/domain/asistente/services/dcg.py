@@ -7,8 +7,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Final
 
-from application.asistente.gateways.cfg import NodoSintactico, gramatica_pedidos, parsear_cfg
-from domain.asistente.services import Lexico
+from domain.asistente.services.cfg import NodoSintactico, gramatica_pedidos, parsear_cfg
+from domain.asistente.services.dialogo import Lexico
 from domain.asistente.value_objects import PATRON_MEDIDA, Slots, leer_medida, sin_tildes
 
 # Posición de cada papel en el catálogo (marrón, blanco).

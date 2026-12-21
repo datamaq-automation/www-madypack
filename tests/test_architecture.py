@@ -26,22 +26,7 @@ SRC = RAIZ / "src"
 TESTS = RAIZ / "tests"
 
 
-EXCEPCIONES: tuple[str, ...] = (
-    "src/application/asistente/gateways/cfg.py",  # los 14 módulos de cálculo: deuda declarada
-    "src/application/asistente/gateways/dcg.py",
-    "src/application/asistente/gateways/espectro.py",
-    "src/application/asistente/gateways/habla.py",
-    "src/application/asistente/gateways/hmm.py",
-    "src/application/asistente/gateways/ir_booleano.py",
-    "src/application/asistente/gateways/ir_grafos.py",
-    "src/application/asistente/gateways/ir_vectorial.py",
-    "src/application/asistente/gateways/morfologia.py",
-    "src/application/asistente/gateways/ngrams.py",
-    "src/application/asistente/gateways/pcfg_evaluacion.py",
-    "src/application/asistente/gateways/segmentacion.py",
-    "src/application/asistente/gateways/sintesis.py",
-    "src/application/asistente/gateways/traza.py",
-)
+EXCEPCIONES: tuple[str, ...] = ()
 
 
 CARPETAS_DOMINIO = frozenset(
@@ -410,11 +395,7 @@ REGLAS: dict[str, Callable[[], list[str]]] = {
 DESVIOS: dict[str, frozenset[str]] = {
     "raiz_src": frozenset(),
     "estructura_domain": frozenset(),
-    "estructura_application": frozenset(
-        {
-            "src/application/asistente/gateways/__init__.py",
-        }
-    ),
+    "estructura_application": frozenset(),
     "estructura_adapters": frozenset(),
     "estructura_infrastructure": frozenset(
         {

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.asistente.services import Lexico, distancia, normalizar
+from domain.asistente.services.dialogo import Lexico, distancia, normalizar
 from domain.asistente.value_objects import CATEGORIAS, MedidaEscrita, Termino, formas, negados
 from tests.unit.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 

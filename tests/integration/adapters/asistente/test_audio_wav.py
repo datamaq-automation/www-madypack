@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav
-from application.asistente.gateways.habla import FuenteAudio, SenalAudio, generar_tono
+from domain.asistente.services.habla import FuenteAudio, SenalAudio, generar_tono
 
 
 def test_ida_y_vuelta_wav_mono_pcm16(tmp_path: Path) -> None:

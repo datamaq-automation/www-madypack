@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from domain.asistente.services import Lexico, extraer, normalizar
+from domain.asistente.services.dialogo import Lexico, extraer, normalizar
 from domain.asistente.value_objects import Slots
 from tests.unit.catalogo.vigente import CATALOGO
 

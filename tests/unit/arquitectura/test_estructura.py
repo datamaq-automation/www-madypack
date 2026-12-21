@@ -170,11 +170,13 @@ def _infracciones_raiz_domain(raiz_domain: Path) -> list[str]:
 
 def _infracciones_contexto_domain(carpeta: Path) -> list[str]:
     errores: list[str] = []
+    carpetas_permitidas = {f.removesuffix(".py") for f in PLANTILLA_DOMINIO - {"__init__.py"}}
     subdirectorios = sorted(
         p.name for p in carpeta.iterdir() if p.is_dir() and p.name != "__pycache__"
     )
-    if subdirectorios:
-        errores.append(f"domain/{carpeta.name} tiene subdirectorios: {subdirectorios}")
+    extra_dirs = [d for d in subdirectorios if d not in carpetas_permitidas]
+    if extra_dirs:
+        errores.append(f"domain/{carpeta.name} tiene subdirectorios: {extra_dirs}")
     init_ctx = carpeta / "__init__.py"
     if not init_ctx.is_file():
         errores.append(f"falta domain/{carpeta.name}/__init__.py")
@@ -186,6 +188,10 @@ def _infracciones_contexto_domain(carpeta: Path) -> list[str]:
         str(p.relative_to(carpeta))
         for p in carpeta.rglob("*.py")
         if "__pycache__" not in p.parts
+        and not (
+            len(p.relative_to(carpeta).parts) == 2
+            and p.relative_to(carpeta).parts[0] in carpetas_permitidas
+        )
         and p.relative_to(carpeta).as_posix() not in PLANTILLA_DOMINIO
     )
     if no_conformes:

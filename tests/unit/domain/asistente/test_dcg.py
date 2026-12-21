@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from tests.unit.catalogo.vigente import CATALOGO
 
-from application.asistente.gateways.dcg import RasgosPedido, parsear_dcg, unificar_rasgos
-from domain.asistente.services import Lexico
+from domain.asistente.services.dcg import RasgosPedido, parsear_dcg, unificar_rasgos
+from domain.asistente.services.dialogo import Lexico
 
 LEXICO = Lexico(CATALOGO)
 

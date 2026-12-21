@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 import yaml
 
-from domain.asistente.services import Lexico, clasificar, extraer, normalizar
+from domain.asistente.services.dialogo import Lexico, clasificar, extraer, normalizar
 from tests.unit.catalogo.vigente import CATALOGO
 
 CASOS: list[dict[str, Any]] = yaml.safe_load(
@@ -31,6 +31,6 @@ def test_cada_frase_da_su_intencion_y_sus_slots(caso: dict[str, Any]) -> None:
 
 
 def test_el_corpus_cubre_todas_las_intenciones() -> None:
-    from domain.asistente.services import INTENCIONES
+    from domain.asistente.services.dialogo import INTENCIONES
 
     assert {c["intencion"] for c in CASOS} == set(INTENCIONES)

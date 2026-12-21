@@ -18,20 +18,20 @@ if str(RAIZ / "src") not in sys.path:
 
 from adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav  # noqa: E402
 from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway  # noqa: E402
-from application.asistente.gateways.espectro import (  # noqa: E402
+from domain.asistente.services.dialogo import Lexico  # noqa: E402
+from domain.asistente.services.espectro import (  # noqa: E402
     espectrograma_magnitud,
     extraer_mfcc,
     frecuencia_dominante,
 )
-from application.asistente.gateways.habla import distancia_dtw, generar_tono, pre_enfasis  # noqa: E402
-from application.asistente.gateways.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha  # noqa: E402
-from application.asistente.gateways.ir_booleano import DocumentoIR, IndiceBooleano  # noqa: E402
-from application.asistente.gateways.ir_vectorial import DocumentoVectorial, MotorVectorial  # noqa: E402
-from application.asistente.gateways.ngrams import ClasificadorNGrams  # noqa: E402
-from application.asistente.gateways.pcfg_evaluacion import evaluar_clasificacion  # noqa: E402
-from application.asistente.gateways.sintesis import sintetizar_vocal  # noqa: E402
-from application.asistente.gateways.traza import inspeccionar_mensaje  # noqa: E402
-from domain.asistente.services import Lexico  # noqa: E402
+from domain.asistente.services.habla import distancia_dtw, generar_tono, pre_enfasis  # noqa: E402
+from domain.asistente.services.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha  # noqa: E402
+from domain.asistente.services.ir_booleano import DocumentoIR, IndiceBooleano  # noqa: E402
+from domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial  # noqa: E402
+from domain.asistente.services.ngrams import ClasificadorNGrams  # noqa: E402
+from domain.asistente.services.pcfg_evaluacion import evaluar_clasificacion  # noqa: E402
+from domain.asistente.services.sintesis import sintetizar_vocal  # noqa: E402
+from domain.asistente.services.traza import inspeccionar_mensaje  # noqa: E402
 
 CORPUS_SINTETICO: Final[tuple[tuple[str, str], ...]] = (
     ("quiero 2000 bolsas blancas 22x30 con manija", "cotizar"),

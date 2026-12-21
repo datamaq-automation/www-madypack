@@ -10,8 +10,8 @@ import pytest
 from tools import aula_taller
 
 from adapters.asistente.gateways.audio_wav import guardar_wav
-from application.asistente.gateways.hmm import ClasificadorHMM
-from application.asistente.gateways.sintesis import sintetizar_vocal
+from domain.asistente.services.hmm import ClasificadorHMM
+from domain.asistente.services.sintesis import sintetizar_vocal
 
 
 def test_reconocer_compara_dtw_y_hmm_sobre_lote_wav(
