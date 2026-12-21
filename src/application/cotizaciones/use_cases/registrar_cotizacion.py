@@ -26,17 +26,24 @@ import logging
 import math
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from application.cotizaciones.dtos.cotizacion import CotizacionResponse
+from application.cotizaciones.dtos.cotizacion import (
+    CotizacionResponse,
+)
+from application.cotizaciones.dtos.cotizacion import (
+    Entrada as Entrada,
+)
+from application.cotizaciones.dtos.cotizacion import (
+    Politica as Politica,
+)
 from application.cotizaciones.mappers.mensajes import RenderizadorPlantilla
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUseCase
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from domain.compartido.ports import RelojGateway
 from domain.compartido.value_objects import Catalogo
-from domain.cotizaciones.entities import CANAL_FORMULARIO, CanalEntrada, Registro
+from domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
 from domain.cotizaciones.exceptions import ErroresDeValidacion
 from domain.cotizaciones.ports import (
     CorreoGateway,
@@ -45,7 +52,6 @@ from domain.cotizaciones.ports import (
     TurnstileGateway,
 )
 from domain.cotizaciones.services import (
-    ModoCta,
     atribucion_desde,
     clave_de_limite,
     validar_consulta,
@@ -68,49 +74,6 @@ def _segundos_hasta_liberar(primera_marca: int | None, ahora: datetime) -> int:
         return int(VENTANA_LIMITE.total_seconds())
     restantes = primera_marca + VENTANA_LIMITE.total_seconds() - ahora.timestamp()
     return max(1, math.ceil(restantes))
-
-
-@dataclass(frozen=True, slots=True)
-class Politica:
-    limite_por_hora: int
-    tiempo_minimo_ms: int
-    ventana_idempotencia_seg: int
-    mail_habilitado: bool
-    mail_confirmacion: bool
-    destino: str
-    respuestas: str
-    consentimiento_version: str
-    origen: str = "sin-marcar"
-    # Tope por hora para quien no manda el token de verificación (sin JavaScript). Solo rige si hay
-    # verificador. Cuenta solo los intentos sin token; el límite normal sigue contando todos.
-    limite_por_hora_sin_verificacion: int = 2
-    # Alícuota de IVA (parámetro; 21 % por defecto en la configuración). None = pendiente.
-    alicuota_iva: Decimal | None = None
-    # ES_WHATSAPP=false (#474, #477): la consulta de «Escribinos» que pasó la validación y las
-    # protecciones recibe por correo el enlace de WhatsApp. Apagado por defecto: lo decide el dueño.
-    entrega_whatsapp_por_correo: bool = False
-    # ES_WHATSAPP=false: «Escribinos» exige tipo de bolsa y cantidad aprox. (#480, opción A).
-    modo_cta: ModoCta = ModoCta.DIRECTO
-
-    def confirma_al_cliente(self, consulta: bool) -> bool:
-        """Si se le manda correo al cliente: el WhatsApp a «Escribinos» (ES_WHATSAPP=false) o la
-        confirmación de cotización al formulario."""
-        return self.entrega_whatsapp_por_correo if consulta else self.mail_confirmacion
-
-
-@dataclass(frozen=True, slots=True)
-class Entrada:
-    datos: Mapping[str, str]
-    ip: str
-    tiempo_relleno_ms: int
-    clave_idempotencia: str | None = None
-    # True en el camino con JavaScript: ahí el navegador siempre manda el tiempo. Un tiempo 0 o
-    # ausente es un bot. En el camino sin JavaScript no se exige: el campo viene vacío.
-    exige_tiempo: bool = False
-    # Respuesta del widget de Turnstile (`cf-turnstile-response`). Vacía si no hubo widget.
-    token_verificacion: str = ""
-    # Por dónde entró (SPEC 20). «correo» es «Escribinos»: mensaje libre, sin bolsas ni precio.
-    canal_entrada: CanalEntrada = "formulario"
 
 
 def _validar(entrada: Entrada, politica: Politica, catalogo: Catalogo) -> Cotizacion:

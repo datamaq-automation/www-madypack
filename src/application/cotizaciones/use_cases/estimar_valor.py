@@ -5,12 +5,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+from domain.cotizaciones.exceptions import CanalSinEstrategia
 from domain.cotizaciones.ports import EstrategiaValor, FuentePreciosGateway
 from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
-
-
-class CanalSinEstrategia(LookupError):
-    """No hay estrategia registrada para ese canal."""
 
 
 class EstimarValorConversionUseCase:

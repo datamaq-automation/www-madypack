@@ -10,9 +10,12 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import TYPE_CHECKING, Literal
 
+from application.cotizaciones.mappers.confirmacion import (
+    confirmacion_permitida,
+)
 from application.cotizaciones.mappers.mensajes import (
     RenderizadorPlantilla,
     mensaje_al_cliente,
@@ -34,20 +37,6 @@ LEASE_ENVIO = timedelta(minutes=5)
 # pendiente. La espera se lee al construir el objeto, así las pruebas la pueden anular.
 INTENTOS_MAIL = 2
 ESPERA_REINTENTO_SEG = 2.0
-
-
-# Tope de confirmaciones al visitante por dirección de correo y por día. Las cotizaciones de más
-# igual se guardan y MadyPack recibe su mail; solo se omite el mail de confirmación.
-LIMITE_CONFIRMACIONES_POR_DIA = 3
-VENTANA_CONFIRMACIONES = timedelta(hours=24)
-
-
-def confirmacion_permitida(repo: CotizacionesRepository, email: str, ahora: datetime) -> bool:
-    """True si esa dirección todavía no alcanzó el tope de confirmaciones de las últimas 24 h.
-    Cuenta cotizaciones (incluida la actual), no mails enviados: así el tope también frena a quien
-    manda muchas cotizaciones con la misma dirección."""
-    recientes = repo.contar_cotizaciones_de(email, ahora - VENTANA_CONFIRMACIONES)
-    return recientes <= LIMITE_CONFIRMACIONES_POR_DIA
 
 
 class EnviadorDeMailsUseCase:

@@ -7,10 +7,12 @@ El registro guardado, el mensaje de correo y los tipos de estado viven en el dom
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 
 from domain.cotizaciones.entities import CanalEntrada, EstadoComercial
+from domain.cotizaciones.services import ModoCta
 from domain.cotizaciones.value_objects import DesgloseIva
 
 CANALES_ENTRADA: tuple[CanalEntrada, ...] = ("formulario", "correo", "asistente")
@@ -42,3 +44,50 @@ class CotizacionResponse:
     def silencioso() -> CotizacionResponse:
         """Robot detectado: se agradece igual y no se guarda ni envía nada."""
         return CotizacionResponse(ok=True, codigo=200)
+
+
+@dataclass(frozen=True, slots=True)
+class PoliticaRequest:
+    limite_por_hora: int
+    tiempo_minimo_ms: int
+    ventana_idempotencia_seg: int
+    mail_habilitado: bool
+    mail_confirmacion: bool
+    destino: str
+    respuestas: str
+    consentimiento_version: str
+    origen: str = "sin-marcar"
+    limite_por_hora_sin_verificacion: int = 2
+    alicuota_iva: Decimal | None = None
+    entrega_whatsapp_por_correo: bool = False
+    modo_cta: ModoCta = ModoCta.DIRECTO
+
+    def confirma_al_cliente(self, consulta: bool) -> bool:
+        """Si se le manda correo al cliente: WhatsApp a «Escribinos» o confirmación."""
+        return self.entrega_whatsapp_por_correo if consulta else self.mail_confirmacion
+
+
+@dataclass(frozen=True, slots=True)
+class RegistrarCotizacionRequest:
+    datos: Mapping[str, str]
+    ip: str
+    tiempo_relleno_ms: int
+    clave_idempotencia: str | None = None
+    exige_tiempo: bool = False
+    token_verificacion: str = ""
+    canal_entrada: CanalEntrada = "formulario"
+
+
+@dataclass(frozen=True, slots=True)
+class ReenvioResponse:
+    confirmado: bool
+    pendientes_mail: int
+    pendientes_confirmacion: int
+    enviados: int = 0
+    fallidos: int = 0
+    omitidos: int = 0
+
+
+Politica = PoliticaRequest
+Entrada = RegistrarCotizacionRequest
+Resumen = ReenvioResponse

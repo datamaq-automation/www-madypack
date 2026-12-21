@@ -7,12 +7,10 @@ from decimal import Decimal
 import pytest
 
 from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
-from application.cotizaciones.use_cases.estimar_valor import (
-    CanalSinEstrategia,
-    EstimarValorConversionUseCase,
-)
+from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from domain.compartido.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.entities import CANAL_FORMULARIO
+from domain.cotizaciones.exceptions import CanalSinEstrategia
 from domain.cotizaciones.value_objects import LineaPedido
 from tests.application.fakes import PreciosFalsos
 from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES

@@ -8,15 +8,15 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import timedelta
 
+from application.cotizaciones.dtos.cotizacion import Resumen as Resumen
+from application.cotizaciones.mappers.confirmacion import confirmacion_permitida
 from application.cotizaciones.mappers.mensajes import (
     RenderizadorPlantilla,
     mensaje_al_cliente,
     mensaje_madypack,
 )
-from application.cotizaciones.use_cases.envio_mails import confirmacion_permitida
 from domain.compartido.ports import RelojGateway
 from domain.cotizaciones.entities import Registro, TipoEnvio
 from domain.cotizaciones.exceptions import ErrorDeEnvio
@@ -25,16 +25,6 @@ from domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
 log = logging.getLogger("cotizaciones.reenvio")
 
 LEASE = timedelta(minutes=5)
-
-
-@dataclass(frozen=True, slots=True)
-class Resumen:
-    confirmado: bool
-    pendientes_mail: int
-    pendientes_confirmacion: int
-    enviados: int = 0
-    fallidos: int = 0
-    omitidos: int = 0  # otro proceso ya lo tenía reclamado
 
 
 class ReenviarPendientesUseCase:

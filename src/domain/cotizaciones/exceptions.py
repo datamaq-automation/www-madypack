@@ -29,3 +29,7 @@ class ErrorDeEnvio(Exception):
         self.tipo = tipo
         self.codigo = codigo
         self.detalle = detalle
+
+
+class CanalSinEstrategia(LookupError):
+    """No hay estrategia registrada para ese canal."""
