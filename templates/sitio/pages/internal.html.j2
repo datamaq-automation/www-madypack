@@ -1,4 +1,4 @@
-{% extends "site/base.html.j2" %}
+{% extends "sitio/base.html.j2" %}
 {% block contenido %}<!-- ============================== PÁGINA INTERNA ============================== -->
 <section class="mp-page-intro" id="pagina" aria-labelledby="mp-pagina-title">
   <div class="mp-container">
@@ -8,7 +8,7 @@
 {% endfor %}    </header>
   </div>
 </section>
-{% include "site/sections/quote.html.j2" %}{% include "site/sections/why-us.html.j2" %}{% if preguntas | default([]) %}{% include "site/sections/faq.html.j2" %}{% endif %}{% endblock %}
+{% include "sitio/sections/quote.html.j2" %}{% include "sitio/sections/why-us.html.j2" %}{% if preguntas | default([]) %}{% include "sitio/sections/faq.html.j2" %}{% endif %}{% endblock %}
 {% block datos_estructurados %}<meta name="tipo-pagina" content="interna">
 <script type="application/ld+json">{{ migas_jsonld }}</script>
 <script type="application/ld+json">{{ servicio_jsonld }}</script>

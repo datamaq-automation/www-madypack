@@ -23,7 +23,7 @@ from domain.catalogo.value_objects import Catalogo
 from infrastructure.plantillas.sitio import RAIZ_CONTENIDO, RAIZ_PUBLIC, Pagina, _validar_tarjeta
 
 RAIZ_PAGINAS = RAIZ_CONTENIDO / "pages"
-PLANTILLA_INTERNA = "site/pages/internal.html.j2"
+PLANTILLA_INTERNA = "sitio/pages/internal.html.j2"
 _SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _CLAVES_PRESELECCION = ("papel", "manija", "logo")
 

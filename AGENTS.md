@@ -30,7 +30,7 @@ Reglas de la arquitectura:
 - **Umbral de cobertura** (Issue #240): `./scripts/ci.sh` falla si la cobertura de líneas y ramas cae por debajo de `fail_under` en `pyproject.toml` (hoy 93 %; la cobertura real ronda 95 %). El umbral **solo sube**: `tests/test_umbral_cobertura.py` falla si baja del piso. Para subirlo, subí `fail_under` y `PISO` juntos en un PR propio; para bajarlo hace falta decisión de la orquestadora, con el motivo en el PR.
 - Pruebas del instalador de despliegue (`tests/deploy/`): ejecutan `deploy/instalar.sh` en una carpeta temporal con dobles de systemctl y de /api/health.
 - Regenerar `public/politica-de-privacidad.html` tras editar `data/sitio/privacy-policy.yaml`: `PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio`.
-- Regenerar `public/index.html` tras editar `templates/site/`: `PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio`.
+- Regenerar `public/index.html` tras editar `templates/sitio/`: `PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio`.
 - Shellcheck (si está instalado) sobre `run.sh`, `scripts/` y `deploy/instalar.sh`.
 
 ## Tests

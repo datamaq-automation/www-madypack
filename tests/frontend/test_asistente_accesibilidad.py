@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-PLANTILLA = (RAIZ / "templates/site/sections/assistant.html.j2").read_text(encoding="utf-8")
+PLANTILLA = (RAIZ / "templates/sitio/sections/assistant.html.j2").read_text(encoding="utf-8")
 ASISTENTE_JS = (RAIZ / "static/js/asistente/asistente.js").read_text(encoding="utf-8")
 CONTACTO_JS = (RAIZ / "static/js/asistente/contacto.js").read_text(encoding="utf-8")
 

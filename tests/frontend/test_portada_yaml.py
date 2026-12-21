@@ -106,7 +106,7 @@ def test_wholesale_incompleto_falla_con_su_nombre(tmp_path: Path) -> None:
 
 
 def test_la_base_no_tiene_textos_de_head_fijos() -> None:
-    base = (RAIZ_REPO / "templates" / "site" / "base.html.j2").read_text(encoding="utf-8")
+    base = (RAIZ_REPO / "templates" / "sitio" / "base.html.j2").read_text(encoding="utf-8")
     assert "<title>{{ meta.title }}</title>" in base
     assert '<link rel="canonical" href="{{ meta.url }}">' in base
     assert "Bolsas de papel kraft a precio de fábrica" not in base

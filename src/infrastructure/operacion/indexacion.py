@@ -23,7 +23,7 @@ from domain.cotizaciones.value_objects import (
 )
 
 PAGINAS_HTML = ("index.html", "politica-de-privacidad.html")
-# Marca que lleva cada página interna publicada (templates/site/pages/internal.html.j2).
+# Marca que lleva cada página interna publicada (templates/sitio/pages/internal.html.j2).
 MARCA_PAGINA_INTERNA = '<meta name="tipo-pagina" content="interna">'
 _META_ROBOTS = re.compile(r'<meta name="robots" content="[^"]*">')
 
