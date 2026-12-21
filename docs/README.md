@@ -25,6 +25,7 @@ Documentación vigente del repositorio, organizada por tipo según la estructura
 ## Referencia (`referencia/`)
 * [arquitectura-ddd.md](referencia/arquitectura-ddd.md) — Bounded contexts y reglas DDD del backend.
 * [asistente-chatwoot-webhook.md](referencia/asistente-chatwoot-webhook.md) — Diseño e integración del webhook y bot de Chatwoot.
+* [auditoria-srs-spec.md](referencia/auditoria-srs-spec.md) — Auditoría técnica contra `srs-spec-backend-fastapi.md` y backlog de brechas.
 * [auditoria-dependencias-secretos-2026-11-30.md](referencia/auditoria-dependencias-secretos-2026-11-30.md) — Auditoría de dependencias y secretos.
 * [canales-ejemplos.json](referencia/canales-ejemplos.json) — Ejemplos de payload por canal de entrada.
 * [composicion.md](referencia/composicion.md) — Cableado de dependencias y composición de casos de uso.
