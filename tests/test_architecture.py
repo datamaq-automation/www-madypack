@@ -75,7 +75,7 @@ RAICES_SRC = frozenset({"domain", "application", "adapters", "infrastructure"})
 ARCHIVOS_RAIZ_SRC = frozenset({"main.py", "__init__.py"})
 
 
-CARPETAS_TESTS = frozenset({"unit", "integration", "e2e", "frontend", "deploy"})
+CARPETAS_TESTS = frozenset({"unit", "integration", "e2e", "docs", "frontend", "deploy"})
 
 
 ARCHIVOS_RAIZ_TESTS = frozenset({"__init__.py", "conftest.py", "test_architecture.py"})
