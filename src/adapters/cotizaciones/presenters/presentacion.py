@@ -14,17 +14,19 @@ from typing import Protocol
 from domain.cotizaciones.value_objects import DesgloseIva
 
 
-class PresentacionDePrecio(Protocol):
+class PresentacionDePrecioPresenter(Protocol):
     def valor_publico(self, desglose: DesgloseIva) -> Decimal | None:
         """Lo que se publica como `valor_estimado`. None si no hay dato para mostrar."""
         ...
 
 
-class SoloNeto:
+class SoloNetoPresenter:
     """Vigente: muestra el neto, como hoy. No depende de la alícuota."""
 
     def valor_publico(self, desglose: DesgloseIva) -> Decimal | None:
         return desglose.neto
 
 
-PRESENTACION_VIGENTE: PresentacionDePrecio = SoloNeto()
+PresentacionDePrecio = PresentacionDePrecioPresenter
+SoloNeto = SoloNetoPresenter
+PRESENTACION_VIGENTE: PresentacionDePrecio = SoloNetoPresenter()

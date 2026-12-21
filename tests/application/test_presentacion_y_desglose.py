@@ -5,7 +5,7 @@ from dataclasses import replace
 from decimal import Decimal
 
 from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
-from adapters.cotizaciones.view_models.presentacion import SoloNeto
+from adapters.cotizaciones.presenters.presentacion import SoloNeto
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,

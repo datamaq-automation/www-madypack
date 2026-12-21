@@ -231,7 +231,7 @@ def test_la_regla_detecta_desviaciones_en_estructura_de_domain(tmp_path: Path) -
 
 
 _SUBCARPETAS_APPLICATION = frozenset({"use_cases", "dtos", "mappers", "gateways"})
-_SUBCARPETAS_ADAPTERS = frozenset({"controllers", "presenters", "view_models", "gateways"})
+_SUBCARPETAS_ADAPTERS = frozenset({"controllers", "presenters", "gateways"})
 
 
 def _archivos_fuera_de_subcarpetas(capa: str, permitidas: frozenset[str]) -> list[str]:

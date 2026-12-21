@@ -65,7 +65,7 @@ PLANTILLA_DOMINIO = frozenset(
 SUBCARPETAS_APPLICATION = frozenset({"use_cases", "dtos", "mappers"})
 
 
-SUBCARPETAS_ADAPTERS = frozenset({"controllers", "presenters", "gateways", "view_models"})
+SUBCARPETAS_ADAPTERS = frozenset({"controllers", "presenters", "gateways"})
 
 
 RAICES_SRC = frozenset({"domain", "application", "adapters", "infrastructure"})
@@ -199,7 +199,7 @@ def v_estructura_application() -> list[str]:
 
 
 def v_estructura_adapters() -> list[str]:
-    """adapters/<contexto>/ solo tiene controllers, presenters, gateways y view_models."""
+    """adapters/<contexto>/ solo tiene controllers, presenters y gateways."""
     desvios = []
     for p in _src():
         partes = _partes(p)
