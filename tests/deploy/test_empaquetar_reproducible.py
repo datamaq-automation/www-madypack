@@ -57,6 +57,7 @@ def _repo_sintetico(tmp: Path) -> Path:
     # empaquetar.sh exige los assets que el sitio necesita (static/ pasa a public/assets/).
     (repo / "static" / "css").mkdir(parents=True)
     (repo / "static" / "css" / "inicio.css").write_text("body{}\n")
+    (repo / "static" / "css" / "componentes.css").write_text("body{}\n")
     (repo / "static" / "js" / "asistente").mkdir(parents=True)
     (repo / "static" / "js" / "asistente" / "asistente.js").write_text("export {};\n")
     env = _entorno(tmp)

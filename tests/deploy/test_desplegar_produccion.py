@@ -122,6 +122,7 @@ def entorno(tmp_path: Path) -> Entorno:
     # empaquetar.sh exige los assets del sitio (static/ pasa a public/assets/).
     (clon / "static" / "css").mkdir(parents=True)
     (clon / "static" / "css" / "inicio.css").write_text("body{}\n", encoding="utf-8")
+    (clon / "static" / "css" / "componentes.css").write_text("body{}\n", encoding="utf-8")
     (clon / "static" / "js" / "asistente").mkdir(parents=True)
     (clon / "static" / "js" / "asistente" / "asistente.js").write_text(
         "export {};\n", encoding="utf-8"
