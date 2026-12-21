@@ -13,7 +13,16 @@ export default [
       globals: { ...globals.browser },
     },
     /* console suelto prohibido: la depuración pasa por medicion/depuracion.js (mpDebug), la única excepción. */
-    rules: { "no-console": "error" },
+    rules: {
+      "no-console": "error",
+      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
+    files: ["static/js/*/dominio.js"],
+    rules: {
+      "no-restricted-globals": ["error", "document", "window", "globalThis", "fetch", "localStorage"],
+    },
   },
   /* JS embebido en public/*.html (scripts/tools/lint_html_inline.py lo extrae con este nombre virtual).
      mpTrack y mpDebug los publican scripts anteriores de la misma página; un catch vacío es a propósito
