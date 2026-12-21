@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/cli/version.py
 """Commit desplegado, para que el chequeo de despliegue confirme la versión que corre."""
 
 from __future__ import annotations

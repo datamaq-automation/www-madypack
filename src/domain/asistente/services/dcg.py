@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/dcg.py
 """Gramáticas de Cláusulas Definidas (DCG) con unificación de rasgos (#269)."""
 
 from __future__ import annotations

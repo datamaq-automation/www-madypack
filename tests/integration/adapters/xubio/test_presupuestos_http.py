@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/xubio/test_presupuestos_http.py
 """Presupuestos a la réplica: cuerpo, flag, respuestas y faltantes. Datos SIMULADO."""
 
 import io

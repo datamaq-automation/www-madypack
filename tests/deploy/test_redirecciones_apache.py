@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_redirecciones_apache.py
 """Las reglas de Apache del ejemplo tienen que dar los códigos del mapa de dominio.
 
 El ejemplo (`deploy/redirecciones-apache.conf.ejemplo`) es para un VirtualHost. En ese contexto

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_metricas.py
 """Métricas internas del Agent Bot (T8c): contadores por motivo y ruta cerrada por defecto."""
 
 from __future__ import annotations

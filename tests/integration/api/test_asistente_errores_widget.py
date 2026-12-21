@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_errores_widget.py
 """Reporte de errores del widget (T8d): solo tipo, versión y marca de tiempo, con límite."""
 
 from __future__ import annotations

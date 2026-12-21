@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_productos_xubio.py
 """Productos desde la réplica: arreglo u objeto, filtro del lado cliente, faltantes en None."""
 
 import io

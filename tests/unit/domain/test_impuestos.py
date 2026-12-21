@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/test_impuestos.py
 """Desglose de IVA: neto, alícuota, IVA y total. Valores de ejemplo, NO son precios reales."""
 
 from decimal import Decimal

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/cotizaciones/mappers/confirmacion.py
 """Regla de aplicación: tope diario de confirmaciones al visitante."""
 
 from __future__ import annotations

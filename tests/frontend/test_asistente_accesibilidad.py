@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_asistente_accesibilidad.py
 """Accesibilidad del panel y del formulario de contacto de MadyBot (#350, tarea 2).
 
 WCAG 2.2 AA: diálogo con nombre (4.1.2), Escape y foco de vuelta (2.1.1, 2.4.3), etiquetas

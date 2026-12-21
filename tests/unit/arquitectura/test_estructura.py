@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/arquitectura/test_estructura.py
 """Estructura objetivo (#586): `docs/referencia/estructura-objetivo.md` es la fuente.
 
 Este test verifica la estructura objetivo contra el árbol real:

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_ir_vectorial.py
 """Pruebas del modelo de espacio vectorial TF-IDF top-K (#274)."""
 
 from __future__ import annotations

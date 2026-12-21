@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_timer_reenviar_pendientes.py
 """Unidades de reenvío de mails pendientes (#179). Son borradores en deploy/: no se instalan acá."""
 
 from __future__ import annotations

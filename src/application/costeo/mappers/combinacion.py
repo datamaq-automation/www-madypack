@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/costeo/mappers/combinacion.py
 """Mapeo de combinaciones del catálogo a formato de máquina y rutas productivas."""
 
 from __future__ import annotations

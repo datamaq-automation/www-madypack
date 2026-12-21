@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/cli/respaldar_base.py
 """Respaldo consistente de la base SQLite.
 Uso: ./run.sh respaldar-base [--destino CARPETA] [--conservar N]
                             [--cifrar-para ARCHIVO --destino-cifrado CARPETA]

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_correspondencia_sku.py
 """Correspondencia combinación → SKU: 88 combinaciones, gramaje observado o 100."""
 
 from itertools import product

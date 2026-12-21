@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_intercambio_v2.py
 """Formato de intercambio v2 (SKU): códigos válidos, v1 como historial, hash igual. Ficticios."""
 
 from datetime import date

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_respaldo_programado.py
 """El respaldo diario de producción (deploy/madypack-respaldo.*) tiene que ser coherente.
 No se prueba systemd, que no está en CI: se prueba que lo que dicen los archivos coincide con el
 código y con el resto de los ejemplos (destino fuera de los releases, argumentos válidos)."""

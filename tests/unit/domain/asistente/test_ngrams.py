@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_ngrams.py
 """Pruebas de modelos basados en n-grams (#271)."""
 
 from __future__ import annotations

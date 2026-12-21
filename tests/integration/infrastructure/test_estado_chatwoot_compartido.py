@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_estado_chatwoot_compartido.py
 """Estado de Chatwoot compartido entre procesos (T9a).
 
 Dos instancias sobre la misma base SQLite se comportan como dos workers de uvicorn: lo que escribe

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/adaptadores/test_fuente_gastos_xubio.py
 """FuenteDeGastosXubioGateway sobre una réplica simulada: un asiento por mes y 404 sin dato."""
 
 import email.message

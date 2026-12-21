@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_arranque_servicios.py
 """Los servicios de systemd arrancan como procesos reales (`python -m`), no solo importados.
 
 Regresión del 04/12/2026: el export diario fallaba con NameError porque su bloque `__main__`

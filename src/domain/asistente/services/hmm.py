@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/hmm.py
 """Modelo oculto de Markov (HMM) y decodificación Viterbi en log-espacio (#301)."""
 
 from __future__ import annotations

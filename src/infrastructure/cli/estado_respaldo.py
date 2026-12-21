@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/cli/estado_respaldo.py
 """Estado del último respaldo para mady-hub: solo la hora UTC de la copia terminada.
 
 Uso: python -m infrastructure.cli.estado_respaldo

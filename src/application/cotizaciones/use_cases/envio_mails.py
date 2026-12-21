@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/cotizaciones/use_cases/envio_mails.py
 """Envío de los mails de una cotización: el aviso a MadyPack y la confirmación al cliente.
 
 Lo usa RegistrarCotizacionUseCase en el despachador (fuera de la respuesta, #179) y no conoce HTTP.

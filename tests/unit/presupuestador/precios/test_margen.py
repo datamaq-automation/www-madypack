@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_margen.py
 """Políticas de margen: fijo pendiente, dinámico acotado. Valores ficticios."""
 
 from decimal import Decimal

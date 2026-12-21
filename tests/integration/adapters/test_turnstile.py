@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_turnstile.py
 """Turnstile (siteverify) simulado: veredictos, lo que se envía y que no se filtre el secreto."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/plantillas/entorno.py
 """Entorno único de Jinja2 para todo el proyecto."""
 
 from __future__ import annotations

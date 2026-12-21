@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_csp_importmap.py
 """Hash CSP del importmap: texto exacto del bloque, después de los reemplazos. Datos ficticios."""
 
 import base64

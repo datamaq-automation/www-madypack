@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_generar_lista_intercambio.py
 """Generador de la lista de intercambio: mapeo, modo parcial y solo completa. Ficticios."""
 
 from datetime import date

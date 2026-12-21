@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/modo_chatwoot.py
 """Modo Chatwoot del asistente (T6a): con bandeja, el sitio no responde por su cuenta."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/gateways/chatwoot_http.py
 """Adaptador HTTP para la Public Client API de Chatwoot y verificación de webhooks."""
 
 from __future__ import annotations

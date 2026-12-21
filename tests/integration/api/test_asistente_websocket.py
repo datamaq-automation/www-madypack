@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_websocket.py
 """Pruebas de WebSocket del asistente: siempre habilitado, el polling es respaldo (#259)."""
 
 from __future__ import annotations

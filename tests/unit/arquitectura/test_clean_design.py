@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/arquitectura/test_clean_design.py
 """Diseño limpio (adaptado de la plantilla spec): herencia y métodos intermediarios.
 
 Umbrales sin relajar. Los intermediarios que hoy existen son excepciones nombradas con motivo

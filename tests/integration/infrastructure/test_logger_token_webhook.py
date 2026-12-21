@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_logger_token_webhook.py
 """El token del webhook de Chatwoot no aparece en ningún log (uvicorn.access ni logs propios)."""
 
 from __future__ import annotations

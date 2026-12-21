@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_enlace_cookies.py
 """Aviso de cookies: el enlace a la política tiene texto descriptivo (accesibilidad y SEO)."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_chatwoot_http.py
 """Pruebas unitarias del adaptador HTTP de Chatwoot y verificación del token de webhook."""
 
 from __future__ import annotations

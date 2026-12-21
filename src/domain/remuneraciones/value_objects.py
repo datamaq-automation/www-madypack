@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/remuneraciones/value_objects.py
 """Objetos de valor de la remuneración: categoría, base horaria, escala salarial y costo laboral."""
 
 from __future__ import annotations

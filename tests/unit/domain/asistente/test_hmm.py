@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_hmm.py
 """Pruebas del modelo HMM y decodificación Viterbi (#301)."""
 
 from __future__ import annotations

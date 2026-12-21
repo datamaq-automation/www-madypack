@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_estado_comercial.py
 """Seguimiento comercial por línea de comandos, datos en tmp_path."""
 
 from __future__ import annotations

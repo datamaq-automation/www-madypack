@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_portada_yaml.py
 """Textos de <head> y sección opcional de mayoristas, desde data/sitio/home.yaml.
 
 Se trabaja sobre una copia de data/sitio/ en una carpeta temporal: el repo real no se toca.

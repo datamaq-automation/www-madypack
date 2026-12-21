@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/arquitectura/test_margenes_no_se_mezclan.py
 """Los dos márgenes son distintos: contribución (costo variable) y ganancia (costo completo).
 
 Falla si aparece un tipo «margen» genérico o si un cálculo mezcla los dos.

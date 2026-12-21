@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_cotizador_asistente.py
 """Puerto de precio del asistente sobre la FuentePrecios del sitio (SPEC 20, T6)."""
 
 from __future__ import annotations

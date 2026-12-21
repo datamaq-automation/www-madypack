@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_contacto.py
 """Tests de captura de contacto desde MadyBot hacia `cotizaciones`, mails y Chatwoot (#340)."""
 
 from __future__ import annotations

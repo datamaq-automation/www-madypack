@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/tools/test_peso_portada.py
 """Informe de peso de la portada (#240, ítem 4, opción A): qué cuenta y que nunca falla."""
 
 from pathlib import Path

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/docs/test_documentacion.py
 """Validación determinista de documentación Markdown (`docs/` y raíz)."""
 
 from __future__ import annotations

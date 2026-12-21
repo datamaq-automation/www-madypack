@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/sistemas/test_sistemas.py
 """Sistemas de costo: alcance, pendiente sin sumar cero, vigente y agregar sin tocar los existentes.
 
 Valores de ejemplo, ficticios: ningún monto es real.

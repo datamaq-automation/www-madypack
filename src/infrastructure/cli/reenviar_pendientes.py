@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/cli/reenviar_pendientes.py
 """Comando de reenvío de mails pendientes o fallidos.
 
 Uso: ./run.sh reenviar-pendientes [--confirmar] [--lote N] [--pausa SEGUNDOS]

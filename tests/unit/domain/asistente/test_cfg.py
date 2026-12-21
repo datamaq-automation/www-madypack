@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_cfg.py
 """Pruebas del parser Earley CFG y léxico formal (#268)."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_endurecimiento.py
 """Endurecimiento de la API para producción (#3 de la tanda técnica)."""
 
 from __future__ import annotations

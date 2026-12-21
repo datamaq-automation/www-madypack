@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/precios/services.py
 """Servicios del dominio de precios: correspondencia combinación → SKU propio y política de margen.
 La política es precio = costo base x (1 + margen), con el puerto de costos. La correspondencia es
 una tabla explícita, no derivada.

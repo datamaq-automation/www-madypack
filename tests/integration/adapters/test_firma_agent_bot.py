@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_firma_agent_bot.py
 """Firma de los webhooks del Agent Bot de Chatwoot 4.20.1 (T6b): HMAC sobre el cuerpo crudo."""
 
 from __future__ import annotations

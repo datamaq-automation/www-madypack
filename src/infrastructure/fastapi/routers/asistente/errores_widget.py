@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/errores_widget.py
 """Reporte de errores técnicos del widget (T8d): POST /api/asistente/errores.
 
 Sin token ni IP registrada, y sin datos personales: el modelo solo acepta tipo, versión y marca de

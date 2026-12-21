@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/contacto.py
 """Ruta HTTP para capturar datos de contacto desde MadyBot y registrar el lead."""
 
 from __future__ import annotations

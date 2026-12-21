@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/gateways/faq_yaml.py
 """Carga el contenido del asistente desde YAML (SPEC 20, T8): preguntas frecuentes y textos."""
 
 from __future__ import annotations

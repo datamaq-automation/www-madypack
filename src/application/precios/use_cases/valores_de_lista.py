@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/precios/use_cases/valores_de_lista.py
 """Caso de uso: lectura y validación de valores vigentes de la lista v2."""
 
 from __future__ import annotations

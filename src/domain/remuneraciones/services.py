@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/remuneraciones/services.py
 """Servicios de dominio de la remuneración: políticas de costo y el convenio más porcentaje."""
 
 from __future__ import annotations

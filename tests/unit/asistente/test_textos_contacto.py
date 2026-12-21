@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/asistente/test_textos_contacto.py
 """El texto que pide el chat y los campos obligatorios del formulario deben coincidir (#349).
 
 El dueño decidió (16/12/2026, opción A): nombre, email y celular son obligatorios;

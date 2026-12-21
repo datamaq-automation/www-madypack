@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/e2e/test_dos_procesos.py
 """Punta a punta con uvicorn real: 2 workers, base SQLite temporal y un SMTP de prueba.
 
 Verifica, entre procesos: el límite de 6 por hora (la séptima da 429), la idempotencia (los

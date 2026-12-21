@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_traza.py
 """Pruebas del modo de trazabilidad pedagógica paso a paso (#276)."""
 
 from __future__ import annotations

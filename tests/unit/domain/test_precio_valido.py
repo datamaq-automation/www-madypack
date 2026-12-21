@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/test_precio_valido.py
 """R11 (SGI): un precio que sale del motor solo se muestra si es utilizable. Valores sintéticos."""
 
 from __future__ import annotations

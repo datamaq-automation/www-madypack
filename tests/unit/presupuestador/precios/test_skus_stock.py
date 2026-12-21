@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_skus_stock.py
 """Tabla de SKU de stock: 28 códigos válidos en v2. Datos de prueba, no reales."""
 
 from src.domain.precios.events import codigo_valido

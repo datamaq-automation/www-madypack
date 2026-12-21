@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_config_chatwoot.py
 """Pruebas de fallback por defecto (Chatwoot interno, audio y filtro de logs) (#338)."""
 
 from __future__ import annotations

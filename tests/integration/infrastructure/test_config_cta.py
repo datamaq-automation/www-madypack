@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_config_cta.py
 """ES_WHATSAPP (booleano) y su traducción a modo_cta / cta_asistido."""
 
 from __future__ import annotations

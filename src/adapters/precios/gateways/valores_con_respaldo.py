@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/precios/gateways/valores_con_respaldo.py
 """Gateway compuesto de valores vigentes con fuente de respaldo."""
 
 from __future__ import annotations

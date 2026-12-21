@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/cotizaciones/events.py
 """Agregados y export diario de cotizaciones: conteos sin datos personales."""
 
 from __future__ import annotations

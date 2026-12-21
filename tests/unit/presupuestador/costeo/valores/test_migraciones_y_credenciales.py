@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/valores/test_migraciones_y_credenciales.py
 """Migraciones sin datos, idempotentes, y credenciales solo desde el entorno. Valores ficticios."""
 
 import sqlite3

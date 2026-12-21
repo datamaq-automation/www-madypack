@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/test_parametros_json.py
 """Adaptador JSON de parámetros: carga el ejemplo ficticio y falla si falta un valor."""
 
 import copy

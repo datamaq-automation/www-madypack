@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/valores/conftest.py
 """Mismo contrato para los dos adaptadores: memoria y SQL (sqlite3 como doble)."""
 
 import sqlite3

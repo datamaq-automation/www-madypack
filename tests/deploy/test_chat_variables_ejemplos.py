@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_chat_variables_ejemplos.py
 """Variables de chat (Chatwoot, asistente, ES_WHATSAPP) de los ejemplos frente a config.py.
 
 Falla si un ejemplo nombra una variable que `Ajustes` no lee (por ejemplo CHATWOOT_TOKEN), o si

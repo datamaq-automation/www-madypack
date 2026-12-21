@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/dominio/test_costo_por_variante.py
 """Costo por variante: manijas e impresión como costos distintos. Valores de ejemplo, no reales."""
 
 from decimal import Decimal

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_whatsapp.py
 """GET /api/whatsapp redirige al enlace con el mensaje predefinido (fuente única en el backend)."""
 
 from __future__ import annotations

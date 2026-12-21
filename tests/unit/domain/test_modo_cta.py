@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/test_modo_cta.py
 """Pruebas unitarias del enum ModoCta y su traducción desde ES_WHATSAPP."""
 
 import pytest

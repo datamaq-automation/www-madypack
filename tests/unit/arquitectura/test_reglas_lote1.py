@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/arquitectura/test_reglas_lote1.py
 """Reglas del lote 1 de la épica #586: I/O fuera del dominio, asistente en los cruces y
 infrastructure fuera de la composición.
 

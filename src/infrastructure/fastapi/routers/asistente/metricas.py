@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/metricas.py
 """Ruta GET /api/asistente/metricas con los contadores del Agent Bot."""
 
 from __future__ import annotations

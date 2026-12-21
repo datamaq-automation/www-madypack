@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/test_dinero.py
 """Dinero: monto, moneda e IVA explícito."""
 
 from decimal import Decimal

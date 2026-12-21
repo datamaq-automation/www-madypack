@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/precios/dtos/valores.py
 """DTOs de valores vigentes de la lista de precios v2."""
 
 from __future__ import annotations

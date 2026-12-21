@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/costeo/use_cases/ruta_de_combinacion.py
 """Ruta por defecto de cada combinación del catálogo, y costo de la bolsa desde su ruta."""
 
 from __future__ import annotations

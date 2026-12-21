@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/cfg.py
 """Parser Earley para Gramáticas Independientes del Contexto (CFG) y léxico formal (#268)."""
 
 from __future__ import annotations

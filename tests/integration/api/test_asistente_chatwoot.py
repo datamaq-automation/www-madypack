@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_chatwoot.py
 """Integración HTTP del asistente con CanalChatwoot, webhook con token en la ruta y polling."""
 
 from __future__ import annotations

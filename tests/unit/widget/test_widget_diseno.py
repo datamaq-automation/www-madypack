@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/widget/test_widget_diseno.py
 """El diseño del montaje del widget (`docs/referencia/widget-chatwoot-montaje.js`)."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_sku.py
 """SKU propio: parseo, gramaje en la identidad y errores. Son códigos de producto."""
 
 import pytest

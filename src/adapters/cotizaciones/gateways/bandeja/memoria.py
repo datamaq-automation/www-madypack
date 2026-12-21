@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/cotizaciones/gateways/bandeja/memoria.py
 """Bandeja de salida en memoria: adaptador para pruebas. Las reglas están en el dominio."""
 
 from __future__ import annotations

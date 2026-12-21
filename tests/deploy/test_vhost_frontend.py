@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_vhost_frontend.py
 """Plantillas de VirtualHost: el frontend revalida los scripts JS y el .htaccess no se lee.
 
 El VirtualHost es la fuente de verdad (AllowOverride None, por diseño): las reglas del frontend

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/sqlite/repositories/asistente.py
 """Conversaciones del asistente sobre SQLite (SPEC 20). Misma base que las cotizaciones.
 
 Tablas nuevas y aditivas: `asistente_conversaciones` y `asistente_no_entendidos`. Revertir es

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_sudoers.py
 """Pruebas de la regla sudoers de ejemplo en deploy/sudoers.ejemplo.
 
 Verifica la sintaxis con visudo (si está disponible) y comprueba con fnmatch(3)

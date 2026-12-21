@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/asistente/test_politica_whatsapp.py
 """Política del enlace de WhatsApp de ventas desde MadyBot (T6b): motivos por defecto y enlace."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/cli/csp_importmap.py
 """Hashes CSP de scripts inline (importmap y script del tema) de cada HTML del release.
 
 El importmap (`<script type="importmap">`) cambia en cada release (lleva la versión de los

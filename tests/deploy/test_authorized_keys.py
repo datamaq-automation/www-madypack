@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_authorized_keys.py
 """La línea command= de deploy/authorized_keys.ejemplo, ejecutada como lo hace sshd.
 
 sshd no pasa el command= por un ssh simulado: ejecuta `/bin/sh -c "<command>"` con

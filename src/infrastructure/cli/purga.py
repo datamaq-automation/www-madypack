@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/cli/purga.py
 """Purga de las cotizaciones vencidas (SPEC 14: 12 meses; la política promete eliminación).
 
 - Al vencer `retencion_hasta` la fila se BORRA, con `secure_delete` y el `-wal` truncado, para que

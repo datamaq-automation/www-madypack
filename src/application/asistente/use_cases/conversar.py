@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/asistente/use_cases/conversar.py
 """Caso de uso del asistente (SPEC 20): recibe un mensaje y devuelve la respuesta.
 
 Analiza el texto (normalización, léxico, gramática e intención), avanza la máquina de estados,

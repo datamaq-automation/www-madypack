@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/chatwoot_rutas.py
 """Integración con Chatwoot del router del asistente: webhook de la bandeja y avisos al widget por
 WebSocket (T9a: el aviso al widget sigue el atajo de WS; el polling lee la base compartida)."""
 

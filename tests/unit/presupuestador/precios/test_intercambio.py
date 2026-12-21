@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_intercambio.py
 """Formato de intercambio: vector de hash, claves del contrato, pendientes y errores. Ficticios."""
 
 import json

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_modo_chatwoot.py
 """Modo del asistente con Chatwoot (T6a): con bandeja, el sitio no responde por su cuenta."""
 
 from __future__ import annotations

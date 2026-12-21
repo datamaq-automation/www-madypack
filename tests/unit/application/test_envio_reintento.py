@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/application/test_envio_reintento.py
 """Reintento del mail a MadyPack (#179): dos intentos en el mismo hilo; si fallan, la cotización
 queda pendiente y el error se registra con su id."""
 

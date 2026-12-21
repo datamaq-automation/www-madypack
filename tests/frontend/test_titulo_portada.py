@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_titulo_portada.py
 """Reglas sobre los textos de <head> de la portada (data/sitio/home.yaml).
 
 No fijan el texto: cambiar el título o la descripción no obliga a tocar esta prueba. Lo que

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/composicion/valores_lista.py
 """Fuente de valores de la lista v2 (#289): conecta precios con el repositorio de valores de costeo.
 
 Principal: el repositorio de valores con vigencia (MySQL, con `--valores-mysql`). Respaldo: la

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/asistente/dtos/conversacion.py
 """DTOs de la capa de aplicación del asistente conversacional."""
 
 from __future__ import annotations

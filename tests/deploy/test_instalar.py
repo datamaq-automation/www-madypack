@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_instalar.py
 """Pruebas de deploy/instalar.sh en una carpeta temporal. No toca servicios ni servidores reales:
 systemctl y /api/health son dobles locales."""
 

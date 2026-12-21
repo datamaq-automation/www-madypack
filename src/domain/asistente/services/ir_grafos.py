@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/ir_grafos.py
 """Ranking por grafos (PageRank y HITS) sobre base de conocimiento (#275)."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/test_architecture.py
 """Validador de la plantilla de 4 círculos (docs/arquitectura/plan-reestructuracion-4-circulos.md).
 
 Cada regla devuelve sus desvíos actuales. La lista declarada de cada regla (DESVIOS) solo puede
@@ -562,3 +563,16 @@ def test_no_os_environ_direct_access() -> None:
         if "os.environ" in texto or "os.getenv" in texto:
             hallazgos.append(rel)
     assert not hallazgos, f"acceso directo a os.environ/os.getenv: {hallazgos}"
+
+
+def test_relative_path_headers() -> None:
+    faltantes = []
+    for base in (SRC, TESTS):
+        for p in _py(base):
+            if p.name == "__init__.py":
+                continue
+            rel = _rel(p)
+            cabecera = "\n".join(p.read_text(encoding="utf-8").splitlines()[:5])
+            if rel not in cabecera:
+                faltantes.append(rel)
+    assert not faltantes, f"archivos sin cabecera de ruta relativa: {faltantes}"

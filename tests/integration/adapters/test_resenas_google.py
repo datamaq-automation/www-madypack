@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_resenas_google.py
 """Reseñas desde Places (New) simulado: formato, límites, caché y fallos sin filtrar la clave."""
 
 from __future__ import annotations

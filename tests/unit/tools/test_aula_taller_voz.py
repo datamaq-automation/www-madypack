@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/tools/test_aula_taller_voz.py
 """Pruebas del subcomando reconocer (corpus .wav y comparación DTW vs HMM) (#316)."""
 
 from __future__ import annotations

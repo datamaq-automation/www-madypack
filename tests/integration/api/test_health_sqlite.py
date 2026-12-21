@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_health_sqlite.py
 """Verifica el chequeo de conectividad SQLite en /api/health (#208)."""
 
 from __future__ import annotations

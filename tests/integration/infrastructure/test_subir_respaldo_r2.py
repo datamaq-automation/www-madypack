@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_subir_respaldo_r2.py
 """Subida de las copias cifradas a R2 (docs/procedimiento-respaldo-r2.md, paso 3). Sin red."""
 
 from __future__ import annotations

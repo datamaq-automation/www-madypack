@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_estado_comercial_esquema.py
 """Esquema del seguimiento comercial: migración aditiva, reversible y sin tocar datos."""
 
 from __future__ import annotations

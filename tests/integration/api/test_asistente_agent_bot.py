@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_agent_bot.py
 """Agent Bot «MadyBot» de Chatwoot (T6b): endpoint firmado, respuesta y silencio en derivada."""
 
 from __future__ import annotations

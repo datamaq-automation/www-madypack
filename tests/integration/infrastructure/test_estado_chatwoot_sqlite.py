@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_estado_chatwoot_sqlite.py
 """Base compartida del estado de Chatwoot: WAL, espera ante bloqueo, escritura concurrente desde
 dos procesos, migración de tablas antiguas y purga por antigüedad."""
 

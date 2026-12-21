@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/arquitectura/test_main_al_final.py
 """Un script con bloque `__main__` lo lleva al final: lo que se define después no existe al correr.
 
 Con `python -m modulo`, el bloque corre en su lugar del archivo. Si hay `def` o `class` después,

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/asistente/test_normalizacion.py
 """Normalización del texto del cliente (SPEC 20, etapa 2)."""
 
 from __future__ import annotations

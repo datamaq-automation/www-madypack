@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_version_precios.py
 """Versión de la lista de precios (ISO 9001): huella del YAML, base y fecha; sin margen."""
 
 from datetime import date

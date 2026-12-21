@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/cotizaciones/dtos/cotizacion.py
 """DTOs de la capa de aplicación: resultado de una operación de cotizaciones.
 
 El registro guardado, el mensaje de correo y los tipos de estado viven en el dominio

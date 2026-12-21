@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_referencias.py
 """Referencias de mercado: normalización, atípicos, banda, sin dato y fuentes caídas. Ficticios."""
 
 from datetime import date

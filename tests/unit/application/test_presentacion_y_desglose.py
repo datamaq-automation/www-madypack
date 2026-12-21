@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/application/test_presentacion_y_desglose.py
 """Presentación del precio y desglose en el registro. Valores de ejemplo, NO son precios reales."""
 
 from dataclasses import replace

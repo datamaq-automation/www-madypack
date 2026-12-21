@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_agent_bot_payload.py
 """Payload real del Agent Bot en Chatwoot 4.20.1 (AgentBotListener#message_created).
 
 El evento sale de `Message#webhook_data`: `message_type` es el enum como texto («incoming») y el

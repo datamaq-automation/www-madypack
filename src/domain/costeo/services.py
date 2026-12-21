@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/costeo/services.py
 """Servicios del costeo: papel, pegamento, mano de obra, sistemas de costo, rutas y vigencias."""
 
 from __future__ import annotations

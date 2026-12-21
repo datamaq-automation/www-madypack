@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/composicion/test_registrar_valor_lista.py
 """Alta de valores de la lista v2 (#289): en seco, --aplicar, claves y límites. Ficticios."""
 
 import io

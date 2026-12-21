@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_whatsapp_madybot.py
 """Evento whatsapp_madybot (T7): clic en el enlace de WhatsApp de ventas que manda MadyBot.
 
 - Solo cuenta el enlace que genera MadyBot (utm_source=madybot). Otros enlaces del chat no cuentan.

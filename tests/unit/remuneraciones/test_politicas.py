@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/remuneraciones/test_politicas.py
 """Políticas salariales: Real, Convenio y «pendiente». Valores de ejemplo: la escala pública FGB
 (fixture)."""
 

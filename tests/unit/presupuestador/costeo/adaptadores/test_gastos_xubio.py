@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/adaptadores/test_gastos_xubio.py
 """Traducción de AsientoContableManualBean con el fixture sintético de xubio-api."""
 
 from datetime import date

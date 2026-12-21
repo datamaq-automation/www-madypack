@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/cotizaciones/gateways/xubio/clientes_http.py
 """Lectura de clientes contra la réplica (GET /v2/clienteBean), por el puerto ClientesPort.
 
 El filtro numeroIdentificacion no se confía al servidor: se comprueba del lado cliente contra `cuit`

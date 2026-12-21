@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_politica_privacidad_sincronizada.py
 """Verifica que `public/politica-de-privacidad.html` esté sincronizado con su YAML y plantilla."""
 
 from __future__ import annotations

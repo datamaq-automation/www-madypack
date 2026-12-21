@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_plazos_retencion.py
 """Plazos de retención explícitos (#11): el asistente tiene el suyo y `intentos` no guarda IP."""
 
 from __future__ import annotations

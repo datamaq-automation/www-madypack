@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_opiniones_js.py
 """Pruebas unitarias en Node para la lógica pura de `static/js/opiniones/dominio.js`."""
 
 from __future__ import annotations

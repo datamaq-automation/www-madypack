@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_audio.py
 """Pruebas de POST /api/asistente/conversaciones/{id}/audio y derivación a Chatwoot (#324)."""
 
 from __future__ import annotations

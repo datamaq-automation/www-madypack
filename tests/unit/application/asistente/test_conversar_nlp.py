@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/application/asistente/test_conversar_nlp.py
 """Pruebas del cableado opcional de segmentación y DCG en Conversar (#298)."""
 
 from __future__ import annotations

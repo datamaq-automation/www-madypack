@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/costeo/gateways/gastos_xubio.py
 """Adaptador de gastos desde la API oficial /API/1.1 (asiento contable manual). Anticorrupción.
 
 Traduce AsientoContableManualBean a RenglonDeGasto. No adivina códigos: el de DEBE y el de HABER

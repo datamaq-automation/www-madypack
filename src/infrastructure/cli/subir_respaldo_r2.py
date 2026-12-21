@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/cli/subir_respaldo_r2.py
 """Sube a Cloudflare R2 las copias cifradas del respaldo (`madypack-*.db.age`).
 
 Uso: python -m infrastructure.cli.subir_respaldo_r2. Solo biblioteca estándar (SigV4 con

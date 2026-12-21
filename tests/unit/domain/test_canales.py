@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/test_canales.py
 """Regla de canal (cotizacion.domain.canales).
 
 Los casos de docs/referencia/canales-ejemplos.json son los mismos que usa mady-hub: si una regla

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/remuneraciones/ports.py
 """Puerto de acceso a datos de la remuneración: salarios pagados por categoría y fecha."""
 
 from __future__ import annotations

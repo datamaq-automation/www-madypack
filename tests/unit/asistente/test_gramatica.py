@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/asistente/test_gramatica.py
 """Gramática de pedidos (SPEC 20): casos de borde que el corpus no muestra."""
 
 from __future__ import annotations

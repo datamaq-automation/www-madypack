@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/asistente/use_cases/registrar_lead.py
 """Caso de uso: registrar el lead capturado en MadyBot como cotización formal (Opción A)."""
 
 from __future__ import annotations

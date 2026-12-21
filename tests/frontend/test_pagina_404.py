@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_pagina_404.py
 """public/404.html: página de error propia, para el ErrorDocument (lo planifica DevOps)."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_verificacion_js.py
 """Turnstile no debe impedir el envío cuando falla (#fallo-turnstile).
 
 Se ejecuta el módulo real static/js/cotizacion/verificacion.js con Node, con un `document` y un

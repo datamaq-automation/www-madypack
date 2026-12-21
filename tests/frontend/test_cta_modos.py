@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_cta_modos.py
 """Portada según el modo del CTA (#124): réplica unificada, solo cambia el botón flotante."""
 
 from __future__ import annotations

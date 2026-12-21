@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/agent_bot.py
 """Endpoint del Agent Bot «MadyBot» en Chatwoot (T6b).
 
 Chatwoot manda aquí los eventos message_created de la bandeja. Solo atendemos los mensajes del

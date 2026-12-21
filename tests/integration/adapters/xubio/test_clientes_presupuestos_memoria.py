@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/xubio/test_clientes_presupuestos_memoria.py
 """Puertos de clientes y presupuestos con adaptadores en memoria. Datos ficticios."""
 
 from decimal import Decimal

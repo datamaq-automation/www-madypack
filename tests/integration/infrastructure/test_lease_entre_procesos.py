@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_lease_entre_procesos.py
 """Dos workers (dos procesos, dos conexiones SQLite sobre la misma base) no mandan el mismo mail dos
 veces: el reclamo con lease lo decide la base (#179)."""
 

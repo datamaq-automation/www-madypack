@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/api.py
 """API del asistente (SPEC 20, §4): crear una conversación y mandarle mensajes. Solo JSON.
 
     POST /api/asistente/conversaciones                → {ok, id, estado, respuesta}

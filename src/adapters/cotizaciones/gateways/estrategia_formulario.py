@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/cotizaciones/gateways/estrategia_formulario.py
 """Estrategias de valor por canal (SPEC 09). Por ahora, solo el formulario."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_sintesis.py
 """Pruebas de síntesis básica por formantes (fuente-filtro) (#315)."""
 
 from __future__ import annotations

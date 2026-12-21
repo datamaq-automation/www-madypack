@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_commits_directos.py
 """scripts/commits-directos.sh: commits de la primera línea que no son el merge de un PR.
 
 Todo en repos git temporales armados acá (fixtures en tmp_path). Sin red.

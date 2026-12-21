@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/dialogo.py
 """Servicios del asistente: morfología, números, léxico, gramática, intención, FAQ y diálogo."""
 
 from __future__ import annotations

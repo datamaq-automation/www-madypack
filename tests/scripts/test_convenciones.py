@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/scripts/test_convenciones.py
 """Convenciones de scripts shell (`scripts/`, `deploy/`, `run.sh`, `.githooks/`)."""
 
 from __future__ import annotations

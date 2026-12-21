@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/cotizaciones/value_objects.py
 """Objetos de valor de cotizaciones: datos inmutables, enumeraciones y constantes."""
 
 from __future__ import annotations

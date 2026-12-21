@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_morfologia.py
 """Pruebas del analizador morfológico y semántico (#267)."""
 
 from __future__ import annotations

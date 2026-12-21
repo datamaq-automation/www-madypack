@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_asistente_primer_mensaje_js.py
 """El primer mensaje espera a que la sesión esté creada (staging, 18:17).
 
 Con latencia alta en /conversaciones, un mensaje enviado antes de que vuelva la sesión no debe

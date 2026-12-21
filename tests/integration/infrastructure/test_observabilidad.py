@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_observabilidad.py
 """Pruebas de observabilidad: request_id, propagación a hilos, tiempos y contención (#206, #211)."""
 
 from __future__ import annotations

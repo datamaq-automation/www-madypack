@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/pcfg_evaluacion.py
 """Gramáticas probabilísticas (PCFG) y evaluación cuantitativa de modelos (#272)."""
 
 from __future__ import annotations

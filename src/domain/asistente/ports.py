@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/ports.py
 """Puertos de servicios externos del asistente (SPEC 20)."""
 
 from __future__ import annotations

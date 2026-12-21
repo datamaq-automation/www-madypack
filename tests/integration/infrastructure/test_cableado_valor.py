@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_cableado_valor.py
 """La raíz de composición de producción construye la cotización con la estimación del valor.
 
 Si alguien quita el cableado, este test falla: el resto de los tests no lo detectan, porque

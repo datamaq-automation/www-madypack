@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/conftest.py
 """Aislamiento de la suite respecto de la configuración local (Issue #240, ítem 1).
 
 Ningún test puede depender del `.env` de quien lo corre: ese archivo no está versionado y

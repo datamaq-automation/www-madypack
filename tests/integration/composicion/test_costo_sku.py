@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/composicion/test_costo_sku.py
 """Costo por SKU, precio neto con margen acotado, IVA solo en presentación. Valores sintéticos."""
 
 from decimal import Decimal

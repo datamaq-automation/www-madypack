@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente.py
 """API del asistente (SPEC 20, PR 10b): apagada por defecto, Turnstile, límite por IP y tope."""
 
 from __future__ import annotations

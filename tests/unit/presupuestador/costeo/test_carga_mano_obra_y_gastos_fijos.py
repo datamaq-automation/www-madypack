@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/test_carga_mano_obra_y_gastos_fijos.py
 """Carga de mano de obra y gastos fijos del contador (#115). Valores ficticios."""
 
 import copy

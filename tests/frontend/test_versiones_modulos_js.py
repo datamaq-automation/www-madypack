@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_versiones_modulos_js.py
 """Todo import relativo de static/js resuelve a un módulo con ?v=__VERSION__ en el import map.
 
 Staging (316e888): asistente.js se cargaba con ?v=<commit>, pero los módulos que importa iban sin

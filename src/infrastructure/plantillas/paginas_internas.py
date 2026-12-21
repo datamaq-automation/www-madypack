@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/plantillas/paginas_internas.py
 """Páginas internas del sitio, declaradas en `data/sitio/pages/<slug>.yaml`.
 
 Activar una página es agregar su YAML con `publicada: true`: no hace falta tocar código. Todos los

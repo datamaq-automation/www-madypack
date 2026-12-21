@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/dependencies/ip_cliente.py
 """IP real del visitante detrás de proxies de confianza.
 
 Decisión técnica: recorrer X-Forwarded-For de DERECHA a IZQUIERDA y saltar las IPs que son

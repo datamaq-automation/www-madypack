@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/precios/exceptions.py
 """Excepciones de negocio del dominio de precios."""
 
 

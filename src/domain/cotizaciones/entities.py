@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/cotizaciones/entities.py
 """Entidades de cotizaciones: cotización, líneas, seguimiento y bandeja de salida."""
 
 from __future__ import annotations

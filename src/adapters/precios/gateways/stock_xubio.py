@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/precios/gateways/stock_xubio.py
 """Lectura de saldos por GET /API/1.1/productoStock (StockRepository), sin parámetros.
 
 La réplica no aplica fecha ni depósito: no se envían. El cruce por nombre es en cliente.

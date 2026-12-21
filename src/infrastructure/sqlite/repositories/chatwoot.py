@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/sqlite/repositories/chatwoot.py
 """Estado de Chatwoot compartido entre procesos (T9a) sobre la misma SQLite del asistente.
 
 Tablas nuevas y aditivas: `asistente_chatwoot_vinculos` (sesión ↔ conversación ↔ contacto),

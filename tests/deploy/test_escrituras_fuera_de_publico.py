@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_escrituras_fuera_de_publico.py
 """Regresión: ninguna escritura por defecto del backend cae en la raíz pública que define deploy/.
 
 La raíz pública es el DocumentRoot del vhost de ejemplo (…/current/public). El backend no debe

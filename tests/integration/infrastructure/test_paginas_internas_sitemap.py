@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_paginas_internas_sitemap.py
 """El sitemap suma las páginas internas publicadas, con su canónica, y no cambia sin ellas."""
 
 from __future__ import annotations

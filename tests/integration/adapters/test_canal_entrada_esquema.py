@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_canal_entrada_esquema.py
 """Canal de entrada (SPEC 20): migración aditiva, reversible y sin tocar datos."""
 
 from __future__ import annotations

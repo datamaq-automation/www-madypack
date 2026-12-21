@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_verificacion.py
 """POST /api/cotizaciones con Turnstile: token en el formulario, 422 y orden de activación."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/arquitectura/test_dependencias.py
 """Test de arquitectura (SPEC 12): las dependencias apuntan hacia adentro.
 
 Reglas:

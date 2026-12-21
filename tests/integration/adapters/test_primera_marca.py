@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_primera_marca.py
 """primera_marca_en_ventana: el intento más antiguo de una IP dentro de la ventana, para calcular
 Retry-After. Solo cuentan las marcas de esa IP y dentro de la ventana."""
 

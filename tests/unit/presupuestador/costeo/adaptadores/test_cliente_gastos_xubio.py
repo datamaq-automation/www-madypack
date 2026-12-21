@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/adaptadores/test_cliente_gastos_xubio.py
 """Cliente de asientos: ruta AAAAMM, 404 sin dato, 401 sin cuerpo. Respuestas simuladas."""
 
 import email.message

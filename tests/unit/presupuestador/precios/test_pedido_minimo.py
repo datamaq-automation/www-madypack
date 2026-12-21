@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_pedido_minimo.py
 """Pedido mínimo por costo de oportunidad. Números ficticios: ningún dato real."""
 
 from datetime import date

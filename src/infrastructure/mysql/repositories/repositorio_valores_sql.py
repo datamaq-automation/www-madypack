@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/mysql/repositories/repositorio_valores_sql.py
 """Adaptador SQL del ValoresRepository (mismas reglas que la versión en memoria).
 
 Habla DB-API 2.0 y no importa ningún driver: la conexión la entrega quien llama

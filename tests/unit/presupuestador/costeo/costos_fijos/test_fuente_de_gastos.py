@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/costos_fijos/test_fuente_de_gastos.py
 """GastosRepository: agregación por grupo, cuenta sin mapear falla, vacía = pendiente. Ficticios."""
 
 from datetime import date

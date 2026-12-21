@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/estricto.py
 """En CI_ESTRICTO un test saltado por falta de una herramienta es un fallo (#493, épica mady#14).
 
 `./scripts/ci.sh` con `CI_ESTRICTO=1` declara `MADY_CI_ESTRICTO=1` a la suite. Sin ese modo, los

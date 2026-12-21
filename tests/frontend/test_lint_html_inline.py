@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_lint_html_inline.py
 """Lint del JS embebido en el HTML (#240, ítem 2): extracción por modo y reglas de eslint."""
 
 from __future__ import annotations

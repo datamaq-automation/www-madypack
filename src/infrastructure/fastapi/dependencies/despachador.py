@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/dependencies/despachador.py
 """Despachador de los envíos de mail: un pool de hilos del proceso (#179).
 
 La respuesta del formulario no espera al SMTP: el envío corre en uno de estos hilos. No hay cola

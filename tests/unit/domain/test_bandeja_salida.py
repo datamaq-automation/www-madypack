@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/test_bandeja_salida.py
 """Bandeja de salida: idempotencia, conflicto, retroceso, alerta y purga. Datos ficticios."""
 
 from datetime import datetime, timedelta

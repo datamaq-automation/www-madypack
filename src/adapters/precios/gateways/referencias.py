@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/precios/gateways/referencias.py
 """Adaptadores de ReferenciaDeMercado: manual (respaldo) y automático (fuentes inyectadas).
 
 - ReferenciaManualGateway: bandas cargadas a mano por el dueño. Es el respaldo.

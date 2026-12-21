@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_respaldar_concurrente.py
 """Respaldos: varios en el mismo segundo terminan en archivos distintos, y ninguno se pierde.
 
 Antes, el nombre final se elegía con exists() y después se reemplazaba con os.replace: dos

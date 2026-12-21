@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/test_parametros_no_versionados.py
 """Los parámetros reales de costos y márgenes no pueden entrar al repo por accidente."""
 
 import re

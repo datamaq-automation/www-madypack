@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_correspondencia_xubio.py
 """La correspondencia combinación → producto de Xubio cubre el catálogo completo."""
 
 import json

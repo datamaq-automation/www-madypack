@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/test_licencias.py
 """Gates de licencia: cabeceras SPDX, metadatos y compatibilidad con AGPL-3.0-or-later (#683)."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_contador_rechazos.py
 """Contador diario de envíos rechazados: sin datos personales, atómico, exportable."""
 
 from __future__ import annotations

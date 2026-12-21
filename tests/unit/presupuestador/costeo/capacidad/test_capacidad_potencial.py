@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/capacidad/test_capacidad_potencial.py
 """Capacidad potencial: segunda estrategia de CapacidadNormalRepository. Valores ficticios.
 
 Los parámetros reales (velocidad de la máquina y minutos productivos) son confidenciales: no van

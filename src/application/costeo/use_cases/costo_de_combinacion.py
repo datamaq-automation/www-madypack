@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/costeo/use_cases/costo_de_combinacion.py
 """Costo variable por bolsa de una combinación del catálogo (SPEC 11, SPEC 12)."""
 
 from __future__ import annotations

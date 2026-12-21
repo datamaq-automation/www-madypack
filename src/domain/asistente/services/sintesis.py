@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/sintesis.py
 """Síntesis básica del habla por formantes (modelo fuente-filtro) en Python puro (#315)."""
 
 from __future__ import annotations

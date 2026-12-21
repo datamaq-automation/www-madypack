@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/ngrams.py
 """Modelos basados en n-grams: clasificación estadística y generación de frases (#271)."""
 
 from __future__ import annotations

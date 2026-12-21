@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/valores/test_importador_produccion_sql.py
 """Importador de tiradas a SQLite: idempotente y sin sobrescribir. Datos sintéticos."""
 
 import sqlite3

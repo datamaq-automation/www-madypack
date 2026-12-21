@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/plantillas/sitio.py
 """Definición de páginas estáticas del sitio y archivos mantenidos a mano en `public/`."""
 
 from __future__ import annotations

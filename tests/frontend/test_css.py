@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_css.py
 """Reglas de CSS plano sobre `static/css/`, `templates/sitio/` y `public/`."""
 
 from __future__ import annotations

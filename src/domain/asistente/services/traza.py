@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/traza.py
 """Modo de trazabilidad pedagógica paso a paso para aula-taller (#276)."""
 
 from __future__ import annotations

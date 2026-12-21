@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/compartido/value_objects.py
 """Objetos de valor del catálogo: medida, cantidad, combinación, formato de bolsa y opciones.
 
 Las opciones y los límites están en data/catalogo.yaml y llegan como `Catalogo`, que crea y valida

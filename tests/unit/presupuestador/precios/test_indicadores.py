@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_indicadores.py
 """Contribución y ganancia: monto y porcentajes con su base. Datos sintéticos."""
 
 from decimal import Decimal

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_resenas.py
 """GET /api/resenas: formato del contrato, lista vacía sin configuración y fallos sin romper."""
 
 from __future__ import annotations

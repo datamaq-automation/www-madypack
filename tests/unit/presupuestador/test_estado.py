@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/test_estado.py
 """Ciclo de vida del presupuesto: transiciones permitidas y códigos de Xubio."""
 
 import pytest

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/cotizaciones/gateways/precios/precios_xubio.py
 """Fuente de precios desde `xubio-api` (SPEC 09). Solo lectura, con timeout corto y caché.
 
 Pide `GET /v1/listas-precio/{id}` (bearer) y busca el precio por `codigo` del producto

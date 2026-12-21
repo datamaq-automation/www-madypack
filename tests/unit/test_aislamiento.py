@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/test_aislamiento.py
 """La suite no depende del `.env` ni de las variables del usuario (Issue #240, ítem 1)."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/cotizaciones/ports.py
 """Puertos de servicios externos de cotizaciones: correo, reseñas, humano y despachador."""
 
 from __future__ import annotations

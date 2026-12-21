@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/precios/ports.py
 """Puertos de lectura de Xubio para precios: productos de venta y saldos de stock.
 
 Movido desde productos.py y stock.py (#586, fase de precios); sin cambios de comportamiento.

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/precios/use_cases/lista_intercambio.py
 """Caso de uso: generación de lista de intercambio para xubio-api."""
 
 from __future__ import annotations

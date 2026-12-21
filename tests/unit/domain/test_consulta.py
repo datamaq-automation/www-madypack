@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/test_consulta.py
 """Validación de «Escribinos» (SPEC 20): contacto más un mensaje obligatorio, sin bolsas."""
 
 from __future__ import annotations

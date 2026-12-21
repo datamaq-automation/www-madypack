@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/composicion/precios.py
 """Constructor que carga la app por nombre.
 
 PRECIOS_CONSTRUCTOR=infrastructure.composicion.precios:construir

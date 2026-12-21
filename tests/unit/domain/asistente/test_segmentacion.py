@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_segmentacion.py
 """Pruebas de segmentación de oraciones y palabras (#270)."""
 
 from __future__ import annotations

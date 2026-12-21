@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_cta_modo_js.py
 """Filtro del CTA (#474, #475): formulario-config.js es el único punto de lectura y lo normaliza.
 
 Se ejecuta el archivo real del repo con Node (vm), con un `document` mínimo; sin navegador.

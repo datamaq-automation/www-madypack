@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/costeo/gateways/config_mysql.py
 """Credenciales de MySQL. Nunca en el repo ni en un archivo versionado.
 
 Dos fuentes, sin duplicar secretos:

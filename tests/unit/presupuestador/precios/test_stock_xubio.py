@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_stock_xubio.py
 """Saldos de stock desde la réplica: arreglo o paginado, cruce por nombre. Sintético."""
 
 import json

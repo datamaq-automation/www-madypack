@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/comando_forzado.py
 """Extrae el command= de deploy/authorized_keys.ejemplo con las reglas de escape de authorized_keys.
 
 OpenSSH lee el valor entre comillas de command=: dentro, \\" es una comilla y \\\\ es una barra. Así

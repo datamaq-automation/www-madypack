@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_despachador_en_hilos.py
 """DespachadorEnHilos (#179): los trabajos corren en hilos, la llamada vuelve enseguida y drenar
 espera a que terminen."""
 

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_asistente_audio_js.py
 """Pruebas JS/DOM del botón de audio en el widget del asistente (#325)."""
 
 from __future__ import annotations

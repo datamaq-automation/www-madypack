@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/ir_vectorial.py
 """Modelo de espacio vectorial (TF-IDF y TF crudo) con ranking top-K (#274)."""
 
 from __future__ import annotations

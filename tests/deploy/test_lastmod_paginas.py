@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_lastmod_paginas.py
 """LASTMOD del paquete cubre las páginas internas publicadas: su lastmod llega al sitemap."""
 
 from __future__ import annotations

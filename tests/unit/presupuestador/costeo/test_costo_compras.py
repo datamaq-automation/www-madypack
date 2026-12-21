@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/test_costo_compras.py
 """Costo de compras: formato v1, simulado por defecto, sin precio, faltantes en None. Sintético."""
 
 from decimal import Decimal

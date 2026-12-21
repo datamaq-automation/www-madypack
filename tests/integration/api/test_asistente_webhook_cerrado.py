@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_webhook_cerrado.py
 """El webhook de Chatwoot falla cerrado (decisión técnica de la orquestadora, 16/12).
 
 Sin CHATWOOT_WEBHOOK_SECRET la ruta no se monta y el arranque deja un error en el log.

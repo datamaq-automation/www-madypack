@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/adaptadores/test_tiradas_csv.py
 """Lector de tiradas y su informe de calidad, con un CSV sintético en un directorio temporal."""
 
 import os

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/valores/test_opciones_y_verificacion.py
 """Archivo de opciones de MySQL (0600, [client]) y verificación en el release. Valores ficticios."""
 
 import sqlite3

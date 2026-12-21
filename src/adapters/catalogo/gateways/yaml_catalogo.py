@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/catalogo/gateways/yaml_catalogo.py
 """Catálogo del negocio desde `data/catalogo.yaml`, validado con un esquema estricto al cargarse."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_agent_bot_http.py
 """Application API del Agent Bot: URL, encabezado api_access_token y User-Agent propio (T6b)."""
 
 from __future__ import annotations

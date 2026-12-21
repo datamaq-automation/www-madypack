@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/test_costeador.py
 """Costeador con parámetros ficticios: ningún monto real."""
 
 from decimal import Decimal

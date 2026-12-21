@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/mysql/repositories/repositorio_rutas.py
 """Rutas y costos por etapa como datos con vigencia, sobre el repositorio de valores.
 
 Una ruta es un valor con clave «ruta/<nombre>» y contenido JSON. Un costo por etapa es un valor con

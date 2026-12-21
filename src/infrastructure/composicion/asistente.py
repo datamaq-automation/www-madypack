@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/composicion/asistente.py
 """Composición del asistente (SPEC 20): cruce de piezas entre asistente y cotizaciones."""
 
 from __future__ import annotations

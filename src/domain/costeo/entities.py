@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/costeo/entities.py
 """Entidades del costeo: fuentes vacías, políticas de capacidad, sistemas de costo y vigencias."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/test_umbral_cobertura.py
 """El umbral de cobertura del gate solo sube (Issue #240, ítem 3)."""
 
 from __future__ import annotations

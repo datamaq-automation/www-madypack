@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/application/asistente/test_conversar_ir_ngrams.py
 """Pruebas de inyección de ClasificadorNGrams y ranking IR en Conversar (#297)."""
 
 from __future__ import annotations

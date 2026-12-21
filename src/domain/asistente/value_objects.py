@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/value_objects.py
 """Objetos de valor del asistente: medidas, texto, léxico, slots y respuestas del diálogo."""
 
 from __future__ import annotations

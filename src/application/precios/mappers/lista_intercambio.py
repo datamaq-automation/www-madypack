@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/precios/mappers/lista_intercambio.py
 """Lista de intercambio: precios por combinación → lista para xubio-api (modo parcial).
 
 Los precios llegan por código del catálogo (BOLSA-NNN, CARGO-001). El mapeo lo hace la composición,

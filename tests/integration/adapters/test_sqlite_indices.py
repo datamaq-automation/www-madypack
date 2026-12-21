@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_sqlite_indices.py
 """Verifica PRAGMAs de rendimiento e índices creados por RepositorioSQLite (#205)."""
 
 from __future__ import annotations

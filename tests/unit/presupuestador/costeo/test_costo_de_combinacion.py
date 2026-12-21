@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/test_costo_de_combinacion.py
 """Costo de las 88 combinaciones con parámetros ficticios: ningún monto real."""
 
 from decimal import Decimal

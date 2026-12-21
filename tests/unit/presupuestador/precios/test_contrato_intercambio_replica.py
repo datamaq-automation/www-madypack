@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_contrato_intercambio_replica.py
 """Contrato v2 con la réplica: la lista se valida contra una copia fijada de sus reglas.
 
 Reglas de docs/FORMATO-INTERCAMBIO-LISTA.md (xubio-api, v2), copiadas: si cambian, falla aquí.

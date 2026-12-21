@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_referencias_internas.py
 """Las páginas del sitio no apuntan a archivos locales que no existen (#240, ítem 2, opción C).
 
 Sin Node: `html.parser` de la stdlib lee `href`, `src` y `srcset` de las tres páginas y comprueba

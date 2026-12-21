@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_variable_competencia.py
 """Variable de competencia: sin banda no ajusta; con banda, falla hasta fijar la fórmula."""
 
 from datetime import date

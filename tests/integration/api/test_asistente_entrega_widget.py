@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_entrega_widget.py
 """Entrega al widget sin importar el worker (T9b).
 
 Dos instancias de la app sobre la misma base SQLite se comportan como dos workers. El widget tiene

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/asistente/test_dialogo.py
 """Máquina de estados del diálogo (SPEC 20, etapa 3)."""
 
 from __future__ import annotations

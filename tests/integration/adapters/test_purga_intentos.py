@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_purga_intentos.py
 from __future__ import annotations
 
 import sqlite3

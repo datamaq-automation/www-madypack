@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_dcg.py
 """Pruebas de Gramáticas de Cláusulas Definidas (DCG) (#269)."""
 
 from __future__ import annotations

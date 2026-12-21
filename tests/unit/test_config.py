@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/test_config.py
 from __future__ import annotations
 
 from pathlib import Path

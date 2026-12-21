@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_tiempo_js.py
 """El envío con JavaScript siempre manda el tiempo de relleno (campo t).
 
 Si no lo mandara, el backend descartaría en silencio a una persona real (exige_tiempo en el camino

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_asistente_panel_css.py
 """El panel del asistente no debe quedar bajo el encabezado sticky (#350, tarea 1).
 
 El panel es fixed con bottom: 96px; su alto máximo tiene que dejar libre el encabezado

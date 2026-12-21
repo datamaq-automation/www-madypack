@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_sin_api_salud.py
 """La ruta de salud es /api/health: /api/salud se retiró (release 2026-12-16) y no tiene alias.
 
 Falla si algún archivo del repo vuelve a nombrarla. Esta prueba es la única excepción.

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_ir_grafos.py
 """Pruebas de ranking por grafos PageRank y HITS (#275)."""
 
 from __future__ import annotations

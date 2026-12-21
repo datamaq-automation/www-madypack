@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/costeo/test_corte_e1.py
 """Corte tercerizado (E1) por kg en el costo de la bolsa (R1, R2, R5). Valores ficticios."""
 
 from datetime import date

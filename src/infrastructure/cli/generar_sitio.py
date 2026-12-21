@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/cli/generar_sitio.py
 """CLI para generar o verificar las páginas estáticas: las fijas y las internas publicadas."""
 
 from __future__ import annotations

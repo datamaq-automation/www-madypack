@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/application/test_estimar_valor.py
 """Estimación del valor por canal (SPEC 09), con una fuente de precios falsa."""
 
 import logging

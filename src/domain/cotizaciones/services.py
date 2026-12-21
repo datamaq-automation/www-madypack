@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/cotizaciones/services.py
 """Servicios de cotizaciones: reglas, cálculos y funciones del dominio."""
 
 from __future__ import annotations

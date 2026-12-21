@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_publicar_dev.py
 """./run.sh dev sirve una copia de public/ con los bloques mp-cta resueltos (tools/publicar_dev)."""
 
 from __future__ import annotations

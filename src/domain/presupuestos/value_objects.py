@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/presupuestos/value_objects.py
 """Objetos de valor del presupuesto: dinero, estado del presupuesto y vigencia."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/asistente/test_audio_wav.py
 """Pruebas del adaptador WAV para el puerto FuenteAudio (#299)."""
 
 from __future__ import annotations

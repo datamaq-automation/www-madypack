@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_modo_privado_carrera.py
 """Regresión: _modo_privado no falla si el -shm desaparece entre la comprobación y el stat.
 
 SQLite borra el -wal y el -shm al cerrar la última conexión. Otro proceso puede hacerlo justo

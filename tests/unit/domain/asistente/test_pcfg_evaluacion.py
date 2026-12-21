@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_pcfg_evaluacion.py
 """Pruebas de gramáticas probabilísticas (PCFG) y evaluación de modelos (#272)."""
 
 from __future__ import annotations

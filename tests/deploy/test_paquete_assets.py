@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_paquete_assets.py
 """El paquete del release trae los assets del sitio (public/assets/), y los caminos de empaquetado
 usan scripts/empaquetar.sh. Sin esto, staging y producción salen con 404 en estilos y MadyBot.
 

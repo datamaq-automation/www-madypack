@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_inicio_sincronizado.py
 """Verifica que `public/index.html` coincida byte a byte con su plantilla en `templates/sitio/`."""
 
 from __future__ import annotations

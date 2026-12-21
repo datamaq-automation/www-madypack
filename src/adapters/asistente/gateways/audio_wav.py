@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/gateways/audio_wav.py
 """Adaptador WAV (stdlib ``wave``) para el puerto ``FuenteAudio`` (#299)."""
 
 from __future__ import annotations

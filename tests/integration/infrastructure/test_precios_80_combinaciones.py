@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_precios_80_combinaciones.py
 """Las 88 combinaciones del catálogo con el costeo (SPEC 11/12): cuántas tienen precio.
 
 Datos FICTICIOS (los de tests/presupuestador/costeo), en tmp_path. Sin precio real en el repo.

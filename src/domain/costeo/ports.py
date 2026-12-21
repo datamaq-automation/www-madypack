@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/costeo/ports.py
 """Puertos del costeo: fuentes de datos y parámetros que implementa la infraestructura."""
 
 from __future__ import annotations

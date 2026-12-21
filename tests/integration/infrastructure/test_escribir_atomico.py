@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_escribir_atomico.py
 """Exportes: escrituras concurrentes del mismo día no se pisan ni fallan.
 
 Antes, escribir_atomico usaba un temporal con nombre fijo (AAAA-MM-DD.json.tmp): dos escrituras a

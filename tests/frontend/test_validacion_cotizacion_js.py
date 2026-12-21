@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_validacion_cotizacion_js.py
 """Pruebas unitarias en Node para `static/js/cotizacion/validacion.js`."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/entities.py
 """Entidades del asistente: la conversación y el paso de diálogo que la produce."""
 
 from __future__ import annotations

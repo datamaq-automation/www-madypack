@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_desplegar_produccion.py
 """Compuertas de scripts/desplegar-produccion.sh (el disparador local de producción).
 
 Se arma un repo real con un remoto `origin`, una rama `main` con dos commits y una rama de trabajo

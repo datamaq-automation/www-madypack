@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/costeo/value_objects.py
 """Objetos de valor del costeo: datos inmutables, enumeraciones y constantes."""
 
 from __future__ import annotations

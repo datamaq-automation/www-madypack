@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_asistente_correlacion_logs.py
 """Correlación en los logs del modo Chatwoot (T8a): conversacion (Chatwoot) ↔ sesion (widget).
 
 Cada línea lleva el id de la conversación de Chatwoot y el prefijo de la sesión del widget, y nunca

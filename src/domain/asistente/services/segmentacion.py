@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/segmentacion.py
 """Algoritmos de segmentación de oraciones/cláusulas y palabras (#270)."""
 
 from __future__ import annotations

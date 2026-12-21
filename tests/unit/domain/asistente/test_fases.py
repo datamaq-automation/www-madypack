@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/domain/asistente/test_fases.py
 """Pruebas del modelo secuencial de fases de comunicación (#266)."""
 
 from __future__ import annotations

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_paginas_internas.py
 """Páginas internas: se generan solo si están publicadas, con su canónica y datos estructurados."""
 
 from __future__ import annotations

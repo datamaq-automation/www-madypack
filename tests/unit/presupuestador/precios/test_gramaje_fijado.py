@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/presupuestador/precios/test_gramaje_fijado.py
 """Gramaje fijado: 51 combinaciones del catálogo, con 80 o 100 g."""
 
 from itertools import product

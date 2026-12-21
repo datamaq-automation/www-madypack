@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/remuneraciones/test_convenio_mas_porcentaje.py
 """ConvenioMasPorcentaje: piso, techo y pendiente. Valores de ejemplo, NO son reales."""
 
 from datetime import date

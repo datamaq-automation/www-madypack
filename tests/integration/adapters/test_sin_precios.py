@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/adapters/test_sin_precios.py
 """Fuente de precios por defecto: siempre sin precio, así el valor queda null."""
 
 from src.adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway

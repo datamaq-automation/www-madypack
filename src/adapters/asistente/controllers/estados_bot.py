@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/controllers/estados_bot.py
 """Estado del Agent Bot por conversación (T9a): en memoria o compartido por la base SQLite.
 
 Un worker que atiende el inicio y otro que atiende el mensaje tienen que leer el mismo estado,

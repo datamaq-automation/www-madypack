@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/infrastructure/test_estado_respaldo.py
 """Estado del último respaldo (estado_respaldo): el archivo que lee mady-hub.
 Solo archivos temporales. Se prueba el formato exacto, que no lleve nada más que la hora,
 el modo y el grupo, y que un fallo deje el archivo anterior intacto."""

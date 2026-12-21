@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/dependencies/cotizador_asistente.py
 """Implementación del puerto `CotizadorDePedido` del asistente (SPEC 20, T6).
 
 Vive donde la SPEC lo pide (T6): en la composición de la app, junto a la `FuentePrecios` del

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/integration/api/test_clics_whatsapp.py
 """Clics a WhatsApp (SPEC 20): conteo agregado por día y canal, sin datos personales."""
 
 from __future__ import annotations

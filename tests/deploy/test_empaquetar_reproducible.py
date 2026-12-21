@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_empaquetar_reproducible.py
 """scripts/empaquetar.sh es determinista: el mismo commit da el mismo SHA256 del .tar.gz.
 
 Repo temporal armado acá, con valores ficticios. Sin red.

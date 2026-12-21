@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/unit/tools/test_aula_taller.py
 """Pruebas de la CLI de aula-taller y corpus sintético (#302)."""
 
 from __future__ import annotations

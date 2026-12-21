@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_config_staging.py
 """Los archivos de ejemplo de staging tienen que coincidir con la configuración real."""
 
 from __future__ import annotations
