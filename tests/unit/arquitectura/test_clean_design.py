@@ -158,6 +158,24 @@ def detectar_archivos_micro() -> list[str]:
 
 def detectar_simbolos_privados_huerfanos() -> list[str]:
     """Detecta símbolos privados `_nombre` definidos pero nunca usados (ORPHAN_PRIVATE_SYMBOL)."""
+    archivos_proyecto = [
+        p
+        for raiz in (RAIZ, RAIZ.parent / "tests")
+        for p in sorted(raiz.rglob("*.py"))
+        if "__pycache__" not in p.parts
+    ]
+    usados_global: set[str] = set()
+    for p in archivos_proyecto:
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.Name):
+                usados_global.add(nodo.id)
+            elif isinstance(nodo, ast.alias):
+                usados_global.add(nodo.name)
+            elif isinstance(nodo, ast.ImportFrom):
+                for alias in nodo.names:
+                    usados_global.add(alias.name)
+
     hallazgos = []
     for archivo in sorted(RAIZ.rglob("*.py")):
         if archivo.name == "__init__.py" or "__pycache__" in archivo.parts:
@@ -170,12 +188,59 @@ def detectar_simbolos_privados_huerfanos() -> list[str]:
             and nodo.name.startswith("_")
             and not nodo.name.startswith("__")
         }
-        if not definidos:
-            continue
-        usados = {nodo.id for nodo in ast.walk(arbol) if isinstance(nodo, ast.Name)}
-        for nombre in sorted(definidos - usados):
+        for nombre in sorted(definidos - usados_global):
             hallazgos.append(f"{archivo.relative_to(RAIZ.parent).as_posix()}:{nombre}")
     return hallazgos
+
+
+def detectar_archivos_inalcanzables() -> list[str]:
+    """Detecta módulos en `src/` no alcanzables desde `main.py`, `cli/` o `tests/`."""
+    raiz_repo = RAIZ.parent
+    modulos_src: dict[str, Path] = {}
+    for p in sorted(RAIZ.rglob("*.py")):
+        if p.name == "__init__.py" or "__pycache__" in p.parts:
+            continue
+        mod = "src." + ".".join(p.relative_to(RAIZ).with_suffix("").parts)
+        modulos_src[mod] = p
+
+    def _aristas(archivo: Path) -> set[str]:
+        arbol = ast.parse(archivo.read_text(encoding="utf-8"))
+        destinos: set[str] = set()
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.Import):
+                for alias in nodo.names:
+                    if alias.name in modulos_src:
+                        destinos.add(alias.name)
+            elif isinstance(nodo, ast.ImportFrom) and nodo.module:
+                if nodo.module in modulos_src:
+                    destinos.add(nodo.module)
+                for alias in nodo.names:
+                    candidato = f"{nodo.module}.{alias.name}"
+                    if candidato in modulos_src:
+                        destinos.add(candidato)
+        return destinos
+
+    semillas: list[Path] = [
+        RAIZ / "main.py",
+        *(RAIZ / "infrastructure" / "cli").glob("*.py"),
+        *(raiz_repo / "tests").rglob("*.py"),
+    ]
+    visitados: set[str] = set()
+    cola: list[Path] = [s for s in semillas if s.is_file() and "__pycache__" not in s.parts]
+    while cola:
+        actual = cola.pop()
+        for mod in _aristas(actual):
+            if mod not in visitados:
+                visitados.add(mod)
+                cola.append(modulos_src[mod])
+
+    return [
+        p.relative_to(raiz_repo).as_posix()
+        for mod, p in sorted(modulos_src.items())
+        if mod not in visitados
+        and p != RAIZ / "main.py"
+        and p.parent != RAIZ / "infrastructure" / "cli"
+    ]
 
 
 def detectar_interfaces_fantasma() -> list[str]:
@@ -204,7 +269,12 @@ def auditar_diseno_limpio() -> dict[str, list[str]]:
         "SPECULATIVE_MICRO_FILE": detectar_archivos_micro(),
         "ORPHAN_PRIVATE_SYMBOL": detectar_simbolos_privados_huerfanos(),
         "GHOST_INTERFACE": detectar_interfaces_fantasma(),
+        "UNREACHABLE_FILE": detectar_archivos_inalcanzables(),
     }
+
+
+def test_sin_simbolos_privados_huerfanos() -> None:
+    assert detectar_simbolos_privados_huerfanos() == []
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -218,7 +288,11 @@ def main(argv: list[str] | None = None) -> int:
     else:
         for clave, items in informe.items():
             print(f"{clave}: {len(items)}")
-    if "--strict" in args and (informe["DEEP_INHERITANCE"] or informe["MIDDLE_MAN_METHOD"]):
+    if "--strict" in args and (
+        informe["DEEP_INHERITANCE"]
+        or informe["MIDDLE_MAN_METHOD"]
+        or informe["ORPHAN_PRIVATE_SYMBOL"]
+    ):
         return 1
     return 0
 
