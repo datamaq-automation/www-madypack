@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import logging
 
-from domain.catalogo.ports import RelojGateway
-from domain.cotizaciones.repositories import CotizacionesRepository
+from domain.compartido.ports import RelojGateway
+from domain.cotizaciones.ports import CotizacionesRepository
 from domain.cotizaciones.services import canal_de
 
 log = logging.getLogger("cotizaciones")

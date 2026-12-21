@@ -7,8 +7,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from domain.catalogo.services import ancho_de_bobina_cm, cutoff_cm, motivos_de_rechazo
-from domain.catalogo.value_objects import FormatoBolsa, LimitesMaquina
+from domain.compartido.services import ancho_de_bobina_cm, cutoff_cm, motivos_de_rechazo
+from domain.compartido.value_objects import FormatoBolsa, LimitesMaquina
 from domain.costeo.entities import (
     COMPLETO_INTEGRAL as COMPLETO_INTEGRAL,
 )
@@ -57,7 +57,7 @@ from domain.costeo.entities import (
 from domain.costeo.exceptions import (
     CuentaSinMapear,
 )
-from domain.costeo.repositories import (
+from domain.costeo.ports import (
     ParametrosCosteadorRepository,
     ParametrosCosteoRepository,
     ParametrosManoObraRepository,

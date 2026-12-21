@@ -11,8 +11,8 @@ import pytest
 import yaml
 
 from adapters.catalogo.gateways.yaml_catalogo import RUTA_POR_DEFECTO, YamlCatalogoGateway
-from domain.catalogo.ports import CatalogoGateway
-from domain.catalogo.value_objects import Catalogo, LimitesMaquina
+from domain.compartido.ports import CatalogoGateway
+from domain.compartido.value_objects import Catalogo, LimitesMaquina
 
 
 def _con(tmp_path: Path, cambios: dict[str, Any], limites: dict[str, Any] | None = None) -> Path:

@@ -19,7 +19,7 @@ import yaml
 from markupsafe import Markup
 
 from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.value_objects import Catalogo
 from infrastructure.plantillas.sitio import RAIZ_CONTENIDO, RAIZ_PUBLIC, Pagina, _validar_tarjeta
 
 RAIZ_PAGINAS = RAIZ_CONTENIDO / "pages"

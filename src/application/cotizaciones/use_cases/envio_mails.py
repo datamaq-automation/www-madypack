@@ -18,11 +18,10 @@ from application.cotizaciones.mappers.mensajes import (
     mensaje_al_cliente,
     mensaje_madypack,
 )
-from domain.catalogo.ports import RelojGateway
+from domain.compartido.ports import RelojGateway
 from domain.cotizaciones.entities import Mensaje, Registro
 from domain.cotizaciones.exceptions import ErrorDeEnvio
-from domain.cotizaciones.ports import CorreoGateway
-from domain.cotizaciones.repositories import CotizacionesRepository
+from domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
 
 if TYPE_CHECKING:
     from application.cotizaciones.use_cases.registrar_cotizacion import Politica

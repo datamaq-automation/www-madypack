@@ -14,7 +14,7 @@ import yaml
 from markupsafe import Markup
 
 from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.value_objects import Catalogo
 from infrastructure.plantillas.entorno import RAIZ_PLANTILLAS, renderizar
 from infrastructure.settings.config import RAIZ_REPO
 

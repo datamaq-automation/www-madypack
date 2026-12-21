@@ -12,7 +12,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any, Literal
 
-from domain.catalogo.value_objects import Cantidad, Catalogo, Combinacion
+from domain.compartido.value_objects import Cantidad, Catalogo, Combinacion
 from domain.cotizaciones.exceptions import ConflictoDeCuerpo
 
 BASE_SEGUNDOS = 60

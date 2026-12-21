@@ -14,7 +14,7 @@ from collections.abc import Callable, Mapping
 from datetime import date
 from decimal import Decimal
 
-from domain.catalogo.value_objects import Combinacion
+from domain.compartido.value_objects import Combinacion
 from domain.precios.events import (
     VERSION_ACTUAL,
     DatosDeLista,

@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.costeo.repositories import ValoresRepository
+from domain.costeo.ports import ValoresRepository
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 from infrastructure.mysql.repositories.repositorio_rutas import RepositorioDeRutas
 

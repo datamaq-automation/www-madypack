@@ -20,7 +20,7 @@ from adapters.costeo.gateways.parametros_yaml import (
 from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
 from application.costeo.use_cases.costo_de_combinacion import CostoDeCombinacion
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.value_objects import Catalogo
 from domain.costeo.services import Costeador
 
 ORIGEN_VERSION = "costo-mas-margen"

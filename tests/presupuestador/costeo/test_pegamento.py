@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.catalogo.value_objects import FormatoBolsa
+from domain.compartido.value_objects import FormatoBolsa
 from domain.costeo.services import costo_pegamento, gramos_de_pegamento, superficie_encolada_cm2
 from domain.costeo.value_objects import FONDO, SOLAPA
 

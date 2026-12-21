@@ -11,7 +11,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.costeo.repositories import CapacidadNormalRepository
+from domain.costeo.ports import CapacidadNormalRepository
 from domain.costeo.services import VIGENTE, CapacidadPotencial, PromedioMovil, version_potencial
 from domain.costeo.value_objects import CapacidadNormal, ProduccionMensual
 

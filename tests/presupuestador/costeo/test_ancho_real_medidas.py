@@ -13,7 +13,7 @@ from application.costeo.use_cases.costo_de_combinacion import (
     _ANCHO_REAL_MM,
     formato_de_combinacion,
 )
-from domain.catalogo.value_objects import Combinacion
+from domain.compartido.value_objects import Combinacion
 from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 MEDIDAS_12 = ("12,5 x 8 x 19 cm", "12,5 x 8 x 26 cm", "12,5 x 8 x 41 cm")

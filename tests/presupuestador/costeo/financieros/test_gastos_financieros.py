@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 
 from domain.costeo.entities import FuenteDeGastosFinancierosVacia
-from domain.costeo.repositories import GastosFinancierosRepository
+from domain.costeo.ports import GastosFinancierosRepository
 from domain.costeo.services import financieros_por_bolsa
 
 DESDE = date(2025, 12, 1)

@@ -149,7 +149,7 @@ Lista leída por `test_estructura.py`. Cada línea es una ruta relativa a `backe
 como xfail; una que existe lo pasa.
 
 - `src/main.py`
-- `src/domain/catalogo/`
+- `src/domain/compartido/`
 - `src/domain/asistente/`
 - `src/domain/cotizaciones/`
 - `src/domain/costeo/`
@@ -161,14 +161,10 @@ como xfail; una que existe lo pasa.
 - `src/application/cotizaciones/`
 - `src/application/costeo/`
 - `src/application/precios/`
-- `src/application/presupuestos/`
-- `src/application/integracion_xubio/`
 - `src/adapters/asistente/`
 - `src/adapters/cotizaciones/`
 - `src/adapters/costeo/`
 - `src/adapters/precios/`
-- `src/adapters/presupuestos/`
-- `src/adapters/integracion_xubio/`
 - `src/infrastructure/fastapi/`
 - `src/infrastructure/fastapi/routers/`
 - `src/infrastructure/sqlite/`

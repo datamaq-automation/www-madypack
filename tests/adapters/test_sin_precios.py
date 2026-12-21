@@ -2,7 +2,7 @@
 """Fuente de precios por defecto: siempre sin precio, así el valor queda null."""
 
 from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
-from domain.catalogo.value_objects import Cantidad
+from domain.compartido.value_objects import Cantidad
 from domain.cotizaciones.ports import FuentePreciosGateway
 from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 

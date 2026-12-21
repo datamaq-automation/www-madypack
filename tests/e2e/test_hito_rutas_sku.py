@@ -9,7 +9,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from application.costeo.use_cases.ruta_de_combinacion import costo_de_bolsa_por_ruta
-from domain.catalogo.value_objects import Combinacion
+from domain.compartido.value_objects import Combinacion
 from domain.costeo.services import costo_de_variante
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 from domain.precios.events import DatosDeLista, construir_lista_intercambio

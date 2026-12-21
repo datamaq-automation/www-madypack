@@ -17,11 +17,10 @@ from application.cotizaciones.mappers.mensajes import (
     mensaje_madypack,
 )
 from application.cotizaciones.use_cases.envio_mails import confirmacion_permitida
-from domain.catalogo.ports import RelojGateway
+from domain.compartido.ports import RelojGateway
 from domain.cotizaciones.entities import Registro, TipoEnvio
 from domain.cotizaciones.exceptions import ErrorDeEnvio
-from domain.cotizaciones.ports import CorreoGateway
-from domain.cotizaciones.repositories import CotizacionesRepository
+from domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
 
 log = logging.getLogger("cotizaciones.reenvio")
 

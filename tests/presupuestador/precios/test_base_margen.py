@@ -14,7 +14,7 @@ import yaml
 
 from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.catalogo.value_objects import Cantidad, Combinacion
+from domain.compartido.value_objects import Cantidad, Combinacion
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 from tests.catalogo.vigente import CATALOGO
 from tests.presupuestador.costeo.test_costo_de_combinacion import DATOS

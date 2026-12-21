@@ -16,7 +16,7 @@ from adapters.cotizaciones.gateways.precios.precios_xubio import (
     ErrorListaPrecios,
     PreciosXubioGateway,
 )
-from domain.catalogo.value_objects import Cantidad
+from domain.compartido.value_objects import Cantidad
 from domain.cotizaciones.ports import FuentePreciosGateway
 from tests.catalogo.vigente import CATALOGO
 

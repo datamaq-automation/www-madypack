@@ -46,7 +46,7 @@ EXCEPCIONES: tuple[str, ...] = (
 
 
 CARPETAS_DOMINIO = frozenset(
-    {"entities", "value_objects", "services", "repositories", "ports", "events", "exceptions"}
+    {"entities", "value_objects", "services", "ports", "events", "exceptions"}
 )
 
 
@@ -55,7 +55,6 @@ PLANTILLA_DOMINIO = frozenset(
         "entities.py",
         "value_objects.py",
         "services.py",
-        "repositories.py",
         "events.py",
         "exceptions.py",
         "ports.py",
@@ -283,7 +282,7 @@ def v_direccion_dependencias() -> list[str]:
                     raiz == "domain"
                     and contexto is not None
                     and len(mod.split(".")) > 1
-                    and mod.split(".")[1] not in (contexto, "catalogo")
+                    and mod.split(".")[1] not in (contexto, "compartido")
                 )
                 if mal or cruza:
                     desvios.append(f"{_rel(p)}:{mod}")
@@ -582,11 +581,11 @@ def test_detecta_frameworks_fuera_de_infra_y_gateways(arbol: Path) -> None:
 def test_detecta_dependencia_hacia_afuera_y_entre_contextos(arbol: Path) -> None:
     _escribir(arbol, "src/domain/cotizaciones/services.py", "from application.x import y\n")
     _escribir(arbol, "src/domain/cotizaciones/entities.py", "from domain.costeo import z\n")
-    _escribir(arbol, "src/domain/catalogo/vo.py", "from domain.cotizaciones import w\n")
+    _escribir(arbol, "src/domain/compartido/vo.py", "from domain.cotizaciones import w\n")
     _escribir(arbol, "src/application/a/use_cases/u.py", "from adapters.x import q\n")
     assert v_direccion_dependencias() == [
         "src/application/a/use_cases/u.py:adapters.x",
-        "src/domain/catalogo/vo.py:domain.cotizaciones",
+        "src/domain/compartido/vo.py:domain.cotizaciones",
         "src/domain/cotizaciones/entities.py:domain.costeo",
         "src/domain/cotizaciones/services.py:application.x",
     ]

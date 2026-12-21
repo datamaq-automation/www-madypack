@@ -14,7 +14,7 @@ from application.costeo.use_cases.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,
 )
-from domain.catalogo.value_objects import Combinacion
+from domain.compartido.value_objects import Combinacion
 from domain.costeo.services import Costeador
 from tests.catalogo.vigente import CATALOGO, LIMITES, PAPELES
 

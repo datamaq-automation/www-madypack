@@ -3,7 +3,7 @@
 
 import pytest
 
-from domain.catalogo.value_objects import Cantidad
+from domain.compartido.value_objects import Cantidad
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 

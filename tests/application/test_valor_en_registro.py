@@ -13,7 +13,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.catalogo.value_objects import Combinacion
+from domain.compartido.value_objects import Combinacion
 from domain.cotizaciones.entities import CANAL_FORMULARIO
 from tests.application.fakes import (
     PreciosFalsos,

@@ -21,7 +21,7 @@ from collections.abc import Callable
 from typing import cast
 
 from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.value_objects import Catalogo
 from domain.cotizaciones.ports import ConfiguracionDePreciosGateway
 
 VARIABLE = "PRECIOS_CONSTRUCTOR"

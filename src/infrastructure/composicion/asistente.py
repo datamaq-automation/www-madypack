@@ -33,11 +33,10 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     RegistrarCotizacionUseCase,
 )
 from domain.asistente.ports import CanalChatwoot, EstadoChatwoot
-from domain.catalogo.ports import RelojGateway
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.ports import RelojGateway
+from domain.compartido.value_objects import Catalogo
 from domain.cotizaciones.entities import Registro
-from domain.cotizaciones.ports import FuentePreciosGateway, TurnstileGateway
-from domain.cotizaciones.repositories import CotizacionesRepository
+from domain.cotizaciones.ports import CotizacionesRepository, FuentePreciosGateway, TurnstileGateway
 from domain.cotizaciones.services import clave_de_limite, sumar_meses
 from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios

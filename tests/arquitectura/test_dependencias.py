@@ -50,8 +50,8 @@ CAPAS_PERMITIDAS = {
 def _canonico(modulo: str) -> str:
     """`domain.<contexto>.x` es el dominio de `presupuestador.<contexto>`: se compara como tal."""
     partes = modulo.split(".")
-    if partes[:2] == ["domain", "catalogo"]:
-        # Núcleo compartido (#586, M1): domain/catalogo es el mismo `catalogo` de la regla.
+    if partes[:2] == ["domain", "compartido"]:
+        # Núcleo compartido (#586, M1): domain/compartido es el mismo `catalogo` de la regla.
         return ".".join(partes[1:])
     if partes[:2] == ["domain", "cotizaciones"]:
         # Dominio de cotizaciones (#586, fase 5a): es el contexto `cotizaciones` de la regla.
@@ -115,9 +115,9 @@ def infraccion(origen: str, destino: str) -> str | None:
     origen, destino = _canonico(origen), _canonico(destino)
     top_origen = origen.split(".")[0]
     top_destino = destino.split(".")[0]
-    if top_destino in sys.stdlib_module_names or top_destino == "catalogo":
+    if top_destino in sys.stdlib_module_names or top_destino == "compartido":
         return None
-    if top_origen == "catalogo":
+    if top_origen == "compartido":
         return _no(origen, destino, "el núcleo solo importa biblioteca estándar")
     if top_origen == "presupuestador":
         return _infraccion_presupuestador(origen, destino)
@@ -160,7 +160,7 @@ def _violaciones(paquete: str) -> list[str]:
 
 
 def test_catalogo_solo_importa_biblioteca_estandar_y_a_si_mismo() -> None:
-    assert _violaciones("domain/catalogo") == []
+    assert _violaciones("domain/compartido") == []
 
 
 def test_presupuestador_respeta_las_capas_y_los_contextos() -> None:
@@ -191,9 +191,9 @@ def test_la_regla_detecta_las_infracciones() -> None:
     assert infraccion("presupuestador.costeo.adapters.m", "domain.precios") is not None
     assert infraccion("cotizaciones.m", "presupuestador.costeo.dominio") is not None
     assert infraccion("presupuestador.costeo.dominio.m", "cotizaciones.m") is not None
-    assert infraccion("catalogo.value_objects", "dataclasses") is None
-    assert infraccion("catalogo.value_objects", "fastapi") is not None
-    assert infraccion("presupuestador.costeo.dominio.m", "catalogo.value_objects") is None
+    assert infraccion("compartido.value_objects", "dataclasses") is None
+    assert infraccion("compartido.value_objects", "fastapi") is not None
+    assert infraccion("presupuestador.costeo.dominio.m", "compartido.value_objects") is None
     assert (
         infraccion("presupuestador.costeo.application.m", "presupuestador.costeo.dominio.m") is None
     )

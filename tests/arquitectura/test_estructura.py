@@ -71,7 +71,7 @@ def _infracciones_de_dominio(src: Path) -> list[str]:
             raiz, *resto = modulo.split(".")
             if raiz in sys.stdlib_module_names or raiz == "catalogo":
                 continue
-            if raiz == "domain" and resto[:1] in ([contexto], ["catalogo"]):
+            if raiz == "domain" and resto[:1] in ([contexto], ["compartido"]):
                 continue
             fallas.append(f"{archivo.relative_to(src)} importa {modulo}")
     return fallas
@@ -133,7 +133,6 @@ PLANTILLA_DOMINIO = frozenset(
         "entities.py",
         "value_objects.py",
         "services.py",
-        "repositories.py",
         "ports.py",
         "events.py",
         "exceptions.py",

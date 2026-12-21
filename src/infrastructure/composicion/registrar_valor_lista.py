@@ -28,8 +28,8 @@ from application.precios.use_cases.valores_de_lista import (
     claves_de_lista,
     validar_contenido,
 )
-from domain.catalogo.value_objects import Catalogo
-from domain.costeo.repositories import ValoresRepository
+from domain.compartido.value_objects import Catalogo
+from domain.costeo.ports import ValoresRepository
 from domain.costeo.services import validar_cambio
 from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
 

@@ -13,7 +13,7 @@ import logging
 from decimal import Decimal
 from typing import Protocol
 
-from domain.catalogo.value_objects import Cantidad, Catalogo
+from domain.compartido.value_objects import Cantidad, Catalogo
 from domain.cotizaciones.ports import FuentePreciosGateway
 from domain.cotizaciones.services import es_precio_utilizable, redondear_a_centena
 

@@ -34,12 +34,16 @@ from application.cotizaciones.dtos.cotizacion import CotizacionResponse
 from application.cotizaciones.mappers.mensajes import RenderizadorPlantilla
 from application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUseCase
 from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
-from domain.catalogo.ports import RelojGateway
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.ports import RelojGateway
+from domain.compartido.value_objects import Catalogo
 from domain.cotizaciones.entities import CANAL_FORMULARIO, CanalEntrada, Registro
 from domain.cotizaciones.exceptions import ErroresDeValidacion
-from domain.cotizaciones.ports import CorreoGateway, DespachadorGateway, TurnstileGateway
-from domain.cotizaciones.repositories import CotizacionesRepository
+from domain.cotizaciones.ports import (
+    CorreoGateway,
+    CotizacionesRepository,
+    DespachadorGateway,
+    TurnstileGateway,
+)
 from domain.cotizaciones.services import (
     ModoCta,
     atribucion_desde,

@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Protocol
 
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.value_objects import Catalogo
 
 
 class RelojGateway(Protocol):

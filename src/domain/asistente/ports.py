@@ -5,9 +5,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
 
+from domain.asistente.entities import Conversacion
 from domain.asistente.value_objects import Slots
 
 
@@ -109,4 +111,16 @@ class ResponderAgentBot(Protocol):
 
     def leer_etiquetas(self, conversacion_remota_id: str) -> frozenset[str] | None:
         """Etiquetas actuales de la conversación, o None si no se pudieron leer."""
+        ...
+
+
+class ConversacionesRepository(Protocol):
+    def guardar(self, id: str, conversacion: Conversacion, momento: datetime) -> None:
+        """Crea o reemplaza la conversación. Solo estado y datos del catálogo: sin texto libre."""
+        ...
+
+    def obtener(self, id: str) -> Conversacion | None: ...
+
+    def registrar_no_entendido(self, texto: str, momento: datetime) -> None:
+        """Guarda un mensaje no entendido, ya enmascarado, sin id de conversación ni IP."""
         ...

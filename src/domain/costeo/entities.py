@@ -10,7 +10,7 @@ from datetime import date
 from decimal import Decimal
 
 from domain.costeo.exceptions import ValorNoAplicable
-from domain.costeo.repositories import CapacidadNormalRepository, SistemaCostoRepository
+from domain.costeo.ports import CapacidadNormalRepository, SistemaCostoRepository
 from domain.costeo.value_objects import (
     _PRODUCCION,
     _VARIABLES,

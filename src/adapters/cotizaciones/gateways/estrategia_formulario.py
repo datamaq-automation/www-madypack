@@ -7,7 +7,7 @@ import logging
 from collections.abc import Sequence
 from decimal import Decimal
 
-from domain.catalogo.value_objects import Combinacion
+from domain.compartido.value_objects import Combinacion
 from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.ports import FuentePreciosGateway
 from domain.cotizaciones.services import redondear_a_centena

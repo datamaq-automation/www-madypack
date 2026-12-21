@@ -11,7 +11,7 @@ from application.cotizaciones.use_cases.estimar_valor import (
     CanalSinEstrategia,
     EstimarValorConversionUseCase,
 )
-from domain.catalogo.value_objects import Cantidad, Combinacion
+from domain.compartido.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.value_objects import LineaPedido
 from tests.application.fakes import PreciosFalsos

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.catalogo.value_objects import Cantidad, Combinacion
+from domain.compartido.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.services import redondear_a_centena
 from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES

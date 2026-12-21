@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from domain.catalogo.value_objects import FormatoBolsa
+from domain.compartido.value_objects import FormatoBolsa
 from domain.costeo.services import Costeador, redondear_dinero
 from tests.catalogo.vigente import LIMITES
 

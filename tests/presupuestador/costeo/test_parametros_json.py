@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
-from domain.catalogo.value_objects import FormatoBolsa
+from domain.compartido.value_objects import FormatoBolsa
 from domain.costeo.services import Costeador
 from tests.catalogo.vigente import LIMITES
 

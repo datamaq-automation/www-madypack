@@ -6,13 +6,13 @@ from typing import Any
 
 import pytest
 
-from domain.catalogo.services import (
+from domain.compartido.services import (
     ancho_de_bobina_cm,
     cutoff_cm,
     es_formato_valido,
     motivos_de_rechazo,
 )
-from domain.catalogo.value_objects import FormatoBolsa
+from domain.compartido.value_objects import FormatoBolsa
 from tests.catalogo.vigente import LIMITES
 
 

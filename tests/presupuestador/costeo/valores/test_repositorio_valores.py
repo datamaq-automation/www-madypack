@@ -7,7 +7,7 @@ from datetime import date, datetime
 import pytest
 
 from domain.costeo.exceptions import ValorNoAplicable
-from domain.costeo.repositories import ValoresRepository
+from domain.costeo.ports import ValoresRepository
 
 CLAVE = "costo_hora_variable/maquina_ejemplo"  # clave ficticia
 AHORA = datetime(2026, 11, 29, 12, 0)

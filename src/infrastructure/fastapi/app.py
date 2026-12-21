@@ -34,17 +34,17 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.catalogo.ports import RelojGateway
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.ports import RelojGateway
+from domain.compartido.value_objects import Catalogo
 from domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
 from domain.cotizaciones.ports import (
     ConfiguracionDePreciosGateway,
     CorreoGateway,
+    CotizacionesRepository,
     DespachadorGateway,
     FuenteResenasGateway,
     TurnstileGateway,
 )
-from domain.cotizaciones.repositories import CotizacionesRepository
 from infrastructure.fastapi import constructor_precios
 from infrastructure.fastapi.constructor_precios import SinConfiguracion
 from infrastructure.fastapi.despachador import DespachadorEnHilos

@@ -15,9 +15,9 @@ from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from domain.catalogo.services import ancho_de_bobina_cm
-from domain.catalogo.value_objects import Combinacion, FormatoBolsa, LimitesMaquina
-from domain.costeo.repositories import ParametrosCosteoRepository
+from domain.compartido.services import ancho_de_bobina_cm
+from domain.compartido.value_objects import Combinacion, FormatoBolsa, LimitesMaquina
+from domain.costeo.ports import ParametrosCosteoRepository
 from domain.costeo.services import (
     costo_de_ruta,
     papel_comprado_g,

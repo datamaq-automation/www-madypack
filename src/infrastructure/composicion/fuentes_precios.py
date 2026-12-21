@@ -35,7 +35,7 @@ from adapters.cotizaciones.gateways.precios.precios_xubio import (
     PreciosXubioGateway,
 )
 from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
-from domain.catalogo.value_objects import Cantidad, Catalogo
+from domain.compartido.value_objects import Cantidad, Catalogo
 from domain.cotizaciones.ports import FuentePreciosGateway
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 

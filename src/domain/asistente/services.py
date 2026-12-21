@@ -67,7 +67,7 @@ from domain.asistente.value_objects import (
 from domain.asistente.value_objects import (
     sin_tildes as sin_tildes,
 )
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.value_objects import Catalogo
 
 UMBRAL_POR_DEFECTO: Final = 0.5
 

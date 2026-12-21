@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import adapters.costeo as adaptadores
-from domain.costeo.repositories import ValoresRepository
+from domain.costeo.ports import ValoresRepository
 from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
 from infrastructure.mysql.repositories.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,

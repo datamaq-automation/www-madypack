@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from itertools import product
 
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.value_objects import Catalogo
 from domain.costeo.services import costo_de_variante
 from domain.precios.services import (
     gramaje_de_combinacion,

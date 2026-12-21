@@ -8,10 +8,9 @@ from dataclasses import dataclass
 
 from application.asistente.use_cases.conversar import Turno
 from domain.asistente.entities import Conversacion, con_precio, contacto_recibido, resumen
-from domain.asistente.ports import CotizadorDePedido
-from domain.asistente.repositories import ConversacionesRepository
+from domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
 from domain.asistente.value_objects import Slots
-from domain.catalogo.ports import RelojGateway
+from domain.compartido.ports import RelojGateway
 
 _CAMPOS_CONTACTO = (
     "nombre",

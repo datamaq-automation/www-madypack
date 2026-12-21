@@ -20,7 +20,7 @@ from domain.asistente.value_objects import (
     TextoNormalizado,
     opciones,
 )
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.value_objects import Catalogo
 
 
 @dataclass(frozen=True, slots=True)

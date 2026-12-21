@@ -8,8 +8,8 @@ from application.costeo.use_cases.ruta_de_combinacion import (
     costo_de_bolsa_por_ruta,
     nombre_ruta_por_defecto,
 )
-from domain.catalogo.value_objects import Combinacion
-from domain.costeo.repositories import ValoresRepository
+from domain.compartido.value_objects import Combinacion
+from domain.costeo.ports import ValoresRepository
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 from infrastructure.mysql.repositories.repositorio_rutas import RepositorioDeRutas
 from tests.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES

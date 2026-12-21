@@ -14,7 +14,7 @@ from application.costeo.use_cases.ruta_de_combinacion import (
     costo_corte_e1,
     costo_de_bolsa_por_ruta,
 )
-from domain.catalogo.value_objects import FormatoBolsa
+from domain.compartido.value_objects import FormatoBolsa
 from domain.costeo.services import costo_de_ruta
 from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 from tests.catalogo.vigente import CATALOGO, LIMITES, LOGOS, MANIJAS, MEDIDAS, PAPELES

@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.catalogo.value_objects import Cantidad
+from domain.compartido.value_objects import Cantidad
 from infrastructure.composicion.fuente_costo_mas_margen import version_de
 from tests.catalogo.vigente import CATALOGO
 

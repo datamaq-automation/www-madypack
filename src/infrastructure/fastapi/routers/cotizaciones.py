@@ -23,7 +23,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     RegistrarCotizacionUseCase,
 )
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.value_objects import Catalogo
 from domain.cotizaciones.ports import FuenteResenasGateway
 from domain.cotizaciones.value_objects import DesgloseIva, Resenas
 from infrastructure.fastapi.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES

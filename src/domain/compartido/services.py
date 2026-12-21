@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from domain.catalogo.value_objects import (
+from domain.compartido.value_objects import (
     _MM_POR_CM,
     FormatoBolsa,
     LimitesMaquina,

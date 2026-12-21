@@ -20,8 +20,7 @@ from application.asistente.gateways.ir_vectorial import MotorVectorial
 from application.asistente.gateways.ngrams import ClasificadorNGrams
 from application.asistente.gateways.segmentacion import segmentar_oraciones
 from domain.asistente.entities import Conversacion, Paso
-from domain.asistente.ports import CotizadorDePedido
-from domain.asistente.repositories import ConversacionesRepository
+from domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
 from domain.asistente.services import (
     IndiceFaq,
     Lexico,
@@ -33,8 +32,8 @@ from domain.asistente.services import (
     responder,
 )
 from domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
-from domain.catalogo.ports import RelojGateway
-from domain.catalogo.value_objects import Catalogo
+from domain.compartido.ports import RelojGateway
+from domain.compartido.value_objects import Catalogo
 
 MAXIMO_MENSAJES: Final = 30
 # Estados en los que una pregunta frecuente se responde sin cambiar el estado.

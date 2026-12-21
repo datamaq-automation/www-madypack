@@ -12,8 +12,8 @@ import re
 from collections.abc import Callable
 from decimal import Decimal
 
-from domain.catalogo.value_objects import Combinacion, FormatoBolsa
-from domain.costeo.repositories import ParametrosCombinacionRepository
+from domain.compartido.value_objects import Combinacion, FormatoBolsa
+from domain.costeo.ports import ParametrosCombinacionRepository
 from domain.costeo.services import Costeador, CostoPorBolsa
 
 _MEDIDA = re.compile(r"^(\d+(?:,\d+)?) x (\d+) x (\d+) cm$")

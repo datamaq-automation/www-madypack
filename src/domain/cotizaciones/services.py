@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
-from domain.catalogo.value_objects import (
+from domain.compartido.value_objects import (
     CANTIDAD_MAXIMA,
     Catalogo,
 )

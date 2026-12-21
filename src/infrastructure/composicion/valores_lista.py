@@ -18,7 +18,7 @@ from application.precios.use_cases.valores_de_lista import (
     FuenteDeValores,
     ValoresDeLista,
 )
-from domain.costeo.repositories import ValoresRepository
+from domain.costeo.ports import ValoresRepository
 from domain.precios.value_objects import ParametrosDeMargen
 from infrastructure.composicion.costo_sku import CostosDeBolsa
 

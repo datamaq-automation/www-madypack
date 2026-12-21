@@ -45,7 +45,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.catalogo.value_objects import Cantidad, Combinacion
+from domain.compartido.value_objects import Cantidad, Combinacion
 from domain.cotizaciones.entities import CANAL_FORMULARIO
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
 from infrastructure.sqlite.sqlite import RepositorioSQLite
