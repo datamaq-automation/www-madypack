@@ -345,7 +345,7 @@ done < <(find "$tmp" -type f -name "*.html" -print0)
 # --- Indexación: robots.txt, sitemap.xml y noindex según INDEXABLE (de instalar.env; sin valor, false)
 # Corre sobre la copia nueva, antes de promover el release: si falla, no se activa nada.
 export INDEXABLE="${INDEXABLE:-false}"
-PYTHONPATH="$tmp/src" "$MADY_PYTHON" -m infrastructure.operacion.indexacion "$tmp/public" \
+PYTHONPATH="$tmp/src" "$MADY_PYTHON" -m infrastructure.cli.indexacion "$tmp/public" \
   || die "no se pudo generar la indexación (robots.txt, sitemap.xml y noindex)"
 
 # Versiona en los HTML del release la referencia "<nombre>?v=<version_estaticos>" con el hash de 12 caracteres
@@ -404,10 +404,10 @@ fi
 versionar_por_contenido "$cfg_formulario" "formulario-config.js"
 # --- Hash CSP del importmap: después de TODOS los reemplazos de HTML (el importmap lleva la versión y cambia
 # con cada release). El archivo queda en el release; DevOps lo usa en la cabecera script-src (sin 'unsafe-inline').
-# Lo calcula infrastructure.operacion.csp_importmap sobre el texto exacto del bloque. Sin importmap, no escribe.
+# Lo calcula infrastructure.cli.csp_importmap sobre el texto exacto del bloque. Sin importmap, no escribe.
 csp_salida="$tmp/csp-importmap.txt"
 rm -f -- "$csp_salida"
-PYTHONPATH="$tmp/src" "$MADY_PYTHON" -m infrastructure.operacion.csp_importmap "$tmp/public" "$csp_salida" \
+PYTHONPATH="$tmp/src" "$MADY_PYTHON" -m infrastructure.cli.csp_importmap "$tmp/public" "$csp_salida" \
   || die "no se pudo calcular el hash CSP del importmap"
 destino="$RELEASES/$commit"
 if [ -d "$destino" ] && diff -rq "$tmp" "$destino" >/dev/null 2>&1; then

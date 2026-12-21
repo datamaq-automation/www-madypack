@@ -7,9 +7,9 @@ Borrador técnico para ISO 9001 (8.2 requisitos del cliente, 9.1.2 satisfacción
 
 ## Comandos (los ejecuta quien atiende; en el servidor, con OK del dueño)
 ```
-python -m infrastructure.operacion.estado_comercial listar                       # conteo por estado
-python -m infrastructure.operacion.estado_comercial listar --email <correo>      # id, fecha y estado de esa persona
-python -m infrastructure.operacion.estado_comercial marcar --id N --estado contactada [--simular]
+python -m infrastructure.cli.estado_comercial listar                       # conteo por estado
+python -m infrastructure.cli.estado_comercial listar --email <correo>      # id, fecha y estado de esa persona
+python -m infrastructure.cli.estado_comercial marcar --id N --estado contactada [--simular]
 ```
 El id de la cotización se obtiene con `listar --email`. La salida no incluye nombre ni otros datos.
 

@@ -13,13 +13,13 @@ from pathlib import Path
 
 import pytest
 
-import infrastructure.operacion.respaldar_base as cli
+import infrastructure.cli.respaldar_base as cli
 from application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
     RegistrarCotizacionUseCase,
 )
-from infrastructure.operacion.respaldar_base import (
+from infrastructure.cli.respaldar_base import (
     ErrorDeCifrado,
     cifrar,
     conservar_ultimos,
@@ -655,7 +655,7 @@ def test_solo_cifrado_necesita_la_clave_y_sin_el_flag_todo_sigue_igual(
 
 @_SIN_AGE
 def test_lo_que_deja_solo_cifrado_se_restaura_con_verificar_respaldo(tmp_path: Path) -> None:
-    from infrastructure.operacion.verificar_respaldo import verificar
+    from infrastructure.cli.verificar_respaldo import verificar
 
     identidad, destinatarios = _clave_de_prueba(tmp_path)
     origen = tmp_path / "origen.db"

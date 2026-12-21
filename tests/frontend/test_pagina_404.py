@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 
 from domain.cotizaciones.value_objects import RUTAS_PUBLICAS
-from infrastructure.operacion.indexacion import generar
+from infrastructure.cli.indexacion import generar
 from infrastructure.settings.config import RAIZ_REPO
 
 PAGINA = RAIZ_REPO / "public" / "404.html"

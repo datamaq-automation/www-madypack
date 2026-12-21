@@ -37,7 +37,7 @@ Dato pendiente del dueño: la ruta, en su PC, del archivo con la clave PRIVADA d
 2. Ejecutar la prueba desde el repo (versión de `develop` que tenga el script):
    ```
    cd /home/agustin/proyectos_software/mady/www-madypack
-   PYTHONPATH=src .venv/bin/python -m infrastructure.operacion.verificar_respaldo \
+   PYTHONPATH=src .venv/bin/python -m infrastructure.cli.verificar_respaldo \
      "$(ls -t /tmp/restauracion/*.db.age | head -1)" \
      --identidad RUTA_DE_LA_CLAVE_PRIVADA_DE_AGE \
      --edad-maxima-horas 26

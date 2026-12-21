@@ -32,7 +32,7 @@ Este documento es la especificación técnica del repositorio; **no duplica** re
 
 ### 1.3. Coordinación Operativa, Roles & Seguridad
 * **Liderazgo Técnico / Responsable:** Dueño del proyecto y sesión orquestadora `mady` (`mady/CLAUDE.md` y `AGENTS.md`).
-* **Ventanas Operativas & Disponibilidad:** Despliegues estrictamente manuales; respaldos y verificación de base de datos vía scripts de `src/infrastructure/operacion/`.
+* **Ventanas Operativas & Disponibilidad:** Despliegues estrictamente manuales; respaldos y verificación de base de datos vía scripts de `src/infrastructure/cli/`.
 * **Habilitaciones, Normativas & Seguridad:**
   * Trazabilidad y confidencialidad alineadas con ISO 27001 / 9001 (`AGENTS.md`): costos, márgenes y datos de clientes de planillas nunca entran al repo ni a endpoints públicos.
   * Cabeceras de seguridad, CSP en modo informe (`docs/referencia/csp-report-only-borrador.md`), verificación antibots Turnstile (`docs/guias/activacion-turnstile.md`), límite de cuerpo (413) y tasa (429).
@@ -53,8 +53,8 @@ Las decisiones de negocio y del dueño viven en `docs/referencia/uso-de-xubio-en
 | **Propuesta de Valor (VP)** | Cotización pública simple sin exponer costos + precios internos trazables. | `POST /api/cotizaciones`, asistente conversacional y generador de lista de intercambio v2. |
 | **Relación con Clientes (CR)** | Confirmación por correo, widget de asistente y derivación a WhatsApp/Chatwoot. | `Smtp` gateway, `chatwoot_http.py`, `agent_bot_http.py`. |
 | **Canales de Distribución (CH)** | Web estática (`public/index.html`) y API REST/WebSocket FastAPI. | `src/infrastructure/fastapi/routers/cotizaciones.py` y `src/infrastructure/fastapi/app.py`. |
-| **Segmentos de Clientes (CS)** | Público general (cotización/asistente) y operación interna (CLI/costeo/precios). | Endpoints públicos vs. scripts y CLI de `src/infrastructure/operacion/` y `composicion/`. |
-| **Estructura de Costos (CS)** | VPS único, almacenamiento R2 para respaldos y operación de SMTP/Xubio. | `src/infrastructure/operacion/respaldar_base.py`, `subir_respaldo_r2.py`. |
+| **Segmentos de Clientes (CS)** | Público general (cotización/asistente) y operación interna (CLI/costeo/precios). | Endpoints públicos vs. scripts y CLI de `src/infrastructure/cli/` y `composicion/`. |
+| **Estructura de Costos (CS)** | VPS único, almacenamiento R2 para respaldos y operación de SMTP/Xubio. | `src/infrastructure/cli/respaldar_base.py`, `subir_respaldo_r2.py`. |
 | **Fuentes de Ingresos (RS)** | Venta offline / facturada en Xubio a partir de cotizaciones aprobadas. | Bandeja de salida hacia Xubio (`src/domain/cotizaciones/`). |
 
 ### 2.2. Gobernanza de Agentes IA
@@ -75,14 +75,14 @@ Las decisiones de negocio y del dueño viven en `docs/referencia/uso-de-xubio-en
 | **FR-05** | **Seguridad y Anti-Abuso:** Límite de tamaño de cuerpo (`413`), rate limiting (`429`), verificación Turnstile, cabeceras de seguridad y sanitización estricta de entradas. | `tests/api/test_endurecimiento.py`, `tests/adapters/test_turnstile.py` |
 | **FR-06** | **Lista de Intercambio v2 (SKU):** Generación de SKU propio (`<modelo><M\|B><080\|100><sufijo>`), sufijos `SML`, `CML`, `SMI`, `CMI`, hash sobre `{codigo, precio}` ordenados. | `src/application/precios/use_cases/lista_intercambio.py`, `tests/e2e/test_hito_lista_tarifa.py` |
 | **FR-07** | **Correspondencia Combinación → SKU y Costeo por Variante/Ruta:** Mapeo explícito por medida (`_ANCHO_REAL_MM`), gramaje, manijas/impresión y rutas por defecto (`R1`, `R7`, `R2`, `R6`). | `src/application/costeo/use_cases/`, `tests/e2e/test_hito_rutas_sku.py` |
-| **FR-08** | **Retención y Supresión de Datos Personales:** Purga automática según `RETENCION_COTIZACIONES_MESES` (12 meses por defecto) y vaciado de hash de IP a los 90 días; supresión a pedido. | `src/infrastructure/operacion/retencion.py`, `purga.py`, `suprimir.py`, `tests/infrastructure/test_retencion*.py` |
+| **FR-08** | **Retención y Supresión de Datos Personales:** Purga automática según `RETENCION_COTIZACIONES_MESES` (12 meses por defecto) y vaciado de hash de IP a los 90 días; supresión a pedido. | `src/infrastructure/cli/retencion.py`, `purga.py`, `suprimir.py`, `tests/infrastructure/test_retencion*.py` |
 
 ### 3.2. Requisitos No Funcionales (NFR)
 | ID | Requisito | Estado / Verificación |
 | :--- | :--- | :--- |
 | **NFR-01** | **Latencia p95 en lecturas** | Pendiente de definición por el dueño (no se infiere). |
 | **NFR-02** | **Concurrencia & Throughput** | Pruebas de concurrencia SQLite y API en `tests/concurrencia/` y `tests/api/test_concurrencia.py`. Volumen objetivo pendiente del dueño. |
-| **NFR-03** | **Disponibilidad & Resiliencia** | SLA no definido (VPS único). Respaldos automatizados y verificación en `src/infrastructure/operacion/`. |
+| **NFR-03** | **Disponibilidad & Resiliencia** | SLA no definido (VPS único). Respaldos automatizados y verificación en `src/infrastructure/cli/`. |
 | **NFR-04** | **Seguridad y Cifrado** | TLS en producción, `.env` fuera de git, YAML de costos con permisos `0600` (`tests/test_parametros_no_versionados.py`, `tests/test_config.py`). |
 | **NFR-05** | **Conformidad Arquitectónica** | 100% de cumplimiento en `tests/test_architecture.py` (línea base decreciente) y `tests/arquitectura/`. |
 | **NFR-06** | **Calidad, Cobertura y Aislamiento** | `./scripts/ci.sh` en verde: Ruff (`check` + `format --check`), `mypy` estricto, `pytest` con `env -i` y cobertura >= `fail_under` (`93%` en `pyproject.toml`, `tests/test_umbral_cobertura.py`). |
@@ -128,7 +128,7 @@ El árbol completo y las decisiones de mapeo (`M0`–`M3`) se documentan en `doc
 3. **Crecimiento y God Components:** Ningún archivo de dominio/aplicación supera las 400 líneas efectivas (`tests/arquitectura/test_god_components.py`); si las supera, se divide en carpeta por tema.
 4. **Licencias e `__init__.py` de 0 bytes:** Todo `.py` nuevo lleva cabecera `# SPDX-License-Identifier: AGPL-3.0-or-later`; `tests/test_licencias.py` exime explícitamente a los `__init__.py` de 0 bytes, por lo que todo `__init__.py` nuevo debe crearse con 0 bytes y los existentes en `DESVIOS["init_vacio"]` corresponden únicamente a deuda previa pendiente de vaciado.
 5. **Excepciones declaradas en `tests/test_architecture.py` (`EXCEPCIONES`):**
-   * `src/infrastructure/operacion/`: scripts programados de operación.
+   * `src/infrastructure/cli/`: scripts programados de operación.
    * `src/application/asistente/gateways/` (14 módulos de cálculo NLP/IR): deuda técnica declarada explícitamente.
    * `tests/frontend/` y `tests/deploy/`: suites adicionales declaradas en `docs/referencia/estructura-objetivo.md`.
 6. **Jinja2 y generación de HTML (Regla 10 de plantilla — cumplida):**

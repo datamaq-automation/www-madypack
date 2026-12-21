@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Sube a Cloudflare R2 las copias cifradas del respaldo (`madypack-*.db.age`).
 
-Uso: python -m infrastructure.operacion.subir_respaldo_r2. Solo biblioteca estándar (SigV4 con
+Uso: python -m infrastructure.cli.subir_respaldo_r2. Solo biblioteca estándar (SigV4 con
 `hmac` y `hashlib`, `urllib`): sin dependencias nuevas. Ver `docs/procedimiento-respaldo-r2.md`.
 
 - Sube SOLO los `.db.age` (ya cifrados). Nunca borra ni sobrescribe: `HEAD` primero y `PUT` con
@@ -29,7 +29,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
-from infrastructure.operacion.exportar_cotizaciones import (
+from infrastructure.cli.exportar_cotizaciones import (
     escribir_atomico,
     resolver_directorio,
     resolver_grupo,

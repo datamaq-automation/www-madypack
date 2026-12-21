@@ -11,7 +11,7 @@ import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
-from infrastructure.operacion.respaldar_base import respaldar
+from infrastructure.cli.respaldar_base import respaldar
 from tests.infrastructure.test_respaldar_base import _base_con_cotizaciones
 
 AHORA = datetime(2026, 10, 22, 15, 4, 5, tzinfo=UTC)

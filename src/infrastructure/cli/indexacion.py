@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Generador de indexación. Corre en el despliegue, sobre la copia del frontend que se publica.
 
-Uso: python -m infrastructure.operacion.indexacion <carpeta-del-frontend>
+Uso: python -m infrastructure.cli.indexacion <carpeta-del-frontend>
 Lee INDEXABLE del entorno: "true" o "false" (vacío = false). Cualquier otro valor es error.
 Solo usa la biblioteca estándar: el instalador lo corre antes de crear el venv.
 """
@@ -112,7 +112,7 @@ def generar(destino: Path, indexable: bool) -> None:
 def main(argv: list[str]) -> int:
     if len(argv) != 1:
         print(
-            "uso: python -m infrastructure.operacion.indexacion <carpeta-del-frontend>",
+            "uso: python -m infrastructure.cli.indexacion <carpeta-del-frontend>",
             file=sys.stderr,
         )
         return 2

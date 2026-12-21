@@ -19,8 +19,8 @@ from application.cotizaciones.use_cases.reenviar_pendientes import (
     Resumen,
 )
 from domain.cotizaciones.ports import CorreoGateway
+from infrastructure.cli.reloj import RelojSistema
 from infrastructure.fastapi.app import construir_correo
-from infrastructure.operacion.reloj import RelojSistema
 from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from infrastructure.settings.config import Ajustes, cargar_ajustes
 from infrastructure.sqlite.sqlite import RepositorioSQLite

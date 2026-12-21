@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Prueba de restauración de un respaldo de la base (ISO 27001 A.8.13; Issue #231).
 
-Uso: python -m infrastructure.operacion.verificar_respaldo RESPALDO [--identidad ARCHIVO]
+Uso: python -m infrastructure.cli.verificar_respaldo RESPALDO [--identidad ARCHIVO]
      [--base RUTA] [--edad-maxima-horas N]
 
 RESPALDO es un `madypack-AAAAMMDD-HHMMSS.db` o su copia cifrada `.db.age`. Para una `.age` hace
@@ -34,8 +34,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from infrastructure.operacion.reloj import RelojSistema
-from infrastructure.operacion.respaldar_base import COMANDO_AGE
+from infrastructure.cli.reloj import RelojSistema
+from infrastructure.cli.respaldar_base import COMANDO_AGE
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 
 TABLAS = ("cotizaciones", "intentos", "rechazos")

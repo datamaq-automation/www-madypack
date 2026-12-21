@@ -62,7 +62,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import BinaryIO
 
-from infrastructure.operacion.reloj import RelojSistema
+from infrastructure.cli.reloj import RelojSistema
 from infrastructure.settings.config import RAIZ_REPO, cargar_ajustes
 
 DESTINO_POR_DEFECTO = RAIZ_REPO / "datos" / "respaldos"

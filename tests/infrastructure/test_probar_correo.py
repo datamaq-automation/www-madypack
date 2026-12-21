@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
-from infrastructure.operacion.probar_correo import ejecutar_prueba, mensaje_de_prueba
+from infrastructure.cli.probar_correo import ejecutar_prueba, mensaje_de_prueba
 from infrastructure.settings.config import Ajustes
 from tests.adapters.test_correo_smtp import ConexionFalsa
 from tests.application.fakes import CorreoEnMemoria

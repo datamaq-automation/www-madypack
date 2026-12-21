@@ -44,7 +44,7 @@ mantenimiento. No cambia ningún valor de precio, margen ni tarifa. Rollback: re
 | `adapters/cotizaciones/persistencia/sqlite.py`, `esquema.py`, `utiles.py` | Repositorio de cotizaciones | SQLite | — | propio | 326 + 87 + 213 |
 | `adapters/cotizaciones/api/*` | Rutas HTTP, endurecimiento, IP del cliente | No guarda | — | propio | 198 + 137 + 83 |
 | `adapters/cotizaciones/verificacion/turnstile.py`, `adapters/resenas/google_places.py` | Verificación humana y reseñas | Externo | — | propio | 81 + 159 |
-| `infrastructure/fastapi/`, `infrastructure/settings/` y `infrastructure/operacion/*` (app, config, respaldo, purga, export, estado comercial, verificación de respaldo) | Operación del servicio | Archivos de respaldo y export | — | propio (operación) | ~2 654 en total |
+| `infrastructure/fastapi/`, `infrastructure/settings/` y `infrastructure/cli/*` (app, config, respaldo, purga, export, estado comercial, verificación de respaldo) | Operación del servicio | Archivos de respaldo y export | — | propio (operación) | ~2 654 en total |
 | `backend/tools/informe_evidencia.py`, `backend/tools/datos_sinteticos.py` | Informe de evidencia y datos de prueba: herramientas bajo demanda, fuera del producto (#382) | Sin datos reales | — | propio (herramienta; 6.3 opción B, hecho) | 226 + 210 |
 | `frontend/` | Sitio público estático | Ninguno | — | propio | 72 archivos |
 

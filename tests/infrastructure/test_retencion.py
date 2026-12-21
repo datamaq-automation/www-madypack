@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from infrastructure.operacion import retencion
-from infrastructure.operacion.retencion import restar_meses
+from infrastructure.cli import retencion
+from infrastructure.cli.retencion import restar_meses
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)
 PLAZO = 12

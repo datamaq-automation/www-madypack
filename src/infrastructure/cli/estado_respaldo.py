@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Estado del último respaldo para mady-hub: solo la hora UTC de la copia terminada.
 
-Uso: python -m infrastructure.operacion.estado_respaldo
+Uso: python -m infrastructure.cli.estado_respaldo
 
 Escribe <EXPORT_COTIZACIONES_RUTA>/ultimo-respaldo.json con:
     {"respaldo_utc": "AAAA-MM-DDTHH:MM:SSZ", "version": 1}
@@ -30,7 +30,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
-from infrastructure.operacion.exportar_cotizaciones import (
+from infrastructure.cli.exportar_cotizaciones import (
     escribir_atomico,
     resolver_directorio,
     resolver_grupo,

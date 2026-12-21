@@ -66,7 +66,7 @@ Cada día escribe su propio archivo: `<directorio>/AAAA-MM-DD.json`, con la fech
 
 ## Comando
 
-    python -m infrastructure.operacion.exportar_cotizaciones [--fecha AAAA-MM-DD | --ayer]
+    python -m infrastructure.cli.exportar_cotizaciones [--fecha AAAA-MM-DD | --ayer]
 
 - Sin `--fecha` ni `--ayer`, usa el día de hoy en Argentina.
 - `--horas-sin-responder N`: umbral de `sin_responder` (default 24). No hace falta cambiar la unidad del timer.

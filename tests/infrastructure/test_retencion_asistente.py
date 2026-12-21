@@ -14,7 +14,7 @@ import pytest
 
 from domain.asistente.entities import Conversacion
 from domain.cotizaciones.services import sumar_meses
-from infrastructure.operacion import purga, retencion
+from infrastructure.cli import purga, retencion
 from infrastructure.sqlite.asistente import RepositorioConversacionesSQLite
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 

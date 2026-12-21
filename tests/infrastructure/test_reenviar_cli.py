@@ -10,7 +10,7 @@ from application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from infrastructure.operacion.reenviar_pendientes import ejecutar_reenvio
+from infrastructure.cli.reenviar_pendientes import ejecutar_reenvio
 from infrastructure.settings.config import Ajustes
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.adapters.test_correo_smtp import ConexionFalsa

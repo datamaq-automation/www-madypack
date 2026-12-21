@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from infrastructure.operacion import estado_comercial as ec
+from infrastructure.cli import estado_comercial as ec
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.adapters.test_sqlite import _registro
 

@@ -19,7 +19,7 @@ import pytest
 from domain.cotizaciones.entities import Registro
 from domain.cotizaciones.services import dia_de_ayer
 from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
-from infrastructure.operacion.exportar_cotizaciones import (
+from infrastructure.cli.exportar_cotizaciones import (
     DIRECTORIO_SALIDA_POR_DEFECTO,
     exportar,
     main,
@@ -470,7 +470,7 @@ def test_el_modulo_corre_como_script(base: Path, tmp_path: Path) -> None:
         [
             sys.executable,
             "-m",
-            "infrastructure.operacion.exportar_cotizaciones",
+            "infrastructure.cli.exportar_cotizaciones",
             "--fecha",
             "2026-10-22",
         ],

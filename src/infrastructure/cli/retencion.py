@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Borrado por retención de las cotizaciones (SPEC 14: 12 meses, RETENCION_COTIZACIONES_MESES).
 
-Uso: python -m infrastructure.operacion.retencion [--simular] [--db RUTA] [--exportes CARPETA]
+Uso: python -m infrastructure.cli.retencion [--simular] [--db RUTA] [--exportes CARPETA]
      [--respaldos CARPETA] [--ahora ISO]
 
 Qué hace:
@@ -26,10 +26,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from domain.cotizaciones.services import sumar_meses
-from infrastructure.operacion import purga
-from infrastructure.operacion.exportar_cotizaciones import DIRECTORIO_SALIDA_POR_DEFECTO
-from infrastructure.operacion.reloj import RelojSistema
-from infrastructure.operacion.respaldar_base import DESTINO_POR_DEFECTO
+from infrastructure.cli import purga
+from infrastructure.cli.exportar_cotizaciones import DIRECTORIO_SALIDA_POR_DEFECTO
+from infrastructure.cli.reloj import RelojSistema
+from infrastructure.cli.respaldar_base import DESTINO_POR_DEFECTO
 from infrastructure.settings.config import cargar_ajustes
 
 

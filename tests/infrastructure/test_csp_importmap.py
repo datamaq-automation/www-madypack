@@ -5,7 +5,7 @@ import base64
 import hashlib
 from pathlib import Path
 
-from infrastructure.operacion.csp_importmap import (
+from infrastructure.cli.csp_importmap import (
     hash_del_importmap,
     hashes_del_frontend,
     hashes_del_html,

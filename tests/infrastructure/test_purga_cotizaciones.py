@@ -8,7 +8,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from infrastructure.operacion import purga
+from infrastructure.cli import purga
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.adapters.test_sqlite import _registro
 

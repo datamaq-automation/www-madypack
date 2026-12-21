@@ -59,7 +59,7 @@ reemplaza el árbol de abajo en lo que toca a los puertos (que ya no viven en `a
 
 El validador no las evalúa:
 
-- `infrastructure/operacion/`: scripts programados (decisión del dueño).
+- `infrastructure/cli/`: scripts programados (decisión del dueño).
 - `application/asistente/gateways/`: los 14 módulos de cálculo (`cfg`, `dcg`, `espectro`, `habla`, `hmm`,
   `ir_booleano`, `ir_grafos`, `ir_vectorial`, `morfologia`, `ngrams`, `pcfg_evaluacion`, `segmentacion`, `sintesis`,
   `traza`). Deuda declarada.
@@ -119,7 +119,7 @@ Las tomó la sesión de www-madypack (recomendación implementada, según la ins
   importar `costeo`/`precios`/`presupuestos` (ver regla 6).
 - **M3. `cotizaciones/infrastructure/`** se reparte: `app.py` → `infrastructure/fastapi/`; `config.py` →
   `infrastructure/settings/config.py`; los comandos de operación (respaldos, exportes, purga, correo, verificación de
-  respaldo) → `infrastructure/operacion/`.
+  respaldo) → `infrastructure/cli/`.
 - **M4. Prefijo `src.` en los imports: no se adopta.** La plantilla pide `from src...`. Con `pythonpath = ["src"]` el
   código ya resuelve sus paquetes sin ese prefijo, y cambiarlo reescribe cientos de imports sin beneficio. Se revisa si
   el dueño lo pide.
@@ -170,7 +170,7 @@ como xfail; una que existe lo pasa.
 - `src/infrastructure/sqlite/`
 - `src/infrastructure/settings/config.py`
 - `src/infrastructure/settings/logger.py`
-- `src/infrastructure/operacion/`
+- `src/infrastructure/cli/`
 - `src/infrastructure/composicion/`
 - `tests/`
 - `public/`

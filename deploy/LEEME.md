@@ -62,7 +62,7 @@ El script verifica el SHA256 antes de enviar. Muestra solo la salida del instala
 
 ```bash
 cd /opt/apache/staging-madypack/current/backend
-PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m infrastructure.operacion.respaldar_base \
+PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m infrastructure.cli.respaldar_base \
   --destino /var/lib/madypack-staging/respaldos
 ```
 
@@ -429,7 +429,7 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
 Después de cada despliegue a producción (solo lectura, sin valores de secretos):
 
 1. En la salida del despliegue, buscar la línea `indexación generada: INDEXABLE=<valor> en …` (la imprime
-   `infrastructure.operacion.indexacion`). En producción tiene que decir `true` (`deploy/instalar.env.produccion.ejemplo`).
+   `infrastructure.cli.indexacion`). En producción tiene que decir `true` (`deploy/instalar.env.produccion.ejemplo`).
    `false` o ausencia de la línea es un fallo: el instalador toma `false` si la variable falta.
 2. `curl -4 -s https://madypack.com.ar/robots.txt`: sin `Disallow: /` bajo `User-agent: *`. Solo puede haber bloqueos por bot.
 3. `curl -4 -s -o /dev/null -w "%{http_code}\n" https://madypack.com.ar/sitemap.xml`: 200.
@@ -528,7 +528,7 @@ ls -l /var/lib/madypack/respaldos                    # el archivo nuevo, permiso
 Si la unidad no está instalada, no se corre a mano: se instala primero con el OK del dueño.
 
 **Qué hace.** Una vez por día, a las 03:30 (hora del servidor), `madypack-respaldo.service` corre
-`infrastructure.operacion.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados`: copia consistente de la base
+`infrastructure.cli.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados`: copia consistente de la base
 (API de backup de SQLite, con `integrity_check`), permisos 600, y deja los **14 más recientes**. Decisiones:
 - **Carpeta fuera de los releases.** La carpeta por defecto del programa queda dentro del release y el instalador la borra al
   podar releases viejos.
@@ -593,7 +593,7 @@ install -o madypack -g madypack -m 600 "$R" "$B"
 systemctl start madypack.service
 curl -s http://127.0.0.1:8001/api/health
 ```
-Después hay que revisar si quedaron mails pendientes: el comando `infrastructure.operacion.reenviar_pendientes` sin `--confirmar`
+Después hay que revisar si quedaron mails pendientes: el comando `infrastructure.cli.reenviar_pendientes` sin `--confirmar`
 solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`, root:root 0600). Con ese archivo en 0600 se corre con `systemd-run --quiet --pipe --wait --collect -p User=madypack -p Group=madypack -p EnvironmentFile=/etc/madypack/produccion.env /opt/apache/madypack/venv/bin/python -m …` (igual que la prueba en seco del export; confirmado por DevOps). No cargar el archivo con `. archivo` en un shell: lo ejecuta como código. La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
 
 **Si se perdieron la base y los respaldos de este servidor y solo queda la copia cifrada** (la de `vps-datamaq`): en la PC del dueño se descifra con la clave privada, se verifica con el mismo comando del paso 1 y se copia al servidor como `$R`; después se sigue desde el paso 2. Descifrado probado en local (cifra, descifra y la base queda íntegra); no se probó en el servidor.
@@ -937,7 +937,7 @@ systemd-run --quiet --pipe --wait --collect -p User=madypack -p Group=madypack \
   -p SupplementaryGroups=madypack-exportes -p EnvironmentFile=/etc/madypack/produccion.env \
   -p Environment=EXPORT_COTIZACIONES_RUTA=/var/tmp/export-prueba \
   -p Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src \
-  /opt/apache/madypack/venv/bin/python -m infrastructure.operacion.exportar_cotizaciones --ayer
+  /opt/apache/madypack/venv/bin/python -m infrastructure.cli.exportar_cotizaciones --ayer
 ls -l /var/tmp/export-prueba && cat /var/tmp/export-prueba/*.json
 rm -r /var/tmp/export-prueba
 ```
@@ -994,7 +994,7 @@ systemctl daemon-reload
 
 ### Copia en Cloudflare R2 (decisión del dueño, 05/12/2026; falta aplicar)
 La copia **ya cifrada con age** se sube a un bucket de R2 (`madypack-respaldos`, bloqueo de 14 días y ciclo de vida de 15 días, configurados en el panel de Cloudflare, no en el código). Procedimiento completo y pasos del dueño: `docs/procedimiento-respaldo-r2.md` (repo `mady`).
-- **Código:** `backend/src/infrastructure/operacion/subir_respaldo_r2.py`, solo biblioteca estándar (firma SigV4 con `hmac` y `hashlib`, `urllib`): **no agrega dependencias** al servidor ni a `requirements`.
+- **Código:** `backend/src/infrastructure/cli/subir_respaldo_r2.py`, solo biblioteca estándar (firma SigV4 con `hmac` y `hashlib`, `urllib`): **no agrega dependencias** al servidor ni a `requirements`.
 - **Unidades (borrador):** `deploy/madypack-respaldo-r2.service` (oneshot, usuario `madypack`) y `deploy/madypack-respaldo-r2.timer` (04:00, después del respaldo de las 03:30).
 - **Credenciales:** `/etc/madypack/r2.env` (600, root) con `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`; la unidad lo lee con `EnvironmentFile=-` (el guion lo hace opcional). **Sin ese archivo está apagado**: sale con 0 y no toca el respaldo local.
 - **Qué sube y qué no:** solo los `madypack-*.db.age`. Nunca la base en claro ni el `.sha256`. Nunca borra ni sobrescribe: `HEAD` primero (si existe, no se toca; con otro tamaño es un error) y `PUT` con `If-None-Match: *`.
@@ -1020,7 +1020,7 @@ Son **dos variables en dos lugares** y las dos son booleanas (`true` o `false` e
 
 El formulario responde antes de que salga el mail (#179). Si el envío al aviso de MadyPack falla dos veces seguidas,
 la cotización queda guardada con el mail en «pendiente» y el log registra un ERROR con su id. Para reenviarlos:
-`infrastructure.operacion.reenviar_pendientes --confirmar`.
+`infrastructure.cli.reenviar_pendientes --confirmar`.
 
 Las unidades `madypack-reenviar-pendientes.service` y `madypack-reenviar-pendientes.timer` (cada 15 min) están en
 `deploy/` como **borrador**: DevOps las instala aparte, después de revisar el plan. Sin instalarlas, los pendientes se

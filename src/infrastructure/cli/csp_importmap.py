@@ -9,7 +9,7 @@ los deja en el release para la cabecera `script-src`. El hash es un valor de cab
 de la página.
 
 Uso (lo llama `deploy/instalar.sh`):
-    python -m infrastructure.operacion.csp_importmap <carpeta_frontend> <salida.txt>
+    python -m infrastructure.cli.csp_importmap <carpeta_frontend> <salida.txt>
 La salida tiene una línea por cada script inline que requiere hash: `<archivo>` TAB
 `sha256-<base64>`. Sin scripts inline, no escribe.
 """

@@ -27,7 +27,6 @@ TESTS = RAIZ / "tests"
 
 
 EXCEPCIONES: tuple[str, ...] = (
-    "src/infrastructure/operacion/",  # scripts programados: se quedan como están
     "src/application/asistente/gateways/cfg.py",  # los 14 módulos de cálculo: deuda declarada
     "src/application/asistente/gateways/dcg.py",
     "src/application/asistente/gateways/espectro.py",

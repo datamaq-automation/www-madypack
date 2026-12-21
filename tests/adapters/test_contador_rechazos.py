@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from infrastructure.operacion.exportar_cotizaciones import exportar, leer_rechazos
+from infrastructure.cli.exportar_cotizaciones import exportar, leer_rechazos
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 
 # 02:30 UTC del 23 es todavía el 22 en Argentina.

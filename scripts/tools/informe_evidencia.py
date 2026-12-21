@@ -31,8 +31,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
-from infrastructure.operacion import purga
-from infrastructure.operacion.reloj import RelojSistema
+from infrastructure.cli import purga
+from infrastructure.cli.reloj import RelojSistema
 from infrastructure.settings.config import RAIZ_REPO
 
 REQUISITOS = ("requirements/requirements.txt", "requirements/requirements-dev.txt")

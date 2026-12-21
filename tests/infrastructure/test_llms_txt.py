@@ -12,7 +12,7 @@ import pytest
 
 from domain.cotizaciones.services import llms_txt
 from domain.cotizaciones.value_objects import BASE_PUBLICA
-from infrastructure.operacion.indexacion import generar
+from infrastructure.cli.indexacion import generar
 from infrastructure.settings.config import RAIZ_REPO
 
 PORTADA = html.unescape((RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8"))

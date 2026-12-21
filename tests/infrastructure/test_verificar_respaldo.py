@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from infrastructure.operacion import verificar_respaldo as vr
-from infrastructure.operacion.respaldar_base import cifrar, respaldar
+from infrastructure.cli import verificar_respaldo as vr
+from infrastructure.cli.respaldar_base import cifrar, respaldar
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.adapters.test_sqlite import _registro
 

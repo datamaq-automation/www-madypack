@@ -21,9 +21,7 @@ def _claves(ruta: Path) -> dict[str, str]:
 
 def test_el_servicio_reenvia_con_confirmar_y_el_modulo_existe() -> None:
     claves = _claves(SERVICIO)
-    assert claves["ExecStart"].endswith(
-        "-m infrastructure.operacion.reenviar_pendientes --confirmar"
-    )
+    assert claves["ExecStart"].endswith("-m infrastructure.cli.reenviar_pendientes --confirmar")
     assert "EnvironmentFile" in claves
     assert (
         Path(__file__).resolve().parents[2]

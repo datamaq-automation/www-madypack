@@ -12,7 +12,7 @@
   plazo de datos. Ver `infrastructure.sqlite.chatwoot.purgar_estado_chatwoot`.
 
 Funciones puras de acceso a la base, sin reloj ni argumentos de línea de comando. Las usa el comando
-`infrastructure.operacion.retencion`.
+`infrastructure.cli.retencion`.
 """
 
 from __future__ import annotations

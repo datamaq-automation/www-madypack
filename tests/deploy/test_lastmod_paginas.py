@@ -9,7 +9,7 @@ import tarfile
 from pathlib import Path
 
 from domain.cotizaciones.value_objects import HEADER_NOINDEX, META_NOINDEX
-from infrastructure.operacion.indexacion import generar
+from infrastructure.cli.indexacion import generar
 
 RAIZ = Path(__file__).resolve().parents[2]
 ENV_GIT = {

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from infrastructure.operacion import suprimir
+from infrastructure.cli import suprimir
 from infrastructure.sqlite.sqlite import RepositorioSQLite
 from tests.adapters.test_sqlite import _registro
 

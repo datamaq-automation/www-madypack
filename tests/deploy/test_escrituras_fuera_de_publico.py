@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from infrastructure.operacion import exportar_cotizaciones, respaldar_base
+from infrastructure.cli import exportar_cotizaciones, respaldar_base
 from infrastructure.settings.config import RAIZ_REPO, Ajustes
 
 VHOST = RAIZ_REPO / "deploy" / "vhost-staging.conf.ejemplo"

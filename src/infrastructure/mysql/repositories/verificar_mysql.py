@@ -3,7 +3,7 @@
 
 Uso (DevOps, como el usuario de la app, desde current/backend con el venv del release):
 
-    PYTHONPATH=src <raiz>/venv/bin/python -m infrastructure.operacion.verificar_mysql
+    PYTHONPATH=src <raiz>/venv/bin/python -m infrastructure.cli.verificar_mysql
     (credenciales: MADY_MYSQL_OPCIONES=/ruta/opciones.cnf, o las variables MADY_MYSQL_*)
 
 Qué hace: aplica las migraciones pendientes (solo esquema), escribe una clave de prueba con prefijo

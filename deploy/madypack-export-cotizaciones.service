@@ -22,7 +22,7 @@ Environment=EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes
 Environment=EXPORT_COTIZACIONES_GRUPO=madypack-exportes
 SupplementaryGroups=madypack-exportes
 # --ayer: el día de negocio anterior al momento de correr. Por eso Persistent=true en el timer es seguro.
-ExecStart=/opt/apache/madypack/venv/bin/python -m infrastructure.operacion.exportar_cotizaciones --ayer
+ExecStart=/opt/apache/madypack/venv/bin/python -m infrastructure.cli.exportar_cotizaciones --ayer
 NoNewPrivileges=true
 ProtectHome=true
 ProtectSystem=full

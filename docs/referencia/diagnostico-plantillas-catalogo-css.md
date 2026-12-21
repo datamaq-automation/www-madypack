@@ -58,15 +58,15 @@
 
 ### 1.3. Generadores estáticos, opciones Jinja2 e invocadores
 
-- `src/infrastructure/operacion/generar_sitio.py`:
+- `src/infrastructure/cli/generar_sitio.py`:
   - Importa `jinja2` directamente (`:12`).
   - `crear_entorno()` (`:57-66`): `FileSystemLoader(templates/)`, `autoescape=select_autoescape(["html", "j2"])`, `keep_trailing_newline=True`, **sin** `StrictUndefined`, **sin** `trim_blocks`, **sin** `lstrip_blocks`; registra `policies["json.dumps_kwargs"] = {"ensure_ascii": False}` y `globals["mapa_modulos_js"]`.
-- `src/infrastructure/operacion/generar_politica_privacidad.py`:
+- `src/infrastructure/cli/generar_politica_privacidad.py`:
   - Importa `jinja2` directamente (`:11`).
   - `renderizar()` (`:43-51`): `FileSystemLoader(...)`, `autoescape=select_autoescape(["html", "j2"])`, `trim_blocks=True`, `lstrip_blocks=True`, `keep_trailing_newline=True`, **sin** `StrictUndefined`.
 - **Invocadores actuales:**
   - `tests/frontend/`: `test_inicio_sincronizado.py:6,14`, `test_politica_privacidad_sincronizada.py:10,19`, `test_generar_sitio.py:8`, `test_versiones_modulos_js.py:18`, `test_versiones_portada.py:13`.
-  - `AGENTS.md:32-33`: documenta `python -m infrastructure.operacion.generar_politica_privacidad` y `generar_sitio`.
+  - `AGENTS.md:32-33`: documenta `python -m infrastructure.cli.generar_politica_privacidad` y `generar_sitio`.
   - `scripts/empaquetar.sh:54-61`: mueve `static/` → `public/assets/` y exige `public/assets/css/estilos.css` y `public/assets/js/asistente/asistente.js`.
   - `deploy/instalar.sh:366,380`: escribe `public/assets/js/medicion-config.js` y `formulario-config.js`.
   - `scripts/ci.sh` / `pre-merge.sh` / `verificar-instalador.sh`: ejecutan `pytest` (donde corren los tests de sincronía).
@@ -83,7 +83,7 @@
 2. `_mensaje_consulta` (`src/application/cotizaciones/mappers/mensajes.py:163-190`, HTML literal `:172-180`): escapa filas vía `_tabla()`. Invocado por `mensaje_madypack` cuando `canal_entrada == "correo"`.
 3. `mensaje_confirmacion` (`src/application/cotizaciones/mappers/mensajes.py:193-248`, HTML literal `:209-230`): escapa `nombre` (`:213`), `url_whatsapp()` (`:224`), `_pedido_html` y `_tabla`. Enviado vía `mensaje_al_cliente` por `EnviadorDeMailsUseCase` (`:145`) y `ReenviarPendientesUseCase` (`:125`).
 4. `mensaje_whatsapp_consulta` (`src/application/cotizaciones/mappers/mensajes.py:251-288`, HTML literal `:262-275`): escapa `nombre` (`:266`), `url_whatsapp()` (`:269`). Enviado vía `mensaje_al_cliente` cuando `canal_entrada == "correo"`.
-5. `mensaje_de_prueba` (`src/infrastructure/operacion/probar_correo.py:25-45`, HTML literal `:33-39`): interpola `fecha` UTC. Enviado por `ejecutar_prueba()` mediante `CorreoGateway.enviar()`.
+5. `mensaje_de_prueba` (`src/infrastructure/cli/probar_correo.py:25-45`, HTML literal `:33-39`): interpola `fecha` UTC. Enviado por `ejecutar_prueba()` mediante `CorreoGateway.enviar()`.
 
 ### 1.6. Auditoría CSS (`static/css/`) contra las 7 reglas
 
@@ -104,7 +104,7 @@ Además, en plantillas y generado:
 
 | Regla / Ítem del alcance | Estado | Evidencia actual |
 | :--- | :--- | :--- |
-| 1. Generador único (`infrastructure/plantillas/` + `cli/generar_sitio.py`) + `StrictUndefined`, `trim_blocks`, `lstrip_blocks`, comentario `GENERADO` | **No cumple** | Dos scripts en `infrastructure/operacion/` importan `jinja2`; sin `StrictUndefined`; sin comentario `GENERADO`. |
+| 1. Generador único (`infrastructure/plantillas/` + `cli/generar_sitio.py`) + `StrictUndefined`, `trim_blocks`, `lstrip_blocks`, comentario `GENERADO` | **No cumple** | Dos scripts en `infrastructure/cli/` importan `jinja2`; sin `StrictUndefined`; sin comentario `GENERADO`. |
 | 2. Carpetas `templates/sitio/` y `data/sitio/` | **No cumple** | Hoy están en `templates/` y `content/`. |
 | 3. `data/catalogo.yaml` + esquema + puerto + `YamlCatalogoGateway` + VO `Catalogo` | **No cumple** | Valores fijos en `src/domain/catalogo/value_objects.py`. |
 | 4. Sin copias en plantillas, YAML ni JS (`<script type="application/json">`) | **No cumple** | Copias en `cotizar.html.j2`, `dominio.js`, `validacion.js`, `catalogo.yaml`. |
@@ -128,7 +128,7 @@ Además, en plantillas y generado:
 3. **Compatibilidad de `TEXTOS_ANTERIORES`:**
    - Cotizaciones guardadas en SQLite pueden contener medidas históricas (`12 x 8 x 19 cm`, etc.). `Catalogo` debe conservar el mapeo `TEXTOS_ANTERIORES` al normalizar `Medida` y no mostrarlos en opciones públicas.
 4. **Rutas fijas en despliegue y tests:**
-   - `deploy/instalar.sh`, `tests/frontend/` y `AGENTS.md` referencian `infrastructure.operacion.generar_sitio`, `templates/` y `content/`. Los tests y `AGENTS.md` deben migrarse junto con el cambio de rutas.
+   - `deploy/instalar.sh`, `tests/frontend/` y `AGENTS.md` referencian `infrastructure.cli.generar_sitio`, `templates/` y `content/`. Los tests y `AGENTS.md` deben migrarse junto con el cambio de rutas.
 5. **Import map, CSP y umbral de cobertura (>= 93 %):**
    - Cambiar `href` de CSS no afecta el import map JS, pero pasar `style=` a clases permite quitar `style-src-attr 'unsafe-inline'` de `deploy/csp-report-only.tmpl` (cualquier test que verifique `csp-report-only.tmpl` debe seguir pasando). Los módulos nuevos (`YamlCatalogoGateway`, `Catalogo`, `entorno.py`, `sitio.py`, `cli/generar_sitio.py`) requieren tests unitarios para no bajar la cobertura.
 6. **Correos recibidos por clientes:**
@@ -152,7 +152,7 @@ Cada paso genera un único commit atómico con firma DCO (`git commit -s`) y dej
 - **Archivos:**
   - Crear `src/infrastructure/plantillas/sitio.py` (`Pagina`, `PAGINAS`, `ARCHIVOS_A_MANO`) y `src/infrastructure/cli/__init__.py` (0 bytes) + `src/infrastructure/cli/generar_sitio.py` (soporta `--verificar`).
   - Actualizar `templates/base.html.j2` y `templates/pages/politica-de-privacidad.html.j2` para emitir `<!-- GENERADO desde templates/{{ plantilla_origen }}: no editar -->` tras `<!DOCTYPE html>`, y regenerar `public/index.html` y `public/politica-de-privacidad.html`.
-  - Retirar `generar_sitio.py` y `generar_politica_privacidad.py` de `src/infrastructure/operacion/` (y actualizar `EXCEPCIONES` en `tests/test_architecture.py` si `operacion/` queda solo con scripts programados).
+  - Retirar `generar_sitio.py` y `generar_politica_privacidad.py` de `src/infrastructure/cli/` (y actualizar `EXCEPCIONES` en `tests/test_architecture.py` si `operacion/` queda solo con scripts programados).
   - Actualizar `tests/frontend/test_generar_sitio.py`, `test_inicio_sincronizado.py`, `test_politica_privacidad_sincronizada.py`, `test_versiones_*.py` y `test_cta_modos.py` si cambia la huella por el comentario.
 - **Verificación:** `./scripts/ci.sh` + `PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio --verificar`.
 - **Impacto público/correos:** Solo agrega comentario HTML `<!-- GENERADO ... -->` (no visible en pantalla; **requiere OK del dueño** por tocar `public/*.html`).
@@ -200,7 +200,7 @@ Cada paso genera un único commit atómico con firma DCO (`git commit -s`) y dej
 - **Archivos:**
   - Crear `templates/correos/_tokens.j2`, `_macros.html.j2` y las plantillas `.html.j2` + `.txt.j2` para los 4 correos de `mensajes.py` y el correo de prueba de `probar_correo.py`.
   - Inyectar `renderizar` por constructor en el gateway de correo (`adapters/cotizaciones/gateways/correo/`) / casos de uso sin acoplar `application/` ni `adapters/` a `jinja2`.
-  - Eliminar los 5 literales `<!DOCTYPE html>` de `src/application/cotizaciones/mappers/mensajes.py` y `src/infrastructure/operacion/probar_correo.py`.
+  - Eliminar los 5 literales `<!DOCTYPE html>` de `src/application/cotizaciones/mappers/mensajes.py` y `src/infrastructure/cli/probar_correo.py`.
   - Agregar tests de renderizado (`.html.j2` y `.txt.j2`, `StrictUndefined`, sin `<style>`/`<link>`, tokens sincronizados con `tokens.css`) en `tests/infrastructure/test_plantillas_correos.py`.
 - **Verificación:** `./scripts/ci.sh` + comparación exacta de texto plano y HTML antes/después con contexto de ejemplo.
 - **Impacto público/correos:** **Requiere OK del dueño** (toca plantillas de correos enviados a clientes).

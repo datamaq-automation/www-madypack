@@ -125,9 +125,9 @@ _CODIGO_GENERADOR = (
     "src/domain/cotizaciones/value_objects.py",
     "src/domain/cotizaciones/services.py",
     "src/domain/cotizaciones/exceptions.py",
-    "src/infrastructure/operacion/__init__.py",
-    "src/infrastructure/operacion/indexacion.py",
-    "src/infrastructure/operacion/csp_importmap.py",
+    "src/infrastructure/cli/__init__.py",
+    "src/infrastructure/cli/indexacion.py",
+    "src/infrastructure/cli/csp_importmap.py",
 )
 
 
