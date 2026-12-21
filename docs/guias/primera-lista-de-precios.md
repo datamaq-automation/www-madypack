@@ -1,6 +1,6 @@
 # Primera lista de precios («Lista 2026-12»): camino crítico y lista parcial
 
-Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+Glosario de costo, margen y precio: [costo-completo.md](../referencia/costo-completo.md) (las definiciones viven allá).
 
 Estado (29/11/2026). Documento de planificación: no contiene valores reales ni costos de la empresa. Muestra qué
 insumo hace falta para generar la lista, de dónde sale, quién lo aporta y qué pasa si falta. La lista la **genera el

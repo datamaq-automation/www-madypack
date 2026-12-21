@@ -1,6 +1,6 @@
 # Cronograma y Rúbricas — Técnicas de Procesamiento del Habla
 
-Planificación de cursada (4 horas reloj semanales, 100 % sin LLMs) y criterios de evaluación alineados con el diseño curricular y las actividades de [guias-tp.md](guias-tp.md).
+Planificación de cursada (4 horas reloj semanales, 100 % sin LLMs) y criterios de evaluación alineados con el diseño curricular y las actividades de [guias-tp.md](docencia-guias-tp.md).
 
 ## 1. Cronograma semanal sugerido (16 semanas · 4 h/semana)
 

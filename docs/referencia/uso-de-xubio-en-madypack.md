@@ -1,6 +1,6 @@
 # Uso de Xubio en madypack: diseño del destino «Xubio única fuente de verdad»
 
-Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+Glosario de costo, margen y precio: [costo-completo.md](costo-completo.md) (las definiciones viven allá).
 
 Estado: **diseño para revisión** (29/11/2026). Decisión del dueño: Xubio es la única fuente de verdad de todo lo que
 pueda guardar; no se duplica. Este documento define qué sale de www-madypack, qué queda, cómo se garantiza que una

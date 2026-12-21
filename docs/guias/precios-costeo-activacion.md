@@ -1,6 +1,6 @@
 # Activar el precio por costo + margen (SPEC 09, 11 y 12)
 
-Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+Glosario de costo, margen y precio: [costo-completo.md](../referencia/costo-completo.md) (las definiciones viven allá).
 
 Estado: **cableado implementado** (raíz `infrastructure.composicion`, cargada por `PRECIOS_CONSTRUCTOR`). Sin activar en el servidor. Ver `docs/referencia/composicion.md`.
 

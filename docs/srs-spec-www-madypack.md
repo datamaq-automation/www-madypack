@@ -7,7 +7,7 @@
 > **Autor(es):** `Equipo Madypack / Sesión www-madypack`  
 > **Repositorio / Módulo:** `www-madypack` (`src/` + `public/` + `static/`)
 
-Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md).  
+Glosario de costo, margen y precio: [costo-completo.md](referencia/costo-completo.md).  
 Este documento es la especificación técnica del repositorio; **no duplica** reglas que viven en `AGENTS.md`, `docs/referencia/estructura-objetivo.md`, `docs/referencia/arquitectura-ddd.md` ni `docs/referencia/contrato-api.md`, sino que las referencia y consolida.
 
 ---

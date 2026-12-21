@@ -1,6 +1,5 @@
 # Margen sobre el costo completo (decisión del dueño, 23/11/2026)
 
-Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
 
 Decisión del dueño, **contra la recomendación del SPEC 11**: el margen se aplica sobre el **costo completo** (costo variable + mano de obra fija absorbida por bolsa), sin IVA. El precio se calcula sobre el costo completo (base vigente desde #545). Este documento dice qué calcula el costeador, qué falta y cómo se verifica. No cambia código.
 

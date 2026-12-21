@@ -1,6 +1,6 @@
 # Contrato de API: formulario de cotización
 
-Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+Glosario de costo, margen y precio: [costo-completo.md](costo-completo.md) (las definiciones viven allá).
 
 Documento de análisis del frontend (`frontend/`) y del formulario PHP que lo procesaba antes
 (retirado del repo; queda en el historial de git). Describe lo que el backend FastAPI tiene que

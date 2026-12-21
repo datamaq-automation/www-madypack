@@ -1,6 +1,6 @@
 # Proceso productivo: etapas, rutas, brechas con el costeo y diseño
 
-Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](margenes-glosario-y-flujo.md) (las definiciones viven allá).
+Glosario de costo, margen y precio: [costo-completo.md](costo-completo.md) (las definiciones viven allá).
 
 Estado: análisis (29/11/2026). Fuente: el diagrama de flujo que compartió el dueño y su descripción. Las rutas se
 derivan de él. Lo que depende de las columnas de la planilla de producción (manijas, impresión, delivery) queda
