@@ -40,7 +40,7 @@ def _repo_minimo(repo: Path) -> None:
     (repo / "scripts").mkdir(parents=True)
     shutil.copy(RAIZ / "scripts" / "empaquetar.sh", repo / "scripts" / "empaquetar.sh")
     (repo / "static" / "css").mkdir(parents=True)
-    (repo / "static" / "css" / "estilos.css").write_text("/* css */\n", encoding="utf-8")
+    (repo / "static" / "css" / "inicio.css").write_text("/* css */\n", encoding="utf-8")
     (repo / "static" / "js" / "asistente").mkdir(parents=True)
     (repo / "static" / "js" / "asistente" / "asistente.js").write_text("// js\n", encoding="utf-8")
     (repo / "deploy").mkdir()

@@ -121,5 +121,7 @@ def test_la_seccion_de_mayoristas_tiene_diseno_propio(tmp_path: Path) -> None:
     assert (
         'class="mp-wholesale"' in html and 'class="mp-container"' in html.split('id="mayorista"')[1]
     )
-    css = (RAIZ_REPO / "static" / "css" / "estilos.css").read_text(encoding="utf-8")
+    css = (RAIZ_REPO / "static" / "css" / "inicio.css").read_text(encoding="utf-8") + (
+        RAIZ_REPO / "static" / "css" / "componentes.css"
+    ).read_text(encoding="utf-8")
     assert ".mp-wholesale {" in css and ".mp-wholesale__head" in css

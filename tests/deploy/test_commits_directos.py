@@ -126,7 +126,7 @@ def test_los_commits_de_dentro_de_un_pr_no_cuentan(repo: Repo) -> None:
 
 def test_un_merge_que_no_es_de_un_pr_es_directo(repo: Repo) -> None:
     repo.git("checkout", "-q", "-b", "otra")
-    repo.commit("public/estilos.css", "a{}\n", "cambio en otra rama")
+    repo.commit("public/inicio.css", "a{}\n", "cambio en otra rama")
     repo.git("checkout", "-q", "develop")
     repo.git("merge", "-q", "--no-ff", "otra", "-m", "Merge branch 'otra' into develop")
     resultado = repo.correr("main", "develop")

@@ -17,7 +17,11 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[2]
 EMPAQUETAR = RAIZ / "scripts" / "empaquetar.sh"
-REQUERIDOS = ("public/assets/css/estilos.css", "public/assets/js/asistente/asistente.js")
+REQUERIDOS = (
+    "public/assets/css/inicio.css",
+    "public/assets/css/componentes.css",
+    "public/assets/js/asistente/asistente.js",
+)
 FECHA = "1767225600 +0000"
 
 pytestmark = pytest.mark.skipif(
@@ -52,7 +56,8 @@ def _repo(tmp: Path, con_assets: bool = True) -> Path:
     (repo / "public" / "politica-de-privacidad.html").write_text("<!doctype html>\n")
     if con_assets:
         (repo / "static" / "css").mkdir(parents=True)
-        (repo / "static" / "css" / "estilos.css").write_text("body{}\n")
+        (repo / "static" / "css" / "inicio.css").write_text("body{}\n")
+        (repo / "static" / "css" / "componentes.css").write_text("body{}\n")
         (repo / "static" / "js" / "asistente").mkdir(parents=True)
         (repo / "static" / "js" / "asistente" / "asistente.js").write_text("export {};\n")
     env = _entorno(tmp)
@@ -92,7 +97,7 @@ def test_empaquetar_falla_si_faltan_los_assets(tmp_path: Path) -> None:
     repo = _repo(tmp_path, con_assets=False)
     salida = _empaquetar(repo, tmp_path)
     assert salida.returncode != 0
-    assert "falta public/assets/css/estilos.css" in salida.stderr
+    assert "falta public/assets/css/inicio.css" in salida.stderr
 
 
 @pytest.mark.parametrize(
