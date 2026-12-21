@@ -11,11 +11,16 @@ from decimal import Decimal
 from itertools import product
 from typing import Any, cast
 
-from domain.precios.events import DatosDeLista, TarifaDosPartes, construir_lista_intercambio
-from domain.precios.services import gramaje_de_combinacion
-from infrastructure.composicion.costo_sku import CostosDeBolsa, ParametrosDeMargen, precios_por_sku
-from infrastructure.fastapi.dependencies.ip_cliente import IpConfig
-from infrastructure.fastapi.routers.cotizaciones import crear_router
+from src.domain.precios.events import DatosDeLista, TarifaDosPartes, construir_lista_intercambio
+from src.domain.precios.services import gramaje_de_combinacion
+from src.infrastructure.composicion.costo_sku import (
+    CostosDeBolsa,
+    ParametrosDeMargen,
+    precios_por_sku,
+)
+from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig
+from src.infrastructure.fastapi.routers.cotizaciones import crear_router
+
 from tests.unit.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 

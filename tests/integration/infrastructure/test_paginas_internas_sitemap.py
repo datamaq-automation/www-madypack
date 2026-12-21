@@ -9,14 +9,13 @@ from pathlib import Path
 
 import pytest
 import yaml
-
-from domain.cotizaciones.events import sitemap_xml
-from domain.cotizaciones.value_objects import RUTAS_PUBLICAS
-from infrastructure.cli import generar_sitio
-from infrastructure.cli.indexacion import generar, rutas_internas
-from infrastructure.plantillas import paginas_internas as pi
-from infrastructure.plantillas import sitio
-from infrastructure.settings.config import RAIZ_REPO
+from src.domain.cotizaciones.events import sitemap_xml
+from src.domain.cotizaciones.value_objects import RUTAS_PUBLICAS
+from src.infrastructure.cli import generar_sitio
+from src.infrastructure.cli.indexacion import generar, rutas_internas
+from src.infrastructure.plantillas import paginas_internas as pi
+from src.infrastructure.plantillas import sitio
+from src.infrastructure.settings.config import RAIZ_REPO
 
 URL = "https://madypack.com.ar/bolsas-de-prueba.html"
 

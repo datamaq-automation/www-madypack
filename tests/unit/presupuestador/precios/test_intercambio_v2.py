@@ -5,14 +5,13 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
-from domain.precios.events import (
+from src.domain.precios.events import (
     DatosDeLista,
     codigo_valido,
     construir_lista_intercambio,
     hash_de_precios,
 )
-from domain.precios.exceptions import ListaInvalida
+from src.domain.precios.exceptions import ListaInvalida
 
 LISTA = DatosDeLista(9101, "Lista 2026-12 (ejemplo)", date(2026, 12, 1), None, Decimal("21"))
 

@@ -12,15 +12,16 @@ import threading
 import time
 from pathlib import Path
 
-from application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientesUseCase
-from application.cotizaciones.use_cases.registrar_cotizacion import (
+from src.application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientesUseCase
+from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.cotizaciones.entities import Mensaje
-from infrastructure.cli.reloj import RelojSistema
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.domain.cotizaciones.entities import Mensaje
+from src.infrastructure.cli.reloj import RelojSistema
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+
 from tests.unit.application.fakes import RelojFijo, hash_ip_de_prueba
 from tests.unit.catalogo.vigente import CATALOGO
 

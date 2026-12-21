@@ -7,11 +7,11 @@ import logging
 from collections.abc import Sequence
 from decimal import Decimal
 
-from domain.compartido.value_objects import Combinacion
-from domain.cotizaciones.entities import CANAL_FORMULARIO
-from domain.cotizaciones.ports import FuentePreciosGateway
-from domain.cotizaciones.services import redondear_a_centena
-from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
+from src.domain.compartido.value_objects import Combinacion
+from src.domain.cotizaciones.entities import CANAL_FORMULARIO
+from src.domain.cotizaciones.ports import FuentePreciosGateway
+from src.domain.cotizaciones.services import redondear_a_centena
+from src.domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 
 log = logging.getLogger(__name__)
 

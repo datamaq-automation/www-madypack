@@ -32,9 +32,9 @@ def _imports(paquete: str) -> Iterator[tuple[str, str]]:
         for nodo in ast.walk(arbol):
             if isinstance(nodo, ast.Import):
                 for alias in nodo.names:
-                    yield origen, alias.name
+                    yield origen, alias.name.removeprefix("src.")
             elif isinstance(nodo, ast.ImportFrom) and nodo.module and nodo.level == 0:
-                yield origen, nodo.module
+                yield origen, nodo.module.removeprefix("src.")
 
 
 # Nombres en inglés (#375) equivalentes a los de la regla: se normalizan antes de comparar.

@@ -6,9 +6,8 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
-
-from domain.asistente.services.dialogo import PATRON_MEDIDA, leer_medida
-from domain.asistente.value_objects import MedidaEscrita
+from src.domain.asistente.services.dialogo import PATRON_MEDIDA, leer_medida
+from src.domain.asistente.value_objects import MedidaEscrita
 
 
 def _medidas(texto: str) -> list[str]:

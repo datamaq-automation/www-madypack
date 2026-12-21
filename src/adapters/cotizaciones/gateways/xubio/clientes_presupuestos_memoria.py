@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from domain.cotizaciones.entities import Cliente, Presupuesto
+from src.domain.cotizaciones.entities import Cliente, Presupuesto
 
 
 class ClientesMemoriaGateway:

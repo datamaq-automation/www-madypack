@@ -5,16 +5,16 @@ import logging
 from decimal import Decimal
 
 import pytest
-
-from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
-from application.cotizaciones.use_cases.registrar_cotizacion import (
+from src.adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
+from src.application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
+from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.compartido.value_objects import Combinacion
-from domain.cotizaciones.entities import CANAL_FORMULARIO
+from src.domain.compartido.value_objects import Combinacion
+from src.domain.cotizaciones.entities import CANAL_FORMULARIO
+
 from tests.unit.application.fakes import (
     PreciosFalsos,
     RelojFijo,

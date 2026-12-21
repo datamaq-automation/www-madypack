@@ -13,14 +13,14 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from domain.cotizaciones.services import archivo_de_ruta, llms_txt, robots_txt, sitemap_xml
-from domain.cotizaciones.value_objects import (
+from src.domain.cotizaciones.services import archivo_de_ruta, llms_txt, robots_txt, sitemap_xml
+from src.domain.cotizaciones.value_objects import (
     HEADER_NOINDEX,
     META_INDEX,
     META_NOINDEX,
     RUTAS_PUBLICAS,
 )
-from infrastructure.settings.config import entorno_actual
+from src.infrastructure.settings.config import entorno_actual
 
 PAGINAS_HTML = ("index.html", "politica-de-privacidad.html")
 # Marca que lleva cada página interna publicada (templates/sitio/pages/internal.html.j2).

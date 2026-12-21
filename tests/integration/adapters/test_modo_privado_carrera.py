@@ -10,8 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-from infrastructure.sqlite.models.utiles import _modo_privado
+from src.infrastructure.sqlite.models.utiles import _modo_privado
 
 
 def test_modo_privado_tolera_que_el_shm_desaparezca_entre_exists_y_stat(

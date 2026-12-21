@@ -22,9 +22,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from domain.cotizaciones.services import sumar_meses, vencimientos
-from domain.cotizaciones.value_objects import PLAZO_IP
-from infrastructure.sqlite.repositories.chatwoot import purgar_estado_chatwoot
+from src.domain.cotizaciones.services import sumar_meses, vencimientos
+from src.domain.cotizaciones.value_objects import PLAZO_IP
+from src.infrastructure.sqlite.repositories.chatwoot import purgar_estado_chatwoot
 
 
 @dataclass(frozen=True, slots=True)

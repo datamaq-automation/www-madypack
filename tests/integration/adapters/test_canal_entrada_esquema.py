@@ -9,10 +9,10 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from src.application.cotizaciones.dtos.cotizacion import CANALES_ENTRADA
+from src.domain.cotizaciones.entities import CanalEntrada
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
-from application.cotizaciones.dtos.cotizacion import CANALES_ENTRADA
-from domain.cotizaciones.entities import CanalEntrada
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.integration.adapters.test_sqlite import _registro
 
 

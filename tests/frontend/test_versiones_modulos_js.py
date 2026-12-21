@@ -14,8 +14,7 @@ import re
 from pathlib import Path
 
 import pytest
-
-from infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
+from src.infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
 
 RAIZ = Path(__file__).resolve().parents[2]
 RAIZ_JS = RAIZ / "static" / "js"

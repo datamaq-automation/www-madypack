@@ -4,8 +4,7 @@
 from decimal import Decimal
 
 import pytest
-
-from domain.precios.services import (
+from src.domain.precios.services import (
     AjusteLineal,
     MargenDinamico,
     MargenFijo,

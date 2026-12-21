@@ -13,21 +13,21 @@ from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING, Literal
 
-from application.cotizaciones.mappers.confirmacion import (
+from src.application.cotizaciones.mappers.confirmacion import (
     confirmacion_permitida,
 )
-from application.cotizaciones.mappers.mensajes import (
+from src.application.cotizaciones.mappers.mensajes import (
     RenderizadorPlantilla,
     mensaje_al_cliente,
     mensaje_madypack,
 )
-from domain.compartido.ports import RelojGateway
-from domain.cotizaciones.entities import Mensaje, Registro
-from domain.cotizaciones.exceptions import ErrorDeEnvio
-from domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
+from src.domain.compartido.ports import RelojGateway
+from src.domain.cotizaciones.entities import Mensaje, Registro
+from src.domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
 
 if TYPE_CHECKING:
-    from application.cotizaciones.use_cases.registrar_cotizacion import Politica
+    from src.application.cotizaciones.use_cases.registrar_cotizacion import Politica
 
 log = logging.getLogger("cotizaciones")
 

@@ -9,7 +9,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+
 from tests.integration.api.test_rutas import _ajustes, _cliente
 
 

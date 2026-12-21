@@ -7,15 +7,14 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-
-from adapters.costeo.gateways.produccion_csv import (
+from src.adapters.costeo.gateways.produccion_csv import (
     VARIABLE,
     ProduccionDesdeCsvGateway,
     ProduccionInvalida,
     ruta_desde_entorno,
 )
-from domain.costeo.services import VIGENTE, PromedioMovil, version_capacidad
-from domain.costeo.value_objects import CapacidadNormal, ProduccionMensual
+from src.domain.costeo.services import VIGENTE, PromedioMovil, version_capacidad
+from src.domain.costeo.value_objects import CapacidadNormal, ProduccionMensual
 
 HOY = date(2026, 11, 29)  # el mes en curso (2026-11) no cuenta: se usan los 12 completos anteriores
 

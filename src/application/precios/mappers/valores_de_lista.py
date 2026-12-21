@@ -19,37 +19,37 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from itertools import product
 
-from application.precios.dtos.valores import (
+from src.application.precios.dtos.valores import (
     CLAVE_IMPRESION as CLAVE_IMPRESION,
 )
-from application.precios.dtos.valores import (
+from src.application.precios.dtos.valores import (
     CLAVE_MANIJAS as CLAVE_MANIJAS,
 )
-from application.precios.dtos.valores import (
+from src.application.precios.dtos.valores import (
     CLAVE_MARGEN as CLAVE_MARGEN,
 )
-from application.precios.dtos.valores import (
+from src.application.precios.dtos.valores import (
     CLAVE_MARGEN_PISO as CLAVE_MARGEN_PISO,
 )
-from application.precios.dtos.valores import (
+from src.application.precios.dtos.valores import (
     CLAVE_MARGEN_TECHO as CLAVE_MARGEN_TECHO,
 )
-from application.precios.dtos.valores import (
+from src.application.precios.dtos.valores import (
     PREFIJO as PREFIJO,
 )
-from application.precios.dtos.valores import (
+from src.application.precios.dtos.valores import (
     MargenDeLista as MargenDeLista,
 )
-from application.precios.dtos.valores import (
+from src.application.precios.dtos.valores import (
     ValoresDeLista as ValoresDeLista,
 )
-from application.precios.dtos.valores import (
+from src.application.precios.dtos.valores import (
     clave_base as clave_base,
 )
-from domain.compartido.value_objects import Catalogo
-from domain.precios.exceptions import ValorDeListaInvalido as ValorDeListaInvalido
-from domain.precios.ports import FuenteDeValores as FuenteDeValores
-from domain.precios.services import gramaje_de_combinacion
+from src.domain.compartido.value_objects import Catalogo
+from src.domain.precios.exceptions import ValorDeListaInvalido as ValorDeListaInvalido
+from src.domain.precios.ports import FuenteDeValores as FuenteDeValores
+from src.domain.precios.services import gramaje_de_combinacion
 
 
 def bases_del_catalogo(catalogo: Catalogo) -> Iterator[tuple[str, str, int]]:

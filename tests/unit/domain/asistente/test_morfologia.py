@@ -3,14 +3,13 @@
 
 from __future__ import annotations
 
-from tests.unit.catalogo.vigente import CATALOGO
-
-from domain.asistente.services.dialogo import Lexico
-from domain.asistente.services.morfologia import (
+from src.domain.asistente.services.dialogo import Lexico
+from src.domain.asistente.services.morfologia import (
     analizar_morfologia,
     analizar_semantica,
     lematizar,
 )
+from tests.unit.catalogo.vigente import CATALOGO
 
 LEXICO = Lexico(CATALOGO)
 

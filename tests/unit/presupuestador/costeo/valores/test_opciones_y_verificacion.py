@@ -5,12 +5,11 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-
-from adapters.costeo.gateways.config_mysql import (
+from src.adapters.costeo.gateways.config_mysql import (
     ConfiguracionMysqlInvalida,
     desde_entorno,
 )
-from infrastructure.cli.verificar_mysql import CARPETA_MIGRACIONES, verificar
+from src.infrastructure.cli.verificar_mysql import CARPETA_MIGRACIONES, verificar
 
 
 def _opciones(tmp_path: Path, contenido: str, modo: int = 0o600) -> Path:

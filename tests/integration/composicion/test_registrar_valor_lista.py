@@ -6,8 +6,7 @@ import sqlite3
 from datetime import date, datetime
 
 import pytest
-
-from application.precios.use_cases.valores_de_lista import (
+from src.application.precios.use_cases.valores_de_lista import (
     CLAVE_MANIJAS,
     CLAVE_MARGEN,
     CLAVE_MARGEN_PISO,
@@ -17,15 +16,16 @@ from application.precios.use_cases.valores_de_lista import (
     clave_base,
     claves_de_lista,
 )
-from domain.precios.value_objects import MARGEN_MAXIMO
-from infrastructure.cli.registrar_valor_lista import main
-from infrastructure.mysql.repositories.repositorio_valores_memoria import (
+from src.domain.precios.value_objects import MARGEN_MAXIMO
+from src.infrastructure.cli.registrar_valor_lista import main
+from src.infrastructure.mysql.repositories.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
-from infrastructure.mysql.repositories.repositorio_valores_sql import (
+from src.infrastructure.mysql.repositories.repositorio_valores_sql import (
     RepositorioDeValoresSQL,
     esquema_valores,
 )
+
 from tests.unit.catalogo.vigente import CATALOGO
 
 DESDE = "2026-12-01"

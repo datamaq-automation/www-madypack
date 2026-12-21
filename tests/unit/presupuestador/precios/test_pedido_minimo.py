@@ -5,8 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
-from domain.precios.events import (
+from src.domain.precios.events import (
     TarifaDosPartes,
     cargo_fijo_por_pedido,
     pedido_minimo,

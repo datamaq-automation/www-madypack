@@ -9,8 +9,7 @@ from collections.abc import Callable
 import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
-
-from infrastructure.fastapi.routers.asistente.errores_widget import (
+from src.infrastructure.fastapi.routers.asistente.errores_widget import (
     MAXIMO_POR_VENTANA,
     registrar_ruta_errores,
 )

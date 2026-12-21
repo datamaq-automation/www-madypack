@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from domain.precios.services import BASE_POR_DEFECTO, BASES_DEL_MARGEN
+from src.domain.precios.services import BASE_POR_DEFECTO, BASES_DEL_MARGEN
 
 MARGEN_MAXIMO = Decimal(10)
 

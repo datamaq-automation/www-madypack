@@ -11,9 +11,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
-from infrastructure.cli import retencion
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.infrastructure.cli import retencion
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)
 

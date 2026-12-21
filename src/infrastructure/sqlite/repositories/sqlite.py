@@ -10,11 +10,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final, Literal
 
-from domain.cotizaciones.entities import Registro
-from domain.cotizaciones.services import dia_de_negocio, vencimientos
-from domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
-from infrastructure.sqlite.models import esquema
-from infrastructure.sqlite.models.utiles import (
+from src.domain.cotizaciones.entities import Registro
+from src.domain.cotizaciones.services import dia_de_negocio, vencimientos
+from src.domain.cotizaciones.value_objects import PLAZO_DATOS_MESES
+from src.infrastructure.sqlite.models import esquema
+from src.infrastructure.sqlite.models.utiles import (
     _a_registro,
     _bolsas_a_json,
     _con_reintento_si_bloqueada,

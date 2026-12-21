@@ -8,11 +8,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-
-from domain.cotizaciones.entities import Registro
-from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
-from infrastructure.sqlite.models.utiles import _con_reintento_si_bloqueada
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.domain.cotizaciones.entities import Registro
+from src.domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
+from src.infrastructure.sqlite.models.utiles import _con_reintento_si_bloqueada
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
 

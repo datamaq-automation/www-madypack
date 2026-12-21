@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import infrastructure.cli.estado_respaldo as estado
+import src.infrastructure.cli.estado_respaldo as estado
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 DEPLOY = RAIZ_REPO / "deploy"
@@ -35,7 +35,7 @@ def test_el_estado_se_escribe_despues_del_respaldo_con_el_mismo_interprete() -> 
     # El mismo intérprete del venv de producción que el respaldo.
     assert inicio.split(" -m ")[0] == estado_post.split(" -m ")[0]
     assert estado_post == (
-        "/opt/apache/madypack/venv/bin/python -m infrastructure.cli.estado_respaldo"
+        "/opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.estado_respaldo"
     )
     assert respaldo["EnvironmentFile"] == ["/etc/madypack/produccion.env"]
 

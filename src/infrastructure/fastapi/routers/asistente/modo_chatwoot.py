@@ -6,9 +6,8 @@ from __future__ import annotations
 import logging
 
 from fastapi.responses import JSONResponse
-
-from application.asistente.use_cases.conversar import Conversar
-from domain.asistente.ports import CanalChatwoot
+from src.application.asistente.use_cases.conversar import Conversar
+from src.domain.asistente.ports import CanalChatwoot
 
 log = logging.getLogger("asistente")
 

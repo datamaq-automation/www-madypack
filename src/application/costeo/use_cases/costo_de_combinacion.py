@@ -6,24 +6,24 @@ from __future__ import annotations
 from collections.abc import Callable
 from decimal import Decimal
 
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     _ANCHO_DE_MAQUINA_MM as _ANCHO_DE_MAQUINA_MM,
 )
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     _ANCHO_REAL_MM as _ANCHO_REAL_MM,
 )
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     CON_LOGO as CON_LOGO,
 )
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     CON_MANIJA as CON_MANIJA,
 )
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     formato_de_combinacion as formato_de_combinacion,
 )
-from domain.compartido.value_objects import Combinacion
-from domain.costeo.ports import ParametrosCombinacionRepository
-from domain.costeo.services import Costeador, CostoPorBolsa
+from src.domain.compartido.value_objects import Combinacion
+from src.domain.costeo.ports import ParametrosCombinacionRepository
+from src.domain.costeo.services import Costeador, CostoPorBolsa
 
 
 class CostoDeCombinacionUseCase:

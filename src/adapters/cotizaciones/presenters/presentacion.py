@@ -11,7 +11,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Protocol
 
-from domain.cotizaciones.value_objects import DesgloseIva
+from src.domain.cotizaciones.value_objects import DesgloseIva
 
 
 class PresentacionDePrecioPresenter(Protocol):

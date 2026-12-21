@@ -11,7 +11,7 @@ from collections import Counter
 from datetime import datetime
 from typing import Any
 
-from domain.costeo.value_objects import RegistroTirada
+from src.domain.costeo.value_objects import RegistroTirada
 
 
 class ConflictoDeImportacion(RuntimeError):

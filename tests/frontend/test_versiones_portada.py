@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-from infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
+from src.infrastructure.plantillas.sitio import PAGINAS, renderizar_pagina
 
 RAIZ = Path(__file__).resolve().parents[2]
 FRONTEND = RAIZ / "public"

@@ -7,7 +7,7 @@ import json
 import logging
 import urllib.request
 
-from adapters.asistente.gateways.chatwoot_http import (
+from src.adapters.asistente.gateways.chatwoot_http import (
     CABECERAS_BASE,
     Transporte,
     _transporte_urllib,

@@ -17,15 +17,14 @@ import re
 from pathlib import Path
 
 import pytest
-
-from domain.cotizaciones.value_objects import (
+from src.domain.cotizaciones.value_objects import (
     EXTENSIONES_410,
     PREFIJOS_410,
     REDIRECCIONES_301,
     RUTAS_410,
     Redireccion,
 )
-from infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.settings.config import RAIZ_REPO
 
 EJEMPLO = RAIZ_REPO / "deploy" / "redirecciones-apache.conf.ejemplo"
 FRONTEND = RAIZ_REPO / "public"

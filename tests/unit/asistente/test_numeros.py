@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.asistente.services.dialogo import es_palabra_numerica, leer_numero
+from src.domain.asistente.services.dialogo import es_palabra_numerica, leer_numero
 
 
 @pytest.mark.parametrize(

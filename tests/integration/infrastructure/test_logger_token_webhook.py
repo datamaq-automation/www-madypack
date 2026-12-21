@@ -11,13 +11,13 @@ from decimal import Decimal
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
+from src.application.asistente.use_cases.conversar import Conversar
+from src.domain.asistente.entities import Conversacion
+from src.domain.asistente.value_objects import Slots
+from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
+from src.infrastructure.settings.logger import FiltroTokenWebhook, configurar_logging
 
-from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
-from application.asistente.use_cases.conversar import Conversar
-from domain.asistente.entities import Conversacion
-from domain.asistente.value_objects import Slots
-from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
-from infrastructure.settings.logger import FiltroTokenWebhook, configurar_logging
 from tests.unit.catalogo.vigente import CATALOGO
 
 TOKEN = "token-secreto-de-prueba-0123456789abcdef"

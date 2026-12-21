@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.asistente.services.ir_grafos import (
+from src.domain.asistente.services.ir_grafos import (
     GrafoConocimiento,
     combinar_ranking,
     hits,

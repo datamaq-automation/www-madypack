@@ -8,7 +8,7 @@ import re
 from collections.abc import Mapping
 from typing import Final
 
-from domain.asistente.value_objects import sin_tildes
+from src.domain.asistente.value_objects import sin_tildes
 
 _FIN_ORACION: Final = re.compile(r"[.!?;।\n]+")
 _CONECTORES: Final = re.compile(r"\b(?:pero|ademas|tambien)\b", re.IGNORECASE)

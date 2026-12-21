@@ -4,9 +4,8 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.asistente.services.cfg import ProduccionCFG
-from domain.asistente.services.pcfg_evaluacion import (
+from src.domain.asistente.services.cfg import ProduccionCFG
+from src.domain.asistente.services.pcfg_evaluacion import (
     GramaticaPCFG,
     ProduccionPCFG,
     evaluar_clasificacion,

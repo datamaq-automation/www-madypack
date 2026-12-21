@@ -9,9 +9,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from src.infrastructure.cli import suprimir
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
-from infrastructure.cli import suprimir
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.integration.adapters.test_sqlite import _registro
 
 AHORA = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)

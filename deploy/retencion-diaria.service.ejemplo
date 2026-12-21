@@ -13,5 +13,5 @@ ProtectHome=yes
 ProtectSystem=full
 PrivateTmp=yes
 WorkingDirectory=/opt/apache/madypack/current
-Environment=PYTHONPATH=/opt/apache/madypack/current/src
-ExecStart=/opt/apache/madypack/venv/bin/python -m infrastructure.cli.retencion --simular --exportes /var/lib/madypack-exportes --respaldos /var/lib/madypack/respaldos
+Environment=PYTHONPATH=/opt/apache/madypack/current
+ExecStart=/opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.retencion --simular --exportes /var/lib/madypack-exportes --respaldos /var/lib/madypack/respaldos

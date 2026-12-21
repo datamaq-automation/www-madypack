@@ -5,12 +5,12 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-
-from adapters.costeo.gateways.config_mysql import (
+from src.adapters.costeo.gateways.config_mysql import (
     ConfiguracionMysqlInvalida,
     desde_entorno,
 )
-from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
+from src.infrastructure.mysql.repositories.migraciones import aplicar_migraciones
+
 from tests.unit.presupuestador.costeo.valores.conftest import CARPETA_MIGRACIONES
 
 

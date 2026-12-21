@@ -10,17 +10,17 @@ import logging
 from collections.abc import Callable
 from datetime import timedelta
 
-from application.cotizaciones.dtos.cotizacion import Resumen as Resumen
-from application.cotizaciones.mappers.confirmacion import confirmacion_permitida
-from application.cotizaciones.mappers.mensajes import (
+from src.application.cotizaciones.dtos.cotizacion import Resumen as Resumen
+from src.application.cotizaciones.mappers.confirmacion import confirmacion_permitida
+from src.application.cotizaciones.mappers.mensajes import (
     RenderizadorPlantilla,
     mensaje_al_cliente,
     mensaje_madypack,
 )
-from domain.compartido.ports import RelojGateway
-from domain.cotizaciones.entities import Registro, TipoEnvio
-from domain.cotizaciones.exceptions import ErrorDeEnvio
-from domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
+from src.domain.compartido.ports import RelojGateway
+from src.domain.cotizaciones.entities import Registro, TipoEnvio
+from src.domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
 
 log = logging.getLogger("cotizaciones.reenvio")
 

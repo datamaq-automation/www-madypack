@@ -13,9 +13,9 @@ import logging
 from decimal import Decimal
 from typing import Protocol
 
-from domain.compartido.value_objects import Cantidad, Catalogo
-from domain.cotizaciones.ports import FuentePreciosGateway
-from domain.cotizaciones.services import es_precio_utilizable, redondear_a_centena
+from src.domain.compartido.value_objects import Cantidad, Catalogo
+from src.domain.cotizaciones.ports import FuentePreciosGateway
+from src.domain.cotizaciones.services import es_precio_utilizable, redondear_a_centena
 
 log = logging.getLogger("asistente")
 

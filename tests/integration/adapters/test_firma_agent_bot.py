@@ -7,7 +7,7 @@ import hashlib
 import hmac
 import time
 
-from adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
+from src.adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
 
 SECRETO = "secreto-del-agent-bot-de-prueba"
 

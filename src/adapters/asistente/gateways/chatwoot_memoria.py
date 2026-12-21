@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from domain.asistente.ports import EstadoChatwoot, MensajeOperador
+from src.domain.asistente.ports import EstadoChatwoot, MensajeOperador
 
 
 class EstadoChatwootMemoriaGateway:

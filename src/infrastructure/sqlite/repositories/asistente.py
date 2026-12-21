@@ -20,8 +20,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
-from domain.asistente.entities import Conversacion
-from domain.asistente.value_objects import Slots
+from src.domain.asistente.entities import Conversacion
+from src.domain.asistente.value_objects import Slots
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS asistente_conversaciones (

@@ -8,9 +8,8 @@ import logging
 import urllib.request
 
 import pytest
-
-from adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
-from adapters.asistente.gateways.chatwoot_http import USER_AGENT
+from src.adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
+from src.adapters.asistente.gateways.chatwoot_http import USER_AGENT
 
 
 def test_responder_publica_outgoing_con_el_token_del_bot() -> None:

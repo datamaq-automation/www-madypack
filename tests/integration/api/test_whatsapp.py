@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
+from src.application.cotizaciones.mappers.mensajes import url_whatsapp
+from src.infrastructure.fastapi.app import crear_app
+from src.infrastructure.settings.config import Ajustes
 
-from application.cotizaciones.mappers.mensajes import url_whatsapp
-from infrastructure.fastapi.app import crear_app
-from infrastructure.settings.config import Ajustes
 from tests.unit.application.fakes import RelojFijo
 
 

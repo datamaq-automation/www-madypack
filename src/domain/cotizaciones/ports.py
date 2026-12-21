@@ -8,9 +8,9 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Protocol
 
-from domain.compartido.value_objects import Cantidad, Combinacion
-from domain.cotizaciones.entities import Cliente, Mensaje, Presupuesto, Registro, TipoEnvio
-from domain.cotizaciones.value_objects import LineaPedido, Resenas, ValorEstimado
+from src.domain.compartido.value_objects import Cantidad, Combinacion
+from src.domain.cotizaciones.entities import Cliente, Mensaje, Presupuesto, Registro, TipoEnvio
+from src.domain.cotizaciones.value_objects import LineaPedido, Resenas, ValorEstimado
 
 
 class CorreoGateway(Protocol):

@@ -4,14 +4,14 @@
 from itertools import product
 
 import pytest
-
-from domain.precios.services import (
+from src.domain.precios.services import (
     GRAMAJE_POR_DEFECTO,
     MODELO_POR_MEDIDA,
     gramaje_de_combinacion,
     sku_de_combinacion,
 )
-from domain.precios.value_objects import GRAMAJE_FIJADO, Sku
+from src.domain.precios.value_objects import GRAMAJE_FIJADO, Sku
+
 from tests.unit.catalogo.vigente import LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 COMBINACIONES = list(product(PAPELES, MEDIDAS, MANIJAS, LOGOS))

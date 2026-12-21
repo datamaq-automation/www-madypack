@@ -8,8 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import jinja2
-
-from infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.settings.config import RAIZ_REPO
 
 RAIZ_PLANTILLAS = RAIZ_REPO / "templates"
 

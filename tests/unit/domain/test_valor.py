@@ -4,10 +4,10 @@
 from decimal import Decimal
 
 import pytest
+from src.domain.compartido.value_objects import Cantidad, Combinacion
+from src.domain.cotizaciones.services import redondear_a_centena
+from src.domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 
-from domain.compartido.value_objects import Cantidad, Combinacion
-from domain.cotizaciones.services import redondear_a_centena
-from domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 from tests.unit.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 

@@ -8,10 +8,10 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
-from domain.remuneraciones.ports import (
+from src.domain.remuneraciones.ports import (
     SalariosRepository,
 )
-from domain.remuneraciones.value_objects import (
+from src.domain.remuneraciones.value_objects import (
     CENTAVO,
     BaseHoraria,
     Categoria,

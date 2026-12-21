@@ -5,10 +5,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from src.adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
+from src.infrastructure.cli.probar_correo import ejecutar_prueba, mensaje_de_prueba
+from src.infrastructure.settings.config import Ajustes
 
-from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
-from infrastructure.cli.probar_correo import ejecutar_prueba, mensaje_de_prueba
-from infrastructure.settings.config import Ajustes
 from tests.integration.adapters.test_correo_smtp import ConexionFalsa
 from tests.unit.application.fakes import CorreoEnMemoria
 

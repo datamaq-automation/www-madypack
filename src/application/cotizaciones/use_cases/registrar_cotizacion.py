@@ -29,35 +29,35 @@ from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from application.cotizaciones.dtos.cotizacion import (
+from src.application.cotizaciones.dtos.cotizacion import (
     CotizacionResponse,
 )
-from application.cotizaciones.dtos.cotizacion import (
+from src.application.cotizaciones.dtos.cotizacion import (
     Entrada as Entrada,
 )
-from application.cotizaciones.dtos.cotizacion import (
+from src.application.cotizaciones.dtos.cotizacion import (
     Politica as Politica,
 )
-from application.cotizaciones.mappers.mensajes import RenderizadorPlantilla
-from application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUseCase
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
-from domain.compartido.ports import RelojGateway
-from domain.compartido.value_objects import Catalogo
-from domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
-from domain.cotizaciones.exceptions import ErroresDeValidacion
-from domain.cotizaciones.ports import (
+from src.application.cotizaciones.mappers.mensajes import RenderizadorPlantilla
+from src.application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUseCase
+from src.application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
+from src.domain.compartido.ports import RelojGateway
+from src.domain.compartido.value_objects import Catalogo
+from src.domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
+from src.domain.cotizaciones.exceptions import ErroresDeValidacion
+from src.domain.cotizaciones.ports import (
     CorreoGateway,
     CotizacionesRepository,
     DespachadorGateway,
     TurnstileGateway,
 )
-from domain.cotizaciones.services import (
+from src.domain.cotizaciones.services import (
     atribucion_desde,
     clave_de_limite,
     validar_consulta,
     validar_cotizacion,
 )
-from domain.cotizaciones.value_objects import Cotizacion, DesgloseIva
+from src.domain.cotizaciones.value_objects import Cotizacion, DesgloseIva
 
 log = logging.getLogger("cotizaciones")
 

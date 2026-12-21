@@ -2,9 +2,8 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.cotizaciones.services import robots_txt, sitemap_xml
-from domain.cotizaciones.value_objects import BOTS_BLOQUEADOS, BOTS_PERMITIDOS
+from src.domain.cotizaciones.services import robots_txt, sitemap_xml
+from src.domain.cotizaciones.value_objects import BOTS_BLOQUEADOS, BOTS_PERMITIDOS
 
 
 def test_listas_de_bots_no_se_repiten_ni_se_cruzan() -> None:

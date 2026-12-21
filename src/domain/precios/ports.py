@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Protocol
 
-from domain.precios.value_objects import Producto, SaldoStock
+from src.domain.precios.value_objects import Producto, SaldoStock
 
 
 class ProductosRepository(Protocol):

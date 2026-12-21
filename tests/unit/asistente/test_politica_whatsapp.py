@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from urllib.parse import parse_qs, urlparse
 
-from application.cotizaciones.mappers.mensajes import WHATSAPP_NUMERO
-from infrastructure.composicion.asistente import _politica_whatsapp
-from infrastructure.settings.config import Ajustes
+from src.application.cotizaciones.mappers.mensajes import WHATSAPP_NUMERO
+from src.infrastructure.composicion.asistente import _politica_whatsapp
+from src.infrastructure.settings.config import Ajustes
 
 
 def test_motivos_por_defecto_son_los_decididos_por_el_dueno() -> None:

@@ -5,13 +5,12 @@ from __future__ import annotations
 
 import json
 
+from src.domain.asistente.services.dialogo import Lexico
+from src.domain.asistente.services.ir_booleano import DocumentoIR, IndiceBooleano
+from src.domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
+from src.domain.asistente.services.ngrams import ClasificadorNGrams
+from src.domain.asistente.services.traza import inspeccionar_mensaje
 from tests.unit.catalogo.vigente import CATALOGO
-
-from domain.asistente.services.dialogo import Lexico
-from domain.asistente.services.ir_booleano import DocumentoIR, IndiceBooleano
-from domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
-from domain.asistente.services.ngrams import ClasificadorNGrams
-from domain.asistente.services.traza import inspeccionar_mensaje
 
 LEXICO = Lexico(CATALOGO)
 

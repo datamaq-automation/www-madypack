@@ -24,8 +24,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Final
 
-from domain.asistente.ports import MensajeOperador
-from infrastructure.sqlite.models.utiles import _modo_privado
+from src.domain.asistente.ports import MensajeOperador
+from src.infrastructure.sqlite.models.utiles import _modo_privado
 
 _ESPERA_SEG: Final = 10
 DIAS_ESTADO_BOT: Final = 7

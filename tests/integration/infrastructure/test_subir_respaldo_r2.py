@@ -11,8 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-
-from infrastructure.cli import subir_respaldo_r2 as r2
+from src.infrastructure.cli import subir_respaldo_r2 as r2
 
 AHORA = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
 CRED = r2.Credenciales(

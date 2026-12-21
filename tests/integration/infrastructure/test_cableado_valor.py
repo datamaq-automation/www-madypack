@@ -11,12 +11,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from src.application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
+from src.application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
+from src.infrastructure.fastapi import app as composicion
+from src.infrastructure.fastapi.app import crear_app
+from src.infrastructure.settings.config import Ajustes
 
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
-from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
-from infrastructure.fastapi import app as composicion
-from infrastructure.fastapi.app import crear_app
-from infrastructure.settings.config import Ajustes
 from tests.unit.application.fakes import RelojFijo, RepositorioEnMemoria
 
 

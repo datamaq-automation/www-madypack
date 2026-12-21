@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from domain.asistente.value_objects import Respuesta
+from src.domain.asistente.value_objects import Respuesta
 
 
 @dataclass(frozen=True, slots=True)

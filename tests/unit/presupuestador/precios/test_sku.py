@@ -2,9 +2,8 @@
 """SKU propio: parseo, gramaje en la identidad y errores. Son códigos de producto."""
 
 import pytest
-
-from domain.precios.exceptions import SkuInvalido
-from domain.precios.value_objects import Sku
+from src.domain.precios.exceptions import SkuInvalido
+from src.domain.precios.value_objects import Sku
 
 # Los 28 códigos de la hoja STOCK, tal como los entregó xubio-api (solo códigos de producto).
 SKUS_STOCK = [

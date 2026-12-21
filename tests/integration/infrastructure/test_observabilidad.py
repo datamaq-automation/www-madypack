@@ -8,11 +8,10 @@ import sqlite3
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
-from infrastructure.fastapi.dependencies.endurecimiento import RequestIdMiddleware
-from infrastructure.settings.logger import REQUEST_ID, FiltroRequestId
-from infrastructure.sqlite.models.utiles import _con_reintento_si_bloqueada
+from src.infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
+from src.infrastructure.fastapi.dependencies.endurecimiento import RequestIdMiddleware
+from src.infrastructure.settings.logger import REQUEST_ID, FiltroRequestId
+from src.infrastructure.sqlite.models.utiles import _con_reintento_si_bloqueada
 
 
 def test_request_id_se_propaga_al_despachador_en_hilos() -> None:
@@ -63,7 +62,7 @@ def test_reintento_sqlite_bloqueada_loguea_warning(caplog: object, monkeypatch: 
 
     assert isinstance(caplog, pytest.LogCaptureFixture)
     assert isinstance(monkeypatch, pytest.MonkeyPatch)
-    monkeypatch.setattr("infrastructure.sqlite.models.utiles.time.sleep", lambda _s: None)
+    monkeypatch.setattr("src.infrastructure.sqlite.models.utiles.time.sleep", lambda _s: None)
     intentos = 0
 
     @_con_reintento_si_bloqueada

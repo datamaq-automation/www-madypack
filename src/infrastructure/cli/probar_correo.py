@@ -13,12 +13,12 @@ import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from domain.cotizaciones.entities import Mensaje
-from domain.cotizaciones.exceptions import ErrorDeEnvio
-from domain.cotizaciones.ports import CorreoGateway
-from infrastructure.fastapi.app import construir_correo
-from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
-from infrastructure.settings.config import Ajustes, cargar_ajustes
+from src.domain.cotizaciones.entities import Mensaje
+from src.domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.domain.cotizaciones.ports import CorreoGateway
+from src.infrastructure.fastapi.app import construir_correo
+from src.infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
+from src.infrastructure.settings.config import Ajustes, cargar_ajustes
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 

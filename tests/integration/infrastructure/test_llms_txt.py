@@ -9,11 +9,10 @@ import shutil
 from pathlib import Path
 
 import pytest
-
-from domain.cotizaciones.services import llms_txt
-from domain.cotizaciones.value_objects import BASE_PUBLICA
-from infrastructure.cli.indexacion import generar
-from infrastructure.settings.config import RAIZ_REPO
+from src.domain.cotizaciones.services import llms_txt
+from src.domain.cotizaciones.value_objects import BASE_PUBLICA
+from src.infrastructure.cli.indexacion import generar
+from src.infrastructure.settings.config import RAIZ_REPO
 
 PORTADA = html.unescape((RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8"))
 

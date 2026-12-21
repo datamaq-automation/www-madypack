@@ -7,8 +7,7 @@ import hmac
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-
-from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
+from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
 
 
 def registrar_metricas(

@@ -33,9 +33,9 @@ MODULOS_PROHIBIDOS_EN_DOMINIO = frozenset({"sqlite3", "smtplib"})
 def _modulos_importados(archivo: Path) -> Iterator[str]:
     for nodo in ast.walk(ast.parse(archivo.read_text(encoding="utf-8"), filename=str(archivo))):
         if isinstance(nodo, ast.Import):
-            yield from (alias.name for alias in nodo.names)
+            yield from (alias.name.removeprefix("src.") for alias in nodo.names)
         elif isinstance(nodo, ast.ImportFrom) and nodo.module and nodo.level == 0:
-            yield nodo.module
+            yield nodo.module.removeprefix("src.")
 
 
 def _archivos(capa: str) -> Iterator[Path]:

@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from src.infrastructure.fastapi.app import crear_app
+from src.infrastructure.fastapi.dependencies.endurecimiento import MAX_CAMPOS
+from src.infrastructure.settings.config import Ajustes
 
-from infrastructure.fastapi.app import crear_app
-from infrastructure.fastapi.dependencies.endurecimiento import MAX_CAMPOS
-from infrastructure.settings.config import Ajustes
 from tests.unit.application.fakes import RelojFijo
 from tests.unit.catalogo.vigente import LOGOS, MANIJAS, MAX_BOLSAS, MEDIDAS, PAPELES
 

@@ -6,9 +6,8 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
-from domain.remuneraciones.services import PoliticaConvenio, PoliticaReal, costo_con_politica
-from domain.remuneraciones.value_objects import BaseHoraria, Categoria, EscalaSalarial
+from src.domain.remuneraciones.services import PoliticaConvenio, PoliticaReal, costo_con_politica
+from src.domain.remuneraciones.value_objects import BaseHoraria, Categoria, EscalaSalarial
 
 # Fixture: escala pública de la FGB, octubre de 2026 (categoría 10). No son valores de Madygraf.
 ESCALA_FGB_OCT = EscalaSalarial(desde=date(2026, 10, 1), mensuales={10: Decimal("2151737.88")})

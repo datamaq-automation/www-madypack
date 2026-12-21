@@ -6,15 +6,15 @@ from dataclasses import replace
 from datetime import timedelta
 
 import pytest
-
-from application.cotizaciones.use_cases.registrar_cotizacion import (
+from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.cotizaciones.entities import Atribucion, Mensaje
-from domain.cotizaciones.exceptions import ErrorDeEnvio
-from domain.cotizaciones.ports import CorreoGateway
+from src.domain.cotizaciones.entities import Atribucion, Mensaje
+from src.domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.domain.cotizaciones.ports import CorreoGateway
+
 from tests.unit.application.fakes import (
     CorreoEnMemoria,
     RelojFijo,

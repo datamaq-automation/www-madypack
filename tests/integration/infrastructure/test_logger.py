@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 
-from infrastructure.settings.logger import (
+from src.infrastructure.settings.logger import (
     FORMATO_LOG,
     configurar_logging,
     resolver_nivel,

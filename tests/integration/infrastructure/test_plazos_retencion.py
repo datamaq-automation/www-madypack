@@ -8,8 +8,9 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from domain.cotizaciones.services import sumar_meses
-from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES, PLAZO_IP
+from src.domain.cotizaciones.services import sumar_meses
+from src.domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES, PLAZO_IP
+
 from tests.integration.api.test_asistente import _con_asistente, _iniciar
 from tests.integration.api.test_rutas import JSON, _ajustes, _cliente, _envio
 

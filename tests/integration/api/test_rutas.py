@@ -11,13 +11,13 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from src.application.cotizaciones.dtos.cotizacion import CotizacionResponse
+from src.infrastructure.fastapi.app import crear_app
+from src.infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
+from src.infrastructure.fastapi.routers.cotizaciones import _marca_de_error, motivo_de_error
+from src.infrastructure.settings.config import Ajustes
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
-from application.cotizaciones.dtos.cotizacion import CotizacionResponse
-from infrastructure.fastapi.app import crear_app
-from infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
-from infrastructure.fastapi.routers.cotizaciones import _marca_de_error, motivo_de_error
-from infrastructure.settings.config import Ajustes
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.unit.application.fakes import CorreoEnMemoria, RelojFijo
 from tests.unit.catalogo.vigente import MEDIDAS
 

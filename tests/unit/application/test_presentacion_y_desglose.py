@@ -4,15 +4,16 @@
 from dataclasses import replace
 from decimal import Decimal
 
-from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
-from adapters.cotizaciones.presenters.presentacion import SoloNeto
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
-from application.cotizaciones.use_cases.registrar_cotizacion import (
+from src.adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
+from src.adapters.cotizaciones.presenters.presentacion import SoloNeto
+from src.application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
+from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.cotizaciones.entities import CANAL_FORMULARIO
-from domain.cotizaciones.value_objects import DesgloseIva
+from src.domain.cotizaciones.entities import CANAL_FORMULARIO
+from src.domain.cotizaciones.value_objects import DesgloseIva
+
 from tests.unit.application.fakes import (
     PreciosFalsos,
     RelojFijo,

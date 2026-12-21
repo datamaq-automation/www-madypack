@@ -14,14 +14,14 @@ from collections.abc import Callable, Mapping
 from datetime import date
 from decimal import Decimal
 
-from domain.compartido.value_objects import Combinacion
-from domain.precios.events import (
+from src.domain.compartido.value_objects import Combinacion
+from src.domain.precios.events import (
     VERSION_ACTUAL,
     DatosDeLista,
     ListaDeIntercambio,
     construir_lista_intercambio,
 )
-from domain.precios.exceptions import ListaInvalida
+from src.domain.precios.exceptions import ListaInvalida
 
 
 def precios_por_codigo(

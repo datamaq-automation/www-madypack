@@ -9,7 +9,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from domain.asistente.value_objects import raiz, sin_tildes
+from src.domain.asistente.value_objects import raiz, sin_tildes
 
 
 @dataclass(frozen=True, slots=True)

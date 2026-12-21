@@ -17,24 +17,23 @@ from typing import Any, Protocol
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-
-from adapters.asistente.controllers.decision_agent_bot import (
+from src.adapters.asistente.controllers.decision_agent_bot import (
     TIPOS_DEL_EQUIPO,
     DecisionController,
     motivo_sin_datos,
     registrar_decision,
     tipo_sender,
 )
-from adapters.asistente.controllers.estados_bot import (
+from src.adapters.asistente.controllers.estados_bot import (
     EstadoBotController,
     EstadoCompartidoBotController,
     EstadosBotController,
     EstadosBotMemoriaController,
 )
-from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
-from adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
-from application.asistente.use_cases.conversar import Conversar, Turno
-from domain.asistente.ports import CanalChatwoot, ResponderAgentBot
+from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
+from src.adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
+from src.application.asistente.use_cases.conversar import Conversar, Turno
+from src.domain.asistente.ports import CanalChatwoot, ResponderAgentBot
 
 log = logging.getLogger("asistente.agent_bot")
 

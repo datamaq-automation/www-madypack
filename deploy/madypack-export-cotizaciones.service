@@ -9,7 +9,7 @@ Type=oneshot
 User=madypack
 Group=madypack
 WorkingDirectory=/opt/apache/madypack/current
-Environment=PYTHONPATH=/opt/apache/madypack/current/src
+Environment=PYTHONPATH=/opt/apache/madypack/current
 # Misma base que madypack.service (RUTA_BASE_DATOS). Mismo archivo que usa madypack-respaldo.
 EnvironmentFile=/etc/madypack/produccion.env
 # Carpeta de salida: /var/lib/madypack-exportes, fuera de los releases. La crea DevOps ANTES de instalar esta unidad
@@ -22,7 +22,7 @@ Environment=EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes
 Environment=EXPORT_COTIZACIONES_GRUPO=madypack-exportes
 SupplementaryGroups=madypack-exportes
 # --ayer: el día de negocio anterior al momento de correr. Por eso Persistent=true en el timer es seguro.
-ExecStart=/opt/apache/madypack/venv/bin/python -m infrastructure.cli.exportar_cotizaciones --ayer
+ExecStart=/opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.exportar_cotizaciones --ayer
 NoNewPrivileges=true
 ProtectHome=true
 ProtectSystem=full

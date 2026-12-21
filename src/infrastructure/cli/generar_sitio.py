@@ -8,14 +8,14 @@ from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
-from infrastructure.plantillas.paginas_internas import (
+from src.infrastructure.plantillas.paginas_internas import (
     cargar_paginas,
     enlaces_en_portada,
     pagina_a_pagina,
     paginas_publicadas,
     url_de_inicio,
 )
-from infrastructure.plantillas.sitio import PAGINAS, RAIZ_PUBLIC, Pagina, renderizar_pagina
+from src.infrastructure.plantillas.sitio import PAGINAS, RAIZ_PUBLIC, Pagina, renderizar_pagina
 
 
 def _portada_con_enlaces(portada: Pagina, enlaces: list[dict[str, str]]) -> Pagina:

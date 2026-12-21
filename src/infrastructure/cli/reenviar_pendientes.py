@@ -14,16 +14,16 @@ import sys
 import time
 from collections.abc import Callable, Sequence
 
-from application.cotizaciones.use_cases.reenviar_pendientes import (
+from src.application.cotizaciones.use_cases.reenviar_pendientes import (
     ReenviarPendientesUseCase,
     Resumen,
 )
-from domain.cotizaciones.ports import CorreoGateway
-from infrastructure.cli.reloj import RelojSistema
-from infrastructure.fastapi.app import construir_correo
-from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
-from infrastructure.settings.config import Ajustes, cargar_ajustes
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.domain.cotizaciones.ports import CorreoGateway
+from src.infrastructure.cli.reloj import RelojSistema
+from src.infrastructure.fastapi.app import construir_correo
+from src.infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
+from src.infrastructure.settings.config import Ajustes, cargar_ajustes
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 
 def ejecutar_reenvio(

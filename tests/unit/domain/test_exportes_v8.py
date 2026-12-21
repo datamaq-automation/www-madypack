@@ -7,9 +7,8 @@ from datetime import date
 from typing import cast
 
 import pytest
-
-from domain.cotizaciones.services import construir_export
-from domain.cotizaciones.value_objects import CANALES, CANALES_ENTRADA
+from src.domain.cotizaciones.services import construir_export
+from src.domain.cotizaciones.value_objects import CANALES, CANALES_ENTRADA
 
 DIA = date(2026, 10, 22)
 FILAS = [("enviado", "directo"), ("pendiente", "meta"), ("enviado", "directo")]

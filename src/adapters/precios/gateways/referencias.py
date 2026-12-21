@@ -18,7 +18,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from domain.precios.entities import (
+from src.domain.precios.entities import (
     MINIMO_MUESTRA,
     BandaDeReferencia,
     Clave,

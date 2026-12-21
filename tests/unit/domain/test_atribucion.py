@@ -2,10 +2,9 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.cotizaciones.entities import Atribucion
-from domain.cotizaciones.services import atribucion_desde, canal_de, normalizar_referrer
-from domain.cotizaciones.value_objects import LARGO_CAMPANA, LARGO_GCLID, LARGO_PAGINA
+from src.domain.cotizaciones.entities import Atribucion
+from src.domain.cotizaciones.services import atribucion_desde, canal_de, normalizar_referrer
+from src.domain.cotizaciones.value_objects import LARGO_CAMPANA, LARGO_GCLID, LARGO_PAGINA
 
 
 def test_visita_con_campana_de_google_ads_guarda_los_cinco_campos() -> None:

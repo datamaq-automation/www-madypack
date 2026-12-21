@@ -17,10 +17,14 @@ from typing import Any
 
 import yaml
 from markupsafe import Markup
-
-from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from domain.compartido.value_objects import Catalogo
-from infrastructure.plantillas.sitio import RAIZ_CONTENIDO, RAIZ_PUBLIC, Pagina, _validar_tarjeta
+from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
+from src.domain.compartido.value_objects import Catalogo
+from src.infrastructure.plantillas.sitio import (
+    RAIZ_CONTENIDO,
+    RAIZ_PUBLIC,
+    Pagina,
+    _validar_tarjeta,
+)
 
 RAIZ_PAGINAS = RAIZ_CONTENIDO / "pages"
 PLANTILLA_INTERNA = "sitio/pages/internal.html.j2"

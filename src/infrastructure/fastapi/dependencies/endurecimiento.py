@@ -25,9 +25,8 @@ import uuid
 from collections.abc import MutableMapping
 from typing import Any
 
+from src.infrastructure.settings.logger import REQUEST_ID
 from starlette.types import ASGIApp, Receive, Scope, Send
-
-from infrastructure.settings.logger import REQUEST_ID
 
 MAX_CUERPO_BYTES = 64 * 1024
 MAX_CAMPOS = 60

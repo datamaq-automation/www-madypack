@@ -9,10 +9,9 @@ from collections.abc import Callable, Mapping
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-
-from application.asistente.use_cases.conversar import Turno
-from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
-from domain.asistente.ports import CanalChatwoot
+from src.application.asistente.use_cases.conversar import Turno
+from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
+from src.domain.asistente.ports import CanalChatwoot
 
 log = logging.getLogger("asistente.api")
 

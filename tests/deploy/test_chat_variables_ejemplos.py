@@ -11,8 +11,7 @@ import re
 from pathlib import Path
 
 import pytest
-
-from infrastructure.settings.config import Ajustes
+from src.infrastructure.settings.config import Ajustes
 
 RAIZ = Path(__file__).resolve().parents[2]
 EJEMPLOS = [

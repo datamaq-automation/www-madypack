@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from domain.compartido.value_objects import Cantidad, Catalogo, Combinacion
-from domain.precios.services import (
+from src.domain.compartido.value_objects import Cantidad, Catalogo, Combinacion
+from src.domain.precios.services import (
     BASE_POR_DEFECTO,
     BASES_DEL_MARGEN,
     CostoDeLaCombinacion,

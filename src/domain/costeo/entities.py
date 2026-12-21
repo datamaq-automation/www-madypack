@@ -9,9 +9,9 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from domain.costeo.exceptions import ValorNoAplicable
-from domain.costeo.ports import CapacidadNormalRepository, SistemaCostoRepository
-from domain.costeo.value_objects import (
+from src.domain.costeo.exceptions import ValorNoAplicable
+from src.domain.costeo.ports import CapacidadNormalRepository, SistemaCostoRepository
+from src.domain.costeo.value_objects import (
     _PRODUCCION,
     _VARIABLES,
     Alcance,

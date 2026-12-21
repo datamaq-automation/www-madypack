@@ -5,10 +5,10 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from src.application.precios.use_cases.lista_intercambio import generar_lista, precios_por_codigo
+from src.domain.precios.events import DatosDeLista
+from src.domain.precios.exceptions import ListaInvalida
 
-from application.precios.use_cases.lista_intercambio import generar_lista, precios_por_codigo
-from domain.precios.events import DatosDeLista
-from domain.precios.exceptions import ListaInvalida
 from tests.unit.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 LISTA = DatosDeLista(9101, "Lista de prueba", date(2026, 12, 1), None, Decimal("21"))

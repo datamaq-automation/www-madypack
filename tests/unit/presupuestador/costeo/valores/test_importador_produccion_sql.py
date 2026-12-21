@@ -7,13 +7,12 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-
-from adapters.costeo.gateways.importador_produccion_sql import (
+from src.adapters.costeo.gateways.importador_produccion_sql import (
     ConflictoDeImportacion,
     importar,
 )
-from domain.costeo.value_objects import RegistroTirada
-from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
+from src.domain.costeo.value_objects import RegistroTirada
+from src.infrastructure.mysql.repositories.migraciones import aplicar_migraciones
 
 CARPETA = Path(__file__).resolve().parents[5] / "src" / "adapters" / "costeo" / "migraciones_sql"
 

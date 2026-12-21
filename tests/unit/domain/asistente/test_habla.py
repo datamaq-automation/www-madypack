@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.asistente.services.habla import (
+from src.domain.asistente.services.habla import (
     SenalAudio,
     energia_corto_plazo,
     generar_tono,

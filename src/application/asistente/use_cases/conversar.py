@@ -14,11 +14,11 @@ from collections.abc import Callable, Mapping
 from dataclasses import fields, replace
 from typing import Final
 
-from application.asistente.dtos.conversacion import Turno as Turno
-from domain.asistente.entities import Conversacion, Paso
-from domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
-from domain.asistente.services.dcg import parsear_dcg
-from domain.asistente.services.dialogo import (
+from src.application.asistente.dtos.conversacion import Turno as Turno
+from src.domain.asistente.entities import Conversacion, Paso
+from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
+from src.domain.asistente.services.dcg import parsear_dcg
+from src.domain.asistente.services.dialogo import (
     IndiceFaq,
     Lexico,
     clasificar,
@@ -28,13 +28,13 @@ from domain.asistente.services.dialogo import (
     normalizar,
     responder,
 )
-from domain.asistente.services.ir_grafos import combinar_ranking
-from domain.asistente.services.ir_vectorial import MotorVectorial
-from domain.asistente.services.ngrams import ClasificadorNGrams
-from domain.asistente.services.segmentacion import segmentar_oraciones
-from domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
-from domain.compartido.ports import RelojGateway
-from domain.compartido.value_objects import Catalogo
+from src.domain.asistente.services.ir_grafos import combinar_ranking
+from src.domain.asistente.services.ir_vectorial import MotorVectorial
+from src.domain.asistente.services.ngrams import ClasificadorNGrams
+from src.domain.asistente.services.segmentacion import segmentar_oraciones
+from src.domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
+from src.domain.compartido.ports import RelojGateway
+from src.domain.compartido.value_objects import Catalogo
 
 MAXIMO_MENSAJES: Final = 30
 # Estados en los que una pregunta frecuente se responde sin cambiar el estado.

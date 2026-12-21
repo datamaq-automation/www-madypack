@@ -16,27 +16,25 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
-from starlette.concurrency import run_in_threadpool
-
-from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
-from adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
-from adapters.cotizaciones.gateways.resenas.google_places import (
+from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
+from src.adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
+from src.adapters.cotizaciones.gateways.estrategia_formulario import EstrategiaFormularioGateway
+from src.adapters.cotizaciones.gateways.resenas.google_places import (
     ClientePlacesHttpGateway,
     ResenasGooglePlacesGateway,
     SinResenasGateway,
 )
-from adapters.cotizaciones.gateways.verificacion.turnstile import TurnstileHttpGateway
-from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
-from application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
-from application.cotizaciones.use_cases.registrar_cotizacion import (
+from src.adapters.cotizaciones.gateways.verificacion.turnstile import TurnstileHttpGateway
+from src.application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
+from src.application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
+from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from domain.compartido.ports import RelojGateway
-from domain.compartido.value_objects import Catalogo
-from domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
-from domain.cotizaciones.ports import (
+from src.domain.compartido.ports import RelojGateway
+from src.domain.compartido.value_objects import Catalogo
+from src.domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
+from src.domain.cotizaciones.ports import (
     ConfiguracionDePreciosGateway,
     CorreoGateway,
     CotizacionesRepository,
@@ -44,28 +42,29 @@ from domain.cotizaciones.ports import (
     FuenteResenasGateway,
     TurnstileGateway,
 )
-from infrastructure.cli.reloj import RelojSistema
-from infrastructure.cli.version import commit_desplegado
-from infrastructure.fastapi.dependencies import constructor_precios
-from infrastructure.fastapi.dependencies.constructor_precios import SinConfiguracion
-from infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
-from infrastructure.fastapi.dependencies.endurecimiento import (
+from src.infrastructure.cli.reloj import RelojSistema
+from src.infrastructure.cli.version import commit_desplegado
+from src.infrastructure.fastapi.dependencies import constructor_precios
+from src.infrastructure.fastapi.dependencies.constructor_precios import SinConfiguracion
+from src.infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
+from src.infrastructure.fastapi.dependencies.endurecimiento import (
     LimiteCuerpo,
     NoGuardarEnCache,
     RequestIdMiddleware,
 )
-from infrastructure.fastapi.dependencies.ip_cliente import IpConfig, parsear_redes
-from infrastructure.fastapi.routers.cotizaciones import crear_router
-from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
-from infrastructure.settings.config import (
+from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig, parsear_redes
+from src.infrastructure.fastapi.routers.cotizaciones import crear_router
+from src.infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
+from src.infrastructure.settings.config import (
     RAIZ_REPO,
     Ajustes,
     cargar_ajustes,
     leer_variable_entorno,
 )
-from infrastructure.settings.logger import configurar_logging
-from infrastructure.sqlite.models.utiles import sqlite_disponible
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.infrastructure.settings.logger import configurar_logging
+from src.infrastructure.sqlite.models.utiles import sqlite_disponible
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from starlette.concurrency import run_in_threadpool
 
 log = logging.getLogger("cotizaciones")
 
@@ -228,7 +227,7 @@ def _router_asistente(
     catalogo: Catalogo,
     caso: RegistrarCotizacionUseCase,
 ) -> APIRouter:
-    modulo = importlib.import_module("infrastructure.composicion.asistente")
+    modulo = importlib.import_module("src.infrastructure.composicion.asistente")
     router: APIRouter = modulo.router_asistente(
         ajustes,
         repo,
@@ -246,7 +245,7 @@ def _router_asistente(
 def _espejar_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] | None:
     if not (ajustes.chatwoot_url and ajustes.chatwoot_inbox_id):
         return None
-    modulo = importlib.import_module("infrastructure.composicion.asistente")
+    modulo = importlib.import_module("src.infrastructure.composicion.asistente")
     espejo: Callable[[Registro], None] | None = modulo.espejo_formulario_chatwoot(ajustes)
     return espejo
 

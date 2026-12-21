@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.asistente.services.dialogo import raiz
+from src.domain.asistente.services.dialogo import raiz
 
 
 @pytest.mark.parametrize(

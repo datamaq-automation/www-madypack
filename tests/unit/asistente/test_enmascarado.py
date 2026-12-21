@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.asistente.services.dialogo import MARCA_CORREO, MARCA_TELEFONO, enmascarar
+from src.domain.asistente.services.dialogo import MARCA_CORREO, MARCA_TELEFONO, enmascarar
 
 
 @pytest.mark.parametrize(

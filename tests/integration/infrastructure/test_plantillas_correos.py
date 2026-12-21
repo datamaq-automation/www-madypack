@@ -6,14 +6,13 @@ from typing import Literal
 
 import jinja2
 import pytest
-
-from application.cotizaciones.mappers.mensajes import (
+from src.application.cotizaciones.mappers.mensajes import (
     mensaje_al_cliente,
     mensaje_madypack,
 )
-from domain.cotizaciones.entities import Registro
-from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
-from infrastructure.plantillas.entorno import renderizar
+from src.domain.cotizaciones.entities import Registro
+from src.domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
+from src.infrastructure.plantillas.entorno import renderizar
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
 

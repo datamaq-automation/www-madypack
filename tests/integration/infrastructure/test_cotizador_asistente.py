@@ -6,10 +6,10 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from src.domain.asistente.value_objects import Slots
+from src.domain.compartido.value_objects import Cantidad, Combinacion
+from src.infrastructure.fastapi.dependencies.cotizador_asistente import CotizadorConFuentePrecios
 
-from domain.asistente.value_objects import Slots
-from domain.compartido.value_objects import Cantidad, Combinacion
-from infrastructure.fastapi.dependencies.cotizador_asistente import CotizadorConFuentePrecios
 from tests.unit.application.fakes import PreciosFalsos
 from tests.unit.catalogo.vigente import CATALOGO
 

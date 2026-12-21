@@ -5,10 +5,9 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
-from domain.costeo.entities import FuenteDeGastosFinancierosVacia
-from domain.costeo.ports import GastosFinancierosRepository
-from domain.costeo.services import financieros_por_bolsa
+from src.domain.costeo.entities import FuenteDeGastosFinancierosVacia
+from src.domain.costeo.ports import GastosFinancierosRepository
+from src.domain.costeo.services import financieros_por_bolsa
 
 DESDE = date(2025, 12, 1)
 HASTA = date(2026, 11, 30)

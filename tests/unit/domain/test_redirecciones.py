@@ -2,8 +2,7 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.cotizaciones.value_objects import (
+from src.domain.cotizaciones.value_objects import (
     EXTENSIONES_410,
     PAGINAS_PROPIAS,
     PENDIENTES,
@@ -12,7 +11,7 @@ from domain.cotizaciones.value_objects import (
     RUTAS_410,
     Redireccion,
 )
-from infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.settings.config import RAIZ_REPO
 
 FRONTEND = RAIZ_REPO / "public"
 INDEX = (FRONTEND / "index.html").read_text(encoding="utf-8")

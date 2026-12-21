@@ -26,10 +26,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
 
-from application.cotizaciones.dtos.cotizacion import ESTADOS_COMERCIALES
-from domain.cotizaciones.entities import EstadoComercial
-from infrastructure.cli.reloj import RelojSistema
-from infrastructure.settings.config import cargar_ajustes
+from src.application.cotizaciones.dtos.cotizacion import ESTADOS_COMERCIALES
+from src.domain.cotizaciones.entities import EstadoComercial
+from src.infrastructure.cli.reloj import RelojSistema
+from src.infrastructure.settings.config import cargar_ajustes
 
 
 class ErrorDeEstado(Exception):

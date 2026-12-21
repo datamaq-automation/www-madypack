@@ -8,9 +8,9 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from domain.compartido.value_objects import Cantidad, Combinacion
-from domain.cotizaciones.entities import Mensaje, Registro
-from domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.domain.compartido.value_objects import Cantidad, Combinacion
+from src.domain.cotizaciones.entities import Mensaje, Registro
+from src.domain.cotizaciones.exceptions import ErrorDeEnvio
 
 
 class RepositorioEnMemoria:

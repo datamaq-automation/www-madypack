@@ -8,10 +8,10 @@ from datetime import UTC, datetime
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
+from src.application.asistente.use_cases.conversar import Conversar
+from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 
-from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
-from application.asistente.use_cases.conversar import Conversar
-from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from tests.integration.api.test_asistente_chatwoot import _CotizadorFijo, _RelojFijo, _RepoMemoria
 from tests.unit.catalogo.vigente import CATALOGO
 

@@ -30,15 +30,15 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
-from domain.cotizaciones.services import canal_de, construir_export, dia_de_ayer, dia_de_negocio
-from domain.cotizaciones.value_objects import (
+from src.domain.cotizaciones.services import canal_de, construir_export, dia_de_ayer, dia_de_negocio
+from src.domain.cotizaciones.value_objects import (
     HORAS_SIN_RESPONDER_POR_DEFECTO,
     ZONA_NEGOCIO,
     LineaDeBolsa,
     Seguimiento,
 )
-from infrastructure.cli.reloj import RelojSistema
-from infrastructure.settings.config import (
+from src.infrastructure.cli.reloj import RelojSistema
+from src.infrastructure.settings.config import (
     RAIZ_REPO,
     cargar_ajustes,
     leer_variable_entorno,

@@ -10,11 +10,10 @@ from typing import Any
 
 import pytest
 import yaml
-
-from infrastructure.cli import generar_sitio
-from infrastructure.plantillas import paginas_internas as pi
-from infrastructure.plantillas import sitio
-from infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.cli import generar_sitio
+from src.infrastructure.plantillas import paginas_internas as pi
+from src.infrastructure.plantillas import sitio
+from src.infrastructure.settings.config import RAIZ_REPO
 
 RAIZ_JS = RAIZ_REPO / "static" / "js"
 URL_INICIO = "https://madypack.com.ar/"

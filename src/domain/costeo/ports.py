@@ -8,7 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
 
-from domain.costeo.value_objects import (
+from src.domain.costeo.value_objects import (
     CapacidadNormal,
     ElementosDelCosto,
     ProduccionMensual,

@@ -11,23 +11,22 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
-from starlette.concurrency import run_in_threadpool
-from starlette.datastructures import FormData
-from starlette.exceptions import HTTPException as ErrorHttpStarlette
-
-from adapters.cotizaciones.presenters.presentacion import PRESENTACION_VIGENTE
-from application.cotizaciones.dtos.cotizacion import CotizacionResponse
-from application.cotizaciones.mappers.mensajes import url_whatsapp
-from application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
-from application.cotizaciones.use_cases.registrar_cotizacion import (
+from src.adapters.cotizaciones.presenters.presentacion import PRESENTACION_VIGENTE
+from src.application.cotizaciones.dtos.cotizacion import CotizacionResponse
+from src.application.cotizaciones.mappers.mensajes import url_whatsapp
+from src.application.cotizaciones.use_cases.clics_whatsapp import ContarClicWhatsappUseCase
+from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     RegistrarCotizacionUseCase,
 )
-from domain.compartido.value_objects import Catalogo
-from domain.cotizaciones.ports import FuenteResenasGateway
-from domain.cotizaciones.value_objects import DesgloseIva, Resenas
-from infrastructure.fastapi.dependencies.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
-from infrastructure.fastapi.dependencies.ip_cliente import IpConfig, ip_del_cliente
+from src.domain.compartido.value_objects import Catalogo
+from src.domain.cotizaciones.ports import FuenteResenasGateway
+from src.domain.cotizaciones.value_objects import DesgloseIva, Resenas
+from src.infrastructure.fastapi.dependencies.endurecimiento import MAX_CAMPOS, MAX_PARTE_BYTES
+from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig, ip_del_cliente
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import FormData
+from starlette.exceptions import HTTPException as ErrorHttpStarlette
 
 log = logging.getLogger("cotizaciones")
 _CLAVE_IDEMPOTENCIA = re.compile(r"^[A-Za-z0-9._-]{8,128}$")

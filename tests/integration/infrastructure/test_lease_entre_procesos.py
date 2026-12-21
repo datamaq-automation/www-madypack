@@ -8,8 +8,9 @@ import sqlite3
 from datetime import timedelta
 from pathlib import Path
 
-from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+
 from tests.unit.application.fakes import CorreoEnMemoria, RelojFijo, hash_ip_de_prueba
 from tests.unit.application.test_registrar import _entrada, _politica
 from tests.unit.catalogo.vigente import CATALOGO

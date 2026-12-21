@@ -12,7 +12,7 @@ import json
 import threading
 from pathlib import Path
 
-from infrastructure.cli.exportar_cotizaciones import escribir_atomico
+from src.infrastructure.cli.exportar_cotizaciones import escribir_atomico
 
 HILOS = 8
 RONDAS = 25

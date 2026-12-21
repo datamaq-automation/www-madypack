@@ -5,15 +5,15 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
-from domain.asistente.services.cfg import NodoSintactico, gramatica_pedidos, parsear_cfg
-from domain.asistente.services.dcg import parsear_dcg
-from domain.asistente.services.dialogo import Lexico
-from domain.asistente.services.ir_booleano import IndiceBooleano
-from domain.asistente.services.ir_vectorial import MotorVectorial
-from domain.asistente.services.morfologia import analizar_semantica
-from domain.asistente.services.ngrams import ClasificadorNGrams
-from domain.asistente.services.segmentacion import segmentar_oraciones
-from domain.asistente.value_objects import sin_tildes
+from src.domain.asistente.services.cfg import NodoSintactico, gramatica_pedidos, parsear_cfg
+from src.domain.asistente.services.dcg import parsear_dcg
+from src.domain.asistente.services.dialogo import Lexico
+from src.domain.asistente.services.ir_booleano import IndiceBooleano
+from src.domain.asistente.services.ir_vectorial import MotorVectorial
+from src.domain.asistente.services.morfologia import analizar_semantica
+from src.domain.asistente.services.ngrams import ClasificadorNGrams
+from src.domain.asistente.services.segmentacion import segmentar_oraciones
+from src.domain.asistente.value_objects import sin_tildes
 
 
 @dataclass(frozen=True, slots=True)

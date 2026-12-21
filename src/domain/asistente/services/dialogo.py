@@ -11,19 +11,19 @@ from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Any, Final
 
-from domain.asistente.entities import (
+from src.domain.asistente.entities import (
     con_precio as con_precio,
 )
-from domain.asistente.entities import (
+from src.domain.asistente.entities import (
     contacto_recibido as contacto_recibido,
 )
-from domain.asistente.entities import (
+from src.domain.asistente.entities import (
     responder as responder,
 )
-from domain.asistente.entities import (
+from src.domain.asistente.entities import (
     resumen as resumen,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     _VACIAS,
     Coincidencia,
     MedidaEscrita,
@@ -34,40 +34,40 @@ from domain.asistente.value_objects import (
     formas,
     negados,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     LARGO_MAXIMO as LARGO_MAXIMO,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     MARCA_CORREO as MARCA_CORREO,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     MARCA_TELEFONO as MARCA_TELEFONO,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     MARCADOR_MEDIDA as MARCADOR_MEDIDA,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     PATRON_MEDIDA as PATRON_MEDIDA,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     enmascarar as enmascarar,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     es_palabra_numerica as es_palabra_numerica,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     leer_medida as leer_medida,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     leer_numero as leer_numero,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     raiz as raiz,
 )
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     sin_tildes as sin_tildes,
 )
-from domain.compartido.value_objects import Catalogo
+from src.domain.compartido.value_objects import Catalogo
 
 UMBRAL_POR_DEFECTO: Final = 0.5
 

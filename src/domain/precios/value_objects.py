@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from domain.precios.entities import Clave, ReferenciaDeMercado
-from domain.precios.exceptions import SkuInvalido
+from src.domain.precios.entities import Clave, ReferenciaDeMercado
+from src.domain.precios.exceptions import SkuInvalido
 
 
 @dataclass(frozen=True, slots=True)

@@ -4,9 +4,10 @@
 from datetime import date
 from decimal import Decimal
 
-from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.compartido.value_objects import Cantidad
-from infrastructure.composicion.fuente_costo_mas_margen import version_de
+from src.application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
+from src.domain.compartido.value_objects import Cantidad
+from src.infrastructure.composicion.fuente_costo_mas_margen import version_de
+
 from tests.unit.catalogo.vigente import CATALOGO
 
 CONTENIDO = b"precios:\n  margen: 0.37\n  cantidad_de_referencia: 1000\n"

@@ -7,8 +7,7 @@ import os
 from pathlib import Path
 
 import pytest
-
-from infrastructure.settings import config
+from src.infrastructure.settings import config
 
 # Lo único que `./scripts/ci.sh` deja pasar con `env -i`. Si agregás una variable al script,
 # agregala acá: es lo que la suite puede ver. Las últimas cuatro las ponen pytest y coverage.

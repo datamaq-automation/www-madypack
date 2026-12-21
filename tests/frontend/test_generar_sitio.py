@@ -6,9 +6,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from src.infrastructure.cli import generar_sitio as cli
+from src.infrastructure.plantillas import entorno, sitio
 
-from infrastructure.cli import generar_sitio as cli
-from infrastructure.plantillas import entorno, sitio
 from tests.unit.catalogo.vigente import CATALOGO
 
 HOME_MINIMO = """\

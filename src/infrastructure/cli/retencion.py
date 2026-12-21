@@ -25,12 +25,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from domain.cotizaciones.services import sumar_meses
-from infrastructure.cli import purga
-from infrastructure.cli.exportar_cotizaciones import DIRECTORIO_SALIDA_POR_DEFECTO
-from infrastructure.cli.reloj import RelojSistema
-from infrastructure.cli.respaldar_base import DESTINO_POR_DEFECTO
-from infrastructure.settings.config import cargar_ajustes
+from src.domain.cotizaciones.services import sumar_meses
+from src.infrastructure.cli import purga
+from src.infrastructure.cli.exportar_cotizaciones import DIRECTORIO_SALIDA_POR_DEFECTO
+from src.infrastructure.cli.reloj import RelojSistema
+from src.infrastructure.cli.respaldar_base import DESTINO_POR_DEFECTO
+from src.infrastructure.settings.config import cargar_ajustes
 
 
 @dataclass(frozen=True, slots=True)

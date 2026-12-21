@@ -4,8 +4,7 @@
 from datetime import date
 
 import pytest
-
-from domain.presupuestos.value_objects import Vigencia
+from src.domain.presupuestos.value_objects import Vigencia
 
 
 def test_vigente_entre_emision_y_vencimiento_inclusive() -> None:

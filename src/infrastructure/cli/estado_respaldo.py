@@ -29,12 +29,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
-from infrastructure.cli.exportar_cotizaciones import (
+from src.infrastructure.cli.exportar_cotizaciones import (
     escribir_atomico,
     resolver_directorio,
     resolver_grupo,
 )
-from infrastructure.settings.config import leer_variable_entorno
+from src.infrastructure.settings.config import leer_variable_entorno
 
 NOMBRE_ARCHIVO: Final = "ultimo-respaldo.json"
 VERSION_ESQUEMA: Final = 1

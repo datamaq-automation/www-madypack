@@ -9,14 +9,14 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-
-from adapters.cotizaciones.gateways.resenas.google_places import (
+from src.adapters.cotizaciones.gateways.resenas.google_places import (
     ResenasGooglePlacesGateway,
     SinResenasGateway,
 )
-from domain.cotizaciones.value_objects import Resena, Resenas
-from infrastructure.fastapi.app import construir_fuente_resenas, crear_app
-from infrastructure.settings.config import Ajustes
+from src.domain.cotizaciones.value_objects import Resena, Resenas
+from src.infrastructure.fastapi.app import construir_fuente_resenas, crear_app
+from src.infrastructure.settings.config import Ajustes
+
 from tests.unit.application.fakes import RelojFijo
 
 VACIA: dict[str, Any] = {"promedio": None, "total": 0, "url": "", "resenas": []}
@@ -51,7 +51,9 @@ def test_con_fuente_responde_el_formato_del_contrato(
         def obtener(self) -> Resenas:
             return datos
 
-    monkeypatch.setattr("infrastructure.fastapi.app.construir_fuente_resenas", lambda a: Fuente())
+    monkeypatch.setattr(
+        "src.infrastructure.fastapi.app.construir_fuente_resenas", lambda a: Fuente()
+    )
     cliente = TestClient(crear_app(_ajustes(tmp_path), reloj=RelojFijo()))
     assert cliente.get("/api/resenas").json() == {
         "promedio": 4.8,
@@ -68,7 +70,7 @@ def test_si_la_fuente_falla_responde_200_vacia(
         def obtener(self) -> Resenas:
             raise RuntimeError("boom")
 
-    monkeypatch.setattr("infrastructure.fastapi.app.construir_fuente_resenas", lambda a: Rota())
+    monkeypatch.setattr("src.infrastructure.fastapi.app.construir_fuente_resenas", lambda a: Rota())
     cliente = TestClient(crear_app(_ajustes(tmp_path), reloj=RelojFijo()))
     with caplog.at_level(logging.ERROR):
         respuesta = cliente.get("/api/resenas")

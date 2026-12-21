@@ -5,14 +5,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from adapters.asistente.controllers.estados_bot import (
+from src.adapters.asistente.controllers.estados_bot import (
     EstadoBotController,
     EstadosBotController,
     EstadosBotMemoriaController,
 )
-from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
-from domain.asistente.value_objects import Respuesta
-from infrastructure.fastapi.routers.asistente.agent_bot import (
+from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
+from src.domain.asistente.value_objects import Respuesta
+from src.infrastructure.fastapi.routers.asistente.agent_bot import (
     ETIQUETA_WHATSAPP,
     PoliticaWhatsApp,
     procesar_evento,
@@ -139,9 +139,8 @@ def test_endpoint_con_politica_manda_el_enlace_por_la_firma_valida() -> None:
 
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-
-    from adapters.asistente.gateways.faq_yaml import cargar_textos
-    from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
+    from src.adapters.asistente.gateways.faq_yaml import cargar_textos
+    from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 
     secreto = "secreto-de-prueba"
     motor, buzon, responder = _entorno([_Turno("derivar_fuera_de_catalogo", "derivada")])

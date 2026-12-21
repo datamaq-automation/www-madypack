@@ -13,8 +13,7 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-
-import infrastructure.cli.estado_respaldo as estado
+import src.infrastructure.cli.estado_respaldo as estado
 
 MOMENTO = datetime(2026, 11, 9, 6, 30, 12, tzinfo=UTC)
 PATRON_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")

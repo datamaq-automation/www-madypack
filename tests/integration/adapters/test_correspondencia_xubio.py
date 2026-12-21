@@ -5,12 +5,12 @@ import json
 from pathlib import Path
 
 import pytest
-
-from adapters.cotizaciones.gateways.precios.correspondencia import (
+from src.adapters.cotizaciones.gateways.precios.correspondencia import (
     RUTA_POR_DEFECTO,
     CorrespondenciaInvalida,
     cargar_correspondencia,
 )
+
 from tests.unit.catalogo.vigente import CATALOGO
 
 
@@ -84,7 +84,7 @@ def test_codigo_repetido(tmp_path: Path) -> None:
 
 
 def test_el_sku_de_cada_combinacion_es_el_de_la_funcion_de_skus() -> None:
-    from domain.precios.services import sku_de_combinacion
+    from src.domain.precios.services import sku_de_combinacion
 
     corr = cargar_correspondencia(CATALOGO)
     for combinacion in CATALOGO.combinaciones():

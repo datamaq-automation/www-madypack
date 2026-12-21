@@ -10,13 +10,13 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from domain.costeo.services import (
+from src.domain.costeo.services import (
     SISTEMA_VIGENTE,
     VARIABLE_RESULTANTE,
     PromedioMovil,
     elementos_del_alcance,
 )
-from domain.costeo.value_objects import (
+from src.domain.costeo.value_objects import (
     Alcance,
     CapacidadNormal,
     ElementosDelCosto,

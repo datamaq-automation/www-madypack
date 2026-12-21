@@ -1,7 +1,6 @@
 {
   "include": ["src"],
   "exclude": ["tests", ".venv", "**/__pycache__", "**/node_modules"],
-  "extraPaths": ["src"],
   "venvPath": ".",
   "venv": ".venv",
   "typeCheckingMode": "standard",

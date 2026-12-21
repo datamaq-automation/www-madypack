@@ -7,10 +7,9 @@ from email.message import EmailMessage
 from typing import Any
 
 import pytest
-
-from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
-from domain.cotizaciones.entities import Mensaje
-from domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
+from src.domain.cotizaciones.entities import Mensaje
+from src.domain.cotizaciones.exceptions import ErrorDeEnvio
 
 
 class ConexionFalsa:

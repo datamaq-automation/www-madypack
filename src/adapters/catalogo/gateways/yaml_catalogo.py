@@ -9,8 +9,7 @@ from typing import Annotated, Any, Final, Self
 
 import yaml
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PositiveInt, model_validator
-
-from domain.compartido.value_objects import Catalogo, LimitesMaquina
+from src.domain.compartido.value_objects import Catalogo, LimitesMaquina
 
 RUTA_POR_DEFECTO: Final = Path(__file__).resolve().parents[4] / "data" / "catalogo.yaml"
 

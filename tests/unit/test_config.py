@@ -5,8 +5,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
-
-from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
+from src.infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
 
 
 def _ajustes(monkeypatch: pytest.MonkeyPatch, **entorno: str) -> Ajustes:

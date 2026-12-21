@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.asistente.entities import (
+from src.domain.asistente.entities import (
     FASES_COMUNICACION,
     TABLA_TRANSICIONES,
     SecuenciaComunicacion,
@@ -13,7 +12,7 @@ from domain.asistente.entities import (
     eventos_permitidos,
     siguiente_estado,
 )
-from domain.asistente.value_objects import ESTADOS
+from src.domain.asistente.value_objects import ESTADOS
 
 
 def test_todos_los_estados_tienen_fase_y_son_alcanzables() -> None:

@@ -4,9 +4,8 @@
 from decimal import Decimal
 
 import pytest
-
-from domain.presupuestos.exceptions import MezclaDeIva
-from domain.presupuestos.value_objects import Dinero
+from src.domain.presupuestos.exceptions import MezclaDeIva
+from src.domain.presupuestos.value_objects import Dinero
 
 
 def test_suma_montos_con_el_mismo_iva() -> None:

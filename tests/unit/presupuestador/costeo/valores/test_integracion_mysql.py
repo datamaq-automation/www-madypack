@@ -14,11 +14,10 @@ from datetime import date, datetime
 from pathlib import Path
 
 import pytest
-
-import adapters.costeo as adaptadores
-from adapters.costeo.gateways.config_mysql import conectar, desde_entorno
-from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
-from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
+import src.adapters.costeo as adaptadores
+from src.adapters.costeo.gateways.config_mysql import conectar, desde_entorno
+from src.infrastructure.mysql.repositories.migraciones import aplicar_migraciones
+from src.infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
 
 PREFIJO = "test-integracion/"
 CARPETA = Path(adaptadores.__file__).parent / "migraciones_sql"

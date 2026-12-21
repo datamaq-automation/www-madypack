@@ -16,14 +16,13 @@ from pathlib import Path
 import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
-
-from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
-from infrastructure.fastapi.routers.asistente import chatwoot_rutas
-from infrastructure.fastapi.routers.asistente.chatwoot_rutas import (
+from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+from src.infrastructure.fastapi.routers.asistente import chatwoot_rutas
+from src.infrastructure.fastapi.routers.asistente.chatwoot_rutas import (
     NotificadorWs,
     registrar_rutas_chatwoot,
 )
-from infrastructure.sqlite.repositories.chatwoot import EstadoChatwootSQLite
+from src.infrastructure.sqlite.repositories.chatwoot import EstadoChatwootSQLite
 
 SECRETO = "secreto-de-prueba-para-el-webhook-del-canal"
 SESION = "sesion-1"

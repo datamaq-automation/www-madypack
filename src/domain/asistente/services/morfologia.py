@@ -6,8 +6,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from domain.asistente.services.dialogo import Lexico, clasificar, extraer, normalizar
-from domain.asistente.value_objects import Slots, raiz, sin_tildes
+from src.domain.asistente.services.dialogo import Lexico, clasificar, extraer, normalizar
+from src.domain.asistente.value_objects import Slots, raiz, sin_tildes
 
 _SUFIJOS_PLURAL: Final = ("ces", "es", "s")
 _PREPOSICIONES: Final = frozenset({"a", "con", "de", "del", "en", "para", "por", "sin"})

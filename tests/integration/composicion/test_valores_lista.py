@@ -8,8 +8,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-
-from application.precios.use_cases.valores_de_lista import (
+from src.application.precios.use_cases.valores_de_lista import (
     CLAVE_IMPRESION,
     CLAVE_MANIJAS,
     CLAVE_MARGEN,
@@ -19,11 +18,12 @@ from application.precios.use_cases.valores_de_lista import (
     clave_base,
     leer_valores_de_lista,
 )
-from infrastructure.cli.lista_intercambio import main
-from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
-from infrastructure.mysql.repositories.repositorio_valores_memoria import (
+from src.infrastructure.cli.lista_intercambio import main
+from src.infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
+from src.infrastructure.mysql.repositories.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
+
 from tests.unit.catalogo.vigente import CATALOGO
 
 DESDE = date(2026, 12, 1)

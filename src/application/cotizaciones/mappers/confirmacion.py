@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from domain.cotizaciones.ports import CotizacionesRepository
+from src.domain.cotizaciones.ports import CotizacionesRepository
 
 LIMITE_CONFIRMACIONES_POR_DIA = 3
 VENTANA_CONFIRMACIONES = timedelta(hours=24)

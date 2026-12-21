@@ -17,8 +17,8 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
-from domain.compartido.value_objects import Combinacion
-from domain.precios.value_objects import GRAMAJE_FIJADO
+from src.domain.compartido.value_objects import Combinacion
+from src.domain.precios.value_objects import GRAMAJE_FIJADO
 
 GRAMAJE_POR_DEFECTO = 100  # decisión del dueño (29/11/2026), no un dato medido
 

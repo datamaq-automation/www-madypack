@@ -6,9 +6,8 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
-from domain.precios.events import DatosDeLista, construir_lista_intercambio, hash_de_precios
-from domain.precios.exceptions import ListaInvalida
+from src.domain.precios.events import DatosDeLista, construir_lista_intercambio, hash_de_precios
+from src.domain.precios.exceptions import ListaInvalida
 
 LISTA = DatosDeLista(
     lista_precio_id=9101,

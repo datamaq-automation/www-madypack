@@ -12,9 +12,9 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from src.infrastructure.fastapi.app import crear_app
+from src.infrastructure.settings.config import Ajustes
 
-from infrastructure.fastapi.app import crear_app
-from infrastructure.settings.config import Ajustes
 from tests.unit.application.fakes import RelojFijo
 
 RUTAS_GET = ["/api/health", "/api/resenas", "/api/medidas", "/api/whatsapp"]

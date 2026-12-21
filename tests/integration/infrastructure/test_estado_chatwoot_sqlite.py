@@ -11,9 +11,9 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from domain.asistente.ports import MensajeOperador
-from infrastructure.sqlite.repositories import chatwoot as estado_sqlite
-from infrastructure.sqlite.repositories.chatwoot import (
+from src.domain.asistente.ports import MensajeOperador
+from src.infrastructure.sqlite.repositories import chatwoot as estado_sqlite
+from src.infrastructure.sqlite.repositories.chatwoot import (
     AlmacenEstadosBotSQLite,
     EstadoChatwootSQLite,
     purgar_estado_chatwoot,
@@ -71,8 +71,8 @@ def test_una_base_anterior_gana_la_columna_de_fecha_y_sus_filas_vencen(tmp_path:
 _ESCRITOR = """
 import sys
 from pathlib import Path
-from domain.asistente.ports import MensajeOperador
-from infrastructure.sqlite.repositories.chatwoot import EstadoChatwootSQLite
+from src.domain.asistente.ports import MensajeOperador
+from src.infrastructure.sqlite.repositories.chatwoot import EstadoChatwootSQLite
 
 estado = EstadoChatwootSQLite(Path(sys.argv[1]))
 for i in range({n}):
@@ -84,7 +84,7 @@ for i in range({n}):
 def test_dos_procesos_escriben_la_misma_base_sin_perder_filas(tmp_path: Path) -> None:
     ruta = tmp_path / "asistente.sqlite"
     EstadoChatwootSQLite(ruta)  # crea la base una vez, antes de que compitan
-    entorno = {**os.environ, "PYTHONPATH": str(RAIZ / "src")}
+    entorno = {**os.environ, "PYTHONPATH": str(RAIZ)}
     script = _ESCRITOR.format(n=300)
     procesos = [
         subprocess.Popen(
@@ -176,10 +176,10 @@ def test_varios_procesos_migran_a_la_vez_una_base_del_esquema_anterior(tmp_path:
     con.commit()
     con.close()
 
-    entorno = {**os.environ, "PYTHONPATH": str(RAIZ / "src")}
+    entorno = {**os.environ, "PYTHONPATH": str(RAIZ)}
     script = (
         "import sys\nfrom pathlib import Path\n"
-        "from infrastructure.sqlite.repositories.chatwoot import EstadoChatwootSQLite\n"
+        "from src.infrastructure.sqlite.repositories.chatwoot import EstadoChatwootSQLite\n"
         "EstadoChatwootSQLite(Path(sys.argv[1]))\n"
     )
     procesos = [

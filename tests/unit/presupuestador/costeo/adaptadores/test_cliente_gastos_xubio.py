@@ -8,8 +8,7 @@ import urllib.error
 from typing import Any
 
 import pytest
-
-from adapters.costeo.gateways.gastos_xubio import (
+from src.adapters.costeo.gateways.gastos_xubio import (
     ClienteAsientosXubioGateway,
     ErrorGastosXubio,
     NoAutorizadoError,

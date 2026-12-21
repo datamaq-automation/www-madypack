@@ -5,9 +5,8 @@ ejemplo."""
 from decimal import Decimal
 
 import pytest
-
-from domain.costeo.services import costos_por_elemento, elemento_del_grupo, reparto_por_bolsa
-from domain.costeo.value_objects import (
+from src.domain.costeo.services import costos_por_elemento, elemento_del_grupo, reparto_por_bolsa
+from src.domain.costeo.value_objects import (
     CentroDeCosto,
     ElementoDelCosto,
     GastoMensualPromedio,

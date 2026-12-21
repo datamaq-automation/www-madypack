@@ -7,10 +7,10 @@ import re
 from datetime import date
 from decimal import Decimal
 
-from domain.compartido.services import ancho_de_bobina_cm
-from domain.compartido.value_objects import Combinacion, FormatoBolsa, LimitesMaquina
-from domain.costeo.ports import ParametrosCosteoRepository, RepositorioDeRutasLectura
-from domain.costeo.services import costo_de_ruta, papel_comprado_g, redondear_dinero
+from src.domain.compartido.services import ancho_de_bobina_cm
+from src.domain.compartido.value_objects import Combinacion, FormatoBolsa, LimitesMaquina
+from src.domain.costeo.ports import ParametrosCosteoRepository, RepositorioDeRutasLectura
+from src.domain.costeo.services import costo_de_ruta, papel_comprado_g, redondear_dinero
 
 _MEDIDA = re.compile(r"^(\d+(?:,\d+)?) x (\d+) x (\d+) cm$")
 _ANCHO_REAL_MM: dict[str, int] = {

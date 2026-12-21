@@ -8,7 +8,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 
-from domain.presupuestos.exceptions import (
+from src.domain.presupuestos.exceptions import (
     MezclaDeIva,
     TransicionInvalida,
 )

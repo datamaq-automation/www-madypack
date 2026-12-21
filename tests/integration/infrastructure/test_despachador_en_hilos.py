@@ -7,7 +7,7 @@ from __future__ import annotations
 import threading
 import time
 
-from infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
+from src.infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
 
 
 def test_despachar_vuelve_antes_que_el_trabajo_y_drenar_espera() -> None:

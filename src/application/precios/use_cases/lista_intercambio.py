@@ -7,13 +7,13 @@ from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
 
-from application.precios.mappers.lista_intercambio import (
+from src.application.precios.mappers.lista_intercambio import (
     generar_lista as generar_lista,
 )
-from application.precios.mappers.lista_intercambio import (
+from src.application.precios.mappers.lista_intercambio import (
     precios_por_codigo as precios_por_codigo,
 )
-from domain.precios.events import VERSION_ACTUAL, DatosDeLista, ListaDeIntercambio
+from src.domain.precios.events import VERSION_ACTUAL, DatosDeLista, ListaDeIntercambio
 
 
 class GenerarListaIntercambioUseCase:

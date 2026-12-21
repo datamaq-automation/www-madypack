@@ -9,14 +9,14 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-
-from adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
-from adapters.cotizaciones.gateways.precios.precios_xubio import (
+from src.adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
+from src.adapters.cotizaciones.gateways.precios.precios_xubio import (
     ErrorListaPrecios,
     PreciosXubioGateway,
 )
-from domain.compartido.value_objects import Cantidad
-from infrastructure.composicion import fuentes_precios as fp
+from src.domain.compartido.value_objects import Cantidad
+from src.infrastructure.composicion import fuentes_precios as fp
+
 from tests.unit.catalogo.vigente import CATALOGO
 
 TOKEN = "tok-secreto-de-prueba-0123456789"

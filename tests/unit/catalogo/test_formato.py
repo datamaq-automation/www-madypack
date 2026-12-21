@@ -5,14 +5,14 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-
-from domain.compartido.services import (
+from src.domain.compartido.services import (
     ancho_de_bobina_cm,
     cutoff_cm,
     es_formato_valido,
     motivos_de_rechazo,
 )
-from domain.compartido.value_objects import FormatoBolsa
+from src.domain.compartido.value_objects import FormatoBolsa
+
 from tests.unit.catalogo.vigente import LIMITES
 
 

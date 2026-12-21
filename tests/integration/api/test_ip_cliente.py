@@ -8,14 +8,14 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-
-from infrastructure.fastapi.app import crear_app
-from infrastructure.fastapi.dependencies.ip_cliente import (
+from src.infrastructure.fastapi.app import crear_app
+from src.infrastructure.fastapi.dependencies.ip_cliente import (
     DESCONOCIDA,
     ip_del_cliente,
     parsear_redes,
 )
-from infrastructure.settings.config import Ajustes
+from src.infrastructure.settings.config import Ajustes
+
 from tests.unit.application.fakes import RelojFijo
 from tests.unit.catalogo.vigente import MEDIDAS
 

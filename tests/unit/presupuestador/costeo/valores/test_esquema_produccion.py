@@ -5,8 +5,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-
-from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
+from src.infrastructure.mysql.repositories.migraciones import aplicar_migraciones
 
 CARPETA = Path(__file__).resolve().parents[5] / "src" / "adapters" / "costeo" / "migraciones_sql"
 

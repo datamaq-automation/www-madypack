@@ -7,9 +7,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
-from infrastructure.cli import retencion
-from infrastructure.cli.retencion import restar_meses
+from src.infrastructure.cli import retencion
+from src.infrastructure.cli.retencion import restar_meses
 
 AHORA = datetime(2028, 11, 23, 12, 0, tzinfo=UTC)
 PLAZO = 12
@@ -68,7 +67,7 @@ def test_main_usa_el_plazo_del_entorno(
     capsys: pytest.CaptureFixture[str],
     plazo: int,
 ) -> None:
-    from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+    from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
     ruta = tmp_path / "madypack.db"
     RepositorioSQLite(ruta)

@@ -5,17 +5,17 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-
-from adapters.costeo.gateways.parametros_combinacion_json import (
+from src.adapters.costeo.gateways.parametros_combinacion_json import (
     ParametrosDeCombinacionJsonGateway,
 )
-from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
-from application.costeo.use_cases.costo_de_combinacion import (
+from src.adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
+from src.application.costeo.use_cases.costo_de_combinacion import (
     CostoDeCombinacion,
     formato_de_combinacion,
 )
-from domain.compartido.value_objects import Combinacion
-from domain.costeo.services import Costeador
+from src.domain.compartido.value_objects import Combinacion
+from src.domain.costeo.services import Costeador
+
 from tests.unit.catalogo.vigente import CATALOGO, LIMITES, PAPELES
 
 DATOS: dict[str, Any] = {

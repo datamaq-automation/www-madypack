@@ -7,9 +7,9 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from domain.cotizaciones.entities import Atribucion, Registro
-from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.domain.cotizaciones.entities import Atribucion, Registro
+from src.domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 AHORA = datetime(2026, 10, 22, 12, 0, tzinfo=UTC)
 

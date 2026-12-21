@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from domain.costeo.services import cerrar_vigente, validar_cambio
-from domain.costeo.value_objects import ValorVigente
+from src.domain.costeo.services import cerrar_vigente, validar_cambio
+from src.domain.costeo.value_objects import ValorVigente
 
 
 class RepositorioDeValoresEnMemoria:

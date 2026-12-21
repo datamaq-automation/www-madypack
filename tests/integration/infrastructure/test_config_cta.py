@@ -8,9 +8,8 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
-
-from domain.cotizaciones.services import ModoCta
-from infrastructure.settings.config import Ajustes
+from src.domain.cotizaciones.services import ModoCta
+from src.infrastructure.settings.config import Ajustes
 
 
 @pytest.fixture(autouse=True)

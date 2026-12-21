@@ -28,8 +28,8 @@ if [ "${1:-}" = "respaldar-base" ]; then
   preparar_venv "$RAIZ/requirements/requirements.txt"
   preparar_env
   cd "$RAIZ"
-  export PYTHONPATH="$RAIZ/src"
-  exec "$RAIZ/.venv/bin/python" -m infrastructure.operacion.respaldar_base "$@"
+  export PYTHONPATH="$RAIZ"
+  exec "$RAIZ/.venv/bin/python" -m src.infrastructure.cli.respaldar_base "$@"
 fi
 
 if [ "${1:-}" = "reenviar-pendientes" ]; then
@@ -38,8 +38,8 @@ if [ "${1:-}" = "reenviar-pendientes" ]; then
   preparar_venv "$RAIZ/requirements/requirements.txt"
   preparar_env
   cd "$RAIZ"
-  export PYTHONPATH="$RAIZ/src"
-  exec "$RAIZ/.venv/bin/python" -m infrastructure.operacion.reenviar_pendientes "$@"
+  export PYTHONPATH="$RAIZ"
+  exec "$RAIZ/.venv/bin/python" -m src.infrastructure.cli.reenviar_pendientes "$@"
 fi
 
 if [ "${1:-}" = "probar-correo" ]; then
@@ -48,8 +48,8 @@ if [ "${1:-}" = "probar-correo" ]; then
   preparar_venv "$RAIZ/requirements/requirements.txt"
   preparar_env
   cd "$RAIZ"
-  export PYTHONPATH="$RAIZ/src"
-  exec "$RAIZ/.venv/bin/python" -m infrastructure.operacion.probar_correo "$@"
+  export PYTHONPATH="$RAIZ"
+  exec "$RAIZ/.venv/bin/python" -m src.infrastructure.cli.probar_correo "$@"
 fi
 
 modo="dev"
@@ -84,10 +84,10 @@ preparar_env
 
 export ENTORNO="$modo"
 cd "$RAIZ"
-export PYTHONPATH="$RAIZ/src"
+export PYTHONPATH="$RAIZ"
 
 echo "== backend en http://127.0.0.1:$puerto  (modo $modo)"
-argumentos=(-m uvicorn main:app --host 127.0.0.1 --port "$puerto")
+argumentos=(-m uvicorn src.main:app --host 127.0.0.1 --port "$puerto")
 if [ "$modo" = "dev" ]; then
   # dev sirve una copia de public/ con los bloques mp-cta resueltos según ES_WHATSAPP (como el instalador).
   # Se hace al arrancar: --reload no vigila public/, así que si cambia public/ hay que volver a correr ./run.sh dev.

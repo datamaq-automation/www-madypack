@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+from src.infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 
-from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 from tests.unit.catalogo.vigente import CATALOGO
 from tests.unit.presupuestador.costeo.test_costo_de_combinacion import DATOS
 

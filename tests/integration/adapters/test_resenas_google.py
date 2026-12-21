@@ -10,14 +10,13 @@ from email.message import Message
 from typing import Any
 
 import pytest
-
-from adapters.cotizaciones.gateways.resenas.google_places import (
+from src.adapters.cotizaciones.gateways.resenas.google_places import (
     ClientePlacesHttpGateway,
     ErrorPlaces,
     ResenasGooglePlacesGateway,
     SinResenasGateway,
 )
-from domain.cotizaciones.value_objects import Resenas
+from src.domain.cotizaciones.value_objects import Resenas
 
 CLAVE = "clave-secreta-de-prueba"
 LUGAR = "ChIJ-lugar-ficticio_123"

@@ -10,7 +10,7 @@ from __future__ import annotations
 import html
 import re
 
-from infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.settings.config import RAIZ_REPO
 
 PORTADA = (RAIZ_REPO / "public" / "index.html").read_text(encoding="utf-8")
 

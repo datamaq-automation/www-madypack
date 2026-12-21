@@ -120,9 +120,9 @@ def _modulos_importados(ruta: Path) -> set[str]:
     mods: set[str] = set()
     for nodo in ast.walk(arbol):
         if isinstance(nodo, ast.Import):
-            mods.update(a.name for a in nodo.names)
+            mods.update(a.name.removeprefix("src.") for a in nodo.names)
         elif isinstance(nodo, ast.ImportFrom) and nodo.module and nodo.level == 0:
-            mods.add(nodo.module)
+            mods.add(nodo.module.removeprefix("src."))
     return mods
 
 

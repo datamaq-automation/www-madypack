@@ -7,8 +7,7 @@ import urllib.error
 from typing import Any
 
 import pytest
-
-from adapters.precios.gateways.productos_xubio import (
+from src.adapters.precios.gateways.productos_xubio import (
     ErrorProductosXubio,
     ProductosXubioGateway,
 )

@@ -52,9 +52,9 @@ def _imports(archivo: Path) -> list[str]:
     modulos: list[str] = []
     for nodo in ast.walk(arbol):
         if isinstance(nodo, ast.Import):
-            modulos += [alias.name for alias in nodo.names]
+            modulos += [alias.name.removeprefix("src.") for alias in nodo.names]
         elif isinstance(nodo, ast.ImportFrom) and nodo.level == 0 and nodo.module:
-            modulos.append(nodo.module)
+            modulos.append(nodo.module.removeprefix("src."))
     return modulos
 
 

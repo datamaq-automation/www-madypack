@@ -8,8 +8,8 @@ import subprocess
 import tarfile
 from pathlib import Path
 
-from domain.cotizaciones.value_objects import HEADER_NOINDEX, META_NOINDEX
-from infrastructure.cli.indexacion import generar
+from src.domain.cotizaciones.value_objects import HEADER_NOINDEX, META_NOINDEX
+from src.infrastructure.cli.indexacion import generar
 
 RAIZ = Path(__file__).resolve().parents[2]
 ENV_GIT = {

@@ -8,8 +8,8 @@ from typing import Any
 from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
-from domain.cotizaciones.entities import Mensaje, Registro
-from domain.cotizaciones.value_objects import Cotizacion
+from src.domain.cotizaciones.entities import Mensaje, Registro
+from src.domain.cotizaciones.value_objects import Cotizacion
 
 RenderizadorPlantilla = Callable[[str, Mapping[str, Any]], str]
 

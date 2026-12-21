@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
 
-from domain.asistente.value_objects import sin_tildes
+from src.domain.asistente.value_objects import sin_tildes
 
 _PRECEDENCIA: Final[dict[str, int]] = {"OR": 1, "AND": 2, "NOT": 3}
 _OPERADORES: Final = frozenset(_PRECEDENCIA)

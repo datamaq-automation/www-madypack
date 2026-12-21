@@ -23,21 +23,21 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from adapters.costeo.gateways.parametros_yaml import (
+from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
+from src.adapters.costeo.gateways.parametros_yaml import (
     ParametrosInvalidos,
     ruta_desde_entorno,
 )
-from adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
-from adapters.cotizaciones.gateways.precios.precios_xubio import (
+from src.adapters.cotizaciones.gateways.precios.correspondencia import cargar_correspondencia
+from src.adapters.cotizaciones.gateways.precios.precios_xubio import (
     ClienteXubioHttpGateway,
     PreciosXubioGateway,
 )
-from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
-from domain.compartido.value_objects import Cantidad, Catalogo
-from domain.cotizaciones.ports import FuentePreciosGateway
-from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
-from infrastructure.settings.config import entorno_actual
+from src.adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
+from src.domain.compartido.value_objects import Cantidad, Catalogo
+from src.domain.cotizaciones.ports import FuentePreciosGateway
+from src.infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
+from src.infrastructure.settings.config import entorno_actual
 
 log = logging.getLogger("composicion")
 

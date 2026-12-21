@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from domain.asistente.value_objects import sin_tildes
+from src.domain.asistente.value_objects import sin_tildes
 
 INICIO = "<s>"
 FIN = "</s>"

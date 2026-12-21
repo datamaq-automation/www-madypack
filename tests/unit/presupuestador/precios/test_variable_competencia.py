@@ -5,9 +5,8 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
-from domain.precios.entities import BandaDeReferencia, Clave
-from domain.precios.value_objects import VariableCompetencia
+from src.domain.precios.entities import BandaDeReferencia, Clave
+from src.domain.precios.value_objects import VariableCompetencia
 
 CLAVE = Clave("12,5 x 8 x 19 cm", "Kraft marrón", 1000)
 FECHA = date(2026, 12, 1)

@@ -4,11 +4,10 @@
 from datetime import datetime, timedelta
 
 import pytest
-
-from adapters.cotizaciones.gateways.bandeja.memoria import BandejaMemoriaGateway
-from domain.cotizaciones.exceptions import ConflictoDeCuerpo
-from domain.cotizaciones.services import proximo_intento
-from domain.cotizaciones.value_objects import INTENTOS_MAXIMOS, Estado
+from src.adapters.cotizaciones.gateways.bandeja.memoria import BandejaMemoriaGateway
+from src.domain.cotizaciones.exceptions import ConflictoDeCuerpo
+from src.domain.cotizaciones.services import proximo_intento
+from src.domain.cotizaciones.value_objects import INTENTOS_MAXIMOS, Estado
 
 AHORA = datetime(2026, 11, 29, 12, 0)
 CUERPO = {"cliente": "ejemplo-1", "bolsas": 1000}  # ficticio

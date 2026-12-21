@@ -6,9 +6,8 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
-
-from domain.asistente.entities import Conversacion, Paso
-from domain.asistente.services.dialogo import (
+from src.domain.asistente.entities import Conversacion, Paso
+from src.domain.asistente.services.dialogo import (
     Lexico,
     clasificar,
     con_precio,
@@ -17,7 +16,8 @@ from domain.asistente.services.dialogo import (
     normalizar,
     responder,
 )
-from domain.asistente.value_objects import ESTADOS
+from src.domain.asistente.value_objects import ESTADOS
+
 from tests.unit.catalogo.vigente import CATALOGO, MEDIDAS, PAPELES
 
 LEXICO = Lexico(CATALOGO)

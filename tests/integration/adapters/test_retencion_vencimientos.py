@@ -8,8 +8,9 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from domain.cotizaciones.entities import Registro
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.domain.cotizaciones.entities import Registro
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+
 from tests.integration.adapters.test_sqlite import _registro
 
 

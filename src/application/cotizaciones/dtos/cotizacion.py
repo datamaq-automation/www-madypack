@@ -11,9 +11,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from domain.cotizaciones.entities import CanalEntrada, EstadoComercial
-from domain.cotizaciones.services import ModoCta
-from domain.cotizaciones.value_objects import DesgloseIva
+from src.domain.cotizaciones.entities import CanalEntrada, EstadoComercial
+from src.domain.cotizaciones.services import ModoCta
+from src.domain.cotizaciones.value_objects import DesgloseIva
 
 CANALES_ENTRADA: tuple[CanalEntrada, ...] = ("formulario", "correo", "asistente")
 ESTADOS_COMERCIALES: tuple[EstadoComercial, ...] = (

@@ -16,12 +16,11 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
-from adapters.costeo.gateways.parametros_combinacion_json import (
+from src.adapters.costeo.gateways.parametros_combinacion_json import (
     ParametrosDeCombinacionJsonGateway,
 )
-from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
-from domain.costeo.value_objects import GrupoDeCosto
+from src.adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
+from src.domain.costeo.value_objects import GrupoDeCosto
 
 VARIABLE_DE_RUTA = "PARAMETROS_COSTOS_RUTA"
 SECCIONES = frozenset(

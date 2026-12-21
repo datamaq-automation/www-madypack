@@ -5,19 +5,19 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 
-from application.asistente.dtos.conversacion import (
+from src.application.asistente.dtos.conversacion import (
     ResultadoCotizacionExterna as ResultadoCotizacionExterna,
 )
-from application.asistente.dtos.conversacion import (
+from src.application.asistente.dtos.conversacion import (
     ResultadoLead as ResultadoLead,
 )
-from application.asistente.dtos.conversacion import (
+from src.application.asistente.dtos.conversacion import (
     Turno,
 )
-from domain.asistente.entities import Conversacion, con_precio, contacto_recibido, resumen
-from domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
-from domain.asistente.value_objects import Slots
-from domain.compartido.ports import RelojGateway
+from src.domain.asistente.entities import Conversacion, con_precio, contacto_recibido, resumen
+from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
+from src.domain.asistente.value_objects import Slots
+from src.domain.compartido.ports import RelojGateway
 
 _CAMPOS_CONTACTO = (
     "nombre",

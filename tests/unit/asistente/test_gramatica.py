@@ -3,8 +3,9 @@
 
 from __future__ import annotations
 
-from domain.asistente.services.dialogo import Lexico, extraer, normalizar
-from domain.asistente.value_objects import Slots
+from src.domain.asistente.services.dialogo import Lexico, extraer, normalizar
+from src.domain.asistente.value_objects import Slots
+
 from tests.unit.catalogo.vigente import CATALOGO
 
 LEXICO = Lexico(CATALOGO)

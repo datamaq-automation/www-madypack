@@ -9,31 +9,31 @@ from datetime import timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Final
 
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     BASE_SEGUNDOS as BASE_SEGUNDOS,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     INTENTOS_MAXIMOS as INTENTOS_MAXIMOS,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     TOPE_SEGUNDOS as TOPE_SEGUNDOS,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     Cotizacion as Cotizacion,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     Entrada as Entrada,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     Estado as Estado,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     LineaBolsa as LineaBolsa,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     LineaPedido as LineaPedido,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     Seguimiento as Seguimiento,
 )
 

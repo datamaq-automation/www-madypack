@@ -6,11 +6,11 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-
-from application.cotizaciones.use_cases.registrar_cotizacion import (
+from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     RegistrarCotizacionUseCase,
 )
+
 from tests.unit.application.fakes import (
     CorreoEnMemoria,
     RelojFijo,

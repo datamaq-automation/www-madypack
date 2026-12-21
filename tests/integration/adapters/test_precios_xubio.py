@@ -9,15 +9,15 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-
-from adapters.cotizaciones.gateways.precios.correspondencia import CorrespondenciaGateway
-from adapters.cotizaciones.gateways.precios.precios_xubio import (
+from src.adapters.cotizaciones.gateways.precios.correspondencia import CorrespondenciaGateway
+from src.adapters.cotizaciones.gateways.precios.precios_xubio import (
     ClienteXubioHttpGateway,
     ErrorListaPrecios,
     PreciosXubioGateway,
 )
-from domain.compartido.value_objects import Cantidad
-from domain.cotizaciones.ports import FuentePreciosGateway
+from src.domain.compartido.value_objects import Cantidad
+from src.domain.cotizaciones.ports import FuentePreciosGateway
+
 from tests.unit.catalogo.vigente import CATALOGO
 
 A, B = list(CATALOGO.combinaciones())[:2]

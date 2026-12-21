@@ -4,8 +4,7 @@
 from decimal import Decimal
 
 import pytest
-
-from infrastructure.composicion.costo_sku import (
+from src.infrastructure.composicion.costo_sku import (
     CostosDeBolsa,
     ParametrosDeMargen,
     con_iva,
@@ -16,6 +15,7 @@ from infrastructure.composicion.costo_sku import (
     precio_neto,
     precios_por_sku,
 )
+
 from tests.unit.catalogo.vigente import CATALOGO
 
 PAPEL = "Kraft marrón"

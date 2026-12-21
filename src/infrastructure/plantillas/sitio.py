@@ -12,11 +12,10 @@ from typing import Any
 
 import yaml
 from markupsafe import Markup
-
-from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from domain.compartido.value_objects import Catalogo
-from infrastructure.plantillas.entorno import RAIZ_PLANTILLAS, renderizar
-from infrastructure.settings.config import RAIZ_REPO
+from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
+from src.domain.compartido.value_objects import Catalogo
+from src.infrastructure.plantillas.entorno import RAIZ_PLANTILLAS, renderizar
+from src.infrastructure.settings.config import RAIZ_REPO
 
 RAIZ_CONTENIDO = RAIZ_REPO / "data" / "sitio"
 RAIZ_PUBLIC = RAIZ_REPO / "public"

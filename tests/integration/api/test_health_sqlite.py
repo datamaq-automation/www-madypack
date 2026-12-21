@@ -9,11 +9,11 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from src.infrastructure.fastapi.app import crear_app
+from src.infrastructure.settings.config import Ajustes
+from src.infrastructure.sqlite.models.utiles import sqlite_disponible
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
-from infrastructure.fastapi.app import crear_app
-from infrastructure.settings.config import Ajustes
-from infrastructure.sqlite.models.utiles import sqlite_disponible
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.unit.application.fakes import RelojFijo
 
 
@@ -39,7 +39,7 @@ def test_health_responde_503_si_sqlite_falla_sin_exponer_detalles(
     tmp_path: Path, monkeypatch: Any
 ) -> None:
     repo = RepositorioSQLite(tmp_path / "datos" / "test.db")
-    monkeypatch.setattr("infrastructure.fastapi.app.sqlite_disponible", lambda _ruta: False)
+    monkeypatch.setattr("src.infrastructure.fastapi.app.sqlite_disponible", lambda _ruta: False)
     cliente = TestClient(crear_app(_ajustes(tmp_path), repositorio=repo, reloj=RelojFijo()))
     r = cliente.get("/api/health")
     assert r.status_code == 503
@@ -56,5 +56,5 @@ def test_sqlite_disponible_devuelve_false_si_hay_error(tmp_path: Path, monkeypat
     def _falla(*_args: object, **_kwargs: object) -> sqlite3.Connection:
         raise sqlite3.OperationalError("unable to open database file")
 
-    monkeypatch.setattr("infrastructure.sqlite.models.utiles.sqlite3.connect", _falla)
+    monkeypatch.setattr("src.infrastructure.sqlite.models.utiles.sqlite3.connect", _falla)
     assert sqlite_disponible(ruta) is False

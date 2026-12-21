@@ -12,8 +12,8 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any, Literal
 
-from domain.compartido.value_objects import Cantidad, Catalogo, Combinacion
-from domain.cotizaciones.exceptions import ConflictoDeCuerpo
+from src.domain.compartido.value_objects import Cantidad, Catalogo, Combinacion
+from src.domain.cotizaciones.exceptions import ConflictoDeCuerpo
 
 BASE_SEGUNDOS = 60
 

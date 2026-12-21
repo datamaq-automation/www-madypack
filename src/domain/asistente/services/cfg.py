@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Final
 
-from domain.asistente.value_objects import sin_tildes
+from src.domain.asistente.value_objects import sin_tildes
 
 
 @dataclass(frozen=True, slots=True)

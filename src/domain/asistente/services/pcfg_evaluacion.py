@@ -8,7 +8,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from domain.asistente.services.cfg import (
+from src.domain.asistente.services.cfg import (
     GramaticaCFG,
     NodoSintactico,
     ProduccionCFG,

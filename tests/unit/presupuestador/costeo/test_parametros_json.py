@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from src.adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
+from src.domain.compartido.value_objects import FormatoBolsa
+from src.domain.costeo.services import Costeador
 
-from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
-from domain.compartido.value_objects import FormatoBolsa
-from domain.costeo.services import Costeador
 from tests.unit.catalogo.vigente import LIMITES
 
 EJEMPLO = Path(__file__).parents[4] / "docs" / "referencia" / "costeo-parametros-ejemplo.json"

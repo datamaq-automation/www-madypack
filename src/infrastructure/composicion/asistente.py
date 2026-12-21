@@ -10,42 +10,45 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Request
-
-from adapters.asistente.controllers.estados_bot import (
+from src.adapters.asistente.controllers.estados_bot import (
     EstadoCompartidoBotController,
     EstadosBotSobreAlmacenController,
 )
-from adapters.asistente.controllers.metricas import ContadoresController
-from adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
-from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
-from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
-from application.asistente.use_cases.conversar import Conversar
-from application.asistente.use_cases.registrar_lead import (
+from src.adapters.asistente.controllers.metricas import ContadoresController
+from src.adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
+from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+from src.adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
+from src.application.asistente.use_cases.conversar import Conversar
+from src.application.asistente.use_cases.registrar_lead import (
     RegistradorCotizacion,
     RegistrarLeadAsistenteUseCase,
     ResultadoCotizacionExterna,
 )
-from application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE, WHATSAPP_NUMERO
-from application.cotizaciones.use_cases.registrar_cotizacion import (
+from src.application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE, WHATSAPP_NUMERO
+from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     VENTANA_LIMITE,
     Entrada,
     RegistrarCotizacionUseCase,
 )
-from domain.asistente.ports import CanalChatwoot, EstadoChatwoot
-from domain.asistente.services.hmm import ClasificadorHMM
-from domain.compartido.ports import RelojGateway
-from domain.compartido.value_objects import Catalogo
-from domain.cotizaciones.entities import Registro
-from domain.cotizaciones.ports import CotizacionesRepository, FuentePreciosGateway, TurnstileGateway
-from domain.cotizaciones.services import clave_de_limite, sumar_meses
-from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
-from infrastructure.fastapi.dependencies.cotizador_asistente import CotizadorConFuentePrecios
-from infrastructure.fastapi.dependencies.ip_cliente import IpConfig, ip_del_cliente
-from infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp
-from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
-from infrastructure.settings.config import Ajustes
-from infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
-from infrastructure.sqlite.repositories.chatwoot import (
+from src.domain.asistente.ports import CanalChatwoot, EstadoChatwoot
+from src.domain.asistente.services.hmm import ClasificadorHMM
+from src.domain.compartido.ports import RelojGateway
+from src.domain.compartido.value_objects import Catalogo
+from src.domain.cotizaciones.entities import Registro
+from src.domain.cotizaciones.ports import (
+    CotizacionesRepository,
+    FuentePreciosGateway,
+    TurnstileGateway,
+)
+from src.domain.cotizaciones.services import clave_de_limite, sumar_meses
+from src.domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
+from src.infrastructure.fastapi.dependencies.cotizador_asistente import CotizadorConFuentePrecios
+from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig, ip_del_cliente
+from src.infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp
+from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
+from src.infrastructure.settings.config import Ajustes
+from src.infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
+from src.infrastructure.sqlite.repositories.chatwoot import (
     AlmacenEstadosBotSQLite,
     ContadoresSQLite,
     EstadoChatwootSQLite,

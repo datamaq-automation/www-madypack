@@ -12,14 +12,14 @@ import json
 import urllib.request
 from pathlib import Path
 
-from adapters.asistente.controllers.estados_bot import (
+from src.adapters.asistente.controllers.estados_bot import (
     EstadoBotController,
     EstadosBotSobreAlmacenController,
 )
-from adapters.asistente.controllers.metricas import ContadoresController
-from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
-from domain.asistente.ports import MensajeOperador
-from infrastructure.sqlite.repositories.chatwoot import (
+from src.adapters.asistente.controllers.metricas import ContadoresController
+from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+from src.domain.asistente.ports import MensajeOperador
+from src.infrastructure.sqlite.repositories.chatwoot import (
     AlmacenEstadosBotSQLite,
     ContadoresSQLite,
     EstadoChatwootSQLite,

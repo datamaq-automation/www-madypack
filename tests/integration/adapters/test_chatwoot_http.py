@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import urllib.request
 
-from adapters.asistente.gateways.chatwoot_http import (
+from src.adapters.asistente.gateways.chatwoot_http import (
     USER_AGENT,
     ChatwootHttpGateway,
     verificar_token_webhook,

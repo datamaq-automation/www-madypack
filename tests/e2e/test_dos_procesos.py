@@ -77,7 +77,7 @@ def entorno(tmp_path: Path) -> Iterator[dict[str, object]]:
         **os.environ,
         # Aislamiento: la app no lee backend/.env; con una ruta inexistente solo usa variables.
         "MADY_ARCHIVO_ENV": str(tmp_path / "no-existe.env"),
-        "PYTHONPATH": str(BACKEND / "src"),
+        "PYTHONPATH": str(BACKEND),
         "ENTORNO": "prod",
         "SECRETO_IP": SECRETO,
         "SERVIR_FRONTEND": "false",
@@ -103,7 +103,7 @@ def entorno(tmp_path: Path) -> Iterator[dict[str, object]]:
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "infrastructure.fastapi.app:crear_app_desde_entorno",
+                "src.infrastructure.fastapi.app:crear_app_desde_entorno",
                 "--factory",
                 "--host",
                 "127.0.0.1",

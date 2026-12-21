@@ -13,8 +13,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from domain.costeo.ports import ValoresRepository
-from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
+from src.domain.costeo.ports import ValoresRepository
+from src.domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
 
 
 def _ruta_a_json(ruta: Ruta) -> str:

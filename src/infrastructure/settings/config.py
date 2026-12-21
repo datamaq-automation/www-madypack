@@ -13,8 +13,7 @@ from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-from domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
+from src.domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
 
 # src/infrastructure/settings/config.py -> raíz del repo
 RAIZ_REPO = Path(__file__).resolve().parents[3]
@@ -114,7 +113,7 @@ class Ajustes(BaseSettings):
     @field_validator("proxies_confiables")
     @classmethod
     def _proxies_validos(cls, valor: str) -> str:
-        from infrastructure.fastapi.dependencies.ip_cliente import parsear_redes
+        from src.infrastructure.fastapi.dependencies.ip_cliente import parsear_redes
 
         try:
             parsear_redes(valor)

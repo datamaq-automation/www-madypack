@@ -9,10 +9,9 @@ from typing import Any
 
 import pytest
 import yaml
-
-from adapters.catalogo.gateways.yaml_catalogo import RUTA_POR_DEFECTO, YamlCatalogoGateway
-from domain.compartido.ports import CatalogoGateway
-from domain.compartido.value_objects import Catalogo, LimitesMaquina
+from src.adapters.catalogo.gateways.yaml_catalogo import RUTA_POR_DEFECTO, YamlCatalogoGateway
+from src.domain.compartido.ports import CatalogoGateway
+from src.domain.compartido.value_objects import Catalogo, LimitesMaquina
 
 
 def _con(tmp_path: Path, cambios: dict[str, Any], limites: dict[str, Any] | None = None) -> Path:

@@ -10,10 +10,9 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
-from domain.costeo.ports import CapacidadNormalRepository
-from domain.costeo.services import VIGENTE, CapacidadPotencial, PromedioMovil, version_potencial
-from domain.costeo.value_objects import CapacidadNormal, ProduccionMensual
+from src.domain.costeo.ports import CapacidadNormalRepository
+from src.domain.costeo.services import VIGENTE, CapacidadPotencial, PromedioMovil, version_potencial
+from src.domain.costeo.value_objects import CapacidadNormal, ProduccionMensual
 
 HOY = date(2026, 11, 29)
 VELOCIDAD = Decimal(7)  # bolsas por minuto, ficticio

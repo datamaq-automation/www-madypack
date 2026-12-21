@@ -4,8 +4,7 @@
 from decimal import Decimal
 
 import pytest
-
-from domain.costeo.services import costo_de_variante
+from src.domain.costeo.services import costo_de_variante
 
 MANIJAS = Decimal("3")
 IMPRESION = Decimal("5")

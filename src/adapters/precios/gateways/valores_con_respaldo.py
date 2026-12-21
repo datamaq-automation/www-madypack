@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from domain.precios.ports import FuenteDeValores
+from src.domain.precios.ports import FuenteDeValores
 
 
 class ConRespaldoGateway:

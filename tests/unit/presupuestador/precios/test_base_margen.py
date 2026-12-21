@@ -11,11 +11,11 @@ from typing import Any
 
 import pytest
 import yaml
+from src.adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
+from src.application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
+from src.domain.compartido.value_objects import Cantidad, Combinacion
+from src.infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 
-from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
-from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.compartido.value_objects import Cantidad, Combinacion
-from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
 from tests.unit.catalogo.vigente import CATALOGO
 from tests.unit.presupuestador.costeo.test_costo_de_combinacion import DATOS
 

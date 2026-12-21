@@ -12,9 +12,8 @@ from typing import Any
 
 import pytest
 import yaml
-
-from infrastructure.plantillas import sitio
-from infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.plantillas import sitio
+from src.infrastructure.settings.config import RAIZ_REPO
 
 DATOS_REALES = RAIZ_REPO / "data" / "sitio"
 

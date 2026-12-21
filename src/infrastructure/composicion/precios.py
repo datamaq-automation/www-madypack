@@ -6,7 +6,7 @@ PRECIOS_CONSTRUCTOR=infrastructure.composicion.precios:construir
 
 from __future__ import annotations
 
-from infrastructure.composicion.fuentes_precios import Fuente, elegir
+from src.infrastructure.composicion.fuentes_precios import Fuente, elegir
 
 
 def construir() -> Fuente:

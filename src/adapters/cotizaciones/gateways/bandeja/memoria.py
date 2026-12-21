@@ -6,8 +6,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from domain.cotizaciones.services import a_enviar, confirmar, encolar, registrar_fallo
-from domain.cotizaciones.value_objects import Entrada
+from src.domain.cotizaciones.services import a_enviar, confirmar, encolar, registrar_fallo
+from src.domain.cotizaciones.value_objects import Entrada
 
 
 class BandejaMemoriaGateway:

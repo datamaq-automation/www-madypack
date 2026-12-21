@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import logging
 
-from application.cotizaciones.use_cases.envio_mails import INTENTOS_MAIL
-from application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
-from domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.application.cotizaciones.use_cases.envio_mails import INTENTOS_MAIL
+from src.application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
+from src.domain.cotizaciones.exceptions import ErrorDeEnvio
+
 from tests.unit.application.fakes import RelojFijo, RepositorioEnMemoria, hash_ip_de_prueba
 from tests.unit.application.test_registrar import _entrada, _politica
 from tests.unit.catalogo.vigente import CATALOGO

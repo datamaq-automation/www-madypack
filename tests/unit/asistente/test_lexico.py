@@ -6,9 +6,9 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from src.domain.asistente.services.dialogo import Lexico, distancia, normalizar
+from src.domain.asistente.value_objects import CATEGORIAS, MedidaEscrita, Termino, formas, negados
 
-from domain.asistente.services.dialogo import Lexico, distancia, normalizar
-from domain.asistente.value_objects import CATEGORIAS, MedidaEscrita, Termino, formas, negados
 from tests.unit.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 LEXICO = Lexico(CATALOGO)

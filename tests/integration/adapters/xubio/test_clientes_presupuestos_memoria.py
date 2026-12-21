@@ -4,13 +4,12 @@
 from decimal import Decimal
 
 import pytest
-
-from adapters.cotizaciones.gateways.xubio.clientes_presupuestos_memoria import (
+from src.adapters.cotizaciones.gateways.xubio.clientes_presupuestos_memoria import (
     ClientesMemoriaGateway,
     ConflictoDePresupuesto,
     PresupuestosMemoriaGateway,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     Cliente,
     LineaDePresupuesto,
     Presupuesto,

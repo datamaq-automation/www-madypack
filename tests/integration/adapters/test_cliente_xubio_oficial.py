@@ -10,12 +10,11 @@ import json
 from typing import Any
 
 import pytest
-
-from adapters.cotizaciones.gateways.precios.cliente_xubio_oficial import (
+from src.adapters.cotizaciones.gateways.precios.cliente_xubio_oficial import (
     ClienteXubioOficialGateway,
     traducir_lista_precio_bean,
 )
-from adapters.cotizaciones.gateways.precios.precios_xubio import ErrorListaPrecios
+from src.adapters.cotizaciones.gateways.precios.precios_xubio import ErrorListaPrecios
 
 TOKEN = "token-ficticio-no-real"
 BEAN = {

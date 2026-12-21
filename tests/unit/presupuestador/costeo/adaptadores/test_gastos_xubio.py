@@ -6,9 +6,8 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-
-from adapters.costeo.gateways.gastos_xubio import AsientoInvalido, traducir_asiento
-from domain.costeo.value_objects import CentroDeCosto, RenglonDeGasto
+from src.adapters.costeo.gateways.gastos_xubio import AsientoInvalido, traducir_asiento
+from src.domain.costeo.value_objects import CentroDeCosto, RenglonDeGasto
 
 FIXTURE = {
     "externalId": "sint-001",

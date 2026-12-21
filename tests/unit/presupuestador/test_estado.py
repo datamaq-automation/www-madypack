@@ -2,9 +2,8 @@
 """Ciclo de vida del presupuesto: transiciones permitidas y códigos de Xubio."""
 
 import pytest
-
-from domain.presupuestos.exceptions import TransicionInvalida
-from domain.presupuestos.value_objects import EstadoPresupuesto as E
+from src.domain.presupuestos.exceptions import TransicionInvalida
+from src.domain.presupuestos.value_objects import EstadoPresupuesto as E
 
 PERMITIDAS = [
     (E.PENDIENTE, E.APROBADO),

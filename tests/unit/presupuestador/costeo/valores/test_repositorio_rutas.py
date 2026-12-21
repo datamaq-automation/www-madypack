@@ -5,10 +5,9 @@ from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
-
-from domain.costeo.ports import ValoresRepository
-from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
-from infrastructure.mysql.repositories.repositorio_rutas import RepositorioDeRutas
+from src.domain.costeo.ports import ValoresRepository
+from src.domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
+from src.infrastructure.mysql.repositories.repositorio_rutas import RepositorioDeRutas
 
 AHORA = datetime(2026, 11, 29, 12)
 CORTADO = Etapa("cortado", TipoEtapa.EXTERNA, "tercerizacion", "bolsas_lisas")

@@ -2,8 +2,7 @@
 """Pruebas unitarias del enum ModoCta y su traducción desde ES_WHATSAPP."""
 
 import pytest
-
-from domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
+from src.domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
 
 
 def test_valores_de_modo_cta() -> None:

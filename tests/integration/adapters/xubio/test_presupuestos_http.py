@@ -9,9 +9,8 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-
-from adapters.cotizaciones.gateways.xubio.clientes_http import _ClienteLeido
-from adapters.cotizaciones.gateways.xubio.presupuestos_http import (
+from src.adapters.cotizaciones.gateways.xubio.clientes_http import _ClienteLeido
+from src.adapters.cotizaciones.gateways.xubio.presupuestos_http import (
     ErrorPresupuestosXubio,
     MaestroFaltanteError,
     PresupuestosXubioHttpGateway,

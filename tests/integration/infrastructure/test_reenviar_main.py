@@ -6,9 +6,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import src.infrastructure.cli.reenviar_pendientes as cli
+from src.infrastructure.settings.config import Ajustes
 
-import infrastructure.cli.reenviar_pendientes as cli
-from infrastructure.settings.config import Ajustes
 from tests.integration.infrastructure.test_reenviar_cli import _ajustes, _pendiente, _smtp
 
 

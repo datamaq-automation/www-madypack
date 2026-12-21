@@ -26,9 +26,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from infrastructure.cli.reloj import RelojSistema
-from infrastructure.cli.respaldar_base import DESTINO_POR_DEFECTO
-from infrastructure.settings.config import cargar_ajustes
+from src.infrastructure.cli.reloj import RelojSistema
+from src.infrastructure.cli.respaldar_base import DESTINO_POR_DEFECTO
+from src.infrastructure.settings.config import cargar_ajustes
 
 _TABLA_CONSTANCIA = (
     "CREATE TABLE IF NOT EXISTS supresiones ("

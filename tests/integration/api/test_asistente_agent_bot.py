@@ -12,14 +12,14 @@ from decimal import Decimal
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
+from src.adapters.asistente.gateways.faq_yaml import cargar_textos
+from src.application.asistente.use_cases.conversar import Conversar
+from src.domain.asistente.entities import Conversacion
+from src.domain.asistente.value_objects import Slots
+from src.infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
+from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 
-from adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
-from adapters.asistente.gateways.faq_yaml import cargar_textos
-from application.asistente.use_cases.conversar import Conversar
-from domain.asistente.entities import Conversacion
-from domain.asistente.value_objects import Slots
-from infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
-from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from tests.unit.catalogo.vigente import CATALOGO
 
 SECRETO = "secreto-del-agent-bot-de-prueba"

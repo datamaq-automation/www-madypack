@@ -7,16 +7,16 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-
-from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
-from adapters.costeo.gateways.parametros_yaml import (
+from src.adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
+from src.adapters.costeo.gateways.parametros_yaml import (
     CLAVES_GASTOS_FIJOS,
     cargar_gastos_fijos,
 )
-from domain.costeo.value_objects import GrupoDeCosto
-from infrastructure.mysql.repositories.repositorio_valores_memoria import (
+from src.domain.costeo.value_objects import GrupoDeCosto
+from src.infrastructure.mysql.repositories.repositorio_valores_memoria import (
     RepositorioDeValoresEnMemoria,
 )
+
 from tests.unit.presupuestador.costeo.test_costo_de_combinacion import DATOS
 
 GASTOS_FIJOS_VALIDOS: dict[str, Any] = {

@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import pytest
+from src.domain.cotizaciones.exceptions import ErroresDeValidacion
+from src.domain.cotizaciones.services import validar_cotizacion
+from src.domain.cotizaciones.value_objects import LineaBolsa
 
-from domain.cotizaciones.exceptions import ErroresDeValidacion
-from domain.cotizaciones.services import validar_cotizacion
-from domain.cotizaciones.value_objects import LineaBolsa
 from tests.unit.catalogo.vigente import CATALOGO, MEDIDAS
 
 BASE: dict[str, str] = {

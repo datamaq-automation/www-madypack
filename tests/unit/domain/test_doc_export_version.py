@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from domain.cotizaciones.value_objects import VERSION_ESQUEMA
+from src.domain.cotizaciones.value_objects import VERSION_ESQUEMA
 
 DOC = Path(__file__).resolve().parents[3] / "docs" / "referencia" / "export-cotizaciones.md"
 

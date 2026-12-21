@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from src.domain.cotizaciones.value_objects import RUTAS_PUBLICAS
+from src.infrastructure.cli.indexacion import generar, leer_indexable, main
+from src.infrastructure.fastapi.app import crear_app
+from src.infrastructure.settings.config import RAIZ_REPO, Ajustes
 
-from domain.cotizaciones.value_objects import RUTAS_PUBLICAS
-from infrastructure.cli.indexacion import generar, leer_indexable, main
-from infrastructure.fastapi.app import crear_app
-from infrastructure.settings.config import RAIZ_REPO, Ajustes
 from tests.unit.application.fakes import RelojFijo
 
 

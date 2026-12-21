@@ -7,13 +7,13 @@ from typing import Any
 
 import pytest
 import yaml
-
-from adapters.costeo.gateways.parametros_yaml import (
+from src.adapters.costeo.gateways.parametros_yaml import (
     ParametrosInvalidos,
     cargar_costeo,
     leer_parametros,
     ruta_desde_entorno,
 )
+
 from tests.unit.catalogo.vigente import PAPELES
 
 from .test_costo_de_combinacion import DATOS

@@ -11,17 +11,17 @@ from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
 
-from adapters.costeo.gateways.parametros_yaml import (
+from src.adapters.costeo.gateways.parametros_yaml import (
     cargar_costeo,
     leer_parametros,
     ruta_desde_entorno,
 )
-from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
-from application.costeo.use_cases.costo_de_combinacion import CostoDeCombinacion
-from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.compartido.value_objects import Catalogo
-from domain.costeo.services import Costeador
-from infrastructure.settings.config import entorno_actual
+from src.adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
+from src.application.costeo.use_cases.costo_de_combinacion import CostoDeCombinacion
+from src.application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
+from src.domain.compartido.value_objects import Catalogo
+from src.domain.costeo.services import Costeador
+from src.infrastructure.settings.config import entorno_actual
 
 ORIGEN_VERSION = "costo-mas-margen"
 

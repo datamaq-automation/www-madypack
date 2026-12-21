@@ -6,29 +6,29 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     CON_LOGO as CON_LOGO,
 )
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     CON_MANIJA as CON_MANIJA,
 )
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     RUTAS_CON_CORTE_E1 as RUTAS_CON_CORTE_E1,
 )
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     UNIDAD_CORTE_E1 as UNIDAD_CORTE_E1,
 )
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     costo_corte_e1 as costo_corte_e1,
 )
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     costo_de_bolsa_por_ruta as costo_de_bolsa_por_ruta,
 )
-from application.costeo.mappers.combinacion import (
+from src.application.costeo.mappers.combinacion import (
     nombre_ruta_por_defecto as nombre_ruta_por_defecto,
 )
-from domain.compartido.value_objects import Combinacion
-from domain.costeo.ports import RepositorioDeRutasLectura as RepositorioDeRutasLectura
+from src.domain.compartido.value_objects import Combinacion
+from src.domain.costeo.ports import RepositorioDeRutasLectura as RepositorioDeRutasLectura
 
 
 class CalcularCostoRutaUseCase:

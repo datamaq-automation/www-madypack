@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from typing import Any, Final
 
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     _NO,
     _PREGUNTAS_FRECUENTES,
     _SI,
@@ -20,7 +20,7 @@ from domain.asistente.value_objects import (
     TextoNormalizado,
     opciones,
 )
-from domain.compartido.value_objects import Catalogo
+from src.domain.compartido.value_objects import Catalogo
 
 
 @dataclass(frozen=True, slots=True)

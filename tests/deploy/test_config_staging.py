@@ -6,8 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from pydantic.fields import FieldInfo
-
-from infrastructure.settings.config import Ajustes
+from src.infrastructure.settings.config import Ajustes
 
 DEPLOY = Path(__file__).resolve().parents[2] / "deploy"
 # Variables de Ajustes que no se fijan en el entorno de staging (tienen valor por defecto o las

@@ -3,7 +3,7 @@
 
 from decimal import Decimal
 
-from domain.precios.entities import (
+from src.domain.precios.entities import (
     margen_de_contribucion,
     margen_de_ganancia,
 )

@@ -17,7 +17,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from domain.costeo.value_objects import CentroDeCosto, RenglonDeGasto
+from src.domain.costeo.value_objects import CentroDeCosto, RenglonDeGasto
 
 
 class ErrorGastosXubio(RuntimeError):

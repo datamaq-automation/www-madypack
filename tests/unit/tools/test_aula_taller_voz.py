@@ -7,11 +7,10 @@ import json
 from pathlib import Path
 
 import pytest
+from src.adapters.asistente.gateways.audio_wav import guardar_wav
+from src.domain.asistente.services.hmm import ClasificadorHMM
+from src.domain.asistente.services.sintesis import sintetizar_vocal
 from tools import aula_taller
-
-from adapters.asistente.gateways.audio_wav import guardar_wav
-from domain.asistente.services.hmm import ClasificadorHMM
-from domain.asistente.services.sintesis import sintetizar_vocal
 
 
 def test_reconocer_compara_dtw_y_hmm_sobre_lote_wav(

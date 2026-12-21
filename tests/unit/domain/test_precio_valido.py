@@ -6,8 +6,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
-
-from domain.precios.services import precio_de_centavos, precio_valido
+from src.domain.precios.services import precio_de_centavos, precio_valido
 
 
 @pytest.mark.parametrize("precio", ["0", "-0.01", "-5", "NaN", "sNaN", "Infinity", "1.005"])

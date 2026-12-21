@@ -7,63 +7,63 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-from domain.compartido.services import ancho_de_bobina_cm, cutoff_cm, motivos_de_rechazo
-from domain.compartido.value_objects import FormatoBolsa, LimitesMaquina
-from domain.costeo.entities import (
+from src.domain.compartido.services import ancho_de_bobina_cm, cutoff_cm, motivos_de_rechazo
+from src.domain.compartido.value_objects import FormatoBolsa, LimitesMaquina
+from src.domain.costeo.entities import (
     COMPLETO_INTEGRAL as COMPLETO_INTEGRAL,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     COMPLETO_NORMALIZADO_INTEGRAL as COMPLETO_NORMALIZADO_INTEGRAL,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     COMPLETO_POR_ABSORCION as COMPLETO_POR_ABSORCION,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     SISTEMA_VIGENTE as SISTEMA_VIGENTE,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     VARIABLE_RESULTANTE as VARIABLE_RESULTANTE,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     VIGENTE as VIGENTE,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     CapacidadPotencial as CapacidadPotencial,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     PromedioMovil as PromedioMovil,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     _Sistema as _Sistema,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     cerrar_vigente as cerrar_vigente,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     elementos_del_alcance as elementos_del_alcance,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     total_del_alcance as total_del_alcance,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     validar_cambio as validar_cambio,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     version_capacidad as version_capacidad,
 )
-from domain.costeo.entities import (
+from src.domain.costeo.entities import (
     version_potencial as version_potencial,
 )
-from domain.costeo.exceptions import (
+from src.domain.costeo.exceptions import (
     CuentaSinMapear,
 )
-from domain.costeo.ports import (
+from src.domain.costeo.ports import (
     ParametrosCosteadorRepository,
     ParametrosCosteoRepository,
     ParametrosManoObraRepository,
     ParametrosPegamentoRepository,
 )
-from domain.costeo.value_objects import (
+from src.domain.costeo.value_objects import (
     _CM2_POR_M2,
     _G_POR_KG,
     CENTAVO,

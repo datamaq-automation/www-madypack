@@ -6,8 +6,8 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 
-from domain.cotizaciones.services import vencimientos
-from infrastructure.sqlite.models.utiles import (
+from src.domain.cotizaciones.services import vencimientos
+from src.infrastructure.sqlite.models.utiles import (
     _iso_fijo,
 )
 

@@ -10,10 +10,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from src.infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tools import informe_evidencia as ie
 
-from infrastructure.settings.config import RAIZ_REPO
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 from tests.integration.adapters.test_sqlite import _registro
 
 AHORA = datetime(2026, 11, 28, 12, 0, tzinfo=UTC)

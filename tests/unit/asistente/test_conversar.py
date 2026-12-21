@@ -7,10 +7,10 @@ from datetime import datetime
 from decimal import Decimal
 
 import pytest
+from src.application.asistente.use_cases.conversar import Conversar
+from src.domain.asistente.entities import Conversacion
+from src.domain.asistente.value_objects import Slots
 
-from application.asistente.use_cases.conversar import Conversar
-from domain.asistente.entities import Conversacion
-from domain.asistente.value_objects import Slots
 from tests.unit.application.fakes import RelojFijo
 from tests.unit.catalogo.vigente import CATALOGO
 

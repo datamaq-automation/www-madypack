@@ -8,8 +8,8 @@ from typing import Any, Literal
 
 import pytest
 from fastapi.testclient import TestClient
+from src.application.asistente.use_cases.conversar import MAXIMO_MENSAJES
 
-from application.asistente.use_cases.conversar import MAXIMO_MENSAJES
 from tests.integration.api.test_rutas import _ajustes, _cliente
 from tests.unit.catalogo.vigente import CATALOGO
 
@@ -136,7 +136,7 @@ class _Turnstile:
 def test_turnstile_al_crear_la_conversacion(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, veredicto: Any, codigo: int
 ) -> None:
-    from infrastructure.fastapi import app as modulo_app
+    from src.infrastructure.fastapi import app as modulo_app
 
     monkeypatch.setattr(modulo_app, "construir_verificador", lambda _a: _Turnstile(veredicto))
     cliente = _con_asistente(tmp_path)
@@ -145,9 +145,9 @@ def test_turnstile_al_crear_la_conversacion(
 
 def test_el_texto_sale_de_textos_yaml_con_el_dato() -> None:
     from fastapi import FastAPI
+    from src.application.asistente.use_cases.conversar import Conversar
+    from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 
-    from application.asistente.use_cases.conversar import Conversar
-    from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
     from tests.unit.application.fakes import RelojFijo
     from tests.unit.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
 

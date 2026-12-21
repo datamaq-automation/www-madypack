@@ -11,7 +11,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from adapters.asistente.controllers.metricas import ContadoresController
+from src.adapters.asistente.controllers.metricas import ContadoresController
 
 log = logging.getLogger("asistente.agent_bot")
 

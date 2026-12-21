@@ -6,10 +6,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
-from infrastructure.composicion.asistente import _construir_chatwoot
-from infrastructure.settings.config import Ajustes
-from infrastructure.settings.logger import FiltroPollingAsistente
+from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+from src.infrastructure.composicion.asistente import _construir_chatwoot
+from src.infrastructure.settings.config import Ajustes
+from src.infrastructure.settings.logger import FiltroPollingAsistente
 
 
 def _ajustes(tmp_path: Path, **extra: Any) -> Ajustes:

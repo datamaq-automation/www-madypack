@@ -5,18 +5,18 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-
-from adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
-from adapters.costeo.gateways.parametros_yaml import cargar_tarifa_corte_e1
-from application.costeo.use_cases.ruta_de_combinacion import (
+from src.adapters.costeo.gateways.parametros_json import ParametrosJsonGateway
+from src.adapters.costeo.gateways.parametros_yaml import cargar_tarifa_corte_e1
+from src.application.costeo.use_cases.ruta_de_combinacion import (
     RUTAS_CON_CORTE_E1,
     UNIDAD_CORTE_E1,
     costo_corte_e1,
     costo_de_bolsa_por_ruta,
 )
-from domain.compartido.value_objects import FormatoBolsa
-from domain.costeo.services import costo_de_ruta
-from domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
+from src.domain.compartido.value_objects import FormatoBolsa
+from src.domain.costeo.services import costo_de_ruta
+from src.domain.costeo.value_objects import Etapa, Ruta, TipoEtapa
+
 from tests.unit.catalogo.vigente import CATALOGO, LIMITES, LOGOS, MANIJAS, MEDIDAS, PAPELES
 from tests.unit.presupuestador.costeo.test_costo_de_combinacion import DATOS
 

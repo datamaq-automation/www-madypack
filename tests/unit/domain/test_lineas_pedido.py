@@ -2,9 +2,9 @@
 """Cotizacion.lineas_pedido: las bolsas como líneas del catálogo."""
 
 import pytest
+from src.domain.compartido.value_objects import Cantidad
+from src.domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 
-from domain.compartido.value_objects import Cantidad
-from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 from tests.unit.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 

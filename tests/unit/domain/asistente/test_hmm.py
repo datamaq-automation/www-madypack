@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.asistente.services.hmm import (
+from src.domain.asistente.services.hmm import (
     ClasificadorHMM,
     EstadoGaussiano,
     ModeloHMM,

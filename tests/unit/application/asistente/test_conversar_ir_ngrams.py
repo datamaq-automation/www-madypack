@@ -5,14 +5,13 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from src.application.asistente.use_cases.conversar import Conversar
+from src.domain.asistente.services.ir_grafos import GrafoConocimiento, pagerank
+from src.domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
+from src.domain.asistente.services.ngrams import ClasificadorNGrams
 from tests.unit.application.fakes import RelojFijo
 from tests.unit.asistente.test_conversar import CotizadorFijo, RepoEnMemoria
 from tests.unit.catalogo.vigente import CATALOGO
-
-from application.asistente.use_cases.conversar import Conversar
-from domain.asistente.services.ir_grafos import GrafoConocimiento, pagerank
-from domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
-from domain.asistente.services.ngrams import ClasificadorNGrams
 
 
 def test_clasificador_ngrams_respalda_cuando_reglas_dan_otro() -> None:

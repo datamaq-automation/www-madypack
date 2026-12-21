@@ -4,7 +4,7 @@
 import json
 from typing import Any
 
-from adapters.precios.gateways.stock_xubio import StockXubioGateway
+from src.adapters.precios.gateways.stock_xubio import StockXubioGateway
 
 
 class _Respuesta:

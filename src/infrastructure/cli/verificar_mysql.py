@@ -18,18 +18,18 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-import adapters.costeo as adaptadores
-from adapters.costeo.gateways.config_mysql import (
+import src.adapters.costeo as adaptadores
+from src.adapters.costeo.gateways.config_mysql import (
     ConfiguracionMysqlInvalida,
     conectar,
     desde_entorno,
 )
-from infrastructure.mysql.repositories.migraciones import aplicar_migraciones
-from infrastructure.mysql.repositories.repositorio_valores_sql import (
+from src.infrastructure.mysql.repositories.migraciones import aplicar_migraciones
+from src.infrastructure.mysql.repositories.repositorio_valores_sql import (
     TABLA,
     RepositorioDeValoresSQL,
 )
-from infrastructure.settings.config import entorno_actual
+from src.infrastructure.settings.config import entorno_actual
 
 PREFIJO = "test-integracion/"
 CARPETA_MIGRACIONES = Path(adaptadores.__file__).parent / "migraciones_sql"

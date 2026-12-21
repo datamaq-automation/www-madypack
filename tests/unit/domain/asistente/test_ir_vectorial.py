@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 import pytest
-
-from domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
+from src.domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
 
 
 def _corpus() -> list[DocumentoVectorial]:

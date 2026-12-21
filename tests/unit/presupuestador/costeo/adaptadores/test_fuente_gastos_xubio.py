@@ -10,15 +10,14 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-
-from adapters.costeo.gateways.gastos_xubio import (
+from src.adapters.costeo.gateways.gastos_xubio import (
     AsientoInvalido,
     ClienteAsientosXubioGateway,
     ErrorGastosXubio,
     FuenteDeGastosXubioGateway,
     _meses,
 )
-from domain.costeo.value_objects import CentroDeCosto
+from src.domain.costeo.value_objects import CentroDeCosto
 
 CENTROS = {"PROD": CentroDeCosto.PRODUCCION}
 

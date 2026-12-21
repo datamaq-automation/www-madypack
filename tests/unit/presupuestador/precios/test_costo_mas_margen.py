@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 import yaml
+from src.adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
+from src.application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
+from src.domain.compartido.value_objects import Cantidad, Combinacion
+from src.domain.precios.services import precio_con_margen
 
-from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
-from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.compartido.value_objects import Cantidad, Combinacion
-from domain.precios.services import precio_con_margen
 from tests.unit.catalogo.vigente import CATALOGO
 
 from ..costeo.test_costo_de_combinacion import DATOS

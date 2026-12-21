@@ -33,7 +33,8 @@ def test_la_unidad_corre_el_export_con_la_cuenta_madypack_y_el_dia_anterior() ->
     assert servicio["User"] == ["madypack"]
     assert servicio["Group"] == ["madypack"]
     assert servicio["ExecStart"] == [
-        "/opt/apache/madypack/venv/bin/python -m infrastructure.cli.exportar_cotizaciones --ayer"
+        "/opt/apache/madypack/venv/bin/python "
+        "-m src.infrastructure.cli.exportar_cotizaciones --ayer"
     ]
     # Mismo entorno que el respaldo: misma base, mismo intérprete y mismo directorio de trabajo.
     respaldo = _claves(RESPALDO)

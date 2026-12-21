@@ -4,9 +4,9 @@
 from decimal import Decimal
 
 import pytest
+from src.domain.compartido.value_objects import FormatoBolsa
+from src.domain.costeo.services import costo_papel, papel_comprado_g, peso_teorico_g, superficie_cm2
 
-from domain.compartido.value_objects import FormatoBolsa
-from domain.costeo.services import costo_papel, papel_comprado_g, peso_teorico_g, superficie_cm2
 from tests.unit.catalogo.vigente import LIMITES
 
 

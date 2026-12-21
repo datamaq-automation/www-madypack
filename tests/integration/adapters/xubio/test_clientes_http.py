@@ -7,12 +7,11 @@ import urllib.error
 from typing import Any
 
 import pytest
-
-from adapters.cotizaciones.gateways.xubio.clientes_http import (
+from src.adapters.cotizaciones.gateways.xubio.clientes_http import (
     ClientesXubioHttpGateway,
     ErrorClientesXubio,
 )
-from domain.cotizaciones.entities import Cliente
+from src.domain.cotizaciones.entities import Cliente
 
 
 class _Respuesta:

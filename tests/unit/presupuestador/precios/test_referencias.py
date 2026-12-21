@@ -5,12 +5,12 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from adapters.precios.gateways.referencias import (
+from src.adapters.precios.gateways.referencias import (
     ReferenciaAutomaticaGateway,
     ReferenciaManualGateway,
     normalizar_fila,
 )
-from domain.precios.entities import (
+from src.domain.precios.entities import (
     BandaDeReferencia,
     Clave,
     Observacion,

@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol
 
-from adapters.asistente.controllers.metricas import ContadoresController
+from src.adapters.asistente.controllers.metricas import ContadoresController
 
 
 @dataclass

@@ -2,8 +2,8 @@
 """Objetos de valor del catálogo: medida, cantidad y combinación."""
 
 import pytest
+from src.domain.compartido.value_objects import Cantidad, Combinacion, Medida
 
-from domain.compartido.value_objects import Cantidad, Combinacion, Medida
 from tests.unit.catalogo.vigente import CATALOGO, LOGOS, MANIJAS, MEDIDAS, PAPELES
 
 

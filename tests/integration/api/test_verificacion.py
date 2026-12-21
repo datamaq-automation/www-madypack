@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from src.adapters.cotizaciones.gateways.verificacion.turnstile import TurnstileHttpGateway
+from src.infrastructure.fastapi.app import construir_verificador, crear_app
+from src.infrastructure.settings.config import Ajustes
 
-from adapters.cotizaciones.gateways.verificacion.turnstile import TurnstileHttpGateway
-from infrastructure.fastapi.app import construir_verificador, crear_app
-from infrastructure.settings.config import Ajustes
 from tests.integration.api.test_rutas import JSON, _ajustes, _cliente, _envio, _filas
 
 
@@ -27,7 +27,7 @@ class _Falso:
 
 def _con_verificador(monkeypatch: pytest.MonkeyPatch, veredicto: str) -> _Falso:
     falso = _Falso(veredicto)
-    monkeypatch.setattr("infrastructure.fastapi.app.construir_verificador", lambda a: falso)
+    monkeypatch.setattr("src.infrastructure.fastapi.app.construir_verificador", lambda a: falso)
     return falso
 
 

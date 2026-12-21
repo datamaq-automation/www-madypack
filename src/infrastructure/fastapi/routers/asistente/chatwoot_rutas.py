@@ -12,9 +12,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
-
-from adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
-from domain.asistente.ports import CanalChatwoot
+from src.adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
+from src.domain.asistente.ports import CanalChatwoot
 
 log = logging.getLogger("asistente.api")
 

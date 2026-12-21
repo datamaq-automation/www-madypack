@@ -12,8 +12,10 @@ from email.message import Message
 from typing import Any
 
 import pytest
-
-from adapters.cotizaciones.gateways.verificacion.turnstile import MAX_TOKEN, TurnstileHttpGateway
+from src.adapters.cotizaciones.gateways.verificacion.turnstile import (
+    MAX_TOKEN,
+    TurnstileHttpGateway,
+)
 
 SECRETO = "secreto-de-prueba-que-no-debe-verse"
 TOKEN = "token-ficticio-0123456789"

@@ -4,15 +4,16 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
-from application.cotizaciones.use_cases.registrar_cotizacion import (
+from src.adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
+from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
     RegistrarCotizacionUseCase,
 )
-from infrastructure.cli.reenviar_pendientes import ejecutar_reenvio
-from infrastructure.settings.config import Ajustes
-from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.infrastructure.cli.reenviar_pendientes import ejecutar_reenvio
+from src.infrastructure.settings.config import Ajustes
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+
 from tests.integration.adapters.test_correo_smtp import ConexionFalsa
 from tests.unit.application.fakes import RelojFijo, hash_ip_de_prueba
 from tests.unit.catalogo.vigente import CATALOGO

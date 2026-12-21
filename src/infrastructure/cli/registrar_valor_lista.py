@@ -18,20 +18,20 @@ import sys
 from datetime import date, datetime
 from typing import TextIO
 
-from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from adapters.costeo.gateways.config_mysql import conectar, desde_entorno
-from application.precios.use_cases.valores_de_lista import (
+from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
+from src.adapters.costeo.gateways.config_mysql import conectar, desde_entorno
+from src.application.precios.use_cases.valores_de_lista import (
     CLAVE_MARGEN_PISO,
     CLAVE_MARGEN_TECHO,
     ValorDeListaInvalido,
     claves_de_lista,
     validar_contenido,
 )
-from domain.compartido.value_objects import Catalogo
-from domain.costeo.ports import ValoresRepository
-from domain.costeo.services import validar_cambio
-from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
-from infrastructure.settings.config import entorno_actual
+from src.domain.compartido.value_objects import Catalogo
+from src.domain.costeo.ports import ValoresRepository
+from src.domain.costeo.services import validar_cambio
+from src.infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
+from src.infrastructure.settings.config import entorno_actual
 
 
 def _validar_piso_y_techo(

@@ -15,8 +15,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
+from src.infrastructure.settings import config
 
-from infrastructure.settings import config
 from tests.unit.estricto import pytest_runtest_makereport as pytest_runtest_makereport
 
 
@@ -31,6 +31,6 @@ def _sin_env_local(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
 @pytest.fixture(autouse=True)
 def _sin_espera_de_reintento(monkeypatch: pytest.MonkeyPatch) -> None:
     """El reintento del mail a MadyPack espera unos segundos en producción. En las pruebas, nada."""
-    from application.cotizaciones.use_cases import envio_mails
+    from src.application.cotizaciones.use_cases import envio_mails
 
     monkeypatch.setattr(envio_mails, "ESPERA_REINTENTO_SEG", 0.0)
