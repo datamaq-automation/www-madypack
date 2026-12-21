@@ -70,13 +70,13 @@ if [ "$modo" != "solo-lint" ]; then
 fi
 
 if [ "$modo" != "solo-pytest" ]; then
-  echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/frontend-lint.md)"
+  echo "== eslint (JavaScript del sitio; solo desarrollo, ver docs/guias/frontend-lint.md)"
   if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/scripts/node/node_modules/.bin/eslint" ]; then
     (cd "$RAIZ" && scripts/node/node_modules/.bin/eslint -c scripts/node/eslint.config.mjs static/js)
     echo "== eslint (JS embebido en public/*.html, modos original y filtro)"
     (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$PY" -m tools.lint_html_inline)
   else
-    omitir_paso eslint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/frontend-lint.md)" || exit 1
+    omitir_paso eslint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/guias/frontend-lint.md)" || exit 1
   fi
   # HTML: htmlhint sobre lo que se publica en cada modo del CTA (#240, ítem 2). Bloquea: lo resuelve
   # tools.lint_html_modos con el mismo awk de instalar.sh, así que no ve los dos modos mezclados.
@@ -84,7 +84,7 @@ if [ "$modo" != "solo-pytest" ]; then
   if command -v node >/dev/null 2>&1 && [ -x "$RAIZ/scripts/node/node_modules/.bin/htmlhint" ]; then
     (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$PY" -m tools.lint_html_modos)
   else
-    omitir_paso htmlhint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/frontend-lint.md)" || exit 1
+    omitir_paso htmlhint "falta Node 20+ o 'npm ci --prefix scripts/node' (ver docs/guias/frontend-lint.md)" || exit 1
   fi
   echo "== peso de la portada (informe, sin topes ni falla; #247)"
   (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$PY" -m tools.peso_portada)

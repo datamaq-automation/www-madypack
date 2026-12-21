@@ -108,7 +108,7 @@ completa está en `deploy/vhost-produccion.conf.ejemplo`. Con `ENTORNO=prod`, `S
 
 ## Ramas y despliegue
 
-- Las ramas y quién mergea: `docs/flujo-de-ramas.md`.
+- Las ramas y quién mergea: `docs/guias/flujo-de-ramas.md`.
 - Cada push a `develop` o `main`, y cada PR, corre el CI (`.github/workflows/ci.yml`).
 - El despliegue es siempre manual, desde Actions y con aprobación del dueño: a staging desde `develop`
   (`desplegar-staging.yml`) y a producción desde `main` con etiqueta (`desplegar-produccion.yml`).

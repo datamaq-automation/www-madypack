@@ -3,7 +3,7 @@
 Estado: 06/12/2026 (issue #494, épica mady#14). Decisión del dueño del 14/11/2026: el despliegue a producción sigue **manual**,
 con `scripts/desplegar-produccion.sh` desde la PC del dueño; `DESPLEGAR` lo escribe solo el dueño. Sin secretos ni valores.
 Cada paso que toca el servidor lleva OK previo del dueño y lo ejecuta DevOps. Producción corre `1ea63fe` (confirmar con
-`readlink /opt/apache/madypack/current`, lectura de DevOps). Complementa `docs/release-produccion.md` y `docs/ci-local.md`.
+`readlink /opt/apache/madypack/current`, lectura de DevOps). Complementa `docs/guias/release-produccion.md` y `docs/guias/ci-local.md`.
 Un release cualquiera suele traer muchos PR: tratarlo como release grande y leer el cuerpo del PR `develop` → `main`.
 
 ## Preparar (sin tocar el servidor)
@@ -21,7 +21,7 @@ Un release cualquiera suele traer muchos PR: tratarlo como release grande y leer
    `contacto@madypack.com.ar` (`docs/destinos-correo-por-entorno.md`) y que `MAIL_CONFIRMACION` sigue en `false` (#111).
 6. **Variables nuevas del release.** Todas opcionales con defecto seguro; comprobar que **no** estén cargadas por error:
    `ES_WHATSAPP` (en `instalar.env` y en el backend, deben valer lo mismo y activarse juntas (orden manual: primero backend y reinicio, después sitio y reinstalación; el chequeo automático ya no compara el backend, #124); `true` = WhatsApp directo, el sitio actual; `false` = Chatwoot; los nombres viejos `MADY_CTA_FILTRO`/`CTA_FILTRO` funcionan con aviso: renombrarlos),
-   y las de Turnstile, Xubio y reseñas (`docs/activacion-turnstile.md`). Mirar las plantillas
+   y las de Turnstile, Xubio y reseñas (`docs/guias/activacion-turnstile.md`). Mirar las plantillas
    `deploy/*.ejemplo` por variables nuevas (`cuerpo-release.sh` las lista).
 7. **Respaldo.** Una copia reciente de la base de cotizaciones, con fecha, y que el timer de respaldo corre
    (`docs/estado-respaldo.md`). Obligatoria si el release cambia el esquema (las migraciones son aditivas y automáticas al

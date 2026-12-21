@@ -33,7 +33,7 @@ Por eso el orden es: primero el widget en la página, después el secreto en el 
 5. **Producción.** Primero merge de #133 y despliegue con `MADY_TURNSTILE_SITEKEY` real (widget visible). Recién
    después `TURNSTILE_SECRET` real en el `.env` y reinicio del servicio. Comprobar con `curl -4` antes y después, y
    que un envío real llegue.
-6. **CSP.** Si se activa la CSP (ver `docs/verificacion-ciberdefensa.md` §4), debe permitir
+6. **CSP.** Si se activa la CSP (ver `docs/guias/verificacion-ciberdefensa.md` §4), debe permitir
    `https://challenges.cloudflare.com` en `script-src` y `frame-src`.
 
 Reversión: vaciar `TURNSTILE_SECRET` y reiniciar (el backend deja de exigir nada); vaciar `MADY_TURNSTILE_SITEKEY` y

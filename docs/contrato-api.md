@@ -225,7 +225,7 @@ Con `TURNSTILE_SECRET`:
   consume. El límite normal (`LIMITE_ENVIOS_HORA`, 5) sigue contando todos los intentos de la IP, con y sin token.
   Siguen rigiendo el honeypot, el tiempo mínimo y el mínimo de 1.000.
 - Un token sirve una sola vez: el frontend reinicia el widget después de cada intento.
-- La clave secreta no se escribe en ningún log ni respuesta. Orden de activación: `docs/activacion-turnstile.md`.
+- La clave secreta no se escribe en ningún log ni respuesta. Orden de activación: `docs/guias/activacion-turnstile.md`.
 
 ### 4.6 `POST /api/consultas` («Escribinos», SPEC 20)
 > **Retirado (#124, commit 9c687a0).** La ruta se borró al eliminar el formulario «Escribinos». Ya no responde en ningún modo. Esta sección queda como registro histórico.

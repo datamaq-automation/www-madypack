@@ -36,7 +36,7 @@ trap 'rm -rf "$tmp"' EXIT
 if [ "$con_gitleaks" -eq 0 ]; then
   echo "AVISO: gitleaks no se corrió (--sin-gitleaks)"
 elif ! command -v gitleaks >/dev/null 2>&1; then
-  mal "falta gitleaks (instalación sin sudo: docs/publicacion-reescritura.md)"
+  mal "falta gitleaks (instalación sin sudo: docs/guias/publicacion-reescritura.md)"
 elif gitleaks git --redact --no-banner -c "$(dirname "$0")/../../.gitleaks.toml" "$nuevo" > "$tmp/gitleaks.txt" 2>&1; then
   ok "gitleaks sin hallazgos"
 else

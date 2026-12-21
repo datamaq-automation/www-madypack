@@ -1,6 +1,6 @@
 # Plan de la prueba de restauración para DevOps (#46)
 
-Estado: procedimiento y script listos y probados en local. **Nada de esto se ejecutó en el servidor.** Lo que toca el servidor lleva OK previo del dueño. Procedimiento general: `docs/verificacion-restauracion.md`.
+Estado: procedimiento y script listos y probados en local. **Nada de esto se ejecutó en el servidor.** Lo que toca el servidor lleva OK previo del dueño. Procedimiento general: `docs/guias/verificacion-restauracion.md`.
 
 ## Qué queda fuera de este plan
 - La clave privada de `age`: nunca va al servidor. La prueba corre en la máquina del dueño, que tiene la identidad.
