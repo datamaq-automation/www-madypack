@@ -8,7 +8,7 @@ from pathlib import Path
 
 from domain.cotizaciones.value_objects import VERSION_ESQUEMA
 
-DOC = Path(__file__).resolve().parents[2] / "docs" / "export-cotizaciones.md"
+DOC = Path(__file__).resolve().parents[2] / "docs" / "referencia" / "export-cotizaciones.md"
 
 
 def test_el_titulo_y_la_tabla_dicen_la_version_vigente() -> None:

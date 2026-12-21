@@ -14,7 +14,7 @@ DEPLOY = RAIZ_REPO / "deploy"
 RESPALDO = DEPLOY / "madypack-respaldo.service"
 EXPORT = DEPLOY / "madypack-export-cotizaciones.service"
 LEEME = DEPLOY / "LEEME.md"
-CONTRATO = RAIZ_REPO / "docs" / "estado-respaldo.md"
+CONTRATO = RAIZ_REPO / "docs" / "referencia" / "estado-respaldo.md"
 
 
 def _claves(archivo: Path) -> dict[str, list[str]]:
