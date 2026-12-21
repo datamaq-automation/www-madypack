@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Estructura objetivo (#586): `docs/referencia/estructura-objetivo.md` es la fuente; este test la verifica.
+"""Estructura objetivo (#586): `docs/referencia/estructura-objetivo.md` es la fuente.
+
+Este test verifica la estructura objetivo contra el árbol real:
 
 - Rutas: cada ruta de la sección «Rutas obligatorias» existe, o queda como xfail (strict) hasta que
   una fase la mueve. Cuando la fase la crea, el xfail deja de aplicarse solo.
@@ -123,7 +125,8 @@ def test_la_regla_detecta_una_infraccion_de_dominio(tmp_path: Path) -> None:
     assert len(_infracciones_de_dominio(tmp_path)) == 2
 
 
-# Nombres de archivo de la plantilla dentro de domain/<contexto>/ (docs/referencia/estructura-objetivo.md).
+# Nombres de archivo de la plantilla dentro de domain/<contexto>/
+# (ver docs/referencia/estructura-objetivo.md).
 PLANTILLA_DOMINIO = frozenset(
     {
         "__init__.py",
