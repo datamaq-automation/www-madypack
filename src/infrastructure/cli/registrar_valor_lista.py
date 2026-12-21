@@ -14,7 +14,6 @@ MADY_MYSQL_*. Ni la salida ni los errores muestran el valor: solo la clave.
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from datetime import date, datetime
 from typing import TextIO
@@ -32,6 +31,7 @@ from domain.compartido.value_objects import Catalogo
 from domain.costeo.ports import ValoresRepository
 from domain.costeo.services import validar_cambio
 from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
+from infrastructure.settings.config import entorno_actual
 
 
 def _validar_piso_y_techo(
@@ -104,7 +104,7 @@ def main(
     conexion = None
     if repositorio is None:
         try:
-            conexion = conectar(desde_entorno(dict(os.environ)))
+            conexion = conectar(desde_entorno(dict(entorno_actual())))
         except ValueError as error:  # configuración incompleta: el mensaje nunca trae la clave
             print(f"registrar_valor_lista: {error}", file=sys.stderr)
             return 2

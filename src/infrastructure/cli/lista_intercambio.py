@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from datetime import date
 from decimal import Decimal
@@ -35,6 +34,7 @@ from domain.precios.exceptions import ListaInvalida
 from infrastructure.composicion.costo_sku import precios_por_sku
 from infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
 from infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
+from infrastructure.settings.config import entorno_actual
 
 CARGO = "CARGO-001"
 
@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--valores-yaml", type=Path)
     args = parser.parse_args(argv)
     try:
-        conexion = conectar(desde_entorno(dict(os.environ))) if args.valores_mysql else None
+        conexion = conectar(desde_entorno(dict(entorno_actual()))) if args.valores_mysql else None
     except ValueError as error:  # configuración incompleta: el mensaje nunca trae la clave
         print(f"lista_intercambio: {error}", file=sys.stderr)
         return 2

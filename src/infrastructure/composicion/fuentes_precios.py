@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import ipaddress
 import logging
-import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -38,6 +37,7 @@ from adapters.cotizaciones.gateways.precios.sin_precios import SinPreciosGateway
 from domain.compartido.value_objects import Cantidad, Catalogo
 from domain.cotizaciones.ports import FuentePreciosGateway
 from infrastructure.composicion.fuente_costo_mas_margen import precios_desde_archivo
+from infrastructure.settings.config import entorno_actual
 
 log = logging.getLogger("composicion")
 
@@ -156,7 +156,7 @@ class Fuente:
 
 def elegir(entorno: Mapping[str, str] | None = None, catalogo: Catalogo | None = None) -> Fuente:
     """Fuente de precios según el entorno. Lanza ConfiguracionInvalida si el nombre no sirve."""
-    env: Mapping[str, str] = os.environ if entorno is None else entorno
+    env: Mapping[str, str] = entorno_actual() if entorno is None else entorno
     catalogo = catalogo or YamlCatalogoGateway().cargar()
     solicitada = (env.get(VARIABLE) or POR_DEFECTO).strip()
     if solicitada in RESERVADAS:

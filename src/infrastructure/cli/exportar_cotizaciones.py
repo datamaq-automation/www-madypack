@@ -38,7 +38,11 @@ from domain.cotizaciones.value_objects import (
     Seguimiento,
 )
 from infrastructure.cli.reloj import RelojSistema
-from infrastructure.settings.config import RAIZ_REPO, cargar_ajustes
+from infrastructure.settings.config import (
+    RAIZ_REPO,
+    cargar_ajustes,
+    leer_variable_entorno,
+)
 
 DIRECTORIO_SALIDA_POR_DEFECTO = RAIZ_REPO / "datos" / "exportes"
 
@@ -304,8 +308,8 @@ def main(argv: list[str]) -> int:
         else:
             fecha = ahora.date()
         ruta_db = cargar_ajustes().ruta_base_datos
-        directorio = resolver_directorio(os.environ.get("EXPORT_COTIZACIONES_RUTA"))
-        grupo = os.environ.get("EXPORT_COTIZACIONES_GRUPO")
+        directorio = resolver_directorio(leer_variable_entorno("EXPORT_COTIZACIONES_RUTA"))
+        grupo = leer_variable_entorno("EXPORT_COTIZACIONES_GRUPO")
         ruta, datos = exportar(ruta_db, directorio, fecha, grupo, ahora, args.horas_sin_responder)
     except (OSError, ValueError, sqlite3.Error) as error:
         print(f"exportar_cotizaciones: {error}", file=sys.stderr)

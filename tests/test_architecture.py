@@ -550,3 +550,15 @@ def test_no_unstructured_prints() -> None:
             ):
                 hallazgos.append(f"{rel}:{nodo.lineno}")
     assert not hallazgos, f"print() en producción: {hallazgos}"
+
+
+def test_no_os_environ_direct_access() -> None:
+    hallazgos = []
+    for p in _src():
+        rel = _rel(p)
+        if rel == "src/infrastructure/settings/config.py":
+            continue
+        texto = p.read_text(encoding="utf-8")
+        if "os.environ" in texto or "os.getenv" in texto:
+            hallazgos.append(rel)
+    assert not hallazgos, f"acceso directo a os.environ/os.getenv: {hallazgos}"

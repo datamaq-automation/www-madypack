@@ -23,7 +23,6 @@ y el programa sale con 1.
 from __future__ import annotations
 
 import json
-import os
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -35,6 +34,7 @@ from infrastructure.cli.exportar_cotizaciones import (
     resolver_directorio,
     resolver_grupo,
 )
+from infrastructure.settings.config import leer_variable_entorno
 
 NOMBRE_ARCHIVO: Final = "ultimo-respaldo.json"
 VERSION_ESQUEMA: Final = 1
@@ -61,8 +61,8 @@ def escribir_estado(carpeta: Path, momento: datetime, grupo: str | None) -> Path
 def main(argv: Sequence[str] | None = None) -> int:
     del argv  # no recibe opciones: todo viene del entorno de la unidad
     try:
-        carpeta = resolver_directorio(os.environ.get("EXPORT_COTIZACIONES_RUTA"))
-        grupo = os.environ.get("EXPORT_COTIZACIONES_GRUPO")
+        carpeta = resolver_directorio(leer_variable_entorno("EXPORT_COTIZACIONES_RUTA"))
+        grupo = leer_variable_entorno("EXPORT_COTIZACIONES_GRUPO")
         ruta = escribir_estado(carpeta, datetime.now(UTC), grupo)
     except (OSError, ValueError) as error:
         print(f"estado_respaldo: {error}", file=sys.stderr)

@@ -13,7 +13,6 @@ Imprime cuántas filas con ese prefijo quedan (debe dar 0 al terminar). Sin cont
 
 from __future__ import annotations
 
-import os
 import sys
 from datetime import date, datetime
 from pathlib import Path
@@ -30,6 +29,7 @@ from infrastructure.mysql.repositories.repositorio_valores_sql import (
     TABLA,
     RepositorioDeValoresSQL,
 )
+from infrastructure.settings.config import entorno_actual
 
 PREFIJO = "test-integracion/"
 CARPETA_MIGRACIONES = Path(adaptadores.__file__).parent / "migraciones_sql"
@@ -68,7 +68,7 @@ def verificar(con: Any, marcador: str = "%s") -> dict[str, object]:
 
 def main(argv: list[str] | None = None) -> int:
     try:
-        cfg = desde_entorno(dict(os.environ))
+        cfg = desde_entorno(dict(entorno_actual()))
     except ConfiguracionMysqlInvalida as error:
         print(f"verificar_mysql: {error}", file=sys.stderr)
         return 2

@@ -7,7 +7,6 @@ import hashlib
 import hmac
 import importlib
 import logging
-import os
 import secrets
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -58,7 +57,12 @@ from infrastructure.fastapi.dependencies.endurecimiento import (
 from infrastructure.fastapi.dependencies.ip_cliente import IpConfig, parsear_redes
 from infrastructure.fastapi.routers.cotizaciones import crear_router
 from infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
-from infrastructure.settings.config import RAIZ_REPO, Ajustes, cargar_ajustes
+from infrastructure.settings.config import (
+    RAIZ_REPO,
+    Ajustes,
+    cargar_ajustes,
+    leer_variable_entorno,
+)
 from infrastructure.settings.logger import configurar_logging
 from infrastructure.sqlite.models.utiles import sqlite_disponible
 from infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
@@ -305,7 +309,7 @@ def crear_app_desde_entorno() -> FastAPI:
 
     El archivo es .env, salvo que MADY_ARCHIVO_ENV indique otro. Las pruebas de punta
     a punta lo apuntan a una ruta inexistente para no depender de la configuración local."""
-    ruta = os.environ.get("MADY_ARCHIVO_ENV")
+    ruta = leer_variable_entorno("MADY_ARCHIVO_ENV")
     ajustes = cargar_ajustes(Path(ruta) if ruta else None)
     configurar_logging(ajustes.nivel_log)
     # La fuente de precios la arma la raíz de composición, cargada por nombre (PRECIOS_CONSTRUCTOR).
@@ -313,7 +317,7 @@ def crear_app_desde_entorno() -> FastAPI:
     # Un catálogo ausente o inválido también impide arrancar.
     catalogo = YamlCatalogoGateway().cargar()
     fuente = constructor_precios.desde_entorno(
-        os.environ.get(constructor_precios.VARIABLE), catalogo
+        leer_variable_entorno(constructor_precios.VARIABLE), catalogo
     )
     # Los mails se envían en hilos del proceso: la respuesta no espera al SMTP (#179).
     return crear_app(

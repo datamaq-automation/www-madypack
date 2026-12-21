@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import ipaddress
+import os
+from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -244,3 +246,13 @@ def cargar_ajustes(archivo_env: Path | None = None) -> Ajustes:
     """Lee el entorno y, si existe, .env (o el archivo indicado)."""
     ruta = RUTA_ENV / ".env" if archivo_env is None else archivo_env
     return Ajustes(_env_file=ruta)  # type: ignore[call-arg]
+
+
+def entorno_actual() -> Mapping[str, str]:
+    """Acceso centralizado al mapa de variables de entorno del proceso."""
+    return os.environ
+
+
+def leer_variable_entorno(nombre: str, por_defecto: str | None = None) -> str | None:
+    """Lee una variable de entorno puntual desde el módulo central de configuración."""
+    return os.environ.get(nombre, por_defecto)

@@ -17,7 +17,6 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import os
 import re
 import sys
 import urllib.error
@@ -34,6 +33,7 @@ from infrastructure.cli.exportar_cotizaciones import (
     resolver_directorio,
     resolver_grupo,
 )
+from infrastructure.settings.config import entorno_actual, leer_variable_entorno
 
 NOMBRE_ESTADO: Final = "ultimo-respaldo-r2.json"
 ORIGEN_POR_DEFECTO: Final = "/var/lib/respaldo-externo/madypack"
@@ -228,15 +228,15 @@ def ejecutar(
 def main(argv: Sequence[str] | None = None, transporte: Transporte = transporte_urllib) -> int:
     del argv  # todo viene del entorno de la unidad
     try:
-        cred = cargar_credenciales(os.environ)
-        carpeta = resolver_directorio(os.environ.get("EXPORT_COTIZACIONES_RUTA"))
-        grupo = os.environ.get("EXPORT_COTIZACIONES_GRUPO")
+        cred = cargar_credenciales(entorno_actual())
+        carpeta = resolver_directorio(leer_variable_entorno("EXPORT_COTIZACIONES_RUTA"))
+        grupo = leer_variable_entorno("EXPORT_COTIZACIONES_GRUPO")
         ahora = datetime.now(UTC)
         if cred is None:
             print("subir_respaldo_r2: R2 no está configurado; no se hace nada")
             _escribir_estado(estado(None, ahora, "apagado"), carpeta, grupo)
             return 0
-        origen = Path(os.environ.get("R2_ORIGEN") or ORIGEN_POR_DEFECTO)
+        origen = Path(leer_variable_entorno("R2_ORIGEN") or ORIGEN_POR_DEFECTO)
         return ejecutar(origen, cred, transporte, ahora, carpeta, grupo)
     except (ErrorR2, OSError, ValueError) as error:
         print(f"subir_respaldo_r2: {error}", file=sys.stderr)

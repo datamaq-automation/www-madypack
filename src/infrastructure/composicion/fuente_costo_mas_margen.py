@@ -7,7 +7,6 @@ Es la raíz de composición del presupuestador: acá se conectan los contextos c
 from __future__ import annotations
 
 import hashlib
-import os
 from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
@@ -22,6 +21,7 @@ from application.costeo.use_cases.costo_de_combinacion import CostoDeCombinacion
 from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
 from domain.compartido.value_objects import Catalogo
 from domain.costeo.services import Costeador
+from infrastructure.settings.config import entorno_actual
 
 ORIGEN_VERSION = "costo-mas-margen"
 
@@ -56,5 +56,5 @@ def precios_desde_archivo(ruta: Path, catalogo: Catalogo) -> PreciosCostoMasMarg
 def precios_desde_entorno(
     catalogo: Catalogo, entorno: Mapping[str, str] | None = None
 ) -> PreciosCostoMasMargen:
-    mapa = os.environ if entorno is None else entorno
+    mapa = entorno_actual() if entorno is None else entorno
     return precios_desde_archivo(ruta_desde_entorno(mapa), catalogo)

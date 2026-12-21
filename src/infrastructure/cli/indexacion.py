@@ -8,7 +8,6 @@ Solo usa la biblioteca estándar: el instalador lo corre antes de crear el venv.
 
 from __future__ import annotations
 
-import os
 import re
 import sys
 from collections.abc import Mapping
@@ -21,6 +20,7 @@ from domain.cotizaciones.value_objects import (
     META_NOINDEX,
     RUTAS_PUBLICAS,
 )
+from infrastructure.settings.config import entorno_actual
 
 PAGINAS_HTML = ("index.html", "politica-de-privacidad.html")
 # Marca que lleva cada página interna publicada (templates/sitio/pages/internal.html.j2).
@@ -29,7 +29,8 @@ _META_ROBOTS = re.compile(r'<meta name="robots" content="[^"]*">')
 
 
 def leer_indexable(entorno: Mapping[str, str] | None = None) -> bool:
-    valor = (os.environ if entorno is None else entorno).get("INDEXABLE", "false").strip().lower()
+    mapa = entorno_actual() if entorno is None else entorno
+    valor = mapa.get("INDEXABLE", "false").strip().lower()
     if valor in ("", "false"):
         return False
     if valor == "true":
