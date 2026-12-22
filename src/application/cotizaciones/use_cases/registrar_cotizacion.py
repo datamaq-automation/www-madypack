@@ -80,6 +80,8 @@ def _segundos_hasta_liberar(primera_marca: int | None, ahora: datetime) -> int:
 def _validar(entrada: Entrada, politica: Politica, catalogo: Catalogo) -> Cotizacion:
     if entrada.canal_entrada == "correo":
         return validar_consulta(entrada.datos, exigir_necesidad=politica.modo_cta.exige_necesidad)
+    if entrada.canal_entrada == "asistente" and "bolsas[0][cantidad]" not in entrada.datos:
+        return validar_consulta(entrada.datos, exigir_necesidad=False)
     return validar_cotizacion(entrada.datos, catalogo)
 
 
