@@ -312,7 +312,11 @@ def crear_app_desde_entorno() -> FastAPI:
     a punta lo apuntan a una ruta inexistente para no depender de la configuración local."""
     ruta = leer_variable_entorno("MADY_ARCHIVO_ENV")
     ajustes = cargar_ajustes(Path(ruta) if ruta else None)
-    configurar_logging(ajustes.nivel_log)
+    configurar_logging(
+        ajustes.nivel_log,
+        entorno=ajustes.entorno,
+        silenciar_assets=ajustes.entorno == "dev",
+    )
     # La fuente de precios la arma la raíz de composición, cargada por nombre (PRECIOS_CONSTRUCTOR).
     # Sin la variable: SinPreciosGateway. Una configuración inválida impide arrancar.
     # Un catálogo ausente o inválido también impide arrancar.
