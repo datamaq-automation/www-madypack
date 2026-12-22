@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from src.domain.compartido.services import ancho_de_bobina_cm
 from src.domain.compartido.value_objects import Combinacion, FormatoBolsa, LimitesMaquina
-from src.domain.costeo.ports import ParametrosCosteoRepository, RepositorioDeRutasLectura
+from src.domain.costeo.ports import ParametrosCosteoRepository, RutasLecturaRepository
 from src.domain.costeo.services import costo_de_ruta, papel_comprado_g, redondear_dinero
 
 _MEDIDA = re.compile(r"^(\d+(?:,\d+)?) x (\d+) x (\d+) cm$")
@@ -87,7 +87,7 @@ def nombre_ruta_por_defecto(combinacion: Combinacion) -> str:
 def costo_de_bolsa_por_ruta(
     combinacion: Combinacion,
     fecha: date,
-    rutas: RepositorioDeRutasLectura,
+    rutas: RutasLecturaRepository,
     *,
     corte_e1_por_bolsa: Decimal | None = None,
 ) -> Decimal | None:

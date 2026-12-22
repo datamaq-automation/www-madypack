@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from src.domain.asistente.ports import EstadoChatwoot, MensajeOperador
+from src.domain.asistente.ports import EstadoChatwootRepository
+from src.domain.asistente.value_objects import MensajeOperador
 
 
 class EstadoChatwootMemoriaGateway:
@@ -59,8 +60,8 @@ class BuzonChatwootMemoriaGateway:
     """Doble para tests y operación sin credenciales reales de Chatwoot. El estado compartido
     (vínculos y mensajes pendientes) va por `estado`: en memoria, o SQLite en producción."""
 
-    def __init__(self, estado: EstadoChatwoot | None = None) -> None:
-        self._estado: EstadoChatwoot = (
+    def __init__(self, estado: EstadoChatwootRepository | None = None) -> None:
+        self._estado: EstadoChatwootRepository = (
             estado if estado is not None else EstadoChatwootMemoriaGateway()
         )
         self.enviados: list[tuple[str, str, str]] = []
@@ -69,7 +70,7 @@ class BuzonChatwootMemoriaGateway:
         self._remotas_creadas = 0
 
     @property
-    def estado(self) -> EstadoChatwoot:
+    def estado(self) -> EstadoChatwootRepository:
         return self._estado
 
     def iniciar_conversacion(self, sesion_id: str) -> str | None:

@@ -17,7 +17,7 @@ from typing import Final
 
 from src.application.asistente.dtos.conversacion import Turno as Turno
 from src.domain.asistente.entities import Conversacion, Paso
-from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
+from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedidoGateway
 from src.domain.asistente.services.dcg import parsear_dcg
 from src.domain.asistente.services.dialogo import (
     IndiceFaq,
@@ -46,7 +46,7 @@ class ConversarUseCase:
     def __init__(
         self,
         repositorio: ConversacionesRepository,
-        cotizador: CotizadorDePedido,
+        cotizador: CotizadorDePedidoGateway,
         reloj: RelojGateway,
         *,
         catalogo: Catalogo,

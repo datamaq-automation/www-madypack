@@ -25,7 +25,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Final
 
-from src.domain.asistente.ports import MensajeOperador
+from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.sqlite.models.utiles import _modo_privado
 
 _ESPERA_SEG: Final = 10
@@ -106,7 +106,7 @@ def _migrar(con: sqlite3.Connection) -> None:
 
 
 class EstadoChatwootSQLite:
-    """Vínculos y mensajes pendientes compartidos. Implementa `EstadoChatwoot`."""
+    """Vínculos y mensajes pendientes compartidos. Implementa `EstadoChatwootRepository`."""
 
     def __init__(self, ruta: Path) -> None:
         self._ruta = ruta

@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
-from src.domain.asistente.ports import EstadoChatwoot
+from src.domain.asistente.ports import EstadoChatwootRepository
 
 log = logging.getLogger("asistente.chatwoot")
 Transporte = Callable[[urllib.request.Request, float], tuple[int, bytes]]
@@ -81,7 +81,7 @@ class ChatwootHttpGateway(BuzonChatwootMemoriaGateway):
         *,
         transporte: Transporte = _transporte_urllib,
         timeout_seg: float = 5.0,
-        estado: EstadoChatwoot | None = None,
+        estado: EstadoChatwootRepository | None = None,
     ) -> None:
         super().__init__(estado)
         self._base = base_url.rstrip("/")

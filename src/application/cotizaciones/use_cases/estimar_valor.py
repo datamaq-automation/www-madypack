@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from src.domain.cotizaciones.exceptions import CanalSinEstrategia
-from src.domain.cotizaciones.ports import EstrategiaValor, FuentePreciosGateway
+from src.domain.cotizaciones.ports import EstrategiaValorGateway, FuentePreciosGateway
 from src.domain.cotizaciones.value_objects import LineaPedido, ValorEstimado
 
 
@@ -15,7 +15,7 @@ class EstimarValorConversionUseCase:
     """Elige la estrategia del canal y la aplica con la fuente de precios inyectada."""
 
     def __init__(
-        self, estrategias: Mapping[str, EstrategiaValor], precios: FuentePreciosGateway
+        self, estrategias: Mapping[str, EstrategiaValorGateway], precios: FuentePreciosGateway
     ) -> None:
         self._estrategias = dict(estrategias)
         self._precios = precios

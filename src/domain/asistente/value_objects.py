@@ -370,3 +370,12 @@ class ConfigFlexografia:
     angulos_por_colores: dict[int, tuple[float, ...]]
     tintas: tuple[TintaFlexo, ...]
     sustratos: dict[str, tuple[int, int, int]]
+
+
+@dataclass(frozen=True, slots=True)
+class MensajeOperador:
+    """Mensaje enviado por un operador humano desde Chatwoot hacia el widget."""
+
+    id: str
+    conversacion_id: str
+    contenido: str

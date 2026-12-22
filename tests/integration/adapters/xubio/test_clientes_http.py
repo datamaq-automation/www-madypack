@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # tests/integration/adapters/xubio/test_clientes_http.py
-"""Clientes de la réplica por ClientesPort: filtro por cuit, paginado y errores. Sintético."""
+"""Clientes de la réplica por ClientesGateway: filtro por cuit, paginado y errores. Sintético."""
 
 import io
 import json

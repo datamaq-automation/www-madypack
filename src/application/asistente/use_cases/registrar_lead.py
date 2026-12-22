@@ -16,7 +16,7 @@ from src.application.asistente.dtos.conversacion import (
     Turno,
 )
 from src.domain.asistente.entities import Conversacion, con_precio, contacto_recibido, resumen
-from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedido
+from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedidoGateway
 from src.domain.asistente.value_objects import Slots
 from src.domain.compartido.ports import RelojGateway
 
@@ -70,7 +70,7 @@ class RegistrarLeadAsistenteUseCase:
     def __init__(
         self,
         repositorio: ConversacionesRepository,
-        cotizador: CotizadorDePedido,
+        cotizador: CotizadorDePedidoGateway,
         reloj: RelojGateway,
         registrar_cotizacion: RegistradorCotizacion,
     ) -> None:

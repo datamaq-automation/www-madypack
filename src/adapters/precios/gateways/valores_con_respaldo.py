@@ -6,13 +6,13 @@ from __future__ import annotations
 
 from datetime import date
 
-from src.domain.precios.ports import FuenteDeValores
+from src.domain.precios.ports import FuenteDeValoresGateway
 
 
 class ConRespaldoGateway:
     """Consulta la fuente principal; si la clave no tiene valor, la de respaldo."""
 
-    def __init__(self, principal: FuenteDeValores, respaldo: FuenteDeValores) -> None:
+    def __init__(self, principal: FuenteDeValoresGateway, respaldo: FuenteDeValoresGateway) -> None:
         self._principal = principal
         self._respaldo = respaldo
 

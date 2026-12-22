@@ -39,10 +39,10 @@ from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     RegistrarCotizacionUseCase,
 )
 from src.domain.asistente.ports import (
-    CanalChatwoot,
+    CanalChatwootGateway,
     ConversacionesRepository,
-    CotizadorDePedido,
-    EstadoChatwoot,
+    CotizadorDePedidoGateway,
+    EstadoChatwootRepository,
 )
 from src.domain.asistente.services.hmm import ClasificadorHMM
 from src.domain.asistente.services.ngrams import ClasificadorNGrams
@@ -74,8 +74,8 @@ CLAVE_ASISTENTE = "|asistente"
 
 
 def _construir_chatwoot(
-    ajustes: Ajustes, estado: EstadoChatwoot | None = None
-) -> CanalChatwoot | None:
+    ajustes: Ajustes, estado: EstadoChatwootRepository | None = None
+) -> CanalChatwootGateway | None:
     if not ajustes.chatwoot_url and not ajustes.chatwoot_inbox_id:
         return None
     if not ajustes.chatwoot_url or not ajustes.chatwoot_inbox_id:
@@ -201,7 +201,7 @@ def _construir_clasificador_ngrams(ajustes: Ajustes) -> ClasificadorNGrams | Non
 def _construir_conversar(
     ajustes: Ajustes,
     conversaciones: ConversacionesRepository,
-    cotizador: CotizadorDePedido,
+    cotizador: CotizadorDePedidoGateway,
     reloj: RelojGateway,
     catalogo: Catalogo,
 ) -> Conversar:

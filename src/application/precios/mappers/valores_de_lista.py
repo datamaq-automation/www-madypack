@@ -2,7 +2,7 @@
 # src/application/precios/mappers/valores_de_lista.py
 """Valores vigentes de la lista v2 (#289): costos por bolsa y margen, leídos de un puerto.
 
-El puerto `FuenteDeValores` entrega el contenido vigente de una clave en una fecha, o None si no hay
+El puerto `FuenteDeValoresGateway` entrega el contenido vigente de una clave en una fecha, o None
 (pendiente). Adaptadores: en memoria (pruebas), YAML (respaldo) y, desde la raíz de composición, el
 repositorio de valores con vigencia (SQL). `ConRespaldo` consulta la fuente principal y, si una
 clave no tiene valor, la de respaldo.
@@ -49,7 +49,7 @@ from src.application.precios.dtos.valores import (
 )
 from src.domain.compartido.value_objects import Catalogo
 from src.domain.precios.exceptions import ValorDeListaInvalido as ValorDeListaInvalido
-from src.domain.precios.ports import FuenteDeValores as FuenteDeValores
+from src.domain.precios.ports import FuenteDeValoresGateway as FuenteDeValoresGateway
 from src.domain.precios.services import gramaje_de_combinacion
 
 
@@ -88,13 +88,13 @@ def validar_contenido(clave: str, contenido: str) -> Decimal:
     return numero
 
 
-def _numero(fuente: FuenteDeValores, clave: str, fecha: date) -> Decimal | None:
+def _numero(fuente: FuenteDeValoresGateway, clave: str, fecha: date) -> Decimal | None:
     contenido = fuente.contenido(clave, fecha)
     return None if contenido is None else validar_contenido(clave, contenido)
 
 
 def leer_valores_de_lista(
-    fuente: FuenteDeValores, fecha: date, catalogo: Catalogo
+    fuente: FuenteDeValoresGateway, fecha: date, catalogo: Catalogo
 ) -> ValoresDeLista:
     """Lee de la fuente los valores vigentes en la fecha. Lo que falta queda en None."""
     base = {t: _numero(fuente, clave_base(*t), fecha) for t in bases_del_catalogo(catalogo)}

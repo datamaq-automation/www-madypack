@@ -32,7 +32,7 @@ from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT
 from src.application.asistente.use_cases.conversar import Conversar, Turno
 from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
 from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
-from src.domain.asistente.ports import CanalChatwoot, ResponderAgentBot
+from src.domain.asistente.ports import CanalChatwootGateway, ResponderAgentBotGateway
 from src.domain.asistente.services.espectro import extraer_mfcc
 from src.domain.asistente.services.habla import normalizar_amplitud, recortar_silencios
 from src.domain.asistente.services.hmm import ClasificadorHMM
@@ -109,14 +109,14 @@ def crear_router_asistente(
     admitir: Admitir,
     textos: Mapping[str, str] | None = None,
     *,
-    chatwoot: CanalChatwoot | None = None,
+    chatwoot: CanalChatwootGateway | None = None,
     secreto_webhook: str = "",
     audio_habilitado: bool = False,
     modelo_audio: ClasificadorHMM | None = None,
     umbral_audio: float = 0.65,
     registrar_lead: RegistrarLeadAsistenteUseCase | None = None,
     extraer_ip: Callable[[Request], str] | None = None,
-    agente_bot: ResponderAgentBot | None = None,
+    agente_bot: ResponderAgentBotGateway | None = None,
     secreto_agent_bot: str = "",
     politica: PoliticaWhatsApp | None = None,
     metricas_token: str = "",
@@ -157,7 +157,7 @@ def _registrar_conversacion(
     router: APIRouter,
     conversar: Conversar,
     admitir: Admitir,
-    chatwoot: CanalChatwoot | None,
+    chatwoot: CanalChatwootGateway | None,
     textos: dict[str, str],
 ) -> None:
     """Inicio de conversación y mensajes del visitante (modo local o Chatwoot)."""
@@ -193,8 +193,8 @@ def _registrar_bot_y_metricas(
     router: APIRouter,
     secreto: str,
     conversar: Conversar,
-    chatwoot: CanalChatwoot | None,
-    agente: ResponderAgentBot | None,
+    chatwoot: CanalChatwootGateway | None,
+    agente: ResponderAgentBotGateway | None,
     textos: dict[str, str],
     notificador: NotificadorWs,
     politica: PoliticaWhatsApp | None,
@@ -282,7 +282,7 @@ def _procesar_audio(
     crudo: bytes,
     conversar: Conversar,
     textos: Mapping[str, str],
-    chatwoot: CanalChatwoot | None,
+    chatwoot: CanalChatwootGateway | None,
     modelo_audio: ClasificadorHMM | None,
     umbral_audio: float,
 ) -> JSONResponse:
@@ -313,7 +313,7 @@ def _registrar_ruta_audio(
     router: APIRouter,
     conversar: Conversar,
     textos: Mapping[str, str],
-    chatwoot: CanalChatwoot | None,
+    chatwoot: CanalChatwootGateway | None,
     modelo_audio: ClasificadorHMM | None,
     umbral_audio: float,
 ) -> None:

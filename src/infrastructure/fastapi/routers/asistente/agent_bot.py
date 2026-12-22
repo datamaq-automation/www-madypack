@@ -34,7 +34,7 @@ from src.adapters.asistente.controllers.estados_bot import (
 from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
 from src.adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
 from src.application.asistente.use_cases.conversar import Conversar, Turno
-from src.domain.asistente.ports import CanalChatwoot, ResponderAgentBot
+from src.domain.asistente.ports import CanalChatwootGateway, ResponderAgentBotGateway
 
 log = logging.getLogger("asistente.agent_bot")
 
@@ -85,8 +85,8 @@ def _atendible(estado: str | None) -> bool:
 def procesar_evento(
     evento: dict[str, Any],
     conversar: Conversar,
-    chatwoot: CanalChatwoot,
-    responder: ResponderAgentBot,
+    chatwoot: CanalChatwootGateway,
+    responder: ResponderAgentBotGateway,
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp | None = None,
@@ -110,8 +110,8 @@ def procesar_evento(
 def _decidir(
     evento: dict[str, Any],
     conversar: Conversar,
-    chatwoot: CanalChatwoot,
-    responder: ResponderAgentBot,
+    chatwoot: CanalChatwootGateway,
+    responder: ResponderAgentBotGateway,
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp | None,
@@ -164,7 +164,7 @@ def _es_saliente_humano(evento: dict[str, Any]) -> bool:
 
 
 def _silenciar(
-    evento: dict[str, Any], responder: ResponderAgentBot, estados: EstadosBotController
+    evento: dict[str, Any], responder: ResponderAgentBotGateway, estados: EstadosBotController
 ) -> None:
     remota_id = str((evento.get("conversation") or {}).get("id", ""))
     if not remota_id:
@@ -181,8 +181,8 @@ def _atender_sin_politica(
     sesion: str,
     contenido: str,
     conversar: Conversar,
-    chatwoot: CanalChatwoot,
-    responder: ResponderAgentBot,
+    chatwoot: CanalChatwootGateway,
+    responder: ResponderAgentBotGateway,
     textos: dict[str, str],
     notificador: _NotificadorLike,
 ) -> DecisionController:
@@ -201,7 +201,7 @@ def _estado_de(
     sesion_conocida: str | None,
     estados: EstadosBotController,
     conversar: Conversar,
-    responder: ResponderAgentBot,
+    responder: ResponderAgentBotGateway,
 ) -> EstadoBotController | None:
     """Estado de la conversación. Sin estado en memoria, arma uno: con la sesión que ya conoce la
     bandeja o, tras un reinicio, una sesión nueva del motor sin saludo, con las etiquetas
@@ -228,8 +228,8 @@ def _atender_con_politica(
     contenido: str,
     estados: EstadosBotController,
     conversar: Conversar,
-    chatwoot: CanalChatwoot,
-    responder: ResponderAgentBot,
+    chatwoot: CanalChatwootGateway,
+    responder: ResponderAgentBotGateway,
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp,
@@ -260,8 +260,8 @@ def _turno_con_estado(
     estado: EstadoBotController,
     sesion_conocida: str | None,
     conversar: Conversar,
-    chatwoot: CanalChatwoot,
-    responder: ResponderAgentBot,
+    chatwoot: CanalChatwootGateway,
+    responder: ResponderAgentBotGateway,
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp,
@@ -303,8 +303,8 @@ def _publicar(
     remota_id: str,
     sesion: str,
     texto: str,
-    responder: ResponderAgentBot,
-    chatwoot: CanalChatwoot,
+    responder: ResponderAgentBotGateway,
+    chatwoot: CanalChatwootGateway,
     notificador: _NotificadorLike,
     etiqueta: str | None = None,
 ) -> DecisionController:
@@ -324,8 +324,8 @@ def registrar_ruta_agent_bot(
     router: APIRouter,
     secreto: str,
     conversar: Conversar,
-    chatwoot: CanalChatwoot,
-    responder: ResponderAgentBot,
+    chatwoot: CanalChatwootGateway,
+    responder: ResponderAgentBotGateway,
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp | None = None,
@@ -375,8 +375,8 @@ def registrar_agent_bot_si_hay(
     router: APIRouter,
     secreto: str,
     conversar: Conversar,
-    chatwoot: CanalChatwoot | None,
-    responder: ResponderAgentBot | None,
+    chatwoot: CanalChatwootGateway | None,
+    responder: ResponderAgentBotGateway | None,
     textos: dict[str, str],
     notificador: _NotificadorLike,
     politica: PoliticaWhatsApp | None,

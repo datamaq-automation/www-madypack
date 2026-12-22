@@ -28,7 +28,7 @@ from src.application.precios.mappers.valores_de_lista import (
     PREFIJO as PREFIJO,
 )
 from src.application.precios.mappers.valores_de_lista import (
-    FuenteDeValores as FuenteDeValores,
+    FuenteDeValoresGateway as FuenteDeValoresGateway,
 )
 from src.application.precios.mappers.valores_de_lista import (
     MargenDeLista as MargenDeLista,
@@ -61,7 +61,7 @@ from src.domain.compartido.value_objects import Catalogo
 
 
 class ValoresDeListaUseCase:
-    def __init__(self, fuente: FuenteDeValores, catalogo: Catalogo) -> None:
+    def __init__(self, fuente: FuenteDeValoresGateway, catalogo: Catalogo) -> None:
         self._fuente = fuente
         self._catalogo = catalogo
 

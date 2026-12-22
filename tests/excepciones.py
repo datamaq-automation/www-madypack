@@ -37,31 +37,6 @@ EXCEPCIONES: tuple[Excepcion, ...] = (
         motivo="Corpus sintético de regresión del asistente.",
         issue=_ISSUE_481,
     ),
-    # Deuda heredada en ports.py (se resuelve en Fase 2 de esta rama).
-    Excepcion(
-        regla="test_ports_hygiene",
-        ruta="src/domain/cotizaciones/ports.py",
-        motivo="Renombrar puertos sin sufijo Repository/Gateway (Fase 2).",
-        issue=_ISSUE_481,
-    ),
-    Excepcion(
-        regla="test_ports_hygiene",
-        ruta="src/domain/costeo/ports.py",
-        motivo="Renombrar RepositorioDeRutasLectura (Fase 2).",
-        issue=_ISSUE_481,
-    ),
-    Excepcion(
-        regla="test_ports_hygiene",
-        ruta="src/domain/asistente/ports.py",
-        motivo="Mover MensajeOperador a value_objects.py y renombrar puertos (Fase 2).",
-        issue=_ISSUE_481,
-    ),
-    Excepcion(
-        regla="test_ports_hygiene",
-        ruta="src/domain/precios/ports.py",
-        motivo="Renombrar FuenteDeValores (Fase 2).",
-        issue=_ISSUE_481,
-    ),
     # Saltos de capa heredados (Regla 5; se resuelven o documentan en Fase 3).
     Excepcion(
         regla="test_sin_salto_de_capa_routers_y_cli",
