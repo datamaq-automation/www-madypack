@@ -9,7 +9,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from src.infrastructure.cli.resumen_no_entendidos import agrupar_no_entendidos, main
+from src.application.asistente.dtos.no_entendidos import ResumirNoEntendidosRequest
+from src.application.asistente.use_cases.resumen_no_entendidos import ResumirNoEntendidosUseCase
+from src.infrastructure.cli.resumen_no_entendidos import main
 from src.infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
 
 
@@ -20,7 +22,11 @@ def test_agrupar_no_entendidos_junta_similares_y_ordena() -> None:
         "hacen envios a mendoza por expreso",
         "venden cajas de carton corrugado",
     ]
-    grupos = agrupar_no_entendidos(textos, umbral=0.35)
+    grupos = (
+        ResumirNoEntendidosUseCase()
+        .execute(ResumirNoEntendidosRequest(textos=tuple(textos), umbral=0.35))
+        .grupos
+    )
     assert len(grupos) == 2
     assert grupos[0].total == 3
     assert grupos[0].representante == "hacen envios a mendoza por expreso"
@@ -28,9 +34,9 @@ def test_agrupar_no_entendidos_junta_similares_y_ordena() -> None:
 
 
 def test_agrupar_no_entendidos_valido_y_vacio() -> None:
-    assert agrupar_no_entendidos([]) == []
-    with pytest.raises(ValueError, match="umbral"):
-        agrupar_no_entendidos(["hola"], umbral=1.5)
+    assert ResumirNoEntendidosUseCase().execute(ResumirNoEntendidosRequest(textos=())).grupos == ()
+    with pytest.raises(ValueError):
+        ResumirNoEntendidosRequest(textos=("hola",), umbral=1.5)
 
 
 def test_cli_resumen_no_entendidos_lee_sqlite_y_emite_json(

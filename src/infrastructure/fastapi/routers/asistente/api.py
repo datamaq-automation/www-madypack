@@ -29,13 +29,12 @@ from src.adapters.asistente.controllers.estados_bot import (
     EstadosBotMemoriaController,
 )
 from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT
+from src.application.asistente.dtos.audio import ClasificarAudioRequest
+from src.application.asistente.use_cases.clasificar_audio import ClasificarAudioUseCase
 from src.application.asistente.use_cases.conversar import Conversar, Turno
 from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
 from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
 from src.domain.asistente.ports import CanalChatwootGateway, ResponderAgentBotGateway
-from src.domain.asistente.services.espectro import extraer_mfcc
-from src.domain.asistente.services.habla import normalizar_amplitud, recortar_silencios
-from src.domain.asistente.services.hmm import ClasificadorHMM
 from src.domain.asistente.value_objects import ConfigFlexografia, Respuesta, SenalAudio
 from src.infrastructure.fastapi.routers.asistente.agent_bot import (
     PoliticaWhatsApp,
@@ -112,7 +111,7 @@ def crear_router_asistente(
     chatwoot: CanalChatwootGateway | None = None,
     secreto_webhook: str = "",
     audio_habilitado: bool = False,
-    modelo_audio: ClasificadorHMM | None = None,
+    modelo_audio: object | None = None,
     umbral_audio: float = 0.65,
     registrar_lead: RegistrarLeadAsistenteUseCase | None = None,
     extraer_ip: Callable[[Request], str] | None = None,
@@ -254,15 +253,9 @@ def _decodificar_wav_bytes(crudo: bytes) -> SenalAudio:
     return SenalAudio(muestras=muestras, frecuencia_muestreo=frecuencia)
 
 
-def _preprocesar_senal(senal: SenalAudio) -> SenalAudio:
-    normalizada = normalizar_amplitud(senal)
-    recortada = recortar_silencios(normalizada)
-    return recortada if recortada.muestras else normalizada
-
-
 def _clasificar_audio_wav(
     crudo: bytes,
-    modelo_audio: ClasificadorHMM | None,
+    modelo_audio: object | None,
 ) -> tuple[str, float] | None:
     if modelo_audio is None:
         return None
@@ -270,11 +263,9 @@ def _clasificar_audio_wav(
         senal = _decodificar_wav_bytes(crudo)
     except (ValueError, wave.Error, EOFError):
         return None
-    mfcc = extraer_mfcc(_preprocesar_senal(senal), tamano_trama=256, salto=128)
-    if not mfcc:
-        return None
-    pred = modelo_audio.predecir_con_confianza(mfcc)
-    return pred.etiqueta, pred.confianza
+    caso = ClasificarAudioUseCase(modelo_audio)  # type: ignore[arg-type]
+    res = caso.execute(ClasificarAudioRequest(senal=senal))
+    return (res.etiqueta, res.confianza) if res is not None else None
 
 
 def _procesar_audio(
@@ -283,7 +274,7 @@ def _procesar_audio(
     conversar: Conversar,
     textos: Mapping[str, str],
     chatwoot: CanalChatwootGateway | None,
-    modelo_audio: ClasificadorHMM | None,
+    modelo_audio: object | None,
     umbral_audio: float,
 ) -> JSONResponse:
     estado = conversar.estado_actual(id_)
@@ -314,7 +305,7 @@ def _registrar_ruta_audio(
     conversar: Conversar,
     textos: Mapping[str, str],
     chatwoot: CanalChatwootGateway | None,
-    modelo_audio: ClasificadorHMM | None,
+    modelo_audio: object | None,
     umbral_audio: float,
 ) -> None:
     @router.post("/conversaciones/{id_}/audio")

@@ -37,19 +37,7 @@ EXCEPCIONES: tuple[Excepcion, ...] = (
         motivo="Corpus sintético de regresión del asistente.",
         issue=_ISSUE_481,
     ),
-    # Saltos de capa heredados (Regla 5; se resuelven o documentan en Fase 3).
-    Excepcion(
-        regla="test_sin_salto_de_capa_routers_y_cli",
-        ruta="src/infrastructure/fastapi/routers/asistente/api.py",
-        motivo="Enrutar clasificación de audio vía ClasificarAudioUseCase (Fase 3).",
-        issue=_ISSUE_481,
-    ),
-    Excepcion(
-        regla="test_sin_salto_de_capa_routers_y_cli",
-        ruta="src/infrastructure/cli/resumen_no_entendidos.py",
-        motivo="Enrutar agrupación vía ResumirNoEntendidosUseCase (Fase 3).",
-        issue=_ISSUE_481,
-    ),
+    # Saltos de capa heredados (Regla 5; pendientes en #481).
     Excepcion(
         regla="test_sin_salto_de_capa_routers_y_cli",
         ruta="src/infrastructure/cli/indexacion.py",
