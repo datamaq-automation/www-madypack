@@ -13,10 +13,9 @@ from pathlib import Path
 from typing import Final
 
 RAIZ: Final = Path(__file__).resolve().parents[2]
-if str(RAIZ) not in sys.path:
-    sys.path.insert(0, str(RAIZ))
-
-from scripts.tools.aula_taller_mlp import evaluar_kfold_mlp  # noqa: E402
+for _ruta_sys in (str(RAIZ / "scripts"), str(RAIZ)):
+    if _ruta_sys not in sys.path:
+        sys.path.insert(0, _ruta_sys)
 from src.adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav  # noqa: E402
 from src.adapters.asistente.gateways.faq_yaml import cargar_intenciones  # noqa: E402
 from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway  # noqa: E402
@@ -48,6 +47,8 @@ from src.domain.asistente.services.pcfg_evaluacion import (  # noqa: E402
 )
 from src.domain.asistente.services.sintesis import sintetizar_vocal  # noqa: E402
 from src.domain.asistente.services.traza import inspeccionar_mensaje  # noqa: E402
+
+from tools.aula_taller_mlp import evaluar_kfold_mlp  # noqa: E402
 
 CORPUS_SINTETICO: Final[tuple[tuple[str, str], ...]] = (
     ("quiero 2000 bolsas blancas 22x30 con manija", "cotizar"),

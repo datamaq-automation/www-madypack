@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import pytest
-from scripts.tools.aula_taller_mlp import PerceptronMulticapa, evaluar_kfold_mlp
+from tools.aula_taller_mlp import PerceptronMulticapa, evaluar_kfold_mlp
 
 
 def test_mlp_entrena_y_predice_clases_sinteticas() -> None:
