@@ -99,6 +99,15 @@ def leer_creaciones(ruta_db: Path) -> list[Creacion]:
         con.close()
 
 
+def _bolsas_de_fila(datos: dict[str, object]) -> list[BolsaCruda]:
+    creada = str(datos["creada_en"])
+    fuente = str(datos.get("fuente") or "")
+    medio = str(datos.get("medio") or "")
+    gclid = str(datos.get("gclid") or "")
+    pedido = _pedido_de_bolsas(datos) if datos.get("bolsas") else _pedido_anterior(datos)
+    return [(creada, fuente, medio, gclid, p, m, med, u) for p, m, med, u in pedido]
+
+
 def _leer_bolsas_crudas(ruta_db: Path) -> list[BolsaCruda]:
     """Filas crudas de bolsas por cotización para filtrar y clasificar en aplicación."""
     con = sqlite3.connect(f"{ruta_db.as_uri()}?mode=ro", uri=True)
@@ -126,14 +135,7 @@ def _leer_bolsas_crudas(ruta_db: Path) -> list[BolsaCruda]:
         con.close()
     salida: list[BolsaCruda] = []
     for fila in filas:
-        datos = dict(zip(pedidas, fila, strict=True))
-        creada = str(datos["creada_en"])
-        fuente = str(datos.get("fuente") or "")
-        medio = str(datos.get("medio") or "")
-        gclid = str(datos.get("gclid") or "")
-        pedido = _pedido_de_bolsas(datos) if datos.get("bolsas") else _pedido_anterior(datos)
-        for papel, manija, medida, unidades in pedido:
-            salida.append((creada, fuente, medio, gclid, papel, manija, medida, unidades))
+        salida.extend(_bolsas_de_fila(dict(zip(pedidas, fila, strict=True))))
     return salida
 
 

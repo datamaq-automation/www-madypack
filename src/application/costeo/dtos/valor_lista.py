@@ -4,16 +4,18 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 
-from pydantic import BaseModel
 from src.domain.costeo.value_objects import ValorVigente
 
 
-class ValidarCambioValorRequest(BaseModel):
+@dataclass(frozen=True, slots=True)
+class ValidarCambioValorRequest:
     ultimo: ValorVigente | None
     desde: date
 
 
-class ValidarCambioValorResponse(BaseModel):
+@dataclass(frozen=True, slots=True)
+class ValidarCambioValorResponse:
     valido: bool = True
