@@ -65,3 +65,8 @@ def test_aula_taller_modificar_audio_y_evaluar_intenciones(tmp_path: Path, capsy
     assert res["k"] == 5
     macro_f1 = res["macro_f1"]
     assert isinstance(macro_f1, float) and macro_f1 >= 0.8
+
+    cal = aula_taller.ejecutar_evaluacion(corpus_intenciones=True, calibrar=True)
+    assert "knn" in cal and "calibracion_umbrales" in cal
+    umbrales = cal["calibracion_umbrales"]
+    assert isinstance(umbrales, list) and len(umbrales) == 6

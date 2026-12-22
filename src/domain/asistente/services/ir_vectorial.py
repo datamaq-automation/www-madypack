@@ -99,3 +99,63 @@ class MotorVectorial:
         filtrados = [r for r in puntajes if r.similitud > umbral]
         filtrados.sort(key=lambda r: (-r.similitud, r.id))
         return tuple(filtrados[:k])
+
+
+@dataclass(frozen=True, slots=True)
+class ClasificadorKNN:
+    """Clasificador basado en k vecinos más cercanos sobre similitud coseno TF-IDF."""
+
+    motor: MotorVectorial
+    etiquetas: Mapping[str, str]
+    k: int = 5
+
+    @classmethod
+    def entrenar(
+        cls,
+        ejemplos: Sequence[tuple[str, str]],
+        *,
+        k: int = 5,
+        usar_idf: bool = True,
+    ) -> ClasificadorKNN:
+        """Construye el índice vectorial a partir de pares `(texto, etiqueta)`."""
+        if k < 1:
+            raise ValueError("k debe ser >= 1")
+        docs = [DocumentoVectorial(str(i), texto) for i, (texto, _) in enumerate(ejemplos)]
+        etiquetas = {str(i): clase for i, (_, clase) in enumerate(ejemplos)}
+        return cls(
+            motor=MotorVectorial.construir(docs, usar_idf=usar_idf),
+            etiquetas=etiquetas,
+            k=k,
+        )
+
+    def predecir_con_confianza(self, texto: str, *, respaldo: str = "otro") -> tuple[str, float]:
+        """Devuelve `(etiqueta, confianza)` ponderando votos por similitud coseno."""
+        if not self.etiquetas:
+            raise ValueError("el clasificador no tiene ejemplos entrenados")
+        vecinos = self.motor.buscar(texto, k=self.k, umbral=0.0)
+        if not vecinos:
+            return respaldo, 0.0
+        votos: dict[str, float] = {}
+        for vecino in vecinos:
+            clase = self.etiquetas[vecino.id]
+            votos[clase] = votos.get(clase, 0.0) + vecino.similitud
+        total = sum(votos.values())
+        elegida = max(sorted(votos), key=lambda c: votos[c])
+        return elegida, (votos[elegida] / total if total > 0 else 0.0)
+
+    def predecir_con_umbral(
+        self,
+        texto: str,
+        *,
+        umbral: float = 0.60,
+        respaldo: str = "otro",
+    ) -> str:
+        """Devuelve la etiqueta predicha si `confianza >= umbral`; si no, `respaldo`."""
+        if not 0.0 <= umbral <= 1.0:
+            raise ValueError("umbral debe estar en [0.0, 1.0]")
+        clase, conf = self.predecir_con_confianza(texto, respaldo=respaldo)
+        return clase if conf >= umbral else respaldo
+
+    def predecir(self, texto: str) -> str:
+        """Devuelve la etiqueta ganadora por voto ponderado de los k vecinos."""
+        return self.predecir_con_confianza(texto)[0]

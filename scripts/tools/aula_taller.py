@@ -39,6 +39,7 @@ from src.domain.asistente.services.ngrams import ClasificadorNGrams  # noqa: E40
 from src.domain.asistente.services.pcfg_evaluacion import (  # noqa: E402
     evaluar_clasificacion,
     evaluar_kfold,
+    evaluar_kfold_knn,
 )
 from src.domain.asistente.services.sintesis import sintetizar_vocal  # noqa: E402
 from src.domain.asistente.services.traza import inspeccionar_mensaje  # noqa: E402
@@ -79,18 +80,52 @@ def ejecutar_inspeccion(texto: str) -> dict[str, object]:
     return traza.a_dict()
 
 
-def ejecutar_evaluacion(*, corpus_intenciones: bool = False) -> dict[str, object]:
+def _barrido_umbrales(ejemplos: list[tuple[str, str]]) -> list[dict[str, float]]:
+    umbrales = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
+    fila_salida: list[dict[str, float]] = []
+    for u in umbrales:
+        res = evaluar_kfold(ejemplos, k=5, n=1, k_suavizado=0.2, umbral=u)
+        no_otro = sum(
+            n
+            for (real, pred), n in res.matriz_confusion.items()
+            if real != "otro" and pred != "otro"
+        )
+        total_no_otro = sum(n for (real, _), n in res.matriz_confusion.items() if real != "otro")
+        cobertura = no_otro / total_no_otro if total_no_otro else 0.0
+        fila_salida.append(
+            {
+                "umbral": u,
+                "cobertura": round(cobertura, 4),
+                "exactitud": round(res.exactitud, 4),
+                "macro_f1": round(res.macro_f1, 4),
+            }
+        )
+    return fila_salida
+
+
+def ejecutar_evaluacion(
+    *, corpus_intenciones: bool = False, calibrar: bool = False
+) -> dict[str, object]:
     """Evalúa el clasificador n-gram sobre el corpus sintético o k-fold de intenciones."""
-    if corpus_intenciones:
+    if corpus_intenciones or calibrar:
         ejemplos = cargar_intenciones()
-        res = evaluar_kfold(ejemplos, k=5, n=1, k_suavizado=0.2)
-        return {
+        res_ngrams = evaluar_kfold(ejemplos, k=5, n=1, k_suavizado=0.2)
+        salida: dict[str, object] = {
             "corpus": "data/asistente/intenciones.yaml",
             "k": 5,
             "total_muestras": len(ejemplos),
-            "exactitud": round(res.exactitud, 4),
-            "macro_f1": round(res.macro_f1, 4),
+            "exactitud": round(res_ngrams.exactitud, 4),
+            "macro_f1": round(res_ngrams.macro_f1, 4),
         }
+        if calibrar:
+            res_knn = evaluar_kfold_knn(ejemplos, k_pliegues=5, k_vecinos=5)
+            salida["knn"] = {
+                "k_vecinos": 5,
+                "exactitud": round(res_knn.exactitud, 4),
+                "macro_f1": round(res_knn.macro_f1, 4),
+            }
+            salida["calibracion_umbrales"] = _barrido_umbrales(ejemplos)
+        return salida
     clasificador = ClasificadorNGrams.entrenar(CORPUS_SINTETICO)
     reales = [etiqueta for _, etiqueta in CORPUS_SINTETICO]
     predichas = [clasificador.predecir(texto) for texto, _ in CORPUS_SINTETICO]
@@ -283,6 +318,11 @@ def _construir_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Evalúa data/asistente/intenciones.yaml con validación cruzada 5-fold",
     )
+    p_eval.add_argument(
+        "--calibrar",
+        action="store_true",
+        help="Compara n-grams vs k-NN y barre umbrales 0.3..0.8",
+    )
 
     p_mod = sub.add_parser(
         "modificar-audio", help="Recorta silencios, normaliza y aplica pre-énfasis"
@@ -317,7 +357,9 @@ def _despachar(args: argparse.Namespace) -> dict[str, object]:
     if args.comando == "inspeccionar":
         return ejecutar_inspeccion(args.texto)
     if args.comando == "evaluar":
-        return ejecutar_evaluacion(corpus_intenciones=args.corpus_intenciones)
+        return ejecutar_evaluacion(
+            corpus_intenciones=args.corpus_intenciones, calibrar=args.calibrar
+        )
     if args.comando == "modificar-audio":
         return ejecutar_modificar_audio(
             args.entrada,

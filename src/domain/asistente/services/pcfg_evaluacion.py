@@ -6,8 +6,9 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 from src.domain.asistente.services.cfg import (
     GramaticaCFG,
@@ -15,6 +16,7 @@ from src.domain.asistente.services.cfg import (
     ProduccionCFG,
     parsear_cfg,
 )
+from src.domain.asistente.services.ir_vectorial import ClasificadorKNN
 from src.domain.asistente.services.ngrams import ClasificadorNGrams
 
 
@@ -140,6 +142,10 @@ def evaluar_clasificacion(
     )
 
 
+class _PredictorUmbral(Protocol):
+    def predecir_con_umbral(self, texto: str, *, umbral: float = 0.60) -> str: ...
+
+
 def evaluar_kfold(
     ejemplos: Sequence[tuple[str, str]],
     *,
@@ -147,6 +153,7 @@ def evaluar_kfold(
     n: int = 2,
     k_suavizado: float = 1.0,
     umbral: float = 0.0,
+    modelo_fn: Callable[[Sequence[tuple[str, str]]], _PredictorUmbral] | None = None,
 ) -> ResultadoEvaluacion:
     """Validación cruzada determinista en `k` pliegues estratificados por clase."""
     if k < 2:
@@ -158,14 +165,33 @@ def evaluar_kfold(
     for idx, par in enumerate(ordenados):
         pliegues[idx % k].append(par)
 
+    constructor = modelo_fn or (
+        lambda tr: ClasificadorNGrams.entrenar(tr, n=n, k_suavizado=k_suavizado)
+    )
     reales: list[str] = []
     predichas: list[str] = []
     for indice_val in range(k):
         entrenamiento = [
             par for idx, pliegue in enumerate(pliegues) if idx != indice_val for par in pliegue
         ]
-        modelo = ClasificadorNGrams.entrenar(entrenamiento, n=n, k_suavizado=k_suavizado)
+        modelo = constructor(entrenamiento)
         for texto, etiqueta in pliegues[indice_val]:
             reales.append(etiqueta)
             predichas.append(modelo.predecir_con_umbral(texto, umbral=umbral))
     return evaluar_clasificacion(reales, predichas)
+
+
+def evaluar_kfold_knn(
+    ejemplos: Sequence[tuple[str, str]],
+    *,
+    k_pliegues: int = 5,
+    k_vecinos: int = 5,
+    umbral: float = 0.0,
+) -> ResultadoEvaluacion:
+    """Validación cruzada k-fold usando `ClasificadorKNN` sobre similitud coseno TF-IDF."""
+    return evaluar_kfold(
+        ejemplos,
+        k=k_pliegues,
+        umbral=umbral,
+        modelo_fn=lambda tr: ClasificadorKNN.entrenar(tr, k=k_vecinos),
+    )
