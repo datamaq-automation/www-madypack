@@ -21,8 +21,8 @@ done
 directos=()
 while IFS=$'\t' read -r hash padres asunto; do
   [ -n "$hash" ] || continue
-  set -- $padres
-  if [ $# -eq 2 ] && [[ "$asunto" =~ ^Merge\ pull\ request\ \#[0-9]+ ]]; then continue; fi
+  read -ra padres_arr <<< "$padres"
+  if [ "${#padres_arr[@]}" -eq 2 ] && [[ "$asunto" =~ ^Merge\ pull\ request\ \#[0-9]+ ]]; then continue; fi
   directos+=("$hash")
 done < <(git log --first-parent --format='%H%x09%P%x09%s' "$base..$cabeza")
 

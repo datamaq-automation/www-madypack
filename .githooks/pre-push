@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
+# .githooks/pre-push
 # Hook pre-push OPCIONAL (issue #493, épica mady#14): corre solo lo rápido de ci.sh (shellcheck, ruff, mypy)
 # antes de cada push. Se activa una vez por clon: git config core.hooksPath .githooks
 # La suite completa se verifica con scripts/pre-merge.sh antes del merge. Saltear: git push --no-verify.
-exec "$(git rev-parse --show-toplevel)/scripts/ci.sh" --rapido
 # SPDX-License-Identifier: AGPL-3.0-or-later
+set -euo pipefail
+exec "$(git rev-parse --show-toplevel)/scripts/ci.sh" --rapido
