@@ -13,6 +13,7 @@ Documentación vigente del repositorio, organizada por tipo según la estructura
 * [docencia-guias-tp.md](guias/docencia-guias-tp.md) — Guías de trabajos prácticos.
 * [docencia-ml-guias-tp.md](guias/docencia-ml-guias-tp.md) — Guías de trabajos prácticos del Módulo 12 (Aprendizaje Automático).
 * [docencia-pp-modelizado-ia.md](guias/docencia-pp-modelizado-ia.md) — Guía de Práctica Profesionalizante del Módulo 19 (Modelizado de Sistemas de IA).
+* [docencia-pp-proyecto-integrador.md](guias/docencia-pp-proyecto-integrador.md) — Guía de Práctica Profesionalizante del Módulo 20 (Proyecto Integrador).
 * [docencia-seminario-caso.md](guias/docencia-seminario-caso.md) — Estudio de caso del Módulo 17 (Seminario de actualización).
 * [flujo-de-ramas.md](guias/flujo-de-ramas.md) — Flujo de ramas (`develop`, `main`) y reglas de merge.
 * [frontend-lint.md](guias/frontend-lint.md) — Configuración y uso de ESLint y HTMLHint sobre el sitio estático.
