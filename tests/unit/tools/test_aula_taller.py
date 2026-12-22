@@ -96,6 +96,7 @@ def test_imagen_aula_taller_procesa_svg_y_guarda_png(tmp_path: Path) -> None:
     salida = tmp_path / "salida.png"
     res = aula_taller.ejecutar_imagen(svg, salida, colores=1, lpi=65, tintas="negro")
     assert res["ancho"] == 32 and res["alto"] == 32
-    assert res["cobertura_tinta_pct"] > 0
+    cobertura = res["cobertura_tinta_pct"]
+    assert isinstance(cobertura, float) and cobertura > 0
     assert salida.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     assert aula_taller.main(["imagen", "--entrada", str(svg), "--colores", "1"]) == 0
