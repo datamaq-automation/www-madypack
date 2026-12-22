@@ -345,7 +345,8 @@ done < <(find "$tmp" -type f -name "*.html" -print0)
 # --- Indexación: robots.txt, sitemap.xml y noindex según INDEXABLE (de instalar.env; sin valor, false)
 # Corre sobre la copia nueva, antes de promover el release: si falla, no se activa nada.
 export INDEXABLE="${INDEXABLE:-false}"
-PYTHONPATH="$tmp" "$MADY_PYTHON" -m src.infrastructure.cli.indexacion "$tmp/public" \
+PYTHONPATH="$tmp" "$MADY_PYTHON" -m src.infrastructure.cli.indexacion \
+  --indexable "$INDEXABLE" "$tmp/public" \
   || die "no se pudo generar la indexación (robots.txt, sitemap.xml y noindex)"
 
 # Versiona en los HTML del release la referencia "<nombre>?v=<version_estaticos>" con el hash de 12 caracteres

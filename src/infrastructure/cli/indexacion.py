@@ -9,6 +9,7 @@ Solo usa la biblioteca estándar: el instalador lo corre antes de crear el venv.
 
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from collections.abc import Mapping
@@ -21,7 +22,6 @@ from src.domain.cotizaciones.value_objects import (
     META_NOINDEX,
     RUTAS_PUBLICAS,
 )
-from src.infrastructure.settings.config import entorno_actual
 
 PAGINAS_HTML = ("index.html", "politica-de-privacidad.html")
 # Marca que lleva cada página interna publicada (templates/sitio/pages/internal.html.j2).
@@ -30,7 +30,12 @@ _META_ROBOTS = re.compile(r'<meta name="robots" content="[^"]*">')
 
 
 def leer_indexable(entorno: Mapping[str, str] | None = None) -> bool:
-    mapa = entorno_actual() if entorno is None else entorno
+    if entorno is None:
+        from src.infrastructure.settings.config import entorno_actual
+
+        mapa: Mapping[str, str] = entorno_actual()
+    else:
+        mapa = entorno
     valor = mapa.get("INDEXABLE", "false").strip().lower()
     if valor in ("", "false"):
         return False
@@ -112,19 +117,21 @@ def generar(destino: Path, indexable: bool) -> None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1:
-        print(
-            "uso: python -m infrastructure.cli.indexacion <carpeta-del-frontend>",
-            file=sys.stderr,
-        )
-        return 2
+    parser = argparse.ArgumentParser(prog="python -m src.infrastructure.cli.indexacion")
+    parser.add_argument("--indexable", default=None)
+    parser.add_argument("carpeta")
     try:
-        indexable = leer_indexable()
-        generar(Path(argv[0]), indexable)
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        return int(exc.code) if isinstance(exc.code, int) else 2
+    try:
+        entorno = {"INDEXABLE": args.indexable} if args.indexable is not None else None
+        indexable = leer_indexable(entorno)
+        generar(Path(args.carpeta), indexable)
     except (ValueError, OSError) as error:
         print(f"indexación: {error}", file=sys.stderr)
         return 1
-    print(f"indexación generada: INDEXABLE={'true' if indexable else 'false'} en {argv[0]}")
+    print(f"indexación generada: INDEXABLE={'true' if indexable else 'false'} en {args.carpeta}")
     return 0
 
 
