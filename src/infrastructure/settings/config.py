@@ -60,6 +60,8 @@ class Ajustes(BaseSettings):
     # Clasificador de intenciones por n-gramas: desactivado por defecto (modo conservador #314).
     asistente_ngrams_habilitado: bool = False
     asistente_ngrams_umbral: float = Field(default=0.60, ge=0.0, le=1.0)
+    asistente_segmentacion_habilitada: bool = False
+    asistente_dcg_habilitado: bool = False
     # Integración con Chatwoot API: vacíos por defecto (fallback 100 % interno en www-madypack).
     chatwoot_url: str = ""
     chatwoot_inbox_id: str = ""
