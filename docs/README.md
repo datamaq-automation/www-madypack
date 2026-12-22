@@ -63,3 +63,4 @@ Documentación vigente del repositorio, organizada por tipo según la estructura
 ## Especificaciones de Features (`specs/`)
 * [SPEC-16-verificacion-de-correo.md](specs/SPEC-16-verificacion-de-correo.md) — Especificación de verificación y entrega de correo.
 * [SPEC-20-canales-asistente-y-correo.md](specs/SPEC-20-canales-asistente-y-correo.md) — Especificación de canales del asistente y correo.
+* [madybot-clasificador-intenciones.md](specs/madybot-clasificador-intenciones.md) — Clasificador Naive-Bayes y evaluador offline para Madybot.
