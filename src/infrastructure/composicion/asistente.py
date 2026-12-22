@@ -35,7 +35,12 @@ from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     RegistrarCotizacionUseCase,
 )
-from src.domain.asistente.ports import CanalChatwoot, EstadoChatwoot
+from src.domain.asistente.ports import (
+    CanalChatwoot,
+    ConversacionesRepository,
+    CotizadorDePedido,
+    EstadoChatwoot,
+)
 from src.domain.asistente.services.hmm import ClasificadorHMM
 from src.domain.asistente.services.ngrams import ClasificadorNGrams
 from src.domain.compartido.ports import RelojGateway
@@ -191,8 +196,8 @@ def _construir_clasificador_ngrams(ajustes: Ajustes) -> ClasificadorNGrams | Non
 
 def _construir_conversar(
     ajustes: Ajustes,
-    conversaciones: RepositorioConversacionesSQLite,
-    cotizador: CotizadorConFuentePrecios,
+    conversaciones: ConversacionesRepository,
+    cotizador: CotizadorDePedido,
     reloj: RelojGateway,
     catalogo: Catalogo,
 ) -> Conversar:
@@ -202,6 +207,8 @@ def _construir_conversar(
         reloj,
         catalogo=catalogo,
         faq=cargar_faq(),
+        usar_segmentacion=ajustes.asistente_segmentacion_habilitada,
+        usar_dcg=ajustes.asistente_dcg_habilitado,
         clasificador_ngrams=_construir_clasificador_ngrams(ajustes),
         umbral_ngrams=ajustes.asistente_ngrams_umbral,
     )
