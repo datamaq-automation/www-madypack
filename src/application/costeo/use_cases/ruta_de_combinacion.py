@@ -29,11 +29,11 @@ from src.application.costeo.mappers.combinacion import (
     nombre_ruta_por_defecto as nombre_ruta_por_defecto,
 )
 from src.domain.compartido.value_objects import Combinacion
-from src.domain.costeo.ports import RepositorioDeRutasLectura as RepositorioDeRutasLectura
+from src.domain.costeo.ports import RutasLecturaRepository as RutasLecturaRepository
 
 
 class CalcularCostoRutaUseCase:
-    def __init__(self, rutas: RepositorioDeRutasLectura) -> None:
+    def __init__(self, rutas: RutasLecturaRepository) -> None:
         self._rutas = rutas
 
     def execute(

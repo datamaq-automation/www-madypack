@@ -33,7 +33,7 @@ class StockRepository(Protocol):
         ...
 
 
-class FuenteDeValores(Protocol):
+class FuenteDeValoresGateway(Protocol):
     def contenido(self, clave: str, fecha: date) -> str | None:
         """El contenido vigente de la clave en esa fecha, o None si no hay (pendiente)."""
         ...

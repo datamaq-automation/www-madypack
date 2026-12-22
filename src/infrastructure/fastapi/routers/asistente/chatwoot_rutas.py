@@ -14,7 +14,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from src.adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
-from src.domain.asistente.ports import CanalChatwoot
+from src.domain.asistente.ports import CanalChatwootGateway
 
 log = logging.getLogger("asistente.api")
 
@@ -24,7 +24,7 @@ INTERVALO_ENTREGA_WS_SEG = 1.0
 
 
 async def _enviar_nuevos(
-    websocket: WebSocket, chatwoot: CanalChatwoot | None, id_: str, cursor: int
+    websocket: WebSocket, chatwoot: CanalChatwootGateway | None, id_: str, cursor: int
 ) -> int:
     """Envía los mensajes de operador desde `cursor`, leídos de la base."""
     if chatwoot is None:
@@ -61,7 +61,7 @@ class NotificadorWs:
 
 def registrar_rutas_chatwoot(
     router: APIRouter,
-    chatwoot: CanalChatwoot | None,
+    chatwoot: CanalChatwootGateway | None,
     secreto_webhook: str,
     notificador: NotificadorWs,
 ) -> None:
@@ -100,7 +100,7 @@ def registrar_rutas_chatwoot(
 
 def registrar_webhook_chatwoot(
     router: APIRouter,
-    chatwoot: CanalChatwoot | None,
+    chatwoot: CanalChatwootGateway | None,
     secreto_webhook: str,
     notificador: NotificadorWs,
 ) -> None:
@@ -140,7 +140,7 @@ def _extraer_mensaje_operador(cuerpo: bytes) -> tuple[str, str, str] | None:
 
 
 def _procesar_webhook_chatwoot(
-    cuerpo: bytes, chatwoot: CanalChatwoot | None, notificador: NotificadorWs
+    cuerpo: bytes, chatwoot: CanalChatwootGateway | None, notificador: NotificadorWs
 ) -> JSONResponse:
     if chatwoot is None:
         return JSONResponse({"ok": True, "registrado": False})

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # src/adapters/cotizaciones/gateways/xubio/clientes_presupuestos_memoria.py
-"""Adaptadores en memoria de ClientesPort y PresupuestosPort (pruebas y ensayo local, sin red)."""
+"""Adaptadores en memoria de ClientesGateway y PresupuestosGateway (sin red)."""
 
 from __future__ import annotations
 

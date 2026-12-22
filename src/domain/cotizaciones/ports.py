@@ -59,7 +59,7 @@ class ConfiguracionDePreciosGateway(Protocol):
     def resumen(self) -> dict[str, object]: ...
 
 
-class EstrategiaValor(Protocol):
+class EstrategiaValorGateway(Protocol):
     """Cómo se estima el valor de un canal. Una estrategia por canal."""
 
     def estimar(
@@ -69,13 +69,13 @@ class EstrategiaValor(Protocol):
         ...
 
 
-class ClientesPort(Protocol):
+class ClientesGateway(Protocol):
     def crear(self, cliente: Cliente) -> str: ...
 
     def buscar(self, identificacion: str) -> str | None: ...
 
 
-class PresupuestosPort(Protocol):
+class PresupuestosGateway(Protocol):
     def crear(self, presupuesto: Presupuesto) -> str: ...
 
 

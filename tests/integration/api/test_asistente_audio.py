@@ -162,8 +162,8 @@ def test_adaptador_chatwoot_http_envia_audio_multipart() -> None:
 
 
 def test_preprocesar_senal_recorta_silencio_y_normaliza() -> None:
+    from src.application.asistente.use_cases.clasificar_audio import _preprocesar_senal
     from src.domain.asistente.value_objects import SenalAudio
-    from src.infrastructure.fastapi.routers.asistente.api import _preprocesar_senal
 
     silencio = (0.0,) * 256
     tono_bajo = tuple(0.05 if i % 2 == 0 else -0.05 for i in range(256))

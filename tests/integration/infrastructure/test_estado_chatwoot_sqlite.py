@@ -12,7 +12,7 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from src.domain.asistente.ports import MensajeOperador
+from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.sqlite.repositories import chatwoot as estado_sqlite
 from src.infrastructure.sqlite.repositories.chatwoot import (
     AlmacenEstadosBotSQLite,
@@ -72,7 +72,7 @@ def test_una_base_anterior_gana_la_columna_de_fecha_y_sus_filas_vencen(tmp_path:
 _ESCRITOR = """
 import sys
 from pathlib import Path
-from src.domain.asistente.ports import MensajeOperador
+from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.sqlite.repositories.chatwoot import EstadoChatwootSQLite
 
 estado = EstadoChatwootSQLite(Path(sys.argv[1]))

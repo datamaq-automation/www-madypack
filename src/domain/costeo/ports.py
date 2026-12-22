@@ -167,7 +167,7 @@ class ValoresRepository(Protocol):
         ...
 
 
-class RepositorioDeRutasLectura(Protocol):
+class RutasLecturaRepository(Protocol):
     """Lo que necesita el cálculo de rutas: la ruta y el costo de cada etapa."""
 
     def ruta_vigente(self, nombre: str, fecha: date) -> Ruta | None: ...

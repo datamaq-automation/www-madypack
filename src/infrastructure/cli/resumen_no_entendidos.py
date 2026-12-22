@@ -7,65 +7,21 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
-from src.domain.asistente.services.clustering import clustering_aglomerativo, kmeans
-from src.domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
+from src.application.asistente.dtos.no_entendidos import (
+    GrupoNoEntendidosResponse,
+    ResumirNoEntendidosRequest,
+)
+from src.application.asistente.use_cases.resumen_no_entendidos import (
+    ResumirNoEntendidosUseCase,
+)
 from src.infrastructure.settings.config import cargar_ajustes
 from src.infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
 
 
-@dataclass(frozen=True, slots=True)
-class GrupoNoEntendidos:
-    """Clúster de consultas enmascaradas similares con su frecuencia total."""
-
-    representante: str
-    total: int
-    variantes: tuple[tuple[str, int], ...]
-
-
-def _asignar_a_grupo(grupos: list[list[str]], texto: str, umbral: float) -> None:
-    if not grupos:
-        grupos.append([texto])
-        return
-    docs = [DocumentoVectorial(str(i), g[0]) for i, g in enumerate(grupos)]
-    motor = MotorVectorial.construir(docs, usar_idf=True)
-    mejores = motor.buscar(texto, k=1, umbral=umbral)
-    if mejores:
-        grupos[int(mejores[0].id)].append(texto)
-    else:
-        grupos.append([texto])
-
-
-def agrupar_no_entendidos(
-    textos: Sequence[str],
-    *,
-    umbral: float = 0.45,
-) -> list[GrupoNoEntendidos]:
-    """Agrupa textos repetidos o similares usando similitud coseno TF-IDF."""
-    if not 0.0 <= umbral <= 1.0:
-        raise ValueError("umbral debe estar en [0.0, 1.0]")
-    conteos = Counter(t.strip() for t in textos if t.strip())
-    if not conteos:
-        return []
-    grupos: list[list[str]] = []
-    for texto, _ in conteos.most_common():
-        _asignar_a_grupo(grupos, texto, umbral)
-    salida = [
-        GrupoNoEntendidos(
-            representante=g[0],
-            total=sum(conteos[t] for t in g),
-            variantes=tuple((t, conteos[t]) for t in g),
-        )
-        for g in grupos
-    ]
-    return sorted(salida, key=lambda g: (-g.total, g.representante))
-
-
-def _formatear_texto(grupos: Sequence[GrupoNoEntendidos]) -> str:
+def _formatear_texto(grupos: Sequence[GrupoNoEntendidosResponse]) -> str:
     if not grupos:
         return "Sin mensajes en asistente_no_entendidos."
     lineas = [f"Grupos de no entendidos: {len(grupos)}"]
@@ -78,18 +34,11 @@ def _formatear_texto(grupos: Sequence[GrupoNoEntendidos]) -> str:
 
 def _agrupar_por_metodo(
     textos: Sequence[str], *, metodo: str, umbral: float, k: int
-) -> list[GrupoNoEntendidos]:
-    if metodo == "greedy":
-        return agrupar_no_entendidos(textos, umbral=umbral)
-    clusters = kmeans(textos, k=k) if metodo == "kmeans" else clustering_aglomerativo(textos, k=k)
-    return [
-        GrupoNoEntendidos(
-            representante=c.representante,
-            total=len(c.textos),
-            variantes=tuple(Counter(c.textos).most_common()),
-        )
-        for c in clusters
-    ]
+) -> list[GrupoNoEntendidosResponse]:
+    res = ResumirNoEntendidosUseCase().execute(
+        ResumirNoEntendidosRequest(textos=tuple(textos), metodo=metodo, umbral=umbral, k=k)
+    )
+    return list(res.grupos)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

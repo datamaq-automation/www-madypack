@@ -19,7 +19,7 @@ from src.adapters.asistente.controllers.estados_bot import (
 )
 from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
-from src.domain.asistente.ports import MensajeOperador
+from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.sqlite.repositories.chatwoot import (
     AlmacenEstadosBotSQLite,
     ContadoresSQLite,

@@ -12,6 +12,10 @@ Las excepciones declaradas (EXCEPCIONES) no se validan en ninguna regla.
 from __future__ import annotations
 
 import ast
+import importlib.util
+import os
+import re
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -62,7 +66,9 @@ ARCHIVOS_RAIZ_SRC = frozenset({"main.py", "__init__.py"})
 CARPETAS_TESTS = frozenset({"unit", "integration", "e2e", "docs", "scripts", "frontend", "deploy"})
 
 
-ARCHIVOS_RAIZ_TESTS = frozenset({"__init__.py", "conftest.py", "test_architecture.py"})
+ARCHIVOS_RAIZ_TESTS = frozenset(
+    {"__init__.py", "conftest.py", "excepciones.py", "test_architecture.py"}
+)
 
 
 FRAMEWORKS = frozenset({"fastapi", "starlette", "sqlite3", "httpx"})
@@ -576,3 +582,268 @@ def test_relative_path_headers() -> None:
             if rel not in cabecera:
                 faltantes.append(rel)
     assert not faltantes, f"archivos sin cabecera de ruta relativa: {faltantes}"
+
+
+_ARBOL_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
+    re.compile(p)
+    for p in (
+        r"^src/__init__\.py$",
+        r"^src/main\.py$",
+        r"^src/domain/__init__\.py$",
+        r"^src/domain/[^/]+/__init__\.py$",
+        r"^src/domain/[^/]+/(entities|value_objects|services|ports|events|exceptions)\.py$",
+        r"^src/domain/[^/]+/(entities|value_objects|services|ports|events|exceptions)/(__init__|[^/]+)\.py$",
+        r"^src/application/__init__\.py$",
+        r"^src/application/[^/]+/__init__\.py$",
+        r"^src/application/[^/]+/(dtos|mappers)\.py$",
+        r"^src/application/[^/]+/(dtos|mappers)/(__init__|[^/]+)\.py$",
+        r"^src/application/[^/]+/use_cases/(.+/)?[^/]+\.py$",
+        r"^src/adapters/__init__\.py$",
+        r"^src/adapters/[^/]+/__init__\.py$",
+        r"^src/adapters/[^/]+/(controllers|presenters|gateways)/(.+/)?[^/]+\.py$",
+        r"^src/adapters/[^/]+/migraciones_sql/.+\.sql$",
+        r"^src/infrastructure/__init__\.py$",
+        r"^src/infrastructure/fastapi/__init__\.py$",
+        r"^src/infrastructure/fastapi/app\.py$",
+        r"^src/infrastructure/fastapi/dependencies\.py$",
+        r"^src/infrastructure/fastapi/dependencies/(__init__|[^/]+)\.py$",
+        r"^src/infrastructure/fastapi/routers/(.+/)?[^/]+\.py$",
+        r"^src/infrastructure/composicion/(__init__|[^/]+)\.py$",
+        r"^src/infrastructure/cli/(__init__|[^/]+)\.py$",
+        r"^src/infrastructure/plantillas/(__init__|[^/]+)\.py$",
+        r"^src/infrastructure/settings/(__init__|config|logger)\.py$",
+        r"^src/infrastructure/[^/]+/__init__\.py$",
+        r"^src/infrastructure/[^/]+/(models|repositories)/(.+/)?[^/]+\.py$",
+        r"^tests/__init__\.py$",
+        r"^tests/conftest\.py$",
+        r"^tests/excepciones\.py$",
+        r"^tests/test_[^/]+\.py$",
+        r"^tests/(unit|integration|e2e|frontend)/(.+/)?[^/]+\.py$",
+        r"^tests/(docs|scripts|deploy)/(__init__|[^/]+)\.py$",
+        r"^tests/frontend/js/[^/]+\.test\.mjs$",
+    )
+)
+
+
+def _load_exceptions(regla: str | None = None) -> tuple[list[dict[str, str]], list[str]]:
+    exc_file = TESTS / "excepciones.py"
+    if not exc_file.exists():
+        return [], []
+    spec = importlib.util.spec_from_file_location("_project_excepciones", exc_file)
+    if spec is None or spec.loader is None:
+        return [], [f"[EXCEPCIONES] No se pudo cargar {_rel(exc_file)}."]
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["_project_excepciones"] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception as exc:
+        return [], [f"[EXCEPCIONES] Error al importar tests/excepciones.py: {exc}"]
+    raw = getattr(module, "EXCEPCIONES", ())
+    items: list[dict[str, str]] = []
+    for entry in raw:
+        item = {
+            "regla": str(getattr(entry, "regla", "")),
+            "ruta": str(getattr(entry, "ruta", "")),
+            "motivo": str(getattr(entry, "motivo", "")),
+            "issue": str(getattr(entry, "issue", "")),
+        }
+        if regla is None or item["regla"] == regla:
+            items.append(item)
+    return items, []
+
+
+def _match_exception(
+    rel_path: str, exceptions: list[dict[str, str]], used: set[tuple[str, str]]
+) -> bool:
+    normalized = rel_path.rstrip("/")
+    for exc in exceptions:
+        ruta = exc["ruta"]
+        if ruta.endswith("/"):
+            prefix = ruta.rstrip("/")
+            if normalized == prefix or normalized.startswith(prefix + "/"):
+                used.add((exc["regla"], ruta))
+                return True
+        elif normalized == ruta:
+            used.add((exc["regla"], ruta))
+            return True
+    return False
+
+
+def _expired_exception_errors(
+    exceptions: list[dict[str, str]], used: set[tuple[str, str]]
+) -> list[str]:
+    return [
+        f"[EXCEPCIÓN CADUCADA] '{exc['ruta']}' en tests/excepciones.py para '{exc['regla']}' "
+        "ya cumple o no existe; borrala de tests/excepciones.py."
+        for exc in exceptions
+        if (exc["regla"], exc["ruta"]) not in used
+    ]
+
+
+def _base_name(base: ast.expr) -> str:
+    if isinstance(base, ast.Name):
+        return base.id
+    if isinstance(base, ast.Attribute):
+        return base.attr
+    if isinstance(base, ast.Subscript):
+        return _base_name(base.value)
+    return ""
+
+
+def test_sin_salto_de_capa_routers_y_cli() -> None:
+    """Regla 5: routers y CLI no importan src.domain.*.services directamente."""
+    exceptions, errors = _load_exceptions("test_sin_salto_de_capa_routers_y_cli")
+    used: set[tuple[str, str]] = set()
+    patron_dom_srv = re.compile(r"^src\.domain\.[^.]+\.services(\.|$)")
+    for p in _src():
+        rel = _rel(p)
+        if not (
+            rel.startswith("src/infrastructure/fastapi/routers/")
+            or rel.startswith("src/infrastructure/cli/")
+        ):
+            continue
+        if _match_exception(rel, exceptions, used):
+            continue
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if not isinstance(nodo, (ast.Import, ast.ImportFrom)):
+                continue
+            mod = (
+                nodo.module or ""
+                if isinstance(nodo, ast.ImportFrom)
+                else ",".join(a.name for a in nodo.names)
+            )
+            for m in mod.split(","):
+                if patron_dom_srv.match(m.strip()):
+                    errors.append(
+                        f"[SALTO DE CAPA] {rel}:{nodo.lineno} importa '{m.strip()}' directamente."
+                    )
+    errors.extend(_expired_exception_errors(exceptions, used))
+    assert not errors, "\n".join(errors)
+
+
+def test_ports_hygiene() -> None:
+    """Higiene de puertos: domain/*/ports.py solo declara Protocol/ABC *Repository o *Gateway."""
+    exceptions, errors = _load_exceptions("test_ports_hygiene")
+    used: set[tuple[str, str]] = set()
+    for p in _py(SRC / "domain"):
+        rel = _rel(p)
+        if not (rel.endswith("/ports.py") or "/ports/" in rel):
+            continue
+        if _match_exception(rel, exceptions, used):
+            continue
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in arbol.body:
+            if not isinstance(nodo, ast.ClassDef):
+                continue
+            bases = {_base_name(b) for b in nodo.bases}
+            if not (bases & {"Protocol", "ABC"}):
+                errors.append(f"[PORTS] {rel}:{nodo.lineno} '{nodo.name}' no hereda Protocol/ABC.")
+            if not nodo.name.endswith(("Repository", "Gateway")):
+                errors.append(
+                    f"[PORTS] {rel}:{nodo.lineno} '{nodo.name}' debe terminar en Repository/Gateway."
+                )
+    errors.extend(_expired_exception_errors(exceptions, used))
+    assert not errors, "\n".join(errors)
+
+
+def test_jinja2_isolation() -> None:
+    """Regla 10: Jinja2 solo en infrastructure/plantillas/, sin TemplateResponse ni HTML literal."""
+    exceptions, errors = _load_exceptions("test_jinja2_isolation")
+    used: set[tuple[str, str]] = set()
+    html_pattern = re.compile(r"<!doctype|<html\b", re.IGNORECASE)
+    for p in _src():
+        rel = _rel(p)
+        if _match_exception(rel, exceptions, used):
+            continue
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        in_plantillas = rel.startswith("src/infrastructure/plantillas/")
+        for mod in _modulos_importados(p):
+            if not in_plantillas and (mod == "jinja2" or mod.startswith("jinja2.")):
+                errors.append(f"[JINJA2] {rel} importa '{mod}' fuera de plantillas/.")
+            if mod == "fastapi.templating" or mod.startswith("fastapi.templating."):
+                errors.append(f"[JINJA2] {rel} importa '{mod}' (prohibido).")
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.Name) and nodo.id in ("Jinja2Templates", "TemplateResponse"):
+                errors.append(f"[JINJA2] {rel}:{nodo.lineno} usa '{nodo.id}'.")
+            elif (
+                isinstance(nodo, ast.Constant)
+                and isinstance(nodo.value, str)
+                and html_pattern.search(nodo.value)
+            ):
+                errors.append(f"[HTML LITERAL] {rel}:{nodo.lineno} contiene <!DOCTYPE o <html.")
+    errors.extend(_expired_exception_errors(exceptions, used))
+    assert not errors, "\n".join(errors)
+
+
+def test_arbol_canonico() -> None:
+    """Regla 9: Cada archivo de src/ y tests/ coincide con el árbol canónico o excepciones."""
+    exceptions, errors = _load_exceptions("test_arbol_canonico")
+    used: set[tuple[str, str]] = set()
+    for base in (SRC, TESTS):
+        for current_root, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".pytest_cache", ".ruff_cache")]
+            for file in files:
+                if file.endswith(".pyc"):
+                    continue
+                rel = (Path(current_root) / file).relative_to(RAIZ).as_posix()
+                if any(pat.match(rel) for pat in _ARBOL_PATTERNS):
+                    continue
+                if _match_exception(rel, exceptions, used):
+                    continue
+                errors.append(f"[ÁRBOL] '{rel}' fuera del árbol canónico y sin excepción.")
+    errors.extend(_expired_exception_errors(exceptions, used))
+    assert not errors, "\n".join(errors)
+
+
+def test_excepciones_validas() -> None:
+    """Regla 9: Toda excepción en tests/excepciones.py es válida y sin duplicados."""
+    exceptions, errors = _load_exceptions()
+    valid_tests = {
+        nodo.name
+        for p in _py(TESTS)
+        if p.name.startswith("test_")
+        for nodo in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
+        if isinstance(nodo, ast.FunctionDef) and nodo.name.startswith("test_")
+    }
+    seen: set[tuple[str, str]] = set()
+    issue_re = re.compile(r"^https?://\S+/issues/\d+/?$")
+    for exc in exceptions:
+        regla, ruta, issue = exc["regla"], exc["ruta"], exc["issue"]
+        if regla not in valid_tests:
+            errors.append(f"[EXCEPCIÓN] Regla '{regla}' inexistente.")
+        target = RAIZ / ruta.rstrip("/")
+        if (ruta.endswith("/") and not target.is_dir()) or (
+            not ruta.endswith("/") and not target.exists()
+        ):
+            errors.append(f"[EXCEPCIÓN] Ruta '{ruta}' inexistente.")
+        if not issue_re.match(issue):
+            errors.append(f"[EXCEPCIÓN] Issue '{issue}' inválido.")
+        if (regla, ruta) in seen:
+            errors.append(f"[EXCEPCIÓN] Duplicada ({regla}, {ruta}).")
+        seen.add((regla, ruta))
+    assert not errors, "\n".join(errors)
+
+
+def test_sin_carpetas_vacias() -> None:
+    """Regla 9: Sin .gitkeep/.keep ni paquetes con solo __init__.py salvo excepciones."""
+    exceptions, errors = _load_exceptions("test_sin_carpetas_vacias")
+    used: set[tuple[str, str]] = set()
+    res = subprocess.run(
+        ["git", "-C", str(RAIZ), "ls-files"], capture_output=True, text=True, check=False
+    )
+    if res.returncode == 0:
+        for rel in res.stdout.splitlines():
+            if Path(rel).name in (".gitkeep", ".keep") and not _match_exception(
+                rel, exceptions, used
+            ):
+                errors.append(f"[CARPETA VACÍA] '{rel}' prohibido.")
+    for base in (SRC, TESTS):
+        for current_root, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".pytest_cache", ".ruff_cache")]
+            if files == ["__init__.py"] and not dirs:
+                rel_dir = Path(current_root).relative_to(RAIZ).as_posix() + "/"
+                if not _match_exception(rel_dir, exceptions, used):
+                    errors.append(f"[CARPETA VACÍA] '{rel_dir}' solo contiene __init__.py.")
+    errors.extend(_expired_exception_errors(exceptions, used))
+    assert not errors, "\n".join(errors)

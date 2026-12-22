@@ -16,7 +16,7 @@ from src.adapters.costeo.gateways.parametros_yaml import leer_parametros
 from src.adapters.precios.gateways.valores_con_respaldo import ConRespaldoGateway as ConRespaldo
 from src.adapters.precios.gateways.valores_lista import ValoresMemoriaGateway, valores_desde_yaml
 from src.application.precios.use_cases.valores_de_lista import (
-    FuenteDeValores,
+    FuenteDeValoresGateway,
     ValoresDeLista,
 )
 from src.domain.costeo.ports import ValoresRepository
@@ -25,7 +25,7 @@ from src.infrastructure.composicion.costo_sku import CostosDeBolsa
 
 
 class ValoresDelRepositorio:
-    """FuenteDeValores sobre el repositorio de valores con vigencia (SQL o en memoria)."""
+    """FuenteDeValoresGateway sobre el repositorio de valores con vigencia (SQL o en memoria)."""
 
     def __init__(self, repositorio: ValoresRepository) -> None:
         self._repositorio = repositorio
@@ -35,7 +35,9 @@ class ValoresDelRepositorio:
         return None if valor is None else valor.contenido
 
 
-def armar_fuente(repositorio: ValoresRepository | None, ruta_yaml: Path | None) -> FuenteDeValores:
+def armar_fuente(
+    repositorio: ValoresRepository | None, ruta_yaml: Path | None
+) -> FuenteDeValoresGateway:
     """El repositorio manda; el YAML completa lo que falta. Sin ninguno, no hay valores."""
     respaldo = (
         ValoresMemoriaGateway()

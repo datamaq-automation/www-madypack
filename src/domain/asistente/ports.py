@@ -5,33 +5,23 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
 
 from src.domain.asistente.entities import Conversacion
 from src.domain.asistente.services.imagenes import ImagenRGBA
-from src.domain.asistente.value_objects import Slots
+from src.domain.asistente.value_objects import MensajeOperador, Slots
 
 
-class CotizadorDePedido(Protocol):
+class CotizadorDePedidoGateway(Protocol):
     def precio(self, slots: Slots) -> Decimal | None:
         """Precio total del pedido en ARS sin IVA, calculado por el motor de precios con los
         slots ya validados. None si el pedido no tiene precio. Nunca lanza."""
         ...
 
 
-@dataclass(frozen=True, slots=True)
-class MensajeOperador:
-    """Mensaje enviado por un operador humano desde Chatwoot hacia el widget."""
-
-    id: str
-    conversacion_id: str
-    contenido: str
-
-
-class EstadoChatwoot(Protocol):
+class EstadoChatwootRepository(Protocol):
     """Estado de Chatwoot que comparten todos los procesos del servicio (T9a): vínculos
     conversación↔sesión y mensajes de operador pendientes para el widget. Vive en la base, no en
     memoria, para que un worker vea lo que escribió otro."""
@@ -55,11 +45,11 @@ class EstadoChatwoot(Protocol):
         ...
 
 
-class CanalChatwoot(Protocol):
+class CanalChatwootGateway(Protocol):
     """Puerto para sincronizar conversaciones del asistente con Chatwoot."""
 
     @property
-    def estado(self) -> EstadoChatwoot:
+    def estado(self) -> EstadoChatwootRepository:
         """Vínculos y pendientes compartidos (solo lectura del puerto)."""
         ...
 
@@ -100,7 +90,7 @@ class CanalChatwoot(Protocol):
         ...
 
 
-class ResponderAgentBot(Protocol):
+class ResponderAgentBotGateway(Protocol):
     """Puerto por el que MadyBot, como Agent Bot, responde en una conversación de Chatwoot."""
 
     def responder(self, conversacion_remota_id: str, contenido: str) -> str | None:
