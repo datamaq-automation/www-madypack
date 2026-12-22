@@ -26,7 +26,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from src.domain.cotizaciones.services import sumar_meses
+from src.application.cotizaciones.dtos.retencion import CalcularVencimientosRequest
+from src.application.cotizaciones.use_cases.calcular_vencimientos import CalcularVencimientosUseCase
 from src.infrastructure.cli import purga
 from src.infrastructure.cli.exportar_cotizaciones import DIRECTORIO_SALIDA_POR_DEFECTO
 from src.infrastructure.cli.reloj import RelojSistema
@@ -46,7 +47,11 @@ class Resumen:
 
 def restar_meses(momento: datetime, meses: int) -> datetime:
     """`momento` menos `meses` calendario (en UTC). Si el día no existe, cae al último del mes."""
-    return sumar_meses(momento, -meses)
+    return (
+        CalcularVencimientosUseCase()
+        .execute(CalcularVencimientosRequest(momento=momento, meses_desplazamiento=-meses))
+        .fecha_desplazada
+    )
 
 
 def _utc(momento: datetime) -> datetime:

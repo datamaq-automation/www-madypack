@@ -23,7 +23,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from src.domain.cotizaciones.services import sumar_meses, vencimientos
+from src.application.cotizaciones.dtos.retencion import CalcularVencimientosRequest
+from src.application.cotizaciones.use_cases.calcular_vencimientos import CalcularVencimientosUseCase
 from src.domain.cotizaciones.value_objects import PLAZO_IP
 from src.infrastructure.sqlite.repositories.chatwoot import purgar_estado_chatwoot
 
@@ -70,7 +71,11 @@ def purgar_base(ruta_db: Path, ahora: datetime, plazo_meses: int, simular: bool)
     finally:
         con.close()
     total_asistente = sum(len(ids) for ids in asistente.values())
-    corte_datos = sumar_meses(ahora, -plazo_meses)
+    corte_datos = (
+        CalcularVencimientosUseCase()
+        .execute(CalcularVencimientosRequest(momento=ahora, meses_desplazamiento=-plazo_meses))
+        .fecha_desplazada
+    )
     chatwoot = purgar_estado_chatwoot(ruta_db, ahora, corte_datos, simular=simular)
     return ConteosBase(len(vencidas), len(ips), int(intentos), sin_fecha, total_asistente, chatwoot)
 
@@ -108,7 +113,11 @@ def _clasificar(
         if creada is None:
             sin_fecha += 1
             continue
-        vence_datos, vence_ip = vencimientos(creada, plazo_meses)
+        res_v = CalcularVencimientosUseCase().execute(
+            CalcularVencimientosRequest(momento=creada, plazo_meses=plazo_meses)
+        )
+        vence_datos = res_v.vencimiento_datos or creada
+        vence_ip = res_v.vencimiento_ip or creada
         datos_hasta = _fecha(retencion) or vence_datos
         ip_vence = _fecha(ip_hasta) or vence_ip
         if datos_hasta <= ahora:

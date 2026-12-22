@@ -23,7 +23,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from src.adapters.costeo.gateways.config_mysql import conectar, desde_entorno
+from src.adapters.costeo.gateways.config_mysql import desde_entorno
 from src.application.precios.use_cases.lista_intercambio import generar_lista
 from src.application.precios.use_cases.valores_de_lista import (
     leer_valores_de_lista,
@@ -34,6 +34,7 @@ from src.domain.precios.events import DatosDeLista
 from src.domain.precios.exceptions import ListaInvalida
 from src.infrastructure.composicion.costo_sku import precios_por_sku
 from src.infrastructure.composicion.valores_lista import a_costos_y_margen, armar_fuente
+from src.infrastructure.mysql.repositories.conexion import conectar
 from src.infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
 from src.infrastructure.settings.config import entorno_actual
 

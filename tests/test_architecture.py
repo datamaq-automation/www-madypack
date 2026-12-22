@@ -71,7 +71,7 @@ ARCHIVOS_RAIZ_TESTS = frozenset(
 )
 
 
-FRAMEWORKS = frozenset({"fastapi", "starlette", "sqlite3", "httpx"})
+FRAMEWORKS = frozenset({"fastapi", "starlette", "sqlite3", "httpx", "pymysql"})
 
 
 CAPAS_PROHIBIDAS = {

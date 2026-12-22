@@ -15,7 +15,8 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from src.domain.cotizaciones.services import archivo_de_ruta, llms_txt, robots_txt, sitemap_xml
+from src.application.cotizaciones.dtos.indexacion import GenerarIndexacionRequest
+from src.application.cotizaciones.use_cases.generar_indexacion import GenerarIndexacionUseCase
 from src.domain.cotizaciones.value_objects import (
     HEADER_NOINDEX,
     META_INDEX,
@@ -76,12 +77,7 @@ def rutas_internas(destino: Path) -> tuple[str, ...]:
     )
 
 
-def leer_fechas(destino: Path, rutas: tuple[str, ...] = RUTAS_PUBLICAS) -> dict[str, str]:
-    """Fechas reales de cambio por ruta, del archivo LASTMOD que arma scripts/empaquetar.sh.
-
-    LASTMOD está junto a la carpeta del frontend (en la raíz del release) y tiene líneas
-    "<archivo> AAAA-MM-DD". Sin LASTMOD, el sitemap queda sin lastmod: nunca se inventa una fecha.
-    """
+def _leer_mapa_lastmod(destino: Path) -> dict[str, str]:
     archivo = destino.parent / "LASTMOD"
     if not archivo.is_file():
         return {}
@@ -90,11 +86,7 @@ def leer_fechas(destino: Path, rutas: tuple[str, ...] = RUTAS_PUBLICAS) -> dict[
         partes = linea.split()
         if len(partes) == 2:
             por_archivo[partes[0]] = partes[1]
-    fechas = {}
-    for ruta in rutas:
-        if archivo_de_ruta(ruta) in por_archivo:
-            fechas[ruta] = por_archivo[archivo_de_ruta(ruta)]
-    return fechas
+    return por_archivo
 
 
 def generar(destino: Path, indexable: bool) -> None:
@@ -102,16 +94,20 @@ def generar(destino: Path, indexable: bool) -> None:
     for pagina in PAGINAS_HTML:
         _ajustar_meta_robots(destino / pagina, indexable)
     _ajustar_htaccess(destino / ".htaccess", indexable)
-    (destino / "robots.txt").write_text(robots_txt(indexable), encoding="utf-8")
+    rutas = (*RUTAS_PUBLICAS, *rutas_internas(destino)) if indexable else ()
+    fechas = _leer_mapa_lastmod(destino) if indexable else {}
+    res = GenerarIndexacionUseCase().execute(
+        GenerarIndexacionRequest(indexable=indexable, rutas=rutas, fechas_por_archivo=fechas)
+    )
+    (destino / "robots.txt").write_text(res.robots_txt, encoding="utf-8")
     sitemap = destino / "sitemap.xml"
-    if indexable:
-        rutas = (*RUTAS_PUBLICAS, *rutas_internas(destino))
-        sitemap.write_text(sitemap_xml(leer_fechas(destino, rutas), rutas), encoding="utf-8")
+    if res.sitemap_xml is not None:
+        sitemap.write_text(res.sitemap_xml, encoding="utf-8")
     else:
         sitemap.unlink(missing_ok=True)
     llms = destino / "llms.txt"
-    if indexable:
-        llms.write_text(llms_txt(), encoding="utf-8")
+    if res.llms_txt is not None:
+        llms.write_text(res.llms_txt, encoding="utf-8")
     else:
         llms.unlink(missing_ok=True)
 

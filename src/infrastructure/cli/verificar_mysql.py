@@ -22,9 +22,9 @@ from typing import Any
 import src.adapters.costeo as adaptadores
 from src.adapters.costeo.gateways.config_mysql import (
     ConfiguracionMysqlInvalida,
-    conectar,
     desde_entorno,
 )
+from src.infrastructure.mysql.repositories.conexion import conectar
 from src.infrastructure.mysql.repositories.migraciones import aplicar_migraciones
 from src.infrastructure.mysql.repositories.repositorio_valores_sql import (
     TABLA,
