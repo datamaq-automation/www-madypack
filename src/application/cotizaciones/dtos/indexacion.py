@@ -4,16 +4,18 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from dataclasses import dataclass, field
 
 
-class GenerarIndexacionRequest(BaseModel):
+@dataclass(frozen=True, slots=True)
+class GenerarIndexacionRequest:
     indexable: bool
     rutas: tuple[str, ...] = ()
-    fechas_por_archivo: dict[str, str] = {}
+    fechas_por_archivo: dict[str, str] = field(default_factory=dict)
 
 
-class GenerarIndexacionResponse(BaseModel):
+@dataclass(frozen=True, slots=True)
+class GenerarIndexacionResponse:
     robots_txt: str
     sitemap_xml: str | None = None
     llms_txt: str | None = None
