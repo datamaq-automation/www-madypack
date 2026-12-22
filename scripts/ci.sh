@@ -13,12 +13,24 @@ source "$RAIZ/scripts/lib/venv.sh"
 source "$RAIZ/scripts/lib/estricto.sh"
 
 modo="completo"
-for argumento in "$@"; do
-  case "$argumento" in
-    --rapido) modo="rapido" ;;
-    --solo-lint) modo="solo-lint" ;;
-    --solo-pytest) modo="solo-pytest" ;;
-    *) echo "ci.sh: argumento desconocido '$argumento' (opciones: --rapido, --solo-lint, --solo-pytest)" >&2; exit 2 ;;
+cov_salida=""
+pytest_rutas=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --rapido) modo="rapido"; shift ;;
+    --solo-lint) modo="solo-lint"; shift ;;
+    --solo-pytest) modo="solo-pytest"; shift ;;
+    --cov-salida)
+      [ "$#" -ge 2 ] || { echo "ci.sh: --cov-salida requiere una ruta" >&2; exit 2; }
+      cov_salida="$2"
+      shift 2
+      ;;
+    --)
+      shift
+      pytest_rutas=("$@")
+      break
+      ;;
+    *) echo "ci.sh: argumento desconocido '$1' (opciones: --rapido, --solo-lint, --solo-pytest, --cov-salida RUTA)" >&2; exit 2 ;;
   esac
 done
 exigir_python
@@ -62,11 +74,21 @@ if [ "$modo" != "solo-lint" ]; then
   # lo mínimo de Python. Sin variables del usuario y, por tests/conftest.py, sin .env:
   # un test que dependa de ellos falla acá igual que en un checkout limpio. Si agregás una variable,
   # sumala también a PERMITIDAS en tests/test_aislamiento.py.
+  cov_extra=()
+  if [ -n "$cov_salida" ]; then
+    cov_extra=(--cov-fail-under=0)
+  fi
   env -i PATH="$PATH" HOME="$COV_DIR/home" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
     PYTHONDONTWRITEBYTECODE=1 MADY_CI_AISLADO=1 COVERAGE_FILE="$COV_DIR/.coverage" \
     MADY_CI_ESTRICTO="${CI_ESTRICTO:-0}" \
-    "$PY" -m pytest -o cache_dir="$COV_DIR/pytest_cache" -q -n auto --cov --cov-report=
-  COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
+    "$PY" -m pytest -o cache_dir="$COV_DIR/pytest_cache" -q -n auto --cov --cov-report= \
+    "${cov_extra[@]+"${cov_extra[@]}"}" "${pytest_rutas[@]+"${pytest_rutas[@]}"}"
+  if [ -n "$cov_salida" ]; then
+    mkdir -p "$(dirname "$cov_salida")"
+    cp "$COV_DIR/.coverage" "$cov_salida"
+  else
+    COVERAGE_FILE="$COV_DIR/.coverage" "$PY" -m coverage report
+  fi
 fi
 
 if [ "$modo" != "solo-pytest" ]; then

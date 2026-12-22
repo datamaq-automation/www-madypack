@@ -1,0 +1,77 @@
+# Acción compuesta para preparar Python 3.12 (uv), .venv en caché, Node 20 y age.
+# Todas las acciones externas están fijadas por commit SHA igual que en .github/workflows/ci.yml.
+name: Preparar entorno CI
+description: Instala Python 3.12 (uv), restaura .venv y opcionalmente prepara Node 20 y age.
+
+inputs:
+  con-venv:
+    description: Restaura la caché de .venv
+    required: false
+    default: "true"
+  con-node:
+    description: Instala Node 20 y dependencias de scripts/node
+    required: false
+    default: "false"
+  con-age:
+    description: Instala y cachea el binario age para pruebas de respaldo cifrado
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    # astral-sh/setup-uv v10.4.2
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      with:
+        enable-cache: true
+
+    - name: Python 3.12 con uv
+      shell: bash
+      run: |
+        set -euo pipefail
+        uv python install 3.12
+        echo "$(dirname "$(uv python find 3.12)")" >> "$GITHUB_PATH"
+
+    # actions/setup-node v7.2.0 (Node 20, mínimo de scripts/node/package.json)
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      if: inputs.con-node == 'true'
+      with:
+        node-version: "20"
+        cache: "npm"
+        cache-dependency-path: scripts/node/package-lock.json
+
+    - name: Dependencias de lint (npm ci)
+      if: inputs.con-node == 'true'
+      shell: bash
+      run: npm ci --prefix scripts/node --ignore-scripts
+
+    # actions/cache v4.3.0
+    - name: Caché de .venv
+      if: inputs.con-venv == 'true'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      with:
+        path: .venv
+        key: venv-py312-${{ hashFiles('requirements/requirements-pip.txt', 'requirements/requirements-dev.txt') }}
+
+    # actions/cache v4.3.0
+    - name: Caché de age
+      id: cache-age
+      if: inputs.con-age == 'true'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      with:
+        path: ${{ runner.temp }}/age-bin
+        key: age-ubuntu-24.04-v1
+
+    - name: Instalar age (pruebas de respaldo cifrado en CI_ESTRICTO)
+      if: inputs.con-age == 'true' && steps.cache-age.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get update && sudo apt-get install -y --no-install-recommends age
+        mkdir -p "$RUNNER_TEMP/age-bin"
+        cp /usr/bin/age /usr/bin/age-keygen "$RUNNER_TEMP/age-bin/"
+
+    - name: Agregar age al PATH
+      if: inputs.con-age == 'true'
+      shell: bash
+      run: echo "$RUNNER_TEMP/age-bin" >> "$GITHUB_PATH"
