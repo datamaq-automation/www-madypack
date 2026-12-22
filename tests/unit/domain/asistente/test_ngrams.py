@@ -47,3 +47,32 @@ def test_parametros_invalidos_lanzan_error() -> None:
         ModeloNGram.entrenar(["hola"], n=0)
     with pytest.raises(ValueError, match="k_suavizado"):
         ModeloNGram.entrenar(["hola"], k_suavizado=0.0)
+
+
+def test_predecir_con_confianza_y_umbral() -> None:
+    ejemplos = [
+        ("quiero cotizar 500 bolsas kraft", "cotizar"),
+        ("necesito presupuesto de 1000 bolsas kraft", "cotizar"),
+        ("hacen envios a cordoba", "envios"),
+        ("cuanto sale el envio a domicilio", "envios"),
+    ]
+    clf = ClasificadorNGrams.entrenar(ejemplos, n=2, k_suavizado=1.0)
+    probs = clf.probabilidades("quiero presupuesto de bolsas kraft")
+    assert pytest.approx(sum(probs.values()), abs=1e-9) == 1.0
+    clase, conf = clf.predecir_con_confianza("quiero presupuesto de bolsas kraft")
+    assert clase == "cotizar"
+    assert 0.5 < conf <= 1.0
+    assert clf.predecir_con_umbral("quiero presupuesto de bolsas kraft", umbral=0.5) == "cotizar"
+    # Texto OOV o vacío: confianza ~0.5, cae en respaldo cuando umbral=0.80.
+    assert clf.predecir_con_umbral("xyz qqq", umbral=0.80) == "otro"
+    assert clf.predecir_con_umbral("", umbral=0.80) == "otro"
+
+
+def test_predecir_con_umbral_valido_y_vacio_lanza_error() -> None:
+    clf_vacio = ClasificadorNGrams.entrenar([])
+    assert clf_vacio.probabilidades("hola") == {}
+    with pytest.raises(ValueError, match="clases entrenadas"):
+        clf_vacio.predecir_con_confianza("hola")
+    clf = ClasificadorNGrams.entrenar([("hola", "otro")])
+    with pytest.raises(ValueError, match="umbral"):
+        clf.predecir_con_umbral("hola", umbral=1.1)

@@ -56,6 +56,7 @@ class ConversarUseCase:
         usar_segmentacion: bool = False,
         usar_dcg: bool = False,
         clasificador_ngrams: ClasificadorNGrams | None = None,
+        umbral_ngrams: float = 0.0,
         motor_vectorial: MotorVectorial | None = None,
         autoridad_faq: Mapping[str, float] | None = None,
     ) -> None:
@@ -69,6 +70,7 @@ class ConversarUseCase:
         self._usar_segmentacion = usar_segmentacion
         self._usar_dcg = usar_dcg
         self._clasificador_ngrams = clasificador_ngrams
+        self._umbral_ngrams = umbral_ngrams
         self._motor_vectorial = motor_vectorial
         self._autoridad_faq = autoridad_faq
 
@@ -119,7 +121,9 @@ class ConversarUseCase:
     ) -> str:
         intencion = clasificar(analizado, slots)
         if intencion == "otro" and slots.vacio() and self._clasificador_ngrams is not None:
-            return self._clasificador_ngrams.predecir(enmascarado)
+            return self._clasificador_ngrams.predecir_con_umbral(
+                enmascarado, umbral=self._umbral_ngrams
+            )
         return intencion
 
     def _buscar_faq(self, enmascarado: str, analizado: TextoNormalizado) -> str | None:

@@ -10,6 +10,7 @@ from src.domain.asistente.services.pcfg_evaluacion import (
     GramaticaPCFG,
     ProduccionPCFG,
     evaluar_clasificacion,
+    evaluar_kfold,
     mejor_arbol_pcfg,
 )
 
@@ -50,3 +51,24 @@ def test_errores_de_validacion_en_pcfg_y_evaluacion() -> None:
         evaluar_clasificacion(["a"], ["a", "b"])
     with pytest.raises(ValueError, match="vacío"):
         evaluar_clasificacion([], [])
+    with pytest.raises(ValueError, match="k debe ser >= 2"):
+        evaluar_kfold([("a", "x"), ("b", "y")], k=1)
+    with pytest.raises(ValueError, match=">= k"):
+        evaluar_kfold([("a", "x"), ("b", "y")], k=3)
+
+
+def test_evaluar_kfold_determinista_y_calcula_metricas() -> None:
+    ejemplos = [
+        ("quiero cotizar bolsas kraft", "cotizar"),
+        ("necesito cotizar bolsas blancas", "cotizar"),
+        ("cotizar bolsas con manija", "cotizar"),
+        ("hacen envios a cordoba", "envios"),
+        ("hacen envios a domicilio", "envios"),
+        ("envios al interior del pais", "envios"),
+    ]
+    r1 = evaluar_kfold(ejemplos, k=3, n=1, k_suavizado=1.0)
+    r2 = evaluar_kfold(ejemplos, k=3, n=1, k_suavizado=1.0)
+    assert r1 == r2
+    assert r1.exactitud >= 0.8
+    assert r1.macro_f1 >= 0.8
+    assert sum(r1.matriz_confusion.values()) == len(ejemplos)
