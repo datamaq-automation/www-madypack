@@ -84,3 +84,18 @@ def test_evaluar_incluye_mlp_en_comparativa() -> None:
     )
     assert "mlp" in salida
     assert aula_taller.main(["evaluar", "--corpus-intenciones", "--calibrar", "--incluir-mlp"]) == 0
+
+
+def test_imagen_aula_taller_procesa_svg_y_guarda_png(tmp_path: Path) -> None:
+    svg = tmp_path / "logo.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">'
+        '<rect x="4" y="4" width="24" height="24" fill="#111111"/></svg>',
+        encoding="utf-8",
+    )
+    salida = tmp_path / "salida.png"
+    res = aula_taller.ejecutar_imagen(svg, salida, colores=1, lpi=65, tintas="negro")
+    assert res["ancho"] == 32 and res["alto"] == 32
+    assert res["cobertura_tinta_pct"] > 0
+    assert salida.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert aula_taller.main(["imagen", "--entrada", str(svg), "--colores", "1"]) == 0

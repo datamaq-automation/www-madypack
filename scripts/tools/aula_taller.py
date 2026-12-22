@@ -18,6 +18,8 @@ for _ruta_sys in (str(RAIZ / "scripts"), str(RAIZ)):
         sys.path.insert(0, _ruta_sys)
 from src.adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav  # noqa: E402
 from src.adapters.asistente.gateways.faq_yaml import cargar_intenciones  # noqa: E402
+from src.adapters.asistente.gateways.flexografia_yaml import cargar_flexografia  # noqa: E402
+from src.adapters.asistente.gateways.imagen_flexo import ImagenFlexoEnMemoriaGateway  # noqa: E402
 from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway  # noqa: E402
 from src.domain.asistente.services.clustering import (  # noqa: E402
     clustering_aglomerativo,
@@ -37,6 +39,7 @@ from src.domain.asistente.services.habla import (  # noqa: E402
     recortar_silencios,
 )
 from src.domain.asistente.services.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha  # noqa: E402
+from src.domain.asistente.services.imagenes import simular_flexografia  # noqa: E402
 from src.domain.asistente.services.ir_booleano import DocumentoIR, IndiceBooleano  # noqa: E402
 from src.domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial  # noqa: E402
 from src.domain.asistente.services.ngrams import ClasificadorNGrams  # noqa: E402
@@ -342,6 +345,47 @@ def ejecutar_agrupar(metodo: str, k: int) -> dict[str, object]:
     }
 
 
+def ejecutar_imagen(
+    entrada: Path,
+    salida: Path | None = None,
+    *,
+    colores: int = 1,
+    lpi: int = 65,
+    tintas: str = "negro",
+    papel: str = "Kraft marrón",
+) -> dict[str, object]:
+    """Procesa una imagen (raster, SVG o PDF) y extrae métricas flexo (Módulo 18)."""
+    cfg = cargar_flexografia()
+    mapa_tintas = {t.id: t.rgb for t in cfg.tintas}
+    ids = [t.strip() for t in tintas.split(",") if t.strip()]
+    tintas_rgb = tuple(mapa_tintas[tid] for tid in ids[:colores])
+    gw = ImagenFlexoEnMemoriaGateway()
+    rgba = gw.decodificar(entrada.read_bytes())
+    procesada, metricas = simular_flexografia(
+        rgba,
+        colores=colores,
+        lpi=lpi,
+        angulos=cfg.angulos_por_colores[colores],
+        tintas_rgb=tintas_rgb,
+        sustrato_rgb=cfg.sustratos[papel],
+    )
+    if salida is not None:
+        salida.parent.mkdir(parents=True, exist_ok=True)
+        salida.write_bytes(gw.codificar_png(procesada))
+    return {
+        "ancho": procesada.ancho,
+        "alto": procesada.alto,
+        "colores": colores,
+        "lpi": lpi,
+        "papel": papel,
+        "histograma_8bins": list(metricas.histograma_8bins),
+        "cobertura_tinta_pct": metricas.cobertura_tinta_pct,
+        "area_tinta_px": metricas.area_tinta_px,
+        "perimetro_bordes_px": metricas.perimetro_bordes_px,
+        "contraste_desv": metricas.contraste_desv,
+    }
+
+
 def _construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Laboratorio aula-taller (sin LLMs)")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -398,6 +442,16 @@ def _construir_parser() -> argparse.ArgumentParser:
     )
     p_grp.add_argument("--metodo", choices=("kmeans", "aglomerativo"), default="kmeans")
     p_grp.add_argument("--k", type=int, default=7)
+
+    p_img = sub.add_parser(
+        "imagen", help="Simula flexografía y extrae métricas digitales (Módulo 18)"
+    )
+    p_img.add_argument("--entrada", type=Path, required=True)
+    p_img.add_argument("--salida", type=Path, default=None)
+    p_img.add_argument("--colores", type=int, choices=(1, 2), default=1)
+    p_img.add_argument("--lpi", type=int, default=65)
+    p_img.add_argument("--tintas", default="negro")
+    p_img.add_argument("--papel", default="Kraft marrón")
     return parser
 
 
@@ -425,6 +479,15 @@ def _despachar(args: argparse.Namespace) -> dict[str, object]:
         return ejecutar_entrenar_voz(args.carpeta, args.salida, args.umbral)
     if args.comando == "agrupar":
         return ejecutar_agrupar(args.metodo, args.k)
+    if args.comando == "imagen":
+        return ejecutar_imagen(
+            args.entrada,
+            args.salida,
+            colores=args.colores,
+            lpi=args.lpi,
+            tintas=args.tintas,
+            papel=args.papel,
+        )
     resultado = ejecutar_audio(args.frecuencia, args.salida)
     if args.reporte is not None:
         args.reporte.parent.mkdir(parents=True, exist_ok=True)
