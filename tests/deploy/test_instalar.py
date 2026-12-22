@@ -129,6 +129,7 @@ _CODIGO_GENERADOR = (
     "src/infrastructure/cli/__init__.py",
     "src/infrastructure/cli/indexacion.py",
     "src/infrastructure/cli/csp_importmap.py",
+    "scripts/preparar-release.sh",
 )
 
 
@@ -1441,3 +1442,19 @@ def test_crea_venv_desde_cero_si_no_existe(entorno: Entorno, systemctl: Path) ->
     assert resultado.returncode == 0
     assert "== creando venv" in resultado.stdout
     assert (entorno.raiz / "venv" / "bin" / "python").is_file()
+
+
+def test_aborta_si_falta_preparar_release_en_el_paquete(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A, quitar=("scripts/preparar-release.sh",))
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 1
+    assert "falta scripts/preparar-release.sh" in resultado.stderr
+    assert _activo(entorno) is None
+
+
+def test_rechaza_usuario_preparacion_invalido(entorno: Entorno, systemctl: Path) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl, MADY_USUARIO_PREPARACION="root;rm -rf /")
+    assert resultado.returncode == 1
+    assert "MADY_USUARIO_PREPARACION" in resultado.stderr
+    assert _activo(entorno) is None

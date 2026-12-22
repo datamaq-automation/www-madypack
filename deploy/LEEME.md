@@ -210,7 +210,7 @@ Qué hace, en orden:
 
 **Variable y secretos** (se cargan en GitHub, no en el repo):
 
-- Variable `STAGING_INSTALADOR_SHA256`: el `sha256sum` del instalador instalado en el servidor de staging. Tiene que coincidir con `deploy/instalar.sh` del commit. Sin la variable, o si no coincide, el job se corta antes del `ssh`.
+- Variable `STAGING_INSTALADOR_SHA256`: el `sha256sum` del instalador instalado en el servidor de staging. Tiene que coincidir con `deploy/instalar.sh` del commit. Sin la variable, o si no coincide, el job se corta antes del `ssh`. La transformación de HTML, indexación, configuración JS y cálculo CSP corre sin privilegios `root` desde `scripts/preparar-release.sh` dentro del paquete, evitando actualizar `deploy/instalar.sh` ante cambios de aplicación o frontend.
 - Secretos del environment `staging`:
   - `STAGING_SSH_KEY`: llave privada ed25519 de la cuenta `deploy-madypack-staging`. La pública está en `authorized_keys` del servidor, con la línea de `command=`.
   - `STAGING_HOST`: el host de staging.
