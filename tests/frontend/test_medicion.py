@@ -47,7 +47,7 @@ def test_en_el_repo_los_ids_son_marcadores_y_no_se_mide() -> None:
 
 
 def test_los_marcadores_son_los_que_reemplaza_el_instalador() -> None:
-    instalador = (RAIZ_REPO / "deploy" / "instalar.sh").read_text(encoding="utf-8")
+    instalador = (RAIZ_REPO / "scripts" / "preparar-release.sh").read_text(encoding="utf-8")
     for marcador in MARCADORES.values():
         assert f"s/{marcador}/" in instalador, f"instalar.sh no reemplaza {marcador}"
 

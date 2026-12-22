@@ -13,7 +13,7 @@ import pytest
 
 RAIZ = Path(__file__).resolve().parents[2]
 INDEX = RAIZ / "public" / "index.html"
-INSTALAR = RAIZ / "deploy" / "instalar.sh"
+INSTALAR = RAIZ / "scripts" / "preparar-release.sh"
 
 pytestmark = pytest.mark.skipif(shutil.which("awk") is None, reason="awk no está instalado")
 
