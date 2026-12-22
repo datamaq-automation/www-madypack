@@ -16,6 +16,7 @@ RAIZ: Final = Path(__file__).resolve().parents[2]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
+from scripts.tools.aula_taller_mlp import evaluar_kfold_mlp  # noqa: E402
 from src.adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav  # noqa: E402
 from src.adapters.asistente.gateways.faq_yaml import cargar_intenciones  # noqa: E402
 from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway  # noqa: E402
@@ -108,10 +109,10 @@ def _barrido_umbrales(ejemplos: list[tuple[str, str]]) -> list[dict[str, float]]
 
 
 def ejecutar_evaluacion(
-    *, corpus_intenciones: bool = False, calibrar: bool = False
+    *, corpus_intenciones: bool = False, calibrar: bool = False, incluir_mlp: bool = False
 ) -> dict[str, object]:
     """Evalúa el clasificador n-gram sobre el corpus sintético o k-fold de intenciones."""
-    if corpus_intenciones or calibrar:
+    if corpus_intenciones or calibrar or incluir_mlp:
         ejemplos = cargar_intenciones()
         res_ngrams = evaluar_kfold(ejemplos, k=5, n=1, k_suavizado=0.2)
         salida: dict[str, object] = {
@@ -129,6 +130,14 @@ def ejecutar_evaluacion(
                 "macro_f1": round(res_knn.macro_f1, 4),
             }
             salida["calibracion_umbrales"] = _barrido_umbrales(ejemplos)
+        if incluir_mlp:
+            res_mlp = evaluar_kfold_mlp(ejemplos, k_pliegues=5)
+            salida["mlp"] = {
+                "ocultas": 16,
+                "epocas": 60,
+                "exactitud": round(res_mlp.exactitud, 4),
+                "macro_f1": round(res_mlp.macro_f1, 4),
+            }
         return salida
     clasificador = ClasificadorNGrams.entrenar(CORPUS_SINTETICO)
     reales = [etiqueta for _, etiqueta in CORPUS_SINTETICO]
@@ -350,6 +359,11 @@ def _construir_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Compara n-grams vs k-NN y barre umbrales 0.3..0.8",
     )
+    p_eval.add_argument(
+        "--incluir-mlp",
+        action="store_true",
+        help="Incluye perceptrón multicapa (MLP) en Python puro en la comparativa 5-fold",
+    )
 
     p_mod = sub.add_parser(
         "modificar-audio", help="Recorta silencios, normaliza y aplica pre-énfasis"
@@ -391,7 +405,9 @@ def _despachar(args: argparse.Namespace) -> dict[str, object]:
         return ejecutar_inspeccion(args.texto)
     if args.comando == "evaluar":
         return ejecutar_evaluacion(
-            corpus_intenciones=args.corpus_intenciones, calibrar=args.calibrar
+            corpus_intenciones=args.corpus_intenciones,
+            calibrar=args.calibrar,
+            incluir_mlp=args.incluir_mlp,
         )
     if args.comando == "modificar-audio":
         return ejecutar_modificar_audio(
