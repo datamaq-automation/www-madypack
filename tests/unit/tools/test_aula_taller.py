@@ -42,3 +42,26 @@ def test_aula_taller_sintetizar_genera_wav(tmp_path: Path) -> None:
     )
     assert codigo == 0
     assert wav.exists() and wav.stat().st_size > 44
+
+
+def test_aula_taller_modificar_audio_y_evaluar_intenciones(tmp_path: Path, capsys: object) -> None:
+    from src.adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav
+    from src.domain.asistente.value_objects import SenalAudio
+
+    entrada = tmp_path / "entrada.wav"
+    salida = tmp_path / "salida.wav"
+    silencio = (0.0,) * 256
+    tono = tuple(0.05 if i % 2 == 0 else -0.05 for i in range(256))
+    guardar_wav(entrada, SenalAudio(muestras=silencio + tono + silencio, frecuencia_muestreo=16000))
+
+    assert (
+        aula_taller.main(["modificar-audio", "--entrada", str(entrada), "--salida", str(salida)])
+        == 0
+    )
+    leida = AudioWavGateway(salida).leer_senal()
+    assert 0 < len(leida.muestras) < 768
+
+    res = aula_taller.ejecutar_evaluacion(corpus_intenciones=True)
+    assert res["k"] == 5
+    macro_f1 = res["macro_f1"]
+    assert isinstance(macro_f1, float) and macro_f1 >= 0.8
