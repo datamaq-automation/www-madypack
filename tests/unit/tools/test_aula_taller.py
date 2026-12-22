@@ -76,3 +76,11 @@ def test_aula_taller_modificar_audio_y_evaluar_intenciones(tmp_path: Path, capsy
     clusters = grp["clusters"]
     assert isinstance(clusters, list) and len(clusters) == 7
     assert aula_taller.main(["agrupar", "--metodo", "aglomerativo", "--k", "5"]) == 0
+
+
+def test_evaluar_incluye_mlp_en_comparativa() -> None:
+    salida = aula_taller.ejecutar_evaluacion(
+        corpus_intenciones=True, calibrar=True, incluir_mlp=True
+    )
+    assert "mlp" in salida
+    assert aula_taller.main(["evaluar", "--corpus-intenciones", "--calibrar", "--incluir-mlp"]) == 0
