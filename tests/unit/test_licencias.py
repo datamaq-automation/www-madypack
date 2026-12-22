@@ -28,12 +28,19 @@ LICENCIAS_COMPATIBLES: frozenset[str] = frozenset(
         "LGPL-2.1-or-later",
         "LGPL-3.0-or-later",
         "MIT",
+        "MIT-CMU",
         "MIT License",
         "MPL-2.0",
         "PSF-2.0",
         "Unlicense",
+        "BSD-3-Clause, Apache-2.0, dependency licenses",
     }
 )
+
+# Paquetes cuyo wheel omite License/Classifier pero su archivo LICENSE fue verificado.
+LICENCIAS_VERIFICADAS: dict[str, str] = {
+    "resvg_py": "MIT",
+}
 
 MAPA_CLASSIFIERS: dict[str, str] = {
     "License :: OSI Approved :: Apache Software License": "Apache-2.0",
@@ -60,6 +67,10 @@ def _licencia_distribucion(dist: md.Distribution) -> str:
     for classifier in dist.metadata.get_all("Classifier") or []:
         if classifier in MAPA_CLASSIFIERS:
             return MAPA_CLASSIFIERS[classifier]
+
+    nombre_normalizado = (dist.metadata.get("Name") or "").strip().lower().replace("-", "_")
+    if nombre_normalizado in LICENCIAS_VERIFICADAS:
+        return LICENCIAS_VERIFICADAS[nombre_normalizado]
 
     return (lic or "UNKNOWN").strip().splitlines()[0].strip()
 
