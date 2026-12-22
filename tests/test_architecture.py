@@ -706,11 +706,13 @@ def test_sin_salto_de_capa_routers_y_cli() -> None:
             continue
         arbol = ast.parse(p.read_text(encoding="utf-8"))
         for nodo in ast.walk(arbol):
-            mod = ""
-            if isinstance(nodo, ast.ImportFrom) and nodo.module:
-                mod = nodo.module
-            elif isinstance(nodo, ast.Import):
-                mod = ",".join(a.name for a in nodo.names)
+            if not isinstance(nodo, (ast.Import, ast.ImportFrom)):
+                continue
+            mod = (
+                nodo.module or ""
+                if isinstance(nodo, ast.ImportFrom)
+                else ",".join(a.name for a in nodo.names)
+            )
             for m in mod.split(","):
                 if patron_dom_srv.match(m.strip()):
                     errors.append(
