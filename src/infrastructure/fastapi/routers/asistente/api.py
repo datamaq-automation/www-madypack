@@ -16,6 +16,7 @@ from __future__ import annotations
 import io
 import logging
 import struct
+import time
 import unicodedata
 import wave
 from collections.abc import Callable, Mapping
@@ -62,18 +63,36 @@ Admitir = Callable[[Request, str], int | None]
 log = logging.getLogger("asistente.api")
 
 
-def _log_turno(evento: str, turno: Turno, textos: Mapping[str, str]) -> None:
+def _log_turno(
+    evento: str,
+    turno: Turno,
+    textos: Mapping[str, str],
+    *,
+    latencia_ms: float | None = None,
+) -> None:
     clave = turno.respuesta.clave
     texto_vacio = not textos.get(clave, "")
-    log.info(
-        "asistente %s sesion=%s estado=%s clave=%s texto_vacio=%s opciones=%d",
-        evento,
-        turno.id[:8],
-        turno.estado,
-        clave,
-        texto_vacio,
-        len(turno.respuesta.opciones),
-    )
+    if latencia_ms is None:
+        log.info(
+            "asistente %s sesion=%s estado=%s clave=%s texto_vacio=%s opciones=%d",
+            evento,
+            turno.id[:8],
+            turno.estado,
+            clave,
+            texto_vacio,
+            len(turno.respuesta.opciones),
+        )
+    else:
+        log.info(
+            "asistente %s sesion=%s estado=%s clave=%s texto_vacio=%s opciones=%d latencia_ms=%.1f",
+            evento,
+            turno.id[:8],
+            turno.estado,
+            clave,
+            texto_vacio,
+            len(turno.respuesta.opciones),
+            latencia_ms,
+        )
     if texto_vacio:
         log.warning("asistente texto vacío para clave=%s (texts.yaml sin aprobar)", clave)
 
@@ -170,21 +189,25 @@ def _registrar_conversacion(
         if rechazo is not None:
             log.warning("asistente inicio rechazado codigo=%s", rechazo)
             return JSONResponse({"ok": False}, status_code=rechazo)
+        t0 = time.perf_counter()
         turno = conversar.iniciar()
+        latencia_ms = (time.perf_counter() - t0) * 1000
         if chatwoot is not None:
             return inicio_chatwoot(chatwoot, turno.id)
-        _log_turno("inicio", turno, textos)
+        _log_turno("inicio", turno, textos, latencia_ms=latencia_ms)
         return _json(turno, textos)
 
     @router.post("/conversaciones/{id_}/mensajes")
     def mensaje(id_: str, datos: Mensaje) -> JSONResponse:
         if chatwoot is not None:
             return mensaje_chatwoot(conversar, chatwoot, id_, datos.texto)
+        t0 = time.perf_counter()
         turno = conversar.mensaje(id_, datos.texto)
+        latencia_ms = (time.perf_counter() - t0) * 1000
         if turno is None:
             log.warning("asistente sesion no encontrada sesion=%s", id_[:8])
             return JSONResponse({"ok": False}, status_code=404)
-        _log_turno("turno", turno, textos)
+        _log_turno("turno", turno, textos, latencia_ms=latencia_ms)
         return _json(turno, textos)
 
 

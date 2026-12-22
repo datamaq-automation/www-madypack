@@ -127,6 +127,15 @@ if [ "$modo" = "dev" ]; then
   (cd "$RAIZ" && PYTHONPATH="$RAIZ/scripts" "$RAIZ/.venv/bin/python" -m tools.publicar_dev \
     --origen "$RAIZ/public" --destino "$RAIZ/tmp/public-dev" --env "$RAIZ/.env") || exit 1
   export RUTA_FRONTEND="$RAIZ/tmp/public-dev"
+  leer_flag() {
+    local clave="$1" defecto="$2" val=""
+    if [ -f "$RAIZ/.env" ]; then
+      val="$(grep -E "^${clave}=" "$RAIZ/.env" | tail -n1 | cut -d= -f2- | tr -d "\"' " || true)"
+    fi
+    printf '%s' "${val:-$defecto}"
+  }
+  echo "== salud: http://127.0.0.1:$puerto/api/health"
+  echo "== flags dev: ES_WHATSAPP=$(leer_flag ES_WHATSAPP true) ngrams=$(leer_flag ASISTENTE_NGRAMS_HABILITADO false) vista_previa_logo=$(leer_flag ASISTENTE_VISTA_PREVIA_LOGO_HABILITADA false)"
   argumentos+=(--reload --reload-dir "$RAIZ/src")
 fi
 exec "$RAIZ/.venv/bin/python" "${argumentos[@]}"

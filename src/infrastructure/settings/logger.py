@@ -7,13 +7,26 @@ from __future__ import annotations
 import contextvars
 import logging
 import re
+import sys
 from typing import Final
 
 REQUEST_ID: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
 FORMATO_LOG: Final = "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"
+FORMATO_DEV: Final = "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"
 _NIVELES_VALIDOS: Final = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 # El token del webhook de Chatwoot va en la ruta: nunca debe quedar en un log.
 _RUTA_WEBHOOK_TOKEN: Final = re.compile(r"(/api/asistente/webhook/chatwoot/)[^\s\"?]+")
+_KV_RE: Final = re.compile(r"\b([a-z_]+)=([^\s]+)")
+_ANSI_RESET: Final = "\033[0m"
+_ANSI_DIM: Final = "\033[2m"
+_ANSI_CYAN: Final = "\033[36m"
+_ANSI_NIVEL: Final[dict[int, str]] = {
+    logging.DEBUG: "\033[34m",
+    logging.INFO: "\033[32m",
+    logging.WARNING: "\033[33m",
+    logging.ERROR: "\033[31m",
+    logging.CRITICAL: "\033[1;31m",
+}
 
 
 class FiltroRequestId(logging.Filter):
@@ -35,6 +48,37 @@ class FiltroPollingAsistente(logging.Filter):
             and "/mensajes" in mensaje
             and " 200" in mensaje
         )
+
+
+class FiltroAssetsDev(logging.Filter):
+    """Silencia del access log en dev las peticiones 200/304 a /assets/."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        mensaje = record.getMessage()
+        return not ('"GET /assets/' in mensaje and (" 200" in mensaje or " 304" in mensaje))
+
+
+class FormateadorConsolaDev(logging.Formatter):
+    """Formateador compacto con ANSI (solo TTY en dev): hora corta, nivel y clave=valor."""
+
+    def __init__(self, *, usar_color: bool = True) -> None:
+        super().__init__(fmt=FORMATO_DEV, datefmt="%H:%M:%S")
+        self._usar_color = usar_color
+
+    def format(self, record: logging.LogRecord) -> str:
+        req_id = getattr(record, "request_id", REQUEST_ID.get())
+        if not hasattr(record, "request_id"):
+            record.__dict__["request_id"] = req_id
+        if not self._usar_color:
+            return super().format(record)
+        copia = logging.makeLogRecord(record.__dict__)
+        color = _ANSI_NIVEL.get(copia.levelno, "")
+        copia.levelname = f"{color}{copia.levelname}{_ANSI_RESET}"
+        copia.__dict__["request_id"] = f"{_ANSI_DIM}{req_id}{_ANSI_RESET}"
+        mensaje = copia.getMessage()
+        copia.msg = _KV_RE.sub(rf"{_ANSI_CYAN}\1={_ANSI_RESET}\2", mensaje)
+        copia.args = None
+        return super().format(copia)
 
 
 def _enmascarar(valor: object) -> object:
@@ -77,12 +121,38 @@ def _agregar_filtro_una_vez(
         destino.addFilter(filtro)
 
 
-def configurar_logging(nivel: str = "INFO") -> None:
-    """Inicializa el logging raíz de la aplicación con el formato estándar."""
-    logging.basicConfig(level=resolver_nivel(nivel), format=FORMATO_LOG)
-    for manejador in logging.getLogger().handlers:
+def _aplicar_formateador_consola(destino: logging.Logger, formateador: logging.Formatter) -> None:
+    for manejador in destino.handlers:
         _agregar_filtro_una_vez(manejador, FiltroRequestId())
         _agregar_filtro_una_vez(manejador, FiltroTokenWebhook())
+        manejador.setFormatter(formateador)
+
+
+def configurar_logging(
+    nivel: str = "INFO",
+    *,
+    entorno: str = "prod",
+    silenciar_assets: bool = False,
+    stream_tty: bool | None = None,
+) -> None:
+    """Inicializa el logging raíz y unifica Uvicorn; en dev/TTY usa formato compacto ANSI."""
+    logging.basicConfig(level=resolver_nivel(nivel), format=FORMATO_LOG)
+    raiz = logging.getLogger()
+    for manejador in raiz.handlers:
+        _agregar_filtro_una_vez(manejador, FiltroRequestId())
+        _agregar_filtro_una_vez(manejador, FiltroTokenWebhook())
+
+    es_dev = entorno.strip().lower() == "dev"
+    if es_dev:
+        tty = sys.stderr.isatty() if stream_tty is None else stream_tty
+        formateador = FormateadorConsolaDev(usar_color=tty)
+        for manejador in raiz.handlers:
+            manejador.setFormatter(formateador)
+        for nombre_uvicorn in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+            _aplicar_formateador_consola(logging.getLogger(nombre_uvicorn), formateador)
+
     acceso = logging.getLogger("uvicorn.access")
     _agregar_filtro_una_vez(acceso, FiltroPollingAsistente())
     _agregar_filtro_una_vez(acceso, FiltroTokenWebhook())
+    if silenciar_assets:
+        _agregar_filtro_una_vez(acceso, FiltroAssetsDev())
