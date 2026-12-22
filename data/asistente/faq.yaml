@@ -27,10 +27,15 @@ preguntas:
     formas:
       - "como se paga y que factura emiten"
       - "medios de pago factura a y b"
+      - "puedo pagar con transferencia o efectivo"
+      - "aceptan tarjeta o cuotas"
+      - "medios de pago disponibles"
   - id: ubicacion
     formas:
       - "donde esta la fabrica"
       - "donde quedan ubicados en garin"
+      - "donde retiro mi pedido"
+      - "se puede pasar a retirar"
   - id: plazos
     formas:
       - "cual es el plazo de entrega"

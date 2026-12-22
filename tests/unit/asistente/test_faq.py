@@ -120,3 +120,12 @@ def test_textos_yaml_tiene_todas_las_claves_y_textos_completos() -> None:
     assert all(isinstance(v, str) and v.strip() != "" for v in textos.values())
     assert "{dato}" in textos["confirmar"]
     assert "{dato}" in textos["precio"]
+
+
+def test_faq_yaml_resuelve_retiro_y_formas_de_pago() -> None:
+    indice = cargar_faq()
+    retiro = indice.buscar(normalizar("donde retiro mi pedido"))
+    assert retiro is not None and retiro.id == "ubicacion"
+    for consulta in ("puedo pagar con tarjeta o transferencia", "se puede pagar en cuotas"):
+        pago = indice.buscar(normalizar(consulta))
+        assert pago is not None and pago.id == "pagos"

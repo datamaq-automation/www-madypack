@@ -30,5 +30,5 @@ def test_corpus_intenciones_cubre_todas_las_clases() -> None:
 def test_evaluacion_kfold_supera_umbral_f1() -> None:
     ejemplos = _cargar_ejemplos()
     resultado = evaluar_kfold(ejemplos, k=5, n=1, k_suavizado=0.2)
-    assert resultado.exactitud >= 0.80
-    assert resultado.macro_f1 >= 0.80
+    assert resultado.exactitud >= 0.85
+    assert resultado.macro_f1 >= 0.85
