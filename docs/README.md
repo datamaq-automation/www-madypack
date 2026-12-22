@@ -11,6 +11,7 @@ Documentación vigente del repositorio, organizada por tipo según la estructura
 * [ci-local.md](guias/ci-local.md) — Ejecución y alcance del gate de CI local (`scripts/ci.sh`).
 * [docencia-cronograma-y-rubricas.md](guias/docencia-cronograma-y-rubricas.md) — Cronograma y rúbricas de docencia.
 * [docencia-guias-tp.md](guias/docencia-guias-tp.md) — Guías de trabajos prácticos.
+* [docencia-imagenes-guias-tp.md](guias/docencia-imagenes-guias-tp.md) — Guías de trabajos prácticos del Módulo 18 (Procesamiento Digital de Imágenes).
 * [docencia-ml-guias-tp.md](guias/docencia-ml-guias-tp.md) — Guías de trabajos prácticos del Módulo 12 (Aprendizaje Automático).
 * [docencia-pp-modelizado-ia.md](guias/docencia-pp-modelizado-ia.md) — Guía de Práctica Profesionalizante del Módulo 19 (Modelizado de Sistemas de IA).
 * [docencia-pp-proyecto-integrador.md](guias/docencia-pp-proyecto-integrador.md) — Guía de Práctica Profesionalizante del Módulo 20 (Proyecto Integrador).
