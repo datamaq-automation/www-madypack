@@ -26,6 +26,19 @@ class GrupoNoEntendidos:
     variantes: tuple[tuple[str, int], ...]
 
 
+def _asignar_a_grupo(grupos: list[list[str]], texto: str, umbral: float) -> None:
+    if not grupos:
+        grupos.append([texto])
+        return
+    docs = [DocumentoVectorial(str(i), g[0]) for i, g in enumerate(grupos)]
+    motor = MotorVectorial.construir(docs, usar_idf=True)
+    mejores = motor.buscar(texto, k=1, umbral=umbral)
+    if mejores:
+        grupos[int(mejores[0].id)].append(texto)
+    else:
+        grupos.append([texto])
+
+
 def agrupar_no_entendidos(
     textos: Sequence[str],
     *,
@@ -37,20 +50,9 @@ def agrupar_no_entendidos(
     conteos = Counter(t.strip() for t in textos if t.strip())
     if not conteos:
         return []
-    unicos = [t for t, _ in conteos.most_common()]
     grupos: list[list[str]] = []
-    for texto in unicos:
-        if not grupos:
-            grupos.append([texto])
-            continue
-        docs = [DocumentoVectorial(str(i), g[0]) for i, g in enumerate(grupos)]
-        motor = MotorVectorial.construir(docs, usar_idf=True)
-        mejores = motor.buscar(texto, k=1, umbral=umbral)
-        if mejores:
-            grupos[int(mejores[0].id)].append(texto)
-        else:
-            grupos.append([texto])
-
+    for texto, _ in conteos.most_common():
+        _asignar_a_grupo(grupos, texto, umbral)
     salida = [
         GrupoNoEntendidos(
             representante=g[0],
