@@ -78,4 +78,20 @@ EXCEPCIONES: tuple[Excepcion, ...] = (
         motivo="HTML generado desde catalog.html.j2 con variables CSS --l/--w/--h.",
         issue=_ISSUE_138,
     ),
+    # Excepciones vigentes de script inline anti-FOUC y entrypoints modulares por sección.
+    *(
+        Excepcion(
+            regla="test_js_html_reglas",
+            ruta=ruta,
+            motivo="Incluye script síncrono anti-FOUC (con hash en CSP) y entrypoints por sección.",
+            issue=_ISSUE_138,
+        )
+        for ruta in (
+            "templates/sitio/base.html.j2",
+            "templates/sitio/pages/privacy-policy.html.j2",
+            "public/404.html",
+            "public/index.html",
+            "public/politica-de-privacidad.html",
+        )
+    ),
 )
