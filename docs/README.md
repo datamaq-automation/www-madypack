@@ -12,6 +12,7 @@ Documentación vigente del repositorio, organizada por tipo según la estructura
 * [docencia-cronograma-y-rubricas.md](guias/docencia-cronograma-y-rubricas.md) — Cronograma y rúbricas de docencia.
 * [docencia-guias-tp.md](guias/docencia-guias-tp.md) — Guías de trabajos prácticos.
 * [docencia-ml-guias-tp.md](guias/docencia-ml-guias-tp.md) — Guías de trabajos prácticos del Módulo 12 (Aprendizaje Automático).
+* [docencia-seminario-caso.md](guias/docencia-seminario-caso.md) — Estudio de caso del Módulo 17 (Seminario de actualización).
 * [flujo-de-ramas.md](guias/flujo-de-ramas.md) — Flujo de ramas (`develop`, `main`) y reglas de merge.
 * [frontend-lint.md](guias/frontend-lint.md) — Configuración y uso de ESLint y HTMLHint sobre el sitio estático.
 * [plan-restauracion-devops.md](guias/plan-restauracion-devops.md) — Plan operativo de respaldo cifrado y restauración en VPS.
