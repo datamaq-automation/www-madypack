@@ -133,10 +133,40 @@ class ClasificadorNGrams:
             for clase, modelo in self.modelos.items()
         }
 
+    def probabilidades(self, texto: str) -> dict[str, float]:
+        """Probabilidades posteriores normalizadas vía softmax estable sobre los log-puntajes."""
+        puntajes = self.puntuar(texto)
+        if not puntajes:
+            return {}
+        maximo = max(puntajes.values())
+        exps = {clase: math.exp(valor - maximo) for clase, valor in puntajes.items()}
+        total = sum(exps.values())
+        return {clase: valor / total for clase, valor in exps.items()}
+
+    def predecir_con_confianza(self, texto: str) -> tuple[str, float]:
+        """Devuelve `(clase, confianza)` con desempate determinista por nombre de clase."""
+        probs = self.probabilidades(texto)
+        if not probs:
+            raise ValueError("el clasificador no tiene clases entrenadas")
+        elegida = max(sorted(probs), key=lambda c: probs[c])
+        return elegida, probs[elegida]
+
+    def predecir_con_umbral(
+        self,
+        texto: str,
+        *,
+        umbral: float = 0.60,
+        respaldo: str = "otro",
+    ) -> str:
+        """Devuelve la clase predicha si supera `umbral`; si no, `respaldo`."""
+        if not 0.0 <= umbral <= 1.0:
+            raise ValueError("umbral debe estar en [0.0, 1.0]")
+        clase, confianza = self.predecir_con_confianza(texto)
+        return clase if confianza >= umbral else respaldo
+
     def predecir(self, texto: str) -> str:
         """Devuelve la clase con mayor puntaje posterior logarítmico."""
-        puntajes = self.puntuar(texto)
-        return max(puntajes, key=lambda c: puntajes[c])
+        return self.predecir_con_confianza(texto)[0]
 
 
 def generar_frase(
