@@ -66,15 +66,20 @@ class FormateadorConsolaDev(logging.Formatter):
         self._usar_color = usar_color
 
     def format(self, record: logging.LogRecord) -> str:
-        req_id = getattr(record, "request_id", REQUEST_ID.get())
-        if not hasattr(record, "request_id"):
-            record.__dict__["request_id"] = req_id
-        if not self._usar_color:
-            return super().format(record)
+        req_id = str(getattr(record, "request_id", REQUEST_ID.get()))
+        record.message = record.getMessage()
         copia = logging.makeLogRecord(record.__dict__)
+        nivel_pad = copia.levelname.ljust(7)
+        nombre_pad = copia.name[:15].ljust(15)
+        req_pad = req_id[:12].ljust(12)
+        copia.name = nombre_pad
+        if not self._usar_color:
+            copia.levelname = nivel_pad
+            copia.__dict__["request_id"] = req_pad
+            return super().format(copia)
         color = _ANSI_NIVEL.get(copia.levelno, "")
-        copia.levelname = f"{color}{copia.levelname}{_ANSI_RESET}"
-        copia.__dict__["request_id"] = f"{_ANSI_DIM}{req_id}{_ANSI_RESET}"
+        copia.levelname = f"{color}{nivel_pad}{_ANSI_RESET}"
+        copia.__dict__["request_id"] = f"{_ANSI_DIM}{req_pad}{_ANSI_RESET}"
         mensaje = copia.getMessage()
         copia.msg = _KV_RE.sub(rf"{_ANSI_CYAN}\1={_ANSI_RESET}\2", mensaje)
         copia.args = None
