@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Arranca el backend de www-madypack en 127.0.0.1.
-# Uso: ./run.sh [dev|prod] [--puerto N]
+# Uso: ./run.sh [dev|prod] [--puerto N | --puerto=N]
 #      ./run.sh probar-correo --destino <casilla>   (manda UN mail de prueba, ver README)
 #      ./run.sh reenviar-pendientes [--confirmar] [--lote N] [--pausa S]   (ver README)
 #      ./run.sh respaldar-base [--destino CARPETA]   (copia consistente de la base, ver README)
-#   dev   recarga automática al cambiar código y sirve public/ (por defecto)
+#   dev   recarga automática al cambiar código y sirve public/ (por defecto; busca puerto libre si 8000 está ocupado)
 #   prod  sin recarga; el sitio público lo sirve Apache (ver README)
 # Funciona desde cualquier directorio. No pisa .env si ya existe.
 set -euo pipefail
@@ -22,64 +22,97 @@ preparar_env() {
   fi
 }
 
-if [ "${1:-}" = "respaldar-base" ]; then
+ejecutar_cli() {
+  local modulo="$1"
   shift
   exigir_python
   preparar_venv "$RAIZ/requirements/requirements.txt"
   preparar_env
   cd "$RAIZ"
   export PYTHONPATH="$RAIZ"
-  exec "$RAIZ/.venv/bin/python" -m src.infrastructure.cli.respaldar_base "$@"
-fi
+  exec "$RAIZ/.venv/bin/python" -m "$modulo" "$@"
+}
 
-if [ "${1:-}" = "reenviar-pendientes" ]; then
-  shift
-  exigir_python
-  preparar_venv "$RAIZ/requirements/requirements.txt"
-  preparar_env
-  cd "$RAIZ"
-  export PYTHONPATH="$RAIZ"
-  exec "$RAIZ/.venv/bin/python" -m src.infrastructure.cli.reenviar_pendientes "$@"
-fi
+validar_puerto() {
+  local valor="$1"
+  if ! [[ "$valor" =~ ^[0-9]+$ ]] || [ "$valor" -lt 1 ] || [ "$valor" -gt 65535 ]; then
+    echo "Error: --puerto necesita un número entre 1 y 65535." >&2
+    exit 2
+  fi
+}
 
-if [ "${1:-}" = "probar-correo" ]; then
-  shift
-  exigir_python
-  preparar_venv "$RAIZ/requirements/requirements.txt"
-  preparar_env
-  cd "$RAIZ"
-  export PYTHONPATH="$RAIZ"
-  exec "$RAIZ/.venv/bin/python" -m src.infrastructure.cli.probar_correo "$@"
-fi
+puerto_ocupado() {
+  (exec 3<>"/dev/tcp/127.0.0.1/$1") >/dev/null 2>&1
+}
+
+informar_puerto_ocupado() {
+  local p="$1"
+  echo "Error: el puerto $p ya está en uso en 127.0.0.1." >&2
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltnp "sport = :$p" 2>/dev/null | tail -n +2 >&2 || true
+  fi
+  echo "Probá con otro puerto: ./run.sh $modo --puerto $((p + 1))" >&2
+}
+
+case "${1:-}" in
+  respaldar-base) shift; ejecutar_cli src.infrastructure.cli.respaldar_base "$@" ;;
+  reenviar-pendientes) shift; ejecutar_cli src.infrastructure.cli.reenviar_pendientes "$@" ;;
+  probar-correo) shift; ejecutar_cli src.infrastructure.cli.probar_correo "$@" ;;
+esac
 
 modo="dev"
 puerto="8000"
+puerto_explicito=0
 while [ $# -gt 0 ]; do
   case "$1" in
     dev|prod) modo="$1" ;;
     --puerto)
       shift
-      if [ $# -eq 0 ] || ! [[ "$1" =~ ^[0-9]+$ ]] || [ "$1" -lt 1 ] || [ "$1" -gt 65535 ]; then
-        echo "Error: --puerto necesita un número entre 1 y 65535." >&2
-        exit 2
-      fi
+      [ $# -gt 0 ] || { echo "Error: --puerto necesita un número entre 1 y 65535." >&2; exit 2; }
+      validar_puerto "$1"
       puerto="$1"
+      puerto_explicito=1
+      ;;
+    --puerto=*)
+      validar_puerto "${1#--puerto=}"
+      puerto="${1#--puerto=}"
+      puerto_explicito=1
       ;;
     -h|--help)
-      sed -n '2,7p' "$0"
+      sed -n '2,8p' "$0"
       exit 0
       ;;
     *)
-      echo "Error: opción desconocida '$1'. Uso: ./run.sh [dev|prod] [--puerto N]" >&2
+      echo "Error: opción desconocida '$1'. Uso: ./run.sh [dev|prod] [--puerto N | --puerto=N]" >&2
       exit 2
       ;;
   esac
   shift
 done
 
+if puerto_ocupado "$puerto"; then
+  if [ "$modo" = "dev" ] && [ "$puerto_explicito" -eq 0 ]; then
+    puerto_libre=""
+    for candidato in $(seq 8001 8020); do
+      if ! puerto_ocupado "$candidato"; then
+        puerto_libre="$candidato"
+        break
+      fi
+    done
+    if [ -z "$puerto_libre" ]; then
+      informar_puerto_ocupado "$puerto"
+      exit 1
+    fi
+    echo "== puerto $puerto ocupado; usando http://127.0.0.1:$puerto_libre"
+    puerto="$puerto_libre"
+  else
+    informar_puerto_ocupado "$puerto"
+    exit 1
+  fi
+fi
+
 exigir_python
 preparar_venv "$RAIZ/requirements/requirements.txt"
-
 preparar_env
 
 export ENTORNO="$modo"
