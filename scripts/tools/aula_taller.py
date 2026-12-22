@@ -13,10 +13,11 @@ from pathlib import Path
 from typing import Final
 
 RAIZ: Final = Path(__file__).resolve().parents[2]
-if str(RAIZ / "src") not in sys.path:
-    sys.path.insert(0, str(RAIZ / "src"))
+if str(RAIZ) not in sys.path:
+    sys.path.insert(0, str(RAIZ))
 
 from src.adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav  # noqa: E402
+from src.adapters.asistente.gateways.faq_yaml import cargar_intenciones  # noqa: E402
 from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway  # noqa: E402
 from src.domain.asistente.services.dialogo import Lexico  # noqa: E402
 from src.domain.asistente.services.espectro import (  # noqa: E402
@@ -24,12 +25,21 @@ from src.domain.asistente.services.espectro import (  # noqa: E402
     extraer_mfcc,
     frecuencia_dominante,
 )
-from src.domain.asistente.services.habla import distancia_dtw, generar_tono, pre_enfasis  # noqa: E402
+from src.domain.asistente.services.habla import (  # noqa: E402
+    distancia_dtw,
+    generar_tono,
+    normalizar_amplitud,
+    pre_enfasis,
+    recortar_silencios,
+)
 from src.domain.asistente.services.hmm import ClasificadorHMM, entrenar_hmm_izquierda_derecha  # noqa: E402
 from src.domain.asistente.services.ir_booleano import DocumentoIR, IndiceBooleano  # noqa: E402
 from src.domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial  # noqa: E402
 from src.domain.asistente.services.ngrams import ClasificadorNGrams  # noqa: E402
-from src.domain.asistente.services.pcfg_evaluacion import evaluar_clasificacion  # noqa: E402
+from src.domain.asistente.services.pcfg_evaluacion import (  # noqa: E402
+    evaluar_clasificacion,
+    evaluar_kfold,
+)
 from src.domain.asistente.services.sintesis import sintetizar_vocal  # noqa: E402
 from src.domain.asistente.services.traza import inspeccionar_mensaje  # noqa: E402
 
@@ -69,8 +79,18 @@ def ejecutar_inspeccion(texto: str) -> dict[str, object]:
     return traza.a_dict()
 
 
-def ejecutar_evaluacion() -> dict[str, object]:
-    """Evalúa el clasificador n-gram sobre el corpus sintético reproducible."""
+def ejecutar_evaluacion(*, corpus_intenciones: bool = False) -> dict[str, object]:
+    """Evalúa el clasificador n-gram sobre el corpus sintético o k-fold de intenciones."""
+    if corpus_intenciones:
+        ejemplos = cargar_intenciones()
+        res = evaluar_kfold(ejemplos, k=5, n=1, k_suavizado=0.2)
+        return {
+            "corpus": "data/asistente/intenciones.yaml",
+            "k": 5,
+            "total_muestras": len(ejemplos),
+            "exactitud": round(res.exactitud, 4),
+            "macro_f1": round(res.macro_f1, 4),
+        }
     clasificador = ClasificadorNGrams.entrenar(CORPUS_SINTETICO)
     reales = [etiqueta for _, etiqueta in CORPUS_SINTETICO]
     predichas = [clasificador.predecir(texto) for texto, _ in CORPUS_SINTETICO]
@@ -79,6 +99,31 @@ def ejecutar_evaluacion() -> dict[str, object]:
         "total_muestras": len(CORPUS_SINTETICO),
         "exactitud": round(res.exactitud, 4),
         "macro_f1": round(res.macro_f1, 4),
+    }
+
+
+def ejecutar_modificar_audio(
+    entrada_wav: Path,
+    salida_wav: Path,
+    *,
+    umbral_silencio: float = 0.01,
+    coef_pre_enfasis: float = 0.97,
+) -> dict[str, object]:
+    """Recorta silencios, normaliza amplitud y aplica pre-énfasis sobre un WAV."""
+    senal = AudioWavGateway(entrada_wav).leer_senal()
+    normalizada = normalizar_amplitud(senal)
+    recortada = recortar_silencios(normalizada, umbral_energia=umbral_silencio)
+    base = recortada if recortada.muestras else normalizada
+    modificada = normalizar_amplitud(pre_enfasis(base, coef=coef_pre_enfasis))
+    salida_wav.parent.mkdir(parents=True, exist_ok=True)
+    guardar_wav(salida_wav, modificada)
+    return {
+        "entrada_wav": str(entrada_wav),
+        "salida_wav": str(salida_wav),
+        "muestras_entrada": len(senal.muestras),
+        "muestras_salida": len(modificada.muestras),
+        "umbral_silencio": umbral_silencio,
+        "pre_enfasis": coef_pre_enfasis,
     }
 
 
@@ -232,7 +277,20 @@ def _construir_parser() -> argparse.ArgumentParser:
     p_insp = sub.add_parser("inspeccionar", help="Traza NLP/IR de un mensaje")
     p_insp.add_argument("--texto", required=True, help="Mensaje de entrada")
 
-    sub.add_parser("evaluar", help="Evalúa n-grams sobre corpus sintético")
+    p_eval = sub.add_parser("evaluar", help="Evalúa n-grams sobre corpus sintético")
+    p_eval.add_argument(
+        "--corpus-intenciones",
+        action="store_true",
+        help="Evalúa data/asistente/intenciones.yaml con validación cruzada 5-fold",
+    )
+
+    p_mod = sub.add_parser(
+        "modificar-audio", help="Recorta silencios, normaliza y aplica pre-énfasis"
+    )
+    p_mod.add_argument("--entrada", type=Path, required=True)
+    p_mod.add_argument("--salida", type=Path, required=True)
+    p_mod.add_argument("--umbral-silencio", type=float, default=0.01)
+    p_mod.add_argument("--pre-enfasis", type=float, default=0.97)
 
     p_audio = sub.add_parser("audio", help="Genera WAV, analiza FFT/MFCC y clasifica con HMM")
     p_audio.add_argument("--frecuencia", type=float, default=440.0)
@@ -259,7 +317,14 @@ def _despachar(args: argparse.Namespace) -> dict[str, object]:
     if args.comando == "inspeccionar":
         return ejecutar_inspeccion(args.texto)
     if args.comando == "evaluar":
-        return ejecutar_evaluacion()
+        return ejecutar_evaluacion(corpus_intenciones=args.corpus_intenciones)
+    if args.comando == "modificar-audio":
+        return ejecutar_modificar_audio(
+            args.entrada,
+            args.salida,
+            umbral_silencio=args.umbral_silencio,
+            coef_pre_enfasis=args.pre_enfasis,
+        )
     if args.comando == "sintetizar":
         return ejecutar_sintesis(args.vocal, args.f0, args.duracion, args.salida)
     if args.comando == "reconocer":

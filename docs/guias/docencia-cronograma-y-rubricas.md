@@ -1,12 +1,12 @@
 # Cronograma y Rúbricas — Técnicas de Procesamiento del Habla
 
-Planificación de cursada (4 horas reloj semanales, 100 % sin LLMs) y criterios de evaluación alineados con el diseño curricular y las actividades de [guias-tp.md](docencia-guias-tp.md).
+Planificación de cursada (4 horas reloj semanales, 100 % sin LLMs) y criterios de evaluación alineados con el diseño curricular y las actividades de [docencia-guias-tp.md](docencia-guias-tp.md).
 
 ## 1. Cronograma semanal sugerido (16 semanas · 4 h/semana)
 
 | Semanas | Bloque / Práctica | Contenidos y módulos del repo | TP / Entrega |
 |---|---|---|---|
-| 1–2 | PLN: interacción escrita y fases | Aplicaciones PLN, modelos secuenciales, fases de comunicación (`fases.py`, `entities.py`, `conversar.py`) | TP 1 (parte A) |
+| 1–2 | PLN: interacción escrita y fases | Aplicaciones PLN, modelos secuenciales, fases de comunicación (`entities.py`, `conversar.py`) | TP 1 (parte A) |
 | 3–4 | PLN: morfología, semántica y gramáticas | Tokenización, lematización, roles semánticos, CFG y DCG (`morfologia.py`, `cfg.py`, `dcg.py`) | TP 1 (parte B) |
 | 5–6 | Modelos: segmentación y *n-grams* | Segmentación por programación dinámica, *n-grams* con suavizado, generación de frases (`segmentacion.py`, `ngrams.py`) | TP 2 (parte A) |
 | 7–8 | Modelos: PCFG y evaluación | Gramáticas probabilísticas, exactitud, *macro-F1*, matriz de confusión y perplejidad (`pcfg_evaluacion.py`) | TP 2 (parte B) |

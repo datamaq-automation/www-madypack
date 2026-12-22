@@ -33,6 +33,7 @@ from src.application.asistente.use_cases.conversar import Conversar, Turno
 from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
 from src.domain.asistente.ports import CanalChatwoot, ResponderAgentBot
 from src.domain.asistente.services.espectro import extraer_mfcc
+from src.domain.asistente.services.habla import normalizar_amplitud, recortar_silencios
 from src.domain.asistente.services.hmm import ClasificadorHMM
 from src.domain.asistente.value_objects import Respuesta, SenalAudio
 from src.infrastructure.fastapi.routers.asistente.agent_bot import (
@@ -245,6 +246,12 @@ def _decodificar_wav_bytes(crudo: bytes) -> SenalAudio:
     return SenalAudio(muestras=muestras, frecuencia_muestreo=frecuencia)
 
 
+def _preprocesar_senal(senal: SenalAudio) -> SenalAudio:
+    normalizada = normalizar_amplitud(senal)
+    recortada = recortar_silencios(normalizada)
+    return recortada if recortada.muestras else normalizada
+
+
 def _clasificar_audio_wav(
     crudo: bytes,
     modelo_audio: ClasificadorHMM | None,
@@ -255,7 +262,7 @@ def _clasificar_audio_wav(
         senal = _decodificar_wav_bytes(crudo)
     except (ValueError, wave.Error, EOFError):
         return None
-    mfcc = extraer_mfcc(senal, tamano_trama=256, salto=128)
+    mfcc = extraer_mfcc(_preprocesar_senal(senal), tamano_trama=256, salto=128)
     if not mfcc:
         return None
     pred = modelo_audio.predecir_con_confianza(mfcc)
