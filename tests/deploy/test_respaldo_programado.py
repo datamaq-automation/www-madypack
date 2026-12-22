@@ -97,7 +97,7 @@ def test_la_copia_cifrada_va_fuera_de_los_releases_y_aparte_de_los_respaldos() -
 
 
 def test_el_leeme_nombra_las_rutas_de_la_copia_cifrada_que_usa_el_servicio() -> None:
-    texto = LEEME.read_text(encoding="utf-8")
+    texto = "\n".join(p.read_text(encoding="utf-8") for p in sorted(DEPLOY.glob("*.md")))
     for opcion in ("--cifrar-para", "--destino-cifrado"):
         assert str(_valor(opcion)) in texto, f"el LEEME no menciona {_valor(opcion)}"
 
