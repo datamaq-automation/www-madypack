@@ -2,7 +2,7 @@
 
 Estado: **borrador, no desplegado** (actualizado 29/11/2026 desde el código real de `frontend/`). No cambia código,
 vhost ni servidor. Lo decide el dueño y lo aplica DevOps. Es el paso 1 de `docs/guias/verificacion-ciberdefensa.md` §4
-(hallazgo 5.a de `docs/fortalecimiento.md`).
+(hallazgo 5.a de docs/fortalecimiento.md).
 
 ## Base y por qué no es la de madygraf
 
