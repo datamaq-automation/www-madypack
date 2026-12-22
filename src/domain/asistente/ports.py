@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Protocol
 
 from src.domain.asistente.entities import Conversacion
+from src.domain.asistente.services.imagenes import ImagenRGBA
 from src.domain.asistente.value_objects import Slots
 
 
@@ -125,3 +126,11 @@ class ConversacionesRepository(Protocol):
     def registrar_no_entendido(self, texto: str, momento: datetime) -> None:
         """Guarda un mensaje no entendido, ya enmascarado, sin id de conversación ni IP."""
         ...
+
+
+class ImagenFlexoGateway(Protocol):
+    """Puerto para decodificar raster/SVG/PDF y codificar PNG en memoria."""
+
+    def decodificar(self, datos: bytes) -> ImagenRGBA: ...
+
+    def codificar_png(self, imagen: ImagenRGBA) -> bytes: ...

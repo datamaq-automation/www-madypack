@@ -62,6 +62,7 @@ class Ajustes(BaseSettings):
     asistente_ngrams_umbral: float = Field(default=0.60, ge=0.0, le=1.0)
     asistente_segmentacion_habilitada: bool = False
     asistente_dcg_habilitado: bool = False
+    asistente_vista_previa_logo_habilitada: bool = False
     # Integración con Chatwoot API: vacíos por defecto (fallback 100 % interno en www-madypack).
     chatwoot_url: str = ""
     chatwoot_inbox_id: str = ""

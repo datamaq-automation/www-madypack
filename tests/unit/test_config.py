@@ -132,6 +132,7 @@ def test_asistente_ngrams_opt_in_y_umbral(monkeypatch: pytest.MonkeyPatch) -> No
     assert base.asistente_ngrams_umbral == pytest.approx(0.60)
     assert base.asistente_segmentacion_habilitada is False
     assert base.asistente_dcg_habilitado is False
+    assert base.asistente_vista_previa_logo_habilitada is False
     activo = _ajustes(
         monkeypatch,
         ENTORNO="dev",
@@ -139,10 +140,12 @@ def test_asistente_ngrams_opt_in_y_umbral(monkeypatch: pytest.MonkeyPatch) -> No
         ASISTENTE_NGRAMS_UMBRAL="0.75",
         ASISTENTE_SEGMENTACION_HABILITADA="true",
         ASISTENTE_DCG_HABILITADO="true",
+        ASISTENTE_VISTA_PREVIA_LOGO_HABILITADA="true",
     )
     assert activo.asistente_ngrams_habilitado is True
     assert activo.asistente_ngrams_umbral == pytest.approx(0.75)
     assert activo.asistente_segmentacion_habilitada is True
     assert activo.asistente_dcg_habilitado is True
+    assert activo.asistente_vista_previa_logo_habilitada is True
     with pytest.raises(ValidationError):
         _ajustes(monkeypatch, ENTORNO="dev", ASISTENTE_NGRAMS_UMBRAL="1.5")

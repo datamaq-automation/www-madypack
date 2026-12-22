@@ -23,7 +23,10 @@ from src.adapters.asistente.gateways.faq_yaml import (
     cargar_intenciones,
     cargar_textos,
 )
+from src.adapters.asistente.gateways.flexografia_yaml import cargar_flexografia
+from src.adapters.asistente.gateways.imagen_flexo import ImagenFlexoEnMemoriaGateway
 from src.application.asistente.use_cases.conversar import Conversar
+from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
 from src.application.asistente.use_cases.registrar_lead import (
     RegistradorCotizacion,
     RegistrarLeadAsistenteUseCase,
@@ -254,6 +257,11 @@ def router_asistente(
 
     modelo_audio = _cargar_modelo_audio(ajustes)
     registrar_lead = _registrar_lead(conversaciones, cotizador, reloj, registrar_cotizacion)
+    caso_logo = None
+    config_flexo = None
+    if ajustes.asistente_vista_previa_logo_habilitada:
+        config_flexo = cargar_flexografia()
+        caso_logo = PrevisualizarLogoUseCase(ImagenFlexoEnMemoriaGateway(), config_flexo)
     # Estado que comparten todos los procesos del servicio (T9a), en la misma base.
     ruta = ajustes.ruta_base_datos
     return crear_router_asistente(
@@ -272,4 +280,6 @@ def router_asistente(
         metricas_token=ajustes.asistente_metricas_token.get_secret_value(),
         politica=_politica_whatsapp(ajustes),
         compartido=_estado_compartido_bot(ruta),
+        caso_logo=caso_logo,
+        config_flexo=config_flexo,
     )
