@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# scripts/ci.sh
 # CI local de www-madypack: formato, lint, tipos y tests del backend.
 # Opciones: --rapido (solo la revision de scripts, ruff y mypy; para el hook pre-push). Variable CI_ESTRICTO=1:
 # omitir esa revision de scripts o eslint es un error (scripts/pre-merge.sh); por defecto se omiten con aviso.
@@ -7,9 +8,9 @@ set -euo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RAIZ"
-# shellcheck source=scripts/lib/venv.sh
+# shellcheck source=scripts/lib/venv.sh disable=SC1091
 source "$RAIZ/scripts/lib/venv.sh"
-# shellcheck source=scripts/lib/estricto.sh
+# shellcheck source=scripts/lib/estricto.sh disable=SC1091
 source "$RAIZ/scripts/lib/estricto.sh"
 
 modo="completo"

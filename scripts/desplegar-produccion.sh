@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# scripts/desplegar-produccion.sh
 # Despliega a PRODUCCIÓN un commit de main, a pedido del dueño (disparador local).
 # La llave de la cuenta deploy-madypack vive solo en la PC del dueño, no en GitHub (RFC #1 §7): nadie
 # más puede dispararlo. El script corta en el primer problema y, en este orden:

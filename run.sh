@@ -11,7 +11,7 @@ set -euo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$RAIZ"
-# shellcheck source=scripts/lib/venv.sh
+# shellcheck source=scripts/lib/venv.sh disable=SC1091
 source "$RAIZ/scripts/lib/venv.sh"
 
 preparar_env() {

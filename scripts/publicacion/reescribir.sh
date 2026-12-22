@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# scripts/publicacion/reescribir.sh
 # Reescribe el historial para publicar www-madypack (#514, opción D), sobre una COPIA del espejo.
 # ESPEJO no se toca: la copia va a NUEVO (bare), sin refs/pull ni remotos (no se publican).
 # Las reglas viven en REGLAS, fuera del repo (contienen lo que se borra); cada archivo es opcional:

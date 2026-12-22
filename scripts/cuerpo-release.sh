@@ -25,6 +25,7 @@ corto_base="$(git rev-parse --short "$base")"
 # Líneas añadidas (sin el signo) de los archivos que coinciden con los patrones, entre base y cabeza.
 agregadas() { git diff "$base" "$cabeza" -- "$@" | grep -E '^\+[^+]' | sed 's/^+//' || true; }
 filtrar() { grep "$@" || true; }
+# shellcheck disable=SC2016
 codigo() { tr '`' "'" | awk '!visto[$0]++' | sed 's/^ *//; s/^/- `/; s/$/`/'; }
 bloque() { local t; t="$(cat)"; if [ -n "$t" ]; then printf '%s\n' "$t"; else echo "- (ninguno)"; fi; }
 

@@ -1,4 +1,5 @@
 # shellcheck shell=bash
+# scripts/lib/coherencia-cta.sh
 # Modo del CTA publicado (épica #474; deploy/LEEME.md).
 # Modos (dueño, 06/12/2026): «directo» = false, el sitio actual; «asistido» = true, Escribinos y asistente.
 # Se carga con `source`; la usa scripts/verificar-sitio.sh. Solo lee la página publicada.

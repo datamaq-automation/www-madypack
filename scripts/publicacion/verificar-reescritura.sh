@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# scripts/publicacion/verificar-reescritura.sh
 # Verifica el historial reescrito por reescribir.sh antes de subirlo (#514, opción D). Solo lee.
 #   1. gitleaks sobre todo NUEVO (git --redact, allowlist de .gitleaks.toml). Sin gitleaks falla, salvo --sin-gitleaks.
 #   2. Ningún literal de REGLAS/reemplazos.txt (las líneas regex: se saltean) en el historial de NUEVO.

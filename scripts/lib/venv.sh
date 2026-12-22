@@ -1,4 +1,5 @@
 # shellcheck shell=bash
+# scripts/lib/venv.sh
 # Funciones compartidas por scripts/ci.sh y run.sh. Se cargan con `source`, no se ejecutan.
 # Requiere Python 3.12 o superior. El entorno vive en .venv/ (ignorado por git).
 
