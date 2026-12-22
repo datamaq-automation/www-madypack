@@ -27,7 +27,7 @@ margen viven en un archivo YAML **que nunca se versiona**. En el repo solo hay u
    Un `PENDIENTE` se rechaza con su nombre. Una sección desconocida (un error de tipeo) también se rechaza.
 
 ## Qué no se hace
-- No se versiona: `.gitignore` ignora `parametros-costos*.yaml`/`.yml`, y `tests/test_parametros_no_versionados.py` falla
+- No se versiona: `.gitignore` ignora `parametros-costos*.yaml`/`.yml`, y `tests/unit/test_parametros_no_versionados.py` falla
   si un archivo con ese nombre o con claves de costos (salvo el ejemplo, sin números) entra al repo.
 - No sale en logs, en `/api/health` ni en el export. El paquete del release (`scripts/empaquetar.sh`) usa `git archive`: solo
   lleva lo versionado, así que el archivo real no viaja en el release.

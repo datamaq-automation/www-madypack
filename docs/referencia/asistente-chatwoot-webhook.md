@@ -15,7 +15,7 @@ e `CHATWOOT_INBOX_ID` están puestos:
 - Vacío: la ruta **no se monta** (las llamadas dan 404) y el arranque deja un error en el log
   (`asistente chatwoot activo sin CHATWOOT_WEBHOOK_SECRET`). Es cerrado por defecto.
 - Token distinto del configurado: 401.
-- Generarlo: `openssl rand -hex 32`. Va en `deploy/instalar.env.produccion` o en el `.env` de staging,
+- Generarlo: `openssl rand -hex 32`. Va en deploy/instalar.env.produccion o en el `.env` de staging,
   nunca en el repo.
 
 ## Por qué un token en la URL y no la firma de Chatwoot
@@ -54,7 +54,7 @@ El token va en la ruta, así que puede aparecer en los logs de acceso:
 - **uvicorn (app):** `FiltroTokenWebhook` (`src/infrastructure/settings/logger.py`) reemplaza el token
   por `***` en `uvicorn.access` y en los handlers raíz. Los logs propios de la app no incluyen la ruta
   ni el token (`asistente webhook token invalido` no lo menciona). Lo cubren
-  `tests/infrastructure/test_logger_token_webhook.py`.
+  `tests/integration/infrastructure/test_logger_token_webhook.py`.
 - **Apache (producción y staging):** el `access_log` del vhost registra la ruta completa. **DevOps tiene
   que enmascararla** (un `LogFormat` o una regla que reemplace `/api/asistente/webhook/chatwoot/<token>`)
   antes de activar el chat en producción. Sin eso, el token queda en el log de Apache.

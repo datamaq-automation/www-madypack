@@ -625,6 +625,10 @@ _ARBOL_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
 )
 
 
+def find_project_root() -> Path:
+    return RAIZ
+
+
 def _load_exceptions(regla: str | None = None) -> tuple[list[dict[str, str]], list[str]]:
     exc_file = TESTS / "excepciones.py"
     if not exc_file.exists():

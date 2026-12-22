@@ -10,7 +10,7 @@
 
 ### 1.1. Valores del catálogo, parámetros y sus copias
 
-**Fuente actual en Python:** `src/domain/catalogo/value_objects.py`
+**Fuente actual en Python:** src/domain/catalogo/value_objects.py
 - `ANCHOS_MM = (125, 160, 220, 260, 280, 300)` (`:15`)
 - `FUELLE_MINIMO_MM = 80` (`:18`), `FUELLE_MAXIMO_MM = 180` (`:21`)
 - `CUTOFF_MAXIMO_CM = Decimal(53)` (`:24`)
@@ -44,15 +44,15 @@
 
 ### 1.2. Usos de `Medida`, `Combinacion` y constantes en `src/`
 
-- `MEDIDAS`: **8 archivos** (`src/domain/catalogo/value_objects.py`, `src/domain/catalogo/services.py`, `src/domain/asistente/value_objects.py`, `src/domain/asistente/services.py`, `src/domain/cotizaciones/services.py`, `src/application/precios/use_cases/valores_de_lista.py`, `src/infrastructure/composicion/costo_sku.py`, `src/infrastructure/fastapi/routers/cotizaciones.py`).
-- `PAPELES`: **10 archivos** (los 8 anteriores + `src/domain/precios/value_objects.py`, `src/adapters/costeo/gateways/parametros_combinacion_json.py`, `src/application/asistente/gateways/dcg.py` — sin `services.py` de asistente).
+- `MEDIDAS`: **8 archivos** (src/domain/catalogo/value_objects.py, src/domain/catalogo/services.py, `src/domain/asistente/value_objects.py`, src/domain/asistente/services.py, `src/domain/cotizaciones/services.py`, `src/application/precios/use_cases/valores_de_lista.py`, `src/infrastructure/composicion/costo_sku.py`, `src/infrastructure/fastapi/routers/cotizaciones.py`).
+- `PAPELES`: **10 archivos** (los 8 anteriores + `src/domain/precios/value_objects.py`, `src/adapters/costeo/gateways/parametros_combinacion_json.py`, src/application/asistente/gateways/dcg.py — sin `services.py` de asistente).
 - `MANIJAS`: **8 archivos** (`domain/catalogo/{value_objects,services}.py`, `domain/asistente/value_objects.py`, `domain/cotizaciones/services.py`, `application/asistente/gateways/dcg.py`, `application/precios/use_cases/valores_de_lista.py`, `infrastructure/composicion/costo_sku.py`, `infrastructure/fastapi/routers/cotizaciones.py`).
 - `LOGOS`: **8 archivos** (mismos 8 que `MANIJAS`).
-- `TEXTOS_ANTERIORES`: **2 archivos** (`src/domain/catalogo/value_objects.py`, `src/domain/asistente/services.py`).
-- `MAX_BOLSAS`: **2 archivos** (`src/domain/catalogo/value_objects.py`, `src/domain/cotizaciones/services.py`).
-- `CANTIDAD_MINIMA`: **5 archivos** (`src/domain/catalogo/value_objects.py`, `src/domain/cotizaciones/services.py`, `src/domain/asistente/entities.py`, `src/adapters/precios/gateways/parametros_precios.py`, `src/infrastructure/fastapi/routers/cotizaciones.py`).
-- `CANTIDAD_MAXIMA`: **2 archivos** (`src/domain/catalogo/value_objects.py`, `src/domain/cotizaciones/services.py`).
-- Límites de máquina (`ANCHOS_MM`, `FUELLE_MINIMO_MM`, `FUELLE_MAXIMO_MM`, `CUTOFF_MAXIMO_CM`, `GRAMAJES`, `COLORES`, `SOLAPA_MINIMA_CM`, `SOLAPA_MAXIMA_CM`, `_MM_POR_CM`): **2 archivos** (`src/domain/catalogo/value_objects.py`, `src/domain/catalogo/services.py`).
+- `TEXTOS_ANTERIORES`: **2 archivos** (src/domain/catalogo/value_objects.py, src/domain/asistente/services.py).
+- `MAX_BOLSAS`: **2 archivos** (src/domain/catalogo/value_objects.py, `src/domain/cotizaciones/services.py`).
+- `CANTIDAD_MINIMA`: **5 archivos** (src/domain/catalogo/value_objects.py, `src/domain/cotizaciones/services.py`, `src/domain/asistente/entities.py`, `src/adapters/precios/gateways/parametros_precios.py`, `src/infrastructure/fastapi/routers/cotizaciones.py`).
+- `CANTIDAD_MAXIMA`: **2 archivos** (src/domain/catalogo/value_objects.py, `src/domain/cotizaciones/services.py`).
+- Límites de máquina (`ANCHOS_MM`, `FUELLE_MINIMO_MM`, `FUELLE_MAXIMO_MM`, `CUTOFF_MAXIMO_CM`, `GRAMAJES`, `COLORES`, `SOLAPA_MINIMA_CM`, `SOLAPA_MAXIMA_CM`, `_MM_POR_CM`): **2 archivos** (src/domain/catalogo/value_objects.py, src/domain/catalogo/services.py).
 - `Medida`: **8 archivos** (`domain/catalogo/{value_objects,services}.py`, `domain/cotizaciones/entities.py`, `domain/asistente/{value_objects,services}.py`, `application/cotizaciones/mappers/mensajes.py` —como texto en tabla? no, match de docstring/tipo—, `adapters/cotizaciones/gateways/precios/correspondencia.py`, `infrastructure/fastapi/cotizador_asistente.py`).
 - `Combinacion`: **14 archivos** en `domain/`, `application/`, `adapters/` e `infrastructure/`.
 
@@ -61,21 +61,21 @@
 - `src/infrastructure/cli/generar_sitio.py`:
   - Importa `jinja2` directamente (`:12`).
   - `crear_entorno()` (`:57-66`): `FileSystemLoader(templates/)`, `autoescape=select_autoescape(["html", "j2"])`, `keep_trailing_newline=True`, **sin** `StrictUndefined`, **sin** `trim_blocks`, **sin** `lstrip_blocks`; registra `policies["json.dumps_kwargs"] = {"ensure_ascii": False}` y `globals["mapa_modulos_js"]`.
-- `src/infrastructure/cli/generar_politica_privacidad.py`:
+- src/infrastructure/cli/generar_politica_privacidad.py:
   - Importa `jinja2` directamente (`:11`).
   - `renderizar()` (`:43-51`): `FileSystemLoader(...)`, `autoescape=select_autoescape(["html", "j2"])`, `trim_blocks=True`, `lstrip_blocks=True`, `keep_trailing_newline=True`, **sin** `StrictUndefined`.
 - **Invocadores actuales:**
   - `tests/frontend/`: `test_inicio_sincronizado.py:6,14`, `test_politica_privacidad_sincronizada.py:10,19`, `test_generar_sitio.py:8`, `test_versiones_modulos_js.py:18`, `test_versiones_portada.py:13`.
   - `AGENTS.md:32-33`: documenta `python -m infrastructure.cli.generar_politica_privacidad` y `generar_sitio`.
-  - `scripts/empaquetar.sh:54-61`: mueve `static/` → `public/assets/` y exige `public/assets/css/estilos.css` y `public/assets/js/asistente/asistente.js`.
-  - `deploy/instalar.sh:366,380`: escribe `public/assets/js/medicion-config.js` y `formulario-config.js`.
+  - `scripts/empaquetar.sh:54-61`: mueve `static/` → public/assets/ y exige public/assets/css/estilos.css y public/assets/js/asistente/asistente.js.
+  - `deploy/instalar.sh:366,380`: escribe public/assets/js/medicion-config.js y `formulario-config.js`.
   - `scripts/ci.sh` / `pre-merge.sh` / `verificar-instalador.sh`: ejecutan `pytest` (donde corren los tests de sincronía).
 
 ### 1.4. Archivos de `public/`
 
 - **Generados (2):** `public/index.html`, `public/politica-de-privacidad.html`.
 - **Escritos a mano (11):** `public/404.html`, `public/apple-touch-icon.png`, `public/favicon-32.png`, `public/favicon.ico`, `public/google1a6f840dc439314e.html`, `public/.htaccess`, `public/icon-192.png`, `public/icon-512.png`, `public/robots.txt`, `public/sitemap.xml`, `public/site.webmanifest`.
-- **En empaquetado (variante copia, no versionado):** `public/assets/` (hoy falta en `.gitignore`).
+- **En empaquetado (variante copia, no versionado):** public/assets/ (hoy falta en `.gitignore`).
 
 ### 1.5. Correos HTML
 
@@ -106,13 +106,13 @@ Además, en plantillas y generado:
 | :--- | :--- | :--- |
 | 1. Generador único (`infrastructure/plantillas/` + `cli/generar_sitio.py`) + `StrictUndefined`, `trim_blocks`, `lstrip_blocks`, comentario `GENERADO` | **No cumple** | Dos scripts en `infrastructure/cli/` importan `jinja2`; sin `StrictUndefined`; sin comentario `GENERADO`. |
 | 2. Carpetas `templates/sitio/` y `data/sitio/` | **No cumple** | Hoy están en `templates/` y `content/`. |
-| 3. `data/catalogo.yaml` + esquema + puerto + `YamlCatalogoGateway` + VO `Catalogo` | **No cumple** | Valores fijos en `src/domain/catalogo/value_objects.py`. |
+| 3. `data/catalogo.yaml` + esquema + puerto + `YamlCatalogoGateway` + VO `Catalogo` | **No cumple** | Valores fijos en src/domain/catalogo/value_objects.py. |
 | 4. Sin copias en plantillas, YAML ni JS (`<script type="application/json">`) | **No cumple** | Copias en `cotizar.html.j2`, `dominio.js`, `validacion.js`, `catalogo.yaml`. |
 | 5. 5 correos HTML en `templates/correos/` (`.html.j2`/`.txt.j2`) + `_tokens.j2` + `renderizar` por constructor | **No cumple** | 4 HTML literales en `mensajes.py` y 1 en `probar_correo.py`. |
 | 6. CSS del sitio (división >400 lín., colores en `tokens.css`, `!important`, dark mode, breakpoints, BEM sin `estilo_media`, `/assets/css/...`) | **No cumple** | `estilos.css` tiene 596 líneas efectivas, 12 `rgba()`, dark mode en `:361-362`, `estilo_media` con `style=`, `tokens.css` tiene 2 `!important` y sin breakpoints declarados; `href` relativos. |
 | 7. CSP sin `style-src-attr 'unsafe-inline'` | **No cumple** | Presente en `deploy/csp-report-only.tmpl:3`. |
 | 8. Pruebas `tests/frontend/` (`test_css.py`, sincronía genérica, textos catálogo) + Regla 10 en validador | **No cumple** | No existe `test_css.py` ni verificación de Regla 10 en `tests/test_architecture.py`. |
-| 9. Variante de activos «Copia» en `srs-spec-www-madypack.md` + `public/assets/` en `.gitignore` | **No cumple** | `srs-spec-www-madypack.md:139` dice «variante Alias»; `.gitignore` no incluye `public/assets/`. |
+| 9. Variante de activos «Copia» en `srs-spec-www-madypack.md` + public/assets/ en `.gitignore` | **No cumple** | `srs-spec-www-madypack.md:139` dice «variante Alias»; `.gitignore` no incluye public/assets/. |
 
 **Anotaciones fuera de alcance (no se modifican aquí):**
 - En `src/domain/*/`, persistencia usa `repositories.py` en lugar de `ports.py`; existen `application/*/dtos/` y `adapters/*/view_models/` o gateways fuera de la estructura objetivo en `costeo`, `precios` y `asistente` (las excepciones de `asistente/gateways/` siguen declaradas en `tests/test_architecture.py`).
@@ -124,7 +124,7 @@ Además, en plantillas y generado:
 1. **Cambios visibles en `public/index.html` y `public/politica-de-privacidad.html`:**
    - Activar `trim_blocks` y `lstrip_blocks` en `generar_sitio.py`, agregar `<!-- GENERADO desde ... -->` y reemplazar `style=` de `estilo_media` por modificadores BEM modifica el HTML generado; además los tests `test_inicio_sincronizado.py` y `test_cta_modos.py` (`HUELLA_ORIGINAL`) verifican coincidencia exacta. Se debe validar que el texto visible y las capturas desktop/mobile en claro/oscuro no cambien.
 2. **División de `estilos.css` y script de empaquetado:**
-   - `scripts/empaquetar.sh:60` exige `public/assets/css/estilos.css`; al dividir a `inicio.css` o `inicio/{seccion}.css`, hay que actualizar `empaquetar.sh` en el mismo lote o antes de verificar empaquetado.
+   - `scripts/empaquetar.sh:60` exige public/assets/css/estilos.css; al dividir a `inicio.css` o `inicio/{seccion}.css`, hay que actualizar `empaquetar.sh` en el mismo lote o antes de verificar empaquetado.
 3. **Compatibilidad de `TEXTOS_ANTERIORES`:**
    - Cotizaciones guardadas en SQLite pueden contener medidas históricas (`12 x 8 x 19 cm`, etc.). `Catalogo` debe conservar el mapeo `TEXTOS_ANTERIORES` al normalizar `Medida` y no mostrarlos en opciones públicas.
 4. **Rutas fijas en despliegue y tests:**
@@ -151,7 +151,7 @@ Cada paso genera un único commit atómico con firma DCO (`git commit -s`) y dej
 ### Paso 2 — `refactor(plantillas): unificar generador estático y CLI en cli/generar_sitio.py`
 - **Archivos:**
   - Crear `src/infrastructure/plantillas/sitio.py` (`Pagina`, `PAGINAS`, `ARCHIVOS_A_MANO`) y `src/infrastructure/cli/__init__.py` (0 bytes) + `src/infrastructure/cli/generar_sitio.py` (soporta `--verificar`).
-  - Actualizar `templates/base.html.j2` y `templates/pages/politica-de-privacidad.html.j2` para emitir `<!-- GENERADO desde templates/{{ plantilla_origen }}: no editar -->` tras `<!DOCTYPE html>`, y regenerar `public/index.html` y `public/politica-de-privacidad.html`.
+  - Actualizar templates/base.html.j2 y templates/pages/politica-de-privacidad.html.j2 para emitir `<!-- GENERADO desde templates/{{ plantilla_origen }}: no editar -->` tras `<!DOCTYPE html>`, y regenerar `public/index.html` y `public/politica-de-privacidad.html`.
   - Retirar `generar_sitio.py` y `generar_politica_privacidad.py` de `src/infrastructure/cli/` (y actualizar `EXCEPCIONES` en `tests/test_architecture.py` si `operacion/` queda solo con scripts programados).
   - Actualizar `tests/frontend/test_generar_sitio.py`, `test_inicio_sincronizado.py`, `test_politica_privacidad_sincronizada.py`, `test_versiones_*.py` y `test_cta_modos.py` si cambia la huella por el comentario.
 - **Verificación:** `./scripts/ci.sh` + `PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio --verificar`.
@@ -159,7 +159,7 @@ Cada paso genera un único commit atómico con firma DCO (`git commit -s`) y dej
 
 ### Paso 3 — `refactor(plantillas): mover plantillas del sitio a templates/sitio/`
 - **Archivos:**
-  - `git mv` de `templates/base.html.j2`, `templates/pages/`, `templates/sections/`, `templates/components/` hacia `templates/sitio/`.
+  - `git mv` de templates/base.html.j2, templates/pages/, templates/sections/, templates/components/ hacia `templates/sitio/`.
   - Actualizar rutas relativas en `src/infrastructure/plantillas/sitio.py` y `extends`/`include` en `templates/sitio/`.
   - Actualizar rutas en `tests/frontend/`.
 - **Verificación:** `./scripts/ci.sh` + `generar_sitio --verificar`.
@@ -175,22 +175,22 @@ Cada paso genera un único commit atómico con firma DCO (`git commit -s`) y dej
 ### Paso 5 — `feat(catalogo): definir data/catalogo.yaml, puerto, YamlCatalogoGateway y VO Catalogo`
 - **Archivos:**
   - Crear `data/catalogo.yaml` con `medidas`, `papeles`, `manijas`, `logos`, `textos_anteriores`, `max_bolsas`, `cantidad_minima` y límites de máquina (`anchos_mm`, `fuelle_minimo_mm`, `fuelle_maximo_mm`, `cutoff_maximo_cm`, `gramajes`, `colores`, `solapa_minima_cm`, `solapa_maxima_cm`).
-  - Crear `Catalogo` (VO) en `src/domain/catalogo/value_objects.py`, puerto `CatalogoGateway` en `src/domain/catalogo/ports.py`, y `YamlCatalogoGateway` (con validación estricta de esquema) en `src/adapters/catalogo/gateways/yaml_catalogo.py`.
+  - Crear `Catalogo` (VO) en src/domain/catalogo/value_objects.py, puerto `CatalogoGateway` en src/domain/catalogo/ports.py, y `YamlCatalogoGateway` (con validación estricta de esquema) en `src/adapters/catalogo/gateways/yaml_catalogo.py`.
   - Mantener `_MM_POR_CM` y `CANTIDAD_MAXIMA` como constantes en código (regla 4).
-  - Agregar tests unitarios de esquema y `Catalogo` en `tests/catalogo/`.
+  - Agregar tests unitarios de esquema y `Catalogo` en tests/catalogo/.
 - **Verificación:** `./scripts/ci.sh`.
 - **Impacto público/correos:** Ninguno.
 
 ### Paso 6 — `refactor(catalogo): migrar usos de constantes de dominio hacia Catalogo`
 - **Archivos:**
-  - Actualizar `src/domain/catalogo/services.py`, `src/domain/cotizaciones/services.py`, `src/domain/asistente/`, `src/application/precios/use_cases/valores_de_lista.py`, `src/adapters/costeo/gateways/parametros_combinacion_json.py`, `src/adapters/precios/gateways/parametros_precios.py`, `src/infrastructure/composicion/` y `src/infrastructure/fastapi/routers/cotizaciones.py` para consumir `Catalogo` cargado desde `YamlCatalogoGateway` en lugar de tuplas globales.
+  - Actualizar src/domain/catalogo/services.py, `src/domain/cotizaciones/services.py`, `src/domain/asistente/`, `src/application/precios/use_cases/valores_de_lista.py`, `src/adapters/costeo/gateways/parametros_combinacion_json.py`, `src/adapters/precios/gateways/parametros_precios.py`, `src/infrastructure/composicion/` y `src/infrastructure/fastapi/routers/cotizaciones.py` para consumir `Catalogo` cargado desde `YamlCatalogoGateway` en lugar de tuplas globales.
   - Actualizar tests afectados en `tests/`.
 - **Verificación:** `./scripts/ci.sh`.
 - **Impacto público/correos:** Ninguno (se preserva compatibilidad exacta de `TEXTOS_ANTERIORES` para cotizaciones guardadas).
 
 ### Paso 7 — `refactor(frontend): eliminar copias del catálogo en HTML y JS vía JSON embebido`
 - **Archivos:**
-  - Hacer que `src/infrastructure/plantillas/sitio.py` cargue el catálogo con `YamlCatalogoGateway` e inyecte `<script type="application/json" id="catalogo-datos">` en `templates/sitio/sections/cotizar.html.j2` (y genere `<option>` desde `catalogo.medidas`, `papeles`, `manijas`, `logos`).
+  - Hacer que `src/infrastructure/plantillas/sitio.py` cargue el catálogo con `YamlCatalogoGateway` e inyecte `<script type="application/json" id="catalogo-datos">` en templates/sitio/sections/cotizar.html.j2 (y genere `<option>` desde `catalogo.medidas`, `papeles`, `manijas`, `logos`).
   - Actualizar `static/js/cotizacion/dominio.js`, `validacion.js`, `arranque.js` y `lineas.js` para leer `MAX_LINEAS`, `MINIMO_TOTAL` y opciones desde `#catalogo-datos` en lugar de constantes escritas a mano (`MAX_LINEAS = 10`, `MINIMO_TOTAL = 1000`, `MIN_TOTAL_PEDIDO = 1000`).
   - Regenerar `public/index.html` y actualizar `tests/frontend/test_index_script_en_linea.py` y tests JS.
 - **Verificación:** `./scripts/ci.sh` (incluye `eslint` y `htmlhint`).
@@ -201,7 +201,7 @@ Cada paso genera un único commit atómico con firma DCO (`git commit -s`) y dej
   - Crear `templates/correos/_tokens.j2`, `_macros.html.j2` y las plantillas `.html.j2` + `.txt.j2` para los 4 correos de `mensajes.py` y el correo de prueba de `probar_correo.py`.
   - Inyectar `renderizar` por constructor en el gateway de correo (`adapters/cotizaciones/gateways/correo/`) / casos de uso sin acoplar `application/` ni `adapters/` a `jinja2`.
   - Eliminar los 5 literales `<!DOCTYPE html>` de `src/application/cotizaciones/mappers/mensajes.py` y `src/infrastructure/cli/probar_correo.py`.
-  - Agregar tests de renderizado (`.html.j2` y `.txt.j2`, `StrictUndefined`, sin `<style>`/`<link>`, tokens sincronizados con `tokens.css`) en `tests/infrastructure/test_plantillas_correos.py`.
+  - Agregar tests de renderizado (`.html.j2` y `.txt.j2`, `StrictUndefined`, sin `<style>`/`<link>`, tokens sincronizados con `tokens.css`) en tests/infrastructure/test_plantillas_correos.py.
 - **Verificación:** `./scripts/ci.sh` + comparación exacta de texto plano y HTML antes/después con contexto de ejemplo.
 - **Impacto público/correos:** **Requiere OK del dueño** (toca plantillas de correos enviados a clientes).
 
@@ -217,23 +217,23 @@ Cada paso genera un único commit atómico con firma DCO (`git commit -s`) y dej
 
 ### Paso 10 — `refactor(css): dividir estilos.css en inicio/{seccion}.css y actualizar empaquetado`
 - **Archivos:**
-  - Dividir `static/css/estilos.css` (596 líneas efectivas) en `static/css/inicio/{base,hero,catalogo,cotizar,faq,pie}.css` (o equivalente `< 400` líneas cada uno).
-  - Enlazar las hojas en `templates/sitio/pages/inicio.html.j2` y eliminar `static/css/estilos.css`.
-  - Actualizar `scripts/empaquetar.sh:60` para verificar las nuevas hojas en lugar de `public/assets/css/estilos.css`.
+  - Dividir static/css/estilos.css (596 líneas efectivas) en `static/css/inicio/{base,hero,catalogo,cotizar,faq,pie}.css` (o equivalente `< 400` líneas cada uno).
+  - Enlazar las hojas en templates/sitio/pages/inicio.html.j2 y eliminar static/css/estilos.css.
+  - Actualizar `scripts/empaquetar.sh:60` para verificar las nuevas hojas en lugar de public/assets/css/estilos.css.
 - **Verificación:** `./scripts/ci.sh` + `scripts/empaquetar.sh` (sin desplegar) + capturas desktop/mobile.
 - **Impacto público/correos:** Cambian los `<link rel="stylesheet">` en `public/index.html` (**requiere OK del dueño**).
 
 ### Paso 11 — `refactor(css): reemplazar estilo_media inline por modificadores BEM`
 - **Archivos:**
-  - Definir modificadores BEM en `static/css/inicio/catalogo.css` (ej. `mp-card__media--blanca-manija`, etc.) con `--l`, `--w`, `--h`.
-  - Reemplazar `estilo_media` en `data/catalogo.yaml` / `data/sitio/catalogo.yaml` por `modificador_media` y quitar `style="..."` de `templates/sitio/components/catalogo.html.j2`.
+  - Definir modificadores BEM en static/css/inicio/catalogo.css (ej. `mp-card__media--blanca-manija`, etc.) con `--l`, `--w`, `--h`.
+  - Reemplazar `estilo_media` en `data/catalogo.yaml` / data/sitio/catalogo.yaml por `modificador_media` y quitar `style="..."` de templates/sitio/components/catalogo.html.j2.
   - Regenerar `public/index.html`.
 - **Verificación:** `./scripts/ci.sh` + `grep 'style=' public/*.html` vacío + capturas desktop/mobile.
 - **Impacto público/correos:** Elimina 3 atributos `style=` en `public/index.html` (**requiere OK del dueño**).
 
 ### Paso 12 — `refactor(html): usar rutas absolutas /assets/css/... en plantillas del sitio`
 - **Archivos:**
-  - Cambiar `assets/css/...` por `/assets/css/...` en `templates/sitio/base.html.j2` y `templates/sitio/pages/politica-de-privacidad.html.j2`.
+  - Cambiar `assets/css/...` por `/assets/css/...` en `templates/sitio/base.html.j2` y templates/sitio/pages/politica-de-privacidad.html.j2.
   - Regenerar `public/index.html` y `public/politica-de-privacidad.html`.
 - **Verificación:** `./scripts/ci.sh` + pruebas de referencias internas.
 - **Impacto público/correos:** Cambia `href` en `public/*.html` (**requiere OK del dueño**).
@@ -259,7 +259,7 @@ Cada paso genera un único commit atómico con firma DCO (`git commit -s`) y dej
 
 ### Paso 16 — `docs: actualizar AGENTS.md, srs-spec-www-madypack.md y .gitignore`
 - **Archivos:**
-  - Agregar `public/assets/` a `.gitignore`.
+  - Agregar public/assets/ a `.gitignore`.
   - Actualizar `AGENTS.md` con los nuevos comandos (`infrastructure.cli.generar_sitio`), rutas (`templates/sitio/`, `data/sitio/`, `data/catalogo.yaml`) y variante de activos («Copia»).
   - Actualizar `docs/srs-spec-www-madypack.md` (regla 10 cumplida, variante Copia, breakpoints y tokens de correo).
 - **Verificación:** `./scripts/ci.sh` + `./scripts/pre-merge.sh`.

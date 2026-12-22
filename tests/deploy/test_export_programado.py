@@ -80,7 +80,7 @@ def test_el_temporizador_corre_a_las_0600_con_zona_y_persistente() -> None:
 
 
 def test_el_leeme_documenta_la_carpeta_de_salida_y_el_grupo_opcional() -> None:
-    texto = LEEME.read_text(encoding="utf-8")
+    texto = "\n".join(p.read_text(encoding="utf-8") for p in sorted(DEPLOY.glob("*.md")))
     for fragmento in (
         "/var/lib/madypack-exportes",
         "EXPORT_COTIZACIONES_GRUPO",

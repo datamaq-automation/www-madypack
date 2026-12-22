@@ -16,7 +16,7 @@ presupuestador, 393 en composición, 222 en remuneraciones, 193 en catálogo; 72
 
 ## 0. Cobertura de Xubio
 
-Según `docs/COBERTURA-XUBIO-COSTOS.md` (xubio-replica, PR #244, rama develop):
+Según docs/COBERTURA-XUBIO-COSTOS.md (xubio-replica, PR #244, rama develop):
 
 - **Sí tiene:** comprobantes de compra con sus ítems (producto, cantidad, precio, importe, IVA, centro de costo,
   depósito); comprobantes y presupuestos de venta; clientes; listas de precios; productos; saldos de stock sin valuar;

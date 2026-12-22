@@ -65,7 +65,7 @@ def test_el_respaldo_sigue_con_la_cuenta_madypack_y_sin_root() -> None:
 def test_el_contrato_y_el_leeme_nombran_el_archivo_y_el_orden_de_instalacion() -> None:
     contrato = CONTRATO.read_text(encoding="utf-8")
     assert "ultimo-respaldo.json" in contrato
-    texto = LEEME.read_text(encoding="utf-8")
+    texto = "\n".join(p.read_text(encoding="utf-8") for p in sorted(DEPLOY.glob("*.md")))
     for fragmento in (
         "ultimo-respaldo.json",
         "ExecStartPost",

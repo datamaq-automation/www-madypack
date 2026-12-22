@@ -1,6 +1,6 @@
 # Informe de evidencia técnica
 
-Borrador técnico para ISO 27001 (cláusulas 9.1 y 9.2, A.8.8; opción A, alinearse sin certificar). Alimenta el registro de evidencia del SGSI (`docs/seguridad/04-registro-evidencia-vps.md` del repo padre) con lo que se puede medir desde este repo, de forma repetible y solo de lectura.
+Borrador técnico para ISO 27001 (cláusulas 9.1 y 9.2, A.8.8; opción A, alinearse sin certificar). Alimenta el registro de evidencia del SGSI (docs/seguridad/04-registro-evidencia-vps.md del repo padre) con lo que se puede medir desde este repo, de forma repetible y solo de lectura.
 
 ## Comando
 ```

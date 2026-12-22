@@ -59,7 +59,7 @@ documentada en `endurecimiento.py`); el backend solo agrega `Cache-Control: no-s
 | `Referrer-Policy: strict-origin-when-cross-origin` | Presente |
 | `X-Frame-Options: SAMEORIGIN` | Presente |
 | `Permissions-Policy` (cámara, micrófono, geolocalización) | Presente |
-| `Content-Security-Policy` | **Falta** (hallazgo 5.a de `docs/fortalecimiento.md`) |
+| `Content-Security-Policy` | **Falta** (hallazgo 5.a de docs/fortalecimiento.md) |
 | `Strict-Transport-Security` | No figura en los ejemplos del repo; **no verificado** en el servidor |
 
 **Dónde va cada una (nota del 22/11/2026):**

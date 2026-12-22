@@ -1,6 +1,6 @@
 # Retención de datos de cotizaciones: plazos, borrado y despliegue
 
-Plazos (SPEC 14, `docs/specs/14-retencion-cotizaciones.md` en el repo `mady`; el dueño confirmó 12 meses el 26/11/2026,
+Plazos (SPEC 14, docs/specs/14-retencion-cotizaciones.md en el repo `mady`; el dueño confirmó 12 meses el 26/11/2026,
 según la orquestadora): datos personales de las cotizaciones, **12 meses**; hash de IP, **90 días**. La política
 pública promete 12 meses con eliminación, y el código la cumple: **borra**, no anonimiza. Trabajo de referencia: #11.
 
@@ -99,4 +99,4 @@ quedó fuera del repo, en la carpeta de trabajo de la sesión.
 
 ## Asistente e intentos (06/12/2026)
 - **Conversaciones del asistente y mensajes no entendidos:** 12 meses desde la creación (decisión del dueño, 06/12/2026). El plazo es propio (`PLAZO_ASISTENTE_MESES` en `domain/retencion.py`) y no depende de `RETENCION_COTIZACIONES_MESES`. Cada fila lleva `retencion_hasta`; el job diario de purga las **borra** al vencer (desde `4e56f79`, en `develop`; el release `1ea63fe` de producción todavía no la trae, pero el asistente está apagado allá).
-- **Tabla `intentos`:** solo `ip_hash` (HMAC-SHA256 de la IP, con clave, más un sufijo `|asistente` para el contador del asistente) y `marca`; **nunca la IP en claro** (test en `tests/infrastructure/test_plazos_retencion.py`). Se vacía con el plazo de 90 días en la purga y, además, cada escritura borra lo anterior a la ventana de una hora.
+- **Tabla `intentos`:** solo `ip_hash` (HMAC-SHA256 de la IP, con clave, más un sufijo `|asistente` para el contador del asistente) y `marca`; **nunca la IP en claro** (test en `tests/integration/infrastructure/test_plazos_retencion.py`). Se vacía con el plazo de 90 días en la purga y, además, cada escritura borra lo anterior a la ventana de una hora.

@@ -1,6 +1,6 @@
 # Estructura objetivo del backend (épica #586)
 
-Documento de referencia. Lo verifica `tests/arquitectura/test_estructura.py`: si cambia una ruta de aquí,
+Documento de referencia. Lo verifica `tests/unit/arquitectura/test_estructura.py`: si cambia una ruta de aquí,
 cambia el test.
 
 Decisión del dueño (12/12/2026): `www-madypack` adopta la estructura de la plantilla
@@ -11,7 +11,7 @@ Estado: **implementado** (`src/`, `tests/`, `public/` en la raíz).
 
 ## Plantilla de 4 círculos (vigente desde 16/12/2026)
 
-Fuente: `docs/arquitectura/plan-reestructuracion-4-circulos.md` (aprobado por el dueño). El validador es
+Fuente: docs/arquitectura/plan-reestructuracion-4-circulos.md (aprobado por el dueño). El validador es
 `tests/test_architecture.py`: cada regla tiene una línea base de desvíos que solo puede achicarse. Esta sección
 reemplaza el árbol de abajo en lo que toca a los puertos (que ya no viven en `application/`).
 
@@ -234,6 +234,6 @@ Destino relativo a `backend/src/`. Un archivo que se parte en dos destinos va en
 
 Cada lote actualiza en el mismo PR las pruebas que leen rutas o nombres que cambian:
 
-- Archivo `tests/arquitectura/test_clean_design.py`: las claves tienen la forma `adapters/...:Clase.metodo`.
-- Archivo `tests/arquitectura/test_estructura.py`: hace `rglob` sobre las carpetas y lee este documento.
-- Archivo `tests/presupuestador/costeo/valores/test_esquema_produccion.py` y `tests/presupuestador/costeo/valores/test_importador_produccion_sql.py`: leen `adapters/costeo/migraciones_sql`. Si el renombre mueve el módulo que carga esos SQL, hay que actualizar estas rutas en el mismo lote.
+- Archivo `tests/unit/arquitectura/test_clean_design.py`: las claves tienen la forma `adapters/...:Clase.metodo`.
+- Archivo `tests/unit/arquitectura/test_estructura.py`: hace `rglob` sobre las carpetas y lee este documento.
+- Archivo `tests/unit/presupuestador/costeo/valores/test_esquema_produccion.py` y `tests/unit/presupuestador/costeo/valores/test_importador_produccion_sql.py`: leen `adapters/costeo/migraciones_sql`. Si el renombre mueve el módulo que carga esos SQL, hay que actualizar estas rutas en el mismo lote.

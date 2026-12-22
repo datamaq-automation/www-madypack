@@ -2,7 +2,7 @@
 
 Glosario de costo, margen y precio: [costo-completo.md](costo-completo.md) (las definiciones viven allá).
 
-Estado: **exploración** (23/11/2026). No cambia código ni servidor. Fuentes leídas: `xubio-api` (README, `docs/SIMULACION-PRECIOS.md`, `src/application/xubio/dtos/listas_precio.py`, `src/infrastructure/fastapi/app.py`, `scripts/sembrar_simulacion.py`, `datos_simulados/lista_precios.json`) y, en este repo, `backend/src/adapters/cotizaciones/precios/`.
+Estado: **exploración** (23/11/2026). No cambia código ni servidor. Fuentes leídas: `xubio-api` (README, docs/SIMULACION-PRECIOS.md, src/application/xubio/dtos/listas_precio.py, `src/infrastructure/fastapi/app.py`, scripts/sembrar_simulacion.py, `datos_simulados/lista_precios.json`) y, en este repo, `backend/src/adapters/cotizaciones/precios/`.
 
 Decisión del dueño (23/11/2026): la fuente de precios es **costos más margen** (decidido el 14/11), y se comunica con `xubio-api` en modo copia. La copia sirve la lista generada con el contrato de Xubio y www-madypack la consume con `PreciosXubio`.
 
@@ -19,7 +19,7 @@ Decisión del dueño (23/11/2026): la fuente de precios es **costos más margen*
 - **Modo:** la instancia es `copia` (`XUBIO_MODO=copia`). Nunca escribe en Xubio.
 
 ## 2. Autenticación y configuración (solo nombres, sin valores)
-- **Del lado de xubio-api** (servidor de la copia): `XUBIO_MODO`, `XUBIO_API_TOKEN` (y `XUBIO_API_TOKEN_ANTERIOR` para rotación), y la base de la copia. Viven en `/etc/xubio-api/xubio-api.env` (ver `docs/DESPLIEGUE-COPIA.md`).
+- **Del lado de xubio-api** (servidor de la copia): `XUBIO_MODO`, `XUBIO_API_TOKEN` (y `XUBIO_API_TOKEN_ANTERIOR` para rotación), y la base de la copia. Viven en `/etc/xubio-api/xubio-api.env` (ver docs/DESPLIEGUE-COPIA.md).
 - **Del lado de madypack** (consumidor): `XUBIO_API_URL` (https, o http solo a loopback) y `XUBIO_API_TOKEN` (el mismo token que acepta la copia). Ya existen en `Ajustes` (`xubio_api_url`, `xubio_api_token`, `xubio_api_timeout_seg`).
 
 ## 3. Cómo se genera la lista desde el costeador
@@ -39,7 +39,7 @@ Parámetros que necesita el costeador (fuera del repo, `PARAMETROS_COSTOS_RUTA`)
 | 4 | La copia en el servidor con la lista nueva | Despliegue de la copia (sembrador) | Dueño, con OK previo |
 | 5 | Que la API exponga la marca de IVA | `xubio-api` (hoy no lo expone) | Propuesta, no bloqueante si se confía en el contrato |
 
-**Punto 3, la clave de mapeo.** Hoy `PreciosXubio` busca por `producto_id` (entero). En la copia, el `producto_id` es el id simulado (`91001` a `91080`) y puede cambiar cuando se reemplace por datos reales. `xubio-api` recomienda mapear por **`codigo`** (`docs/SIMULACION-PRECIOS.md` §5: "conviene mapear por `codigo` de producto y no por `id`"). Propuesta: la correspondencia guarda el `codigo` (`BOLSA-001`…`BOLSA-080`) y `PreciosXubio` indexa por código. El `codigo` sale de la plantilla, por nombre, igual que en `generar_lista_precios` (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py).
+**Punto 3, la clave de mapeo.** Hoy `PreciosXubio` busca por `producto_id` (entero). En la copia, el `producto_id` es el id simulado (`91001` a `91080`) y puede cambiar cuando se reemplace por datos reales. `xubio-api` recomienda mapear por **`codigo`** (docs/SIMULACION-PRECIOS.md §5: "conviene mapear por `codigo` de producto y no por `id`"). Propuesta: la correspondencia guarda el `codigo` (`BOLSA-001`…`BOLSA-080`) y `PreciosXubio` indexa por código. El `codigo` sale de la plantilla, por nombre, igual que en `generar_lista_precios` (retirado: el generador legacy se borró; la lista v2 sale de composicion/lista_intercambio.py).
 
 ## 5. Validaciones que propongo en la fuente `xubio`
 - Moneda `ARS` (ya lo exige `_precios_de`).
@@ -52,7 +52,7 @@ Parámetros que necesita el costeador (fuera del repo, `PARAMETROS_COSTOS_RUTA`)
 2. Decidir el costo y margen definitivos (archivo `PARAMETROS_COSTOS_RUTA`, fuera del repo).
 3. Generar la lista con el costeador y cargar los 80 precios en `xubio-api` (commit con solo precios, `version` +1).
 4. Validar con `python3 -m scripts.sembrar_simulacion --validar` (sin base ni credenciales).
-5. Desplegar la copia (paso del sembrador en `docs/DESPLIEGUE-COPIA.md`). **Requiere OK previo del dueño.**
+5. Desplegar la copia (paso del sembrador en docs/DESPLIEGUE-COPIA.md). **Requiere OK previo del dueño.**
 6. Activar en madypack: `MADYPACK_FUENTE_PRECIOS=xubio`, `XUBIO_API_URL` (loopback) y `XUBIO_API_TOKEN`. **Requiere OK previo del dueño.**
 
 ## 7. Riesgos

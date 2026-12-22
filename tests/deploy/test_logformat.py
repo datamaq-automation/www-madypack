@@ -60,7 +60,7 @@ def test_la_plantilla_del_vhost_anota_que_los_customlog_usan_combined_cip() -> N
 
 def test_el_leeme_documenta_el_include_y_el_apodo() -> None:
     """Lo que el servidor tiene instalado tiene que estar escrito donde lo busca DevOps."""
-    texto = (INCLUDE.parent / "LEEME.md").read_text(encoding="utf-8")
+    texto = "\n".join(p.read_text(encoding="utf-8") for p in sorted(INCLUDE.parent.glob("*.md")))
     for fragmento in (
         "/opt/apache/conf.d/97-madypack-logformat.conf",
         INCLUDE.name,

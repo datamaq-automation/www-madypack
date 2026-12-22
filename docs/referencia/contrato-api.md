@@ -466,7 +466,7 @@ Lo que el frontend asume y no está en el repo. No se inventan respuestas.
 - **P11.** Consentimiento: ¿casilla premarcada o desmarcada por defecto? ¿Revisión legal antes de publicar?
 - **P12.** Arquitectura de serving: ¿Apache con proxy (A) o FastAPI sirve todo (B)? ¿Qué tiene el VPS?
 - **P13.** ¿Datos de contacto en un archivo de configuración?
-- **P14. Resuelta** (decisión del dueño, 22/10/2026): la URL de producción es `https://madypack.com.ar/` (ver `docs/decisiones-pendientes.md` del repo padre).
+- **P14. Resuelta** (decisión del dueño, 22/10/2026): la URL de producción es `https://madypack.com.ar/` (ver docs/decisiones-pendientes.md del repo padre).
 - **P15.** Datos legales de la cooperativa para la política de privacidad.
 
 ## 12. Pendientes que no bloquean el backend

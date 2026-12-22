@@ -36,7 +36,7 @@ Nombres según `docs/referencia/parametros-costos.ejemplo.yaml`. **Sin valores**
 | `precios.base_margen` | `variable` o `completo` | **Existe** (#545) | Nada. Default `completo`, decisión del 23/11 |
 
 ## 4. Efecto en tiradas chicas (ejemplo con números FICTICIOS)
-Datos ficticios de prueba (no son de MadyPack): bolsa Kraft marrón 12 × 8 × 19 cm, sin manija ni logo, margen 30 %. Los valores salen del código con los datos de `tests/presupuestador/costeo/`.
+Datos ficticios de prueba (no son de MadyPack): bolsa Kraft marrón 12 × 8 × 19 cm, sin manija ni logo, margen 30 %. Los valores salen del código con los datos de `tests/unit/presupuestador/costeo/`.
 
 | Bolsas en la tirada | Costo variable | MO fija absorbida | Costo completo | Precio sobre variable | Precio sobre completo |
 |---|---|---|---|---|---|
