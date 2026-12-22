@@ -189,6 +189,24 @@ def _construir_clasificador_ngrams(ajustes: Ajustes) -> ClasificadorNGrams | Non
     return ClasificadorNGrams.entrenar(cargar_intenciones(), n=1, k_suavizado=0.2)
 
 
+def _construir_conversar(
+    ajustes: Ajustes,
+    conversaciones: RepositorioConversacionesSQLite,
+    cotizador: CotizadorConFuentePrecios,
+    reloj: RelojGateway,
+    catalogo: Catalogo,
+) -> Conversar:
+    return Conversar(
+        conversaciones,
+        cotizador,
+        reloj,
+        catalogo=catalogo,
+        faq=cargar_faq(),
+        clasificador_ngrams=_construir_clasificador_ngrams(ajustes),
+        umbral_ngrams=ajustes.asistente_ngrams_umbral,
+    )
+
+
 def router_asistente(
     ajustes: Ajustes,
     repo: CotizacionesRepository,
@@ -205,15 +223,7 @@ def router_asistente(
     )
     cotizador = CotizadorConFuentePrecios(precios, catalogo)
     # Modo conservador (#314) por defecto; opt-in vía ASISTENTE_NGRAMS_HABILITADO=true.
-    conversar = Conversar(
-        conversaciones,
-        cotizador,
-        reloj,
-        catalogo=catalogo,
-        faq=cargar_faq(),
-        clasificador_ngrams=_construir_clasificador_ngrams(ajustes),
-        umbral_ngrams=ajustes.asistente_ngrams_umbral,
-    )
+    conversar = _construir_conversar(ajustes, conversaciones, cotizador, reloj, catalogo)
 
     def extraer_ip(request: Request) -> str:
         return ip_del_cliente(
