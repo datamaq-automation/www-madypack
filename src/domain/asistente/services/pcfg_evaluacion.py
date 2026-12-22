@@ -15,6 +15,7 @@ from src.domain.asistente.services.cfg import (
     ProduccionCFG,
     parsear_cfg,
 )
+from src.domain.asistente.services.ngrams import ClasificadorNGrams
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,3 +138,34 @@ def evaluar_clasificacion(
         por_clase=por_clase,
         matriz_confusion=matriz,
     )
+
+
+def evaluar_kfold(
+    ejemplos: Sequence[tuple[str, str]],
+    *,
+    k: int = 5,
+    n: int = 2,
+    k_suavizado: float = 1.0,
+    umbral: float = 0.0,
+) -> ResultadoEvaluacion:
+    """Validación cruzada determinista en `k` pliegues estratificados por clase."""
+    if k < 2:
+        raise ValueError("k debe ser >= 2")
+    if len(ejemplos) < k:
+        raise ValueError("la cantidad de ejemplos debe ser >= k")
+    ordenados = sorted(ejemplos, key=lambda par: par[1])
+    pliegues: list[list[tuple[str, str]]] = [[] for _ in range(k)]
+    for idx, par in enumerate(ordenados):
+        pliegues[idx % k].append(par)
+
+    reales: list[str] = []
+    predichas: list[str] = []
+    for indice_val in range(k):
+        entrenamiento = [
+            par for idx, pliegue in enumerate(pliegues) if idx != indice_val for par in pliegue
+        ]
+        modelo = ClasificadorNGrams.entrenar(entrenamiento, n=n, k_suavizado=k_suavizado)
+        for texto, etiqueta in pliegues[indice_val]:
+            reales.append(etiqueta)
+            predichas.append(modelo.predecir_con_umbral(texto, umbral=umbral))
+    return evaluar_clasificacion(reales, predichas)
