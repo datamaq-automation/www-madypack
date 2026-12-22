@@ -20,7 +20,7 @@ from datetime import date, datetime
 from typing import TextIO
 
 from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from src.adapters.costeo.gateways.config_mysql import conectar, desde_entorno
+from src.adapters.costeo.gateways.config_mysql import desde_entorno
 from src.application.precios.use_cases.valores_de_lista import (
     CLAVE_MARGEN_PISO,
     CLAVE_MARGEN_TECHO,
@@ -31,6 +31,7 @@ from src.application.precios.use_cases.valores_de_lista import (
 from src.domain.compartido.value_objects import Catalogo
 from src.domain.costeo.ports import ValoresRepository
 from src.domain.costeo.services import validar_cambio
+from src.infrastructure.mysql.repositories.conexion import conectar
 from src.infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
 from src.infrastructure.settings.config import entorno_actual
 
