@@ -159,3 +159,17 @@ def test_adaptador_chatwoot_http_envia_audio_multipart() -> None:
     assert len(peticiones) == 1
     assert "multipart/form-data" in peticiones[0][2]
     assert b"RIFFfakewav" in peticiones[0][1]
+
+
+def test_preprocesar_senal_recorta_silencio_y_normaliza() -> None:
+    from src.domain.asistente.value_objects import SenalAudio
+    from src.infrastructure.fastapi.routers.asistente.api import _preprocesar_senal
+
+    silencio = (0.0,) * 256
+    tono_bajo = tuple(0.05 if i % 2 == 0 else -0.05 for i in range(256))
+    senal = SenalAudio(muestras=silencio + tono_bajo + silencio, frecuencia_muestreo=16000)
+    procesada = _preprocesar_senal(senal)
+    assert len(procesada.muestras) < len(senal.muestras)
+    assert abs(max(abs(x) for x in procesada.muestras) - 1.0) < 1e-6
+    solo_silencio = SenalAudio(muestras=silencio, frecuencia_muestreo=16000)
+    assert len(_preprocesar_senal(solo_silencio).muestras) == len(silencio)
