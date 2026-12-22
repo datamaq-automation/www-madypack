@@ -7,33 +7,113 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.test_architecture import (
+    _expired_exception_errors,
+    _load_exceptions,
+    _match_exception,
+    find_project_root,
+)
+
 RAIZ = Path(__file__).resolve().parents[2]
 CSS_DIR = RAIZ / "static" / "css"
-COLOR_LITERAL = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\(")
-DARK_MODE = re.compile(r"prefers-color-scheme|data-theme")
+COLOR_PATTERN = re.compile(r"(?:#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla)\s*\()", re.IGNORECASE)
+BREAKPOINTS_COMMENT = re.compile(r"/\*\s*breakpoints:\s*([^*]+)\*/", re.IGNORECASE)
+MEDIA_WIDTH = re.compile(r"@media\s*\([^)]*(?:min|max)-width\s*:\s*([0-9]+px)", re.IGNORECASE)
+DARK_MODE = re.compile(r"(?:prefers-color-scheme|\[data-theme|data-theme)", re.IGNORECASE)
+INLINE_STYLE = re.compile(r"(?:\bstyle\s*=|<\s*style\b)", re.IGNORECASE)
+MAX_CSS_LINES = 400
 
 
-def test_colores_y_modo_oscuro_solo_en_tokens() -> None:
-    for hoja in sorted(CSS_DIR.glob("*.css")):
-        if hoja.name == "tokens.css":
+def _strip_css_comments(text: str) -> str:
+    return re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+
+
+def _balanced_css(text: str) -> list[str]:
+    issues: list[str] = []
+    if text.count("/*") != text.count("*/"):
+        issues.append("comentarios /* */ desbalanceados")
+    cleaned = _strip_css_comments(text)
+    if cleaned.count("{") != cleaned.count("}"):
+        issues.append("llaves { } desbalanceadas")
+    return issues
+
+
+def verify_css_reglas(root_dir: Path | None = None) -> list[str]:
+    """Valida reglas de CSS plano, tokens, breakpoints, balanceo y estilos inline."""
+    root = root_dir or find_project_root()
+    css_dir = root / "static" / "css"
+    exceptions, errors = _load_exceptions("test_css_reglas")
+    used: set[tuple[str, str]] = set()
+
+    declared_breakpoints: set[str] = set()
+    tokens_file = css_dir / "tokens.css"
+    if tokens_file.exists():
+        m = BREAKPOINTS_COMMENT.search(tokens_file.read_text(encoding="utf-8"))
+        if m:
+            declared_breakpoints = {bp.strip() for bp in m.group(1).split() if bp.strip()}
+
+    if css_dir.exists():
+        for css_file in sorted(css_dir.rglob("*.css")):
+            rel = css_file.relative_to(root).as_posix()
+            if _match_exception(rel, exceptions, used):
+                continue
+
+            raw = css_file.read_text(encoding="utf-8")
+            for issue in _balanced_css(raw):
+                errors.append(f"[CSS SINTAXIS] '{rel}' tiene {issue}.")
+
+            stripped = _strip_css_comments(raw)
+            effective_lines = [line for line in stripped.splitlines() if line.strip()]
+            if len(effective_lines) > MAX_CSS_LINES:
+                errors.append(
+                    f"[CSS TAMAÑO] '{rel}' supera {MAX_CSS_LINES} líneas ({len(effective_lines)})."
+                )
+
+            if css_file.name != "tokens.css":
+                if COLOR_PATTERN.search(stripped):
+                    errors.append(f"[CSS COLOR] '{rel}' define colores fuera de tokens.css.")
+                if DARK_MODE.search(stripped):
+                    errors.append(f"[CSS TEMA] '{rel}' define modo oscuro fuera de tokens.css.")
+
+            for idx, line in enumerate(stripped.splitlines(), start=1):
+                if "!important" in line and "prefers-reduced-motion" not in stripped:
+                    errors.append(
+                        f"[CSS !important] '{rel}:{idx}' usa !important "
+                        "fuera de prefers-reduced-motion."
+                    )
+
+            for bp_match in MEDIA_WIDTH.finditer(stripped):
+                bp = bp_match.group(1)
+                if declared_breakpoints and bp not in declared_breakpoints:
+                    errors.append(
+                        f"[CSS BREAKPOINT] '{rel}' usa '{bp}' no declarado en tokens.css."
+                    )
+
+    for folder in (root / "templates" / "sitio", root / "public"):
+        if not folder.exists():
             continue
-        sin_comentarios = re.sub(
-            r"/\*.*?\*/", "", hoja.read_text(encoding="utf-8"), flags=re.DOTALL
-        )
-        assert not COLOR_LITERAL.search(sin_comentarios), f"color literal en {hoja.name}"
-        assert not DARK_MODE.search(sin_comentarios), f"modo oscuro fuera de tokens: {hoja.name}"
+        for html_file in sorted(folder.rglob("*")):
+            if not html_file.is_file() or html_file.suffix not in (".html", ".j2"):
+                continue
+            rel = html_file.relative_to(root).as_posix()
+            if _match_exception(rel, exceptions, used):
+                continue
+            if INLINE_STYLE.search(html_file.read_text(encoding="utf-8")):
+                errors.append(f"[CSS INLINE] '{rel}' usa style= o <style> (prohibido por CSP).")
+
+    errors.extend(_expired_exception_errors(exceptions, used))
+    return errors
 
 
-def test_hojas_css_bajo_400_lineas_efectivas() -> None:
-    for hoja in sorted(CSS_DIR.glob("*.css")):
-        texto = re.sub(r"/\*.*?\*/", "", hoja.read_text(encoding="utf-8"), flags=re.DOTALL)
-        efectivas = [linea for linea in texto.splitlines() if linea.strip()]
-        assert len(efectivas) <= 400, f"{hoja.name} tiene {len(efectivas)} líneas efectivas"
+def test_css_reglas() -> None:
+    """Valida reglas de CSS plano, tokens, breakpoints y ausencia de estilos inline."""
+    errors = verify_css_reglas()
+    assert not errors, "\n".join(errors)
 
 
 def test_breakpoints_declarados_y_sin_hojas_muertas() -> None:
     tokens = (CSS_DIR / "tokens.css").read_text(encoding="utf-8")
-    m = re.search(r"/\*\s*breakpoints:\s*([^*]+)\*/", tokens)
+    m = BREAKPOINTS_COMMENT.search(tokens)
     assert m is not None, "tokens.css debe declarar /* breakpoints: ... */"
     declarados = set(m.group(1).split())
 
@@ -46,15 +126,5 @@ def test_breakpoints_declarados_y_sin_hojas_muertas() -> None:
         assert f"css/{hoja.name}" in html_total, f"hoja CSS sin enlazar: {hoja.name}"
         if hoja.name == "tokens.css":
             continue
-        for ancho in re.findall(
-            r"@media\s*\(\s*(?:max|min)-width:\s*(\d+px)\s*\)", hoja.read_text()
-        ):
+        for ancho in MEDIA_WIDTH.findall(hoja.read_text()):
             assert ancho in declarados, f"breakpoint {ancho} no declarado en {hoja.name}"
-
-
-def test_sin_etiquetas_style_en_sitio_ni_public() -> None:
-    for archivo in [
-        *(RAIZ / "templates" / "sitio").rglob("*.j2"),
-        *(RAIZ / "public").glob("*.html"),
-    ]:
-        assert "<style" not in archivo.read_text(encoding="utf-8").lower(), archivo.name
