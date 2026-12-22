@@ -70,3 +70,9 @@ def test_aula_taller_modificar_audio_y_evaluar_intenciones(tmp_path: Path, capsy
     assert "knn" in cal and "calibracion_umbrales" in cal
     umbrales = cal["calibracion_umbrales"]
     assert isinstance(umbrales, list) and len(umbrales) == 6
+
+    grp = aula_taller.ejecutar_agrupar("kmeans", 7)
+    assert grp["k"] == 7
+    clusters = grp["clusters"]
+    assert isinstance(clusters, list) and len(clusters) == 7
+    assert aula_taller.main(["agrupar", "--metodo", "aglomerativo", "--k", "5"]) == 0

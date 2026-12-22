@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.domain.asistente.services.clustering import clustering_aglomerativo, kmeans
 from src.domain.asistente.services.ir_vectorial import DocumentoVectorial, MotorVectorial
 from src.infrastructure.settings.config import cargar_ajustes
 from src.infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
@@ -75,18 +76,36 @@ def _formatear_texto(grupos: Sequence[GrupoNoEntendidos]) -> str:
     return "\n".join(lineas)
 
 
+def _agrupar_por_metodo(
+    textos: Sequence[str], *, metodo: str, umbral: float, k: int
+) -> list[GrupoNoEntendidos]:
+    if metodo == "greedy":
+        return agrupar_no_entendidos(textos, umbral=umbral)
+    clusters = kmeans(textos, k=k) if metodo == "kmeans" else clustering_aglomerativo(textos, k=k)
+    return [
+        GrupoNoEntendidos(
+            representante=c.representante,
+            total=len(c.textos),
+            variantes=tuple(Counter(c.textos).most_common()),
+        )
+        for c in clusters
+    ]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.infrastructure.cli.resumen_no_entendidos")
     parser.add_argument("--db", type=Path, default=None)
     parser.add_argument("--umbral", type=float, default=0.45)
     parser.add_argument("--limite", type=int, default=500)
+    parser.add_argument("--metodo", choices=("greedy", "kmeans", "aglomerativo"), default="greedy")
+    parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(list(argv) if argv is not None else None)
     try:
         ruta_db = args.db if args.db is not None else cargar_ajustes().ruta_base_datos
         repo = RepositorioConversacionesSQLite(ruta_db, lambda m: m)
         textos = repo.listar_no_entendidos(limite=args.limite)
-        grupos = agrupar_no_entendidos(textos, umbral=args.umbral)
+        grupos = _agrupar_por_metodo(textos, metodo=args.metodo, umbral=args.umbral, k=args.k)
     except (OSError, ValueError) as error:
         print(f"resumen_no_entendidos: {error}", file=sys.stderr)
         return 1

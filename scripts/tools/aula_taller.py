@@ -19,6 +19,10 @@ if str(RAIZ) not in sys.path:
 from src.adapters.asistente.gateways.audio_wav import AudioWavGateway, guardar_wav  # noqa: E402
 from src.adapters.asistente.gateways.faq_yaml import cargar_intenciones  # noqa: E402
 from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway  # noqa: E402
+from src.domain.asistente.services.clustering import (  # noqa: E402
+    clustering_aglomerativo,
+    kmeans,
+)
 from src.domain.asistente.services.dialogo import Lexico  # noqa: E402
 from src.domain.asistente.services.espectro import (  # noqa: E402
     espectrograma_magnitud,
@@ -305,6 +309,29 @@ def ejecutar_entrenar_voz(
     }
 
 
+def ejecutar_agrupar(metodo: str, k: int) -> dict[str, object]:
+    """Agrupa las frases de `intenciones.yaml` con kmeans, aglomerativo o greedy."""
+    textos = [texto for texto, _ in cargar_intenciones()]
+    if metodo == "kmeans":
+        clusters = kmeans(textos, k=k)
+    elif metodo == "aglomerativo":
+        clusters = clustering_aglomerativo(textos, k=k)
+    else:
+        raise ValueError(f"método desconocido: {metodo}")
+    return {
+        "metodo": metodo,
+        "k": k,
+        "clusters": [
+            {
+                "representante": c.representante,
+                "total": len(c.textos),
+                "cohesion": c.cohesion,
+            }
+            for c in clusters
+        ],
+    }
+
+
 def _construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Laboratorio aula-taller (sin LLMs)")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -350,6 +377,12 @@ def _construir_parser() -> argparse.ArgumentParser:
     p_ent.add_argument("--carpeta", type=Path, required=True)
     p_ent.add_argument("--salida", type=Path, required=True)
     p_ent.add_argument("--umbral", type=float, default=0.65)
+
+    p_grp = sub.add_parser(
+        "agrupar", help="Agrupa textos de intenciones con clustering no supervisado"
+    )
+    p_grp.add_argument("--metodo", choices=("kmeans", "aglomerativo"), default="kmeans")
+    p_grp.add_argument("--k", type=int, default=7)
     return parser
 
 
@@ -373,6 +406,8 @@ def _despachar(args: argparse.Namespace) -> dict[str, object]:
         return ejecutar_reconocimiento(args.carpeta)
     if args.comando == "entrenar-voz":
         return ejecutar_entrenar_voz(args.carpeta, args.salida, args.umbral)
+    if args.comando == "agrupar":
+        return ejecutar_agrupar(args.metodo, args.k)
     resultado = ejecutar_audio(args.frecuencia, args.salida)
     if args.reporte is not None:
         args.reporte.parent.mkdir(parents=True, exist_ok=True)

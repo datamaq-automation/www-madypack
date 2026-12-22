@@ -58,3 +58,17 @@ def test_cli_resumen_no_entendidos_vacio_y_error(
     assert main(["--db", str(ruta)]) == 0
     assert "Sin mensajes" in capsys.readouterr().out
     assert main(["--db", str(ruta), "--umbral", "2.0"]) == 1
+
+
+def test_cli_resumen_no_entendidos_metodo_kmeans(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ruta = tmp_path / "km.db"
+    repo = RepositorioConversacionesSQLite(ruta, lambda m: m)
+    ahora = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
+    repo.registrar_no_entendido("envios a cordoba", ahora)
+    repo.registrar_no_entendido("envios a mendoza", ahora)
+    repo.registrar_no_entendido("cajas de carton", ahora)
+    assert main(["--db", str(ruta), "--metodo", "kmeans", "--k", "2", "--json"]) == 0
+    salida = json.loads(capsys.readouterr().out)
+    assert len(salida) == 2
