@@ -31,12 +31,16 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
-from src.domain.cotizaciones.services import canal_de, construir_export, dia_de_ayer, dia_de_negocio
+from src.application.cotizaciones.dtos.exportar_cotizaciones import (
+    BolsaCruda,
+    ExportarCotizacionesRequest,
+)
+from src.application.cotizaciones.use_cases.exportar_cotizaciones import (
+    ExportarCotizacionesUseCase,
+)
 from src.domain.cotizaciones.value_objects import (
     HORAS_SIN_RESPONDER_POR_DEFECTO,
     ZONA_NEGOCIO,
-    LineaDeBolsa,
-    Seguimiento,
 )
 from src.infrastructure.cli.reloj import RelojSistema
 from src.infrastructure.settings.config import (
@@ -95,10 +99,8 @@ def leer_creaciones(ruta_db: Path) -> list[Creacion]:
         con.close()
 
 
-def leer_lineas_de_bolsa(ruta_db: Path, fecha: date) -> list[LineaDeBolsa]:
-    """Tipos de bolsa pedidos ese día de negocio, por canal de atribución (v9). Solo lectura.
-    Una cotización guarda sus líneas en `bolsas` (JSON). Una fila anterior a esa columna tiene una
-    sola línea en `papel`, `manija`, `tamano` y `cantidad`. Sin datos personales: solo conteos."""
+def _leer_bolsas_crudas(ruta_db: Path) -> list[BolsaCruda]:
+    """Filas crudas de bolsas por cotización para filtrar y clasificar en aplicación."""
     con = sqlite3.connect(f"{ruta_db.as_uri()}?mode=ro", uri=True)
     try:
         columnas = {fila[1] for fila in con.execute("PRAGMA table_info(cotizaciones)")}
@@ -122,20 +124,17 @@ def leer_lineas_de_bolsa(ruta_db: Path, fecha: date) -> list[LineaDeBolsa]:
         filas = con.execute(f"SELECT {', '.join(pedidas)} FROM cotizaciones").fetchall()
     finally:
         con.close()
-    lineas: list[LineaDeBolsa] = []
+    salida: list[BolsaCruda] = []
     for fila in filas:
         datos = dict(zip(pedidas, fila, strict=True))
-        if dia_de_negocio(datetime.fromisoformat(str(datos["creada_en"]))) == fecha:
-            lineas.extend(_lineas_de_una_cotizacion(datos))
-    return lineas
-
-
-def _lineas_de_una_cotizacion(datos: dict[str, object]) -> list[LineaDeBolsa]:
-    canal = canal_de(
-        str(datos.get("fuente") or ""), str(datos.get("medio") or ""), str(datos.get("gclid") or "")
-    )
-    pedido = _pedido_de_bolsas(datos) if datos.get("bolsas") else _pedido_anterior(datos)
-    return [(canal, papel, manija, medida, unidades) for papel, manija, medida, unidades in pedido]
+        creada = str(datos["creada_en"])
+        fuente = str(datos.get("fuente") or "")
+        medio = str(datos.get("medio") or "")
+        gclid = str(datos.get("gclid") or "")
+        pedido = _pedido_de_bolsas(datos) if datos.get("bolsas") else _pedido_anterior(datos)
+        for papel, manija, medida, unidades in pedido:
+            salida.append((creada, fuente, medio, gclid, papel, manija, medida, unidades))
+    return salida
 
 
 def _pedido_de_bolsas(datos: dict[str, object]) -> list[tuple[str, str, str, int]]:
@@ -248,34 +247,19 @@ def exportar(
     Si hay grupo, el archivo lo lleva. Un grupo inexistente falla antes de leer o escribir.
     """
     gid = resolver_grupo(grupo)
-    del_dia = [
-        fila
-        for fila in leer_creaciones(ruta_db)
-        if dia_de_negocio(datetime.fromisoformat(fila[0])) == fecha
-    ]
-    filas = [
-        (estado, canal_de(fuente, medio, gclid), valor)
-        for _, estado, fuente, medio, gclid, valor, _, _, _ in del_dia
-    ]
-    seguimiento = [
-        Seguimiento(
-            comercial,
-            datetime.fromisoformat(creada),
-            None if primera is None else datetime.fromisoformat(primera),
+    momento_ahora = ahora if ahora is not None else RelojSistema().ahora()
+    res = ExportarCotizacionesUseCase().execute(
+        ExportarCotizacionesRequest(
+            ahora=momento_ahora,
+            fecha=fecha,
+            horas_sin_responder=horas_sin_responder,
+            creaciones=tuple(leer_creaciones(ruta_db)),
+            bolsas_crudas=tuple(_leer_bolsas_crudas(ruta_db)),
+            rechazos=leer_rechazos(ruta_db, fecha),
+            clics_whatsapp=leer_clics_whatsapp(ruta_db, fecha),
         )
-        for creada, _, _, _, _, _, comercial, primera, _ in del_dia
-    ]
-    datos = construir_export(
-        fecha,
-        filas,
-        leer_rechazos(ruta_db, fecha),
-        seguimiento,
-        ahora if ahora is not None else RelojSistema().ahora(),
-        horas_sin_responder,
-        canales_entrada=[fila[8] for fila in del_dia],
-        clics_whatsapp=leer_clics_whatsapp(ruta_db, fecha),
-        tipos_de_bolsa=leer_lineas_de_bolsa(ruta_db, fecha),
     )
+    datos = res.datos
     ruta = directorio / nombre_del_dia(fecha)
     escribir_atomico(
         ruta, json.dumps(datos, ensure_ascii=False, indent=2, sort_keys=True) + "\n", gid
@@ -305,7 +289,11 @@ def main(argv: list[str]) -> int:
         if args.fecha:
             fecha = date.fromisoformat(args.fecha)
         elif args.ayer:
-            fecha = dia_de_ayer(ahora)
+            fecha = (
+                ExportarCotizacionesUseCase()
+                .execute(ExportarCotizacionesRequest(ahora=ahora, usar_ayer=True))
+                .fecha
+            )
         else:
             fecha = ahora.date()
         ruta_db = cargar_ajustes().ruta_base_datos

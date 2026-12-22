@@ -37,17 +37,4 @@ EXCEPCIONES: tuple[Excepcion, ...] = (
         motivo="Corpus sintético de regresión del asistente.",
         issue=_ISSUE_481,
     ),
-    # Saltos de capa heredados (Regla 5; pendientes en #481).
-    Excepcion(
-        regla="test_sin_salto_de_capa_routers_y_cli",
-        ruta="src/infrastructure/cli/indexacion.py",
-        motivo="CLI heredado importa helpers puros de domain.cotizaciones.services.",
-        issue=_ISSUE_481,
-    ),
-    Excepcion(
-        regla="test_sin_salto_de_capa_routers_y_cli",
-        ruta="src/infrastructure/cli/exportar_cotizaciones.py",
-        motivo="CLI heredado importa construir_export de domain.cotizaciones.services.",
-        issue=_ISSUE_481,
-    ),
 )
