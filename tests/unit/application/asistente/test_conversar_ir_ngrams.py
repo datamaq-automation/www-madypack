@@ -77,3 +77,25 @@ def test_motor_vectorial_sin_autoridad_usa_top_vectorial() -> None:
     turno = caso.mensaje(id_, "aceptan transferencia?")
     assert turno is not None
     assert turno.respuesta.clave == "faq_pagos"
+
+
+def test_clasificador_ngrams_cae_en_respaldo_bajo_umbral() -> None:
+    clasificador = ClasificadorNGrams.entrenar(
+        [
+            ("pasame con un operador humano", "persona"),
+            ("hacen bolsas personalizadas", "otro"),
+        ]
+    )
+    caso = Conversar(
+        RepoEnMemoria(),
+        CotizadorFijo(Decimal("1000")),
+        RelojFijo(),
+        clasificador_ngrams=clasificador,
+        umbral_ngrams=0.95,
+        catalogo=CATALOGO,
+    )
+    id_ = caso.iniciar().id
+    turno = caso.mensaje(id_, "texto totalmente ajeno xyz")
+    assert turno is not None
+    assert turno.estado == "pedido"
+    assert turno.respuesta.clave == "saludo"

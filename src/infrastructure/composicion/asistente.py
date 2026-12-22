@@ -18,7 +18,11 @@ from src.adapters.asistente.controllers.estados_bot import (
 from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
 from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
-from src.adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
+from src.adapters.asistente.gateways.faq_yaml import (
+    cargar_faq,
+    cargar_intenciones,
+    cargar_textos,
+)
 from src.application.asistente.use_cases.conversar import Conversar
 from src.application.asistente.use_cases.registrar_lead import (
     RegistradorCotizacion,
@@ -33,6 +37,7 @@ from src.application.cotizaciones.use_cases.registrar_cotizacion import (
 )
 from src.domain.asistente.ports import CanalChatwoot, EstadoChatwoot
 from src.domain.asistente.services.hmm import ClasificadorHMM
+from src.domain.asistente.services.ngrams import ClasificadorNGrams
 from src.domain.compartido.ports import RelojGateway
 from src.domain.compartido.value_objects import Catalogo
 from src.domain.cotizaciones.entities import Registro
@@ -178,6 +183,12 @@ def _estado_compartido_bot(ruta: Path) -> EstadoCompartidoBotController:
     )
 
 
+def _construir_clasificador_ngrams(ajustes: Ajustes) -> ClasificadorNGrams | None:
+    if not ajustes.asistente_ngrams_habilitado:
+        return None
+    return ClasificadorNGrams.entrenar(cargar_intenciones(), n=1, k_suavizado=0.2)
+
+
 def router_asistente(
     ajustes: Ajustes,
     repo: CotizacionesRepository,
@@ -193,8 +204,16 @@ def router_asistente(
         ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, PLAZO_ASISTENTE_MESES)
     )
     cotizador = CotizadorConFuentePrecios(precios, catalogo)
-    # Modo conservador (#314): solo reglas deterministas (sin n-grams ni IR probabilístico).
-    conversar = Conversar(conversaciones, cotizador, reloj, catalogo=catalogo, faq=cargar_faq())
+    # Modo conservador (#314) por defecto; opt-in vía ASISTENTE_NGRAMS_HABILITADO=true.
+    conversar = Conversar(
+        conversaciones,
+        cotizador,
+        reloj,
+        catalogo=catalogo,
+        faq=cargar_faq(),
+        clasificador_ngrams=_construir_clasificador_ngrams(ajustes),
+        umbral_ngrams=ajustes.asistente_ngrams_umbral,
+    )
 
     def extraer_ip(request: Request) -> str:
         return ip_del_cliente(

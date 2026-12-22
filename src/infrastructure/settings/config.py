@@ -57,6 +57,9 @@ class Ajustes(BaseSettings):
     # Audio WAV en el asistente: vacío por defecto (solo texto); con ruta válida activa audio.
     asistente_audio_umbral_confianza: float = Field(default=0.65, ge=0.0, le=1.0)
     asistente_audio_modelo_ruta: str = ""
+    # Clasificador de intenciones por n-gramas: desactivado por defecto (modo conservador #314).
+    asistente_ngrams_habilitado: bool = False
+    asistente_ngrams_umbral: float = Field(default=0.60, ge=0.0, le=1.0)
     # Integración con Chatwoot API: vacíos por defecto (fallback 100 % interno en www-madypack).
     chatwoot_url: str = ""
     chatwoot_inbox_id: str = ""

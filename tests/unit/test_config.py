@@ -122,3 +122,21 @@ def test_origen_cotizaciones_desde_variable_de_entorno(
 ) -> None:
     ajustes = _ajustes(monkeypatch, ENTORNO="dev", ORIGEN_COTIZACIONES="prueba")
     assert ajustes.origen_cotizaciones == "prueba"
+
+
+def test_asistente_ngrams_opt_in_y_umbral(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ASISTENTE_NGRAMS_HABILITADO", raising=False)
+    monkeypatch.delenv("ASISTENTE_NGRAMS_UMBRAL", raising=False)
+    base = _ajustes(monkeypatch, ENTORNO="dev")
+    assert base.asistente_ngrams_habilitado is False
+    assert base.asistente_ngrams_umbral == pytest.approx(0.60)
+    activo = _ajustes(
+        monkeypatch,
+        ENTORNO="dev",
+        ASISTENTE_NGRAMS_HABILITADO="true",
+        ASISTENTE_NGRAMS_UMBRAL="0.75",
+    )
+    assert activo.asistente_ngrams_habilitado is True
+    assert activo.asistente_ngrams_umbral == pytest.approx(0.75)
+    with pytest.raises(ValidationError):
+        _ajustes(monkeypatch, ENTORNO="dev", ASISTENTE_NGRAMS_UMBRAL="1.5")

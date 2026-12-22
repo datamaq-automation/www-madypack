@@ -14,6 +14,7 @@ from src.domain.asistente.value_objects import PreguntaFrecuente
 CONTENIDO: Final = Path(__file__).resolve().parents[4] / "data" / "asistente"
 RUTA_POR_DEFECTO: Final = CONTENIDO / "faq.yaml"
 RUTA_TEXTOS: Final = CONTENIDO / "texts.yaml"
+RUTA_INTENCIONES: Final = CONTENIDO / "intenciones.yaml"
 
 
 def cargar_textos(ruta: Path = RUTA_TEXTOS) -> dict[str, str]:
@@ -30,3 +31,14 @@ def cargar_faq(ruta: Path = RUTA_POR_DEFECTO) -> IndiceFaq:
         for p in datos.get("preguntas") or []
     ]
     return IndiceFaq(preguntas, float(datos.get("umbral", UMBRAL_POR_DEFECTO)))
+
+
+def cargar_intenciones(ruta: Path = RUTA_INTENCIONES) -> list[tuple[str, str]]:
+    """Carga pares sintéticos `(texto, intencion)` para entrenar el clasificador."""
+    datos: dict[str, Any] = yaml.safe_load(ruta.read_text(encoding="utf-8")) or {}
+    bloque: dict[str, Any] = datos.get("intenciones") or {}
+    return [
+        (str(frase), str(intencion))
+        for intencion, frases in bloque.items()
+        for frase in (frases or ())
+    ]
