@@ -30,6 +30,7 @@ MADY_USAR_SUDO="${MADY_USAR_SUDO:-1}" # 1: systemctl con "sudo -n" (regla de sud
 MADY_SALUD_URL="${MADY_SALUD_URL:-}"  # por defecto http://127.0.0.1:$MADY_PUERTO/api/health
 MADY_REINTENTOS="${MADY_REINTENTOS:-15}"
 MADY_ESPERA="${MADY_ESPERA:-2}"
+MADY_USUARIO_PREPARACION="${MADY_USUARIO_PREPARACION:-deploy-madypack-staging}"
 
 die() { echo "instalar: $*" >&2; exit 1; }
 
@@ -92,6 +93,8 @@ fi
 [[ "$MADY_ESPERA" =~ ^[0-9]+$ ]] || die "MADY_ESPERA debe ser un entero"
 [[ "$MADY_SYSTEMCTL" =~ ^/[A-Za-z0-9/._-]+$ ]] || die "MADY_SYSTEMCTL debe ser una ruta absoluta"
 [[ "$MADY_USAR_SUDO" == "0" || "$MADY_USAR_SUDO" == "1" ]] || die "MADY_USAR_SUDO debe ser 0 o 1"
+[[ "$MADY_USUARIO_PREPARACION" =~ ^[a-z_][a-z0-9_-]*$ ]] \
+  || die "MADY_USUARIO_PREPARACION debe ser un nombre de usuario válido"
 if ! [[ "$MADY_PYTHON" =~ ^[A-Za-z0-9._/-]+$ ]] || ! command -v "$MADY_PYTHON" >/dev/null 2>&1; then
   die "no se encontró MADY_PYTHON ($MADY_PYTHON)"
 fi
@@ -279,137 +282,34 @@ tar -xzf "$paquete" -C "$tmp" --no-same-owner
 [ "$(cat "$tmp/VERSION" 2>/dev/null || true)" = "$commit" ] \
   || die "el VERSION del paquete no coincide con el commit pedido"
 
-# --- Versión de estáticos en HTML (cache-busting) y consola de despliegue -------------------------
-# Reemplaza __VERSION__ por los 12 primeros caracteres del commit (con fallback "dev" si falta).
-version_estaticos="${commit:0:12}"
-version_estaticos="${version_estaticos:-dev}"
-commit_consola="${commit:-dev}"
-[[ "$commit_consola" =~ ^[0-9a-f]{40}$ || "$commit_consola" == "dev" ]] \
-  || die "commit debe ser de 40 caracteres hexadecimales o 'dev'"
-
-# Bloques por modo del CTA (épica #474): en el HTML, las líneas entre «<!-- mp-cta:directo -->» o
-# «<!-- mp-cta:asistido -->» (o «/* mp-cta:asistido */» dentro de un <script>) y «<!-- /mp-cta -->» solo
-# quedan si coinciden con el modo del CTA (directo = ES_WHATSAPP=true; asistido = Chatwoot); las líneas marcadoras
-# se quitan siempre. Así, en modo «directo» el HTML servido es el de siempre, sin rastro del modo
-# «asistido». Los nombres viejos de los marcadores («original» = directo, «filtro» = asistido) se aceptan
-# mientras se migra el HTML. Un bloque sin cerrar, anidado o con otro nombre aborta la instalación.
-cta_modo="directo"
-if [ "$cta_asistido" = "true" ]; then cta_modo="asistido"; fi
-resolver_bloques_cta() {
-  local archivo="$1" salida
-  salida="$(mktemp "${archivo}.XXXXXX")"
-  awk -v modo="$cta_modo" '
-    function normal(m) { return m == "original" ? "directo" : (m == "filtro" ? "asistido" : m) }
-    /^[[:space:]]*(<!-- |[/][*] )mp-cta:(directo|asistido|original|filtro)( -->| [*][/])[[:space:]]*$/ {
-      if (dentro) { exit 2 }
-      nombre = $0; sub(/^.*mp-cta:/, "", nombre); sub(/ .*$/, "", nombre)
-      dentro = 1; copiar = (normal(nombre) == normal(modo)); next
-    }
-    /^[[:space:]]*(<!-- |[/][*] )[/]mp-cta( -->| [*][/])[[:space:]]*$/ {
-      if (!dentro) { exit 2 }
-      dentro = 0; copiar = 1; next
-    }
-    /mp-cta:/ { exit 2 }
-    { if (!dentro || copiar) print }
-    END { if (dentro) exit 2 }
-  ' "$archivo" > "$salida" || { rm -f "$salida"; die "bloques mp-cta mal formados en $archivo"; }
-  cat "$salida" > "$archivo" || { rm -f "$salida"; die "no se pudo escribir $archivo"; }
-  rm -f "$salida"
-}
-
-# Antes de resolver: cualquier línea con «mp-cta» que no sea un marcador válido (abrir con mp-cta:directo,
-# mp-cta:asistido o sus nombres viejos original y filtro, o cerrar con /mp-cta, en una línea propia) aborta con el archivo y la línea, sin activar nada.
-verificar_marcadores_cta() {
-  local archivo="$1" invalidas
-  invalidas="$(grep -nE 'mp-cta' "$archivo" \
-    | grep -vE '^[0-9]+:[[:space:]]*(<!-- |/\* )(mp-cta:(directo|asistido|original|filtro)|/mp-cta)( -->| \*/)[[:space:]]*$' || true)"
-  [ -z "$invalidas" ] || die "marcador mp-cta inválido en ${archivo#"$tmp"/} (línea: ${invalidas%%$'\n'*})"
-}
-
-while IFS= read -r -d '' archivo_html; do
-  verificar_marcadores_cta "$archivo_html"
-  resolver_bloques_cta "$archivo_html"
-  sed -i "s/__VERSION__/${version_estaticos}/g" "$archivo_html"
-  if [ "$MADY_CONSOLA" = "0" ]; then
-    sed -i '/<!-- CONSOLA_DESPLIEGUE -->/,/<!-- \/CONSOLA_DESPLIEGUE -->/d' "$archivo_html"
-    sed -i "s|<script>console\.info({commit: '__COMMIT__', rama: '__RAMA__', desplegado: '__DESPLIEGUE__'});</script>||g" "$archivo_html"
-  else
-    sed -i \
-      -e "s|__COMMIT__|${commit_consola}|g" \
-      -e "s|__RAMA__|${MADY_RAMA}|g" \
-      -e "s|__DESPLIEGUE__|${fecha_despliegue}|g" \
-      "$archivo_html"
-  fi
-done < <(find "$tmp" -type f -name "*.html" -print0)
-
-# --- Indexación: robots.txt, sitemap.xml y noindex según INDEXABLE (de instalar.env; sin valor, false)
-# Corre sobre la copia nueva, antes de promover el release: si falla, no se activa nada.
-export INDEXABLE="${INDEXABLE:-false}"
-PYTHONPATH="$tmp" "$MADY_PYTHON" -m src.infrastructure.cli.indexacion \
-  --indexable "$INDEXABLE" "$tmp/public" \
-  || die "no se pudo generar la indexación (robots.txt, sitemap.xml y noindex)"
-
-# Versiona en los HTML del release la referencia "<nombre>?v=<version_estaticos>" con el hash de 12 caracteres
-# del contenido final del archivo, no del commit (#180). Así, reinstalar el mismo commit con otra configuración
-# cambia la URL y el navegador y Cloudflare no sirven la copia vieja (caché de 4 h). Sin el archivo, no hace nada:
-# la referencia queda con la versión del commit. Uso: versionar_por_contenido <ruta_archivo> <nombre_publico>
-versionar_por_contenido() {
-  local ruta="$1" nombre="$2" nombre_re hash archivo_html
-  [ -f "$ruta" ] || return 0
-  nombre_re="${nombre//./\\.}"
-  hash="$(sha256sum "$ruta" | cut -c1-12)"
-  while IFS= read -r -d '' archivo_html; do
-    sed -i "s|${nombre_re}?v=${version_estaticos}|${nombre}?v=${hash}|g" "$archivo_html"
-  done < <(find "$tmp" -type f -name "*.html" -print0)
-}
-
-# --- Medición: reemplazo de marcadores por variables de entorno (vacías si no están definidas) ---
-cfg_medicion="$tmp/public/assets/js/medicion-config.js"
-if [ -f "$cfg_medicion" ]; then
-  sed -i \
-    -e "s/__GA4__/${MADY_GA4:-}/g" \
-    -e "s/__GOOGLE_ADS__/${MADY_GOOGLE_ADS:-}/g" \
-    -e "s/__CLARITY__/${MADY_CLARITY:-}/g" \
-    -e "s/__META_PIXEL__/${MADY_META_PIXEL:-}/g" \
-    -e "s/__GTM__/${MADY_GTM:-}/g" \
-    "$cfg_medicion" || die "no se pudo configurar la medición en $cfg_medicion"
+# --- Preparación del release sin privilegios root (HTML, indexación, estáticos y CSP) ------------
+[ -f "$tmp/scripts/preparar-release.sh" ] || die "falta scripts/preparar-release.sh en el paquete"
+preparar_cmd=(
+  /usr/bin/env -i
+  "PATH=$PATH"
+  "MADY_RELEASE_TMP=$tmp"
+  "MADY_COMMIT=$commit"
+  "MADY_PYTHON=$MADY_PYTHON"
+  "MADY_RAMA=$MADY_RAMA"
+  "MADY_CONSOLA=$MADY_CONSOLA"
+  "MADY_DESPLIEGUE=$fecha_despliegue"
+  "INDEXABLE=${INDEXABLE:-false}"
+  "MADY_GA4=${MADY_GA4:-}"
+  "MADY_GOOGLE_ADS=${MADY_GOOGLE_ADS:-}"
+  "MADY_CLARITY=${MADY_CLARITY:-}"
+  "MADY_META_PIXEL=${MADY_META_PIXEL:-}"
+  "MADY_GTM=${MADY_GTM:-}"
+  "ES_WHATSAPP=${ES_WHATSAPP:-true}"
+  "MADY_CHATWOOT_TOKEN=${MADY_CHATWOOT_TOKEN:-}"
+  "MADY_TURNSTILE_SITEKEY=${MADY_TURNSTILE_SITEKEY:-}"
+  /bin/bash "$tmp/scripts/preparar-release.sh"
+)
+if [ "$(id -u)" -eq 0 ]; then
+  chown -R "$MADY_USUARIO_PREPARACION" -- "$tmp"
+  /usr/sbin/runuser -u "$MADY_USUARIO_PREPARACION" -- "${preparar_cmd[@]}"
+else
+  "${preparar_cmd[@]}"
 fi
-# La versión de medicion-config.js va después de inyectar la medición: su contenido final incluye los IDs.
-versionar_por_contenido "$cfg_medicion" "medicion-config.js"
-# --- Turnstile: la clave pública reemplaza el marcador, si el paquete lo trae. Sin valor, el marcador
-# queda y el frontend no carga nada de Cloudflare. Sin el archivo, no hace nada.
-cfg_formulario="$tmp/public/assets/js/formulario-config.js"
-if [ -n "${MADY_TURNSTILE_SITEKEY:-}" ] && [ -f "$cfg_formulario" ]; then
-  sed -i "s/__TURNSTILE_SITEKEY__/${MADY_TURNSTILE_SITEKEY}/g" "$cfg_formulario" \
-    || die "no se pudo configurar Turnstile en $cfg_formulario"
-fi
-# --- Modo del CTA: el comodín siempre se reemplaza (con ES_WHATSAPP ausente, por «directo»). Se aceptan el
-# nombre nuevo (__CTA_ASISTIDO__) y el viejo (__CTA_FILTRO__) mientras se migra el JS. Sin el archivo, no hace nada.
-if [ -f "$cfg_formulario" ]; then
-  sed -i -e "s/__CTA_ASISTIDO__/${cta_asistido}/g" -e "s/__CTA_FILTRO__/${cta_asistido}/g" "$cfg_formulario" \
-    || die "no se pudo configurar el modo del CTA en $cfg_formulario"
-  # Token del widget de Chatwoot (épica #580): solo se publica en modo asistido; en directo, vacío.
-  token_chatwoot=""
-  if [ "$cta_asistido" = "true" ]; then token_chatwoot="${MADY_CHATWOOT_TOKEN:-}"; fi
-  sed -i "s/__CHATWOOT_TOKEN__/${token_chatwoot}/g" "$cfg_formulario" \
-    || die "no se pudo configurar el token del widget en $cfg_formulario"
-fi
-# Verificación posterior: nada del modo del CTA puede quedar sin resolver en lo que se va a publicar.
-if grep -rlE '__CTA_(ASISTIDO|FILTRO)__' "$tmp/public" >/dev/null 2>&1; then
-  die "quedó un comodín del modo del CTA sin reemplazar en el frontend ($(cd "$tmp" && grep -rlE '__CTA_(ASISTIDO|FILTRO)__' public | head -3 | tr '\n' ' '))"
-fi
-if grep -rlE 'mp-cta' "$tmp/public" >/dev/null 2>&1; then
-  die "quedó una mención de mp-cta sin resolver en el frontend ($(cd "$tmp" && grep -rlE 'mp-cta' public | head -3 | tr '\n' ' '))"
-fi
-# --- Versión de formulario-config.js: va después de Turnstile, porque la clave forma parte del contenido (#180).
-versionar_por_contenido "$cfg_formulario" "formulario-config.js"
-# --- Hash CSP del importmap: después de TODOS los reemplazos de HTML (el importmap lleva la versión y cambia
-# con cada release). El archivo queda en el release; DevOps lo usa en la cabecera script-src (sin 'unsafe-inline').
-# Lo calcula infrastructure.cli.csp_importmap sobre el texto exacto del bloque. Sin importmap, no escribe.
-csp_salida="$tmp/csp-importmap.txt"
-rm -f -- "$csp_salida"
-PYTHONPATH="$tmp" "$MADY_PYTHON" -m src.infrastructure.cli.csp_importmap "$tmp/public" "$csp_salida" \
-  || die "no se pudo calcular el hash CSP del importmap"
 destino="$RELEASES/$commit"
 if [ -d "$destino" ] && diff -rq "$tmp" "$destino" >/dev/null 2>&1; then
   echo "== release $commit ya presente, con la misma indexación: se reutiliza"

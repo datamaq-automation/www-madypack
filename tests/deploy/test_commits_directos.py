@@ -160,11 +160,11 @@ def test_cuerpo_release_incluye_el_bloque_de_commits_directos(repo: Repo) -> Non
     for script in (CUERPO, SCRIPT):
         shutil.copy(script, scripts / script.name)
         (scripts / script.name).chmod(0o755)
-    # cuerpo-release.sh lee el programa awk de deploy/instalar.sh de la cabeza.
+    # cuerpo-release.sh lee el programa awk de scripts/preparar-release.sh de la cabeza.
     repo.commit(
-        "deploy/instalar.sh",
-        (RAIZ / "deploy" / "instalar.sh").read_text(encoding="utf-8"),
-        "pr: instalador",
+        "scripts/preparar-release.sh",
+        (RAIZ / "scripts" / "preparar-release.sh").read_text(encoding="utf-8"),
+        "pr: preparar-release",
     )
     repo.commit("public/index.html", "<p>directo</p>\n", "directo frontend")
     resultado = repo.correr("main", "develop", script=scripts / CUERPO.name)

@@ -50,7 +50,7 @@ git diff --name-only "$base" "$cabeza" -- public | sed 's/^/- /' | bloque
 echo
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-programa="$(git show "$cabeza:deploy/instalar.sh" 2>/dev/null \
+programa="$(git show "$cabeza:scripts/preparar-release.sh" 2>/dev/null \
   | sed -n "/awk -v modo=\"\$cta_modo\" '/,/^  ' \"\\\$archivo\"/p" | sed '1d;$d')"
 if [ -n "$programa" ] && git cat-file -e "$cabeza:public/index.html" 2>/dev/null; then
   printf '%s\n' "$programa" > "$tmp/bloques.awk"
