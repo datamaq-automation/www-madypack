@@ -114,6 +114,15 @@ class RepositorioConversacionesSQLite:
                 (texto, momento.isoformat(), self._vence(momento).isoformat()),
             )
 
+    def listar_no_entendidos(self, *, limite: int = 500) -> list[str]:
+        """Devuelve los textos ya enmascarados más recientes de `asistente_no_entendidos`."""
+        with closing(self._conectar()) as con:
+            filas = con.execute(
+                "SELECT texto FROM asistente_no_entendidos ORDER BY creado_en DESC LIMIT ?",
+                (limite,),
+            ).fetchall()
+        return [str(fila[0]) for fila in filas]
+
     def purgar(self, momento: datetime) -> int:
         """Borra las filas con la retención vencida. Devuelve cuántas borró."""
         corte = momento.isoformat()
