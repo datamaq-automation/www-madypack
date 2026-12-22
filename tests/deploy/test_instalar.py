@@ -1458,3 +1458,15 @@ def test_rechaza_usuario_preparacion_invalido(entorno: Entorno, systemctl: Path)
     assert resultado.returncode == 1
     assert "MADY_USUARIO_PREPARACION" in resultado.stderr
     assert _activo(entorno) is None
+
+
+def test_releases_travesable_y_sin_escritura_para_grupo_ni_otros(
+    entorno: Entorno, systemctl: Path
+) -> None:
+    _paquete(entorno, A)
+    resultado = _instalar(entorno, A, systemctl)
+    assert resultado.returncode == 0
+    releases = entorno.raiz / "releases"
+    assert (releases.stat().st_mode & 0o111) == 0o111
+    destino = releases / A
+    assert (destino.stat().st_mode & 0o022) == 0
