@@ -179,3 +179,24 @@ def test_chatwoot_http_actualizar_contacto_envia_patch() -> None:
     ]
     assert llamadas[-1][2]["email"] == "ana@ejemplo.test"
     assert llamadas[-1][2]["custom_attributes"]["cotizacion_id"] == 10
+
+
+def test_contacto_asistente_derivada_sin_slots_persiste_en_cotizaciones(tmp_path: Path) -> None:
+    ajustes = _ajustes(tmp_path, es_whatsapp=False)
+    cliente, _, _ = _cliente(tmp_path, ajustes=ajustes)
+    id_ = str(cliente.post(URL, json={}).json()["id"])
+    derivo = cliente.post(f"{URL}/{id_}/mensajes", json={"texto": "quiero hablar con un asesor"})
+    assert derivo.status_code == 200
+    assert derivo.json()["estado"] == "derivada"
+
+    resp = cliente.post(
+        f"{URL}/{id_}/contacto",
+        json={"nombre": "Luis Gómez", "email": "luis@ejemplo.test", "celular": "1155551111"},
+    )
+    assert resp.status_code == 200
+    cuerpo = resp.json()
+    assert cuerpo["estado"] == "cierre"
+
+    with sqlite3.connect(ajustes.ruta_base_datos) as con:
+        fila = con.execute("SELECT canal_entrada, nombre, email FROM cotizaciones").fetchone()
+    assert fila == ("asistente", "Luis Gómez", "luis@ejemplo.test")

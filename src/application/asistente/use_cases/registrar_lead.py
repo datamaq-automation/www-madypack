@@ -56,7 +56,11 @@ def _armar_datos(contacto: Mapping[str, str], conv: Conversacion) -> dict[str, s
         datos["bolsas[0][medida]"] = str(conv.slots.medida)
         datos["bolsas[0][logo]"] = str(conv.slots.logo)
         datos["bolsas[0][cantidad]"] = str(conv.slots.cantidad)
-    datos["mensaje"] = f"Pedido vía MadyBot: {resumen(conv.slots)}"
+        datos["mensaje"] = f"Pedido vía MadyBot: {resumen(conv.slots)}"
+    else:
+        motivo = conv.motivo_derivacion or "derivada"
+        detalle = resumen(conv.slots) or "sin datos de pedido"
+        datos["mensaje"] = f"Derivación vía MadyBot ({motivo}): {detalle}"
     return datos
 
 
@@ -87,12 +91,10 @@ class RegistrarLeadAsistenteUseCase:
         if conv.estado not in ("contacto", "derivada"):
             return ResultadoLead(estado_http=409)
 
-        cotizacion_id: int | None = None
-        if _slots_completos(conv.slots):
-            res = self._registrar(_armar_datos(contacto, conv), ip)
-            if not res.ok:
-                return ResultadoLead(estado_http=res.codigo, errores=res.errores)
-            cotizacion_id = res.id
+        res = self._registrar(_armar_datos(contacto, conv), ip)
+        if not res.ok:
+            return ResultadoLead(estado_http=res.codigo, errores=res.errores)
+        cotizacion_id = res.id
 
         paso = contacto_recibido(conv)
         if paso.conversacion.estado == "precio":
