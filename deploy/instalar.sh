@@ -304,6 +304,8 @@ preparar_cmd=(
   "MADY_TURNSTILE_SITEKEY=${MADY_TURNSTILE_SITEKEY:-}"
   /bin/bash "$tmp/scripts/preparar-release.sh"
 )
+chmod a+x "$MADY_RAIZ" "$RELEASES"
+chmod 0755 "$tmp"
 if [ "$(id -u)" -eq 0 ]; then
   chown -R "$MADY_USUARIO_PREPARACION" -- "$tmp"
   /usr/sbin/runuser -u "$MADY_USUARIO_PREPARACION" -- "${preparar_cmd[@]}"
