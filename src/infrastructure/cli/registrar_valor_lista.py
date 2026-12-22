@@ -21,6 +21,8 @@ from typing import TextIO
 
 from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
 from src.adapters.costeo.gateways.config_mysql import desde_entorno
+from src.application.costeo.dtos.valor_lista import ValidarCambioValorRequest
+from src.application.costeo.use_cases.validar_cambio_valor import ValidarCambioValorUseCase
 from src.application.precios.use_cases.valores_de_lista import (
     CLAVE_MARGEN_PISO,
     CLAVE_MARGEN_TECHO,
@@ -30,7 +32,6 @@ from src.application.precios.use_cases.valores_de_lista import (
 )
 from src.domain.compartido.value_objects import Catalogo
 from src.domain.costeo.ports import ValoresRepository
-from src.domain.costeo.services import validar_cambio
 from src.infrastructure.mysql.repositories.conexion import conectar
 from src.infrastructure.mysql.repositories.repositorio_valores_sql import RepositorioDeValoresSQL
 from src.infrastructure.settings.config import entorno_actual
@@ -60,7 +61,7 @@ def revisar(
     validar_contenido(clave, contenido)
     historial = repositorio.historial(clave)
     ultimo = historial[-1] if historial else None
-    validar_cambio(ultimo, desde)
+    ValidarCambioValorUseCase().execute(ValidarCambioValorRequest(ultimo=ultimo, desde=desde))
     _validar_piso_y_techo(repositorio, clave, contenido, desde)
     if ultimo is None:
         return f"'{clave}': primer valor, rige desde {desde.isoformat()}"

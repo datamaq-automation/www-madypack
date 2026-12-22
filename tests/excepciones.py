@@ -46,26 +46,8 @@ EXCEPCIONES: tuple[Excepcion, ...] = (
     ),
     Excepcion(
         regla="test_sin_salto_de_capa_routers_y_cli",
-        ruta="src/infrastructure/cli/retencion.py",
-        motivo="CLI heredado importa sumar_meses de domain.cotizaciones.services.",
-        issue=_ISSUE_481,
-    ),
-    Excepcion(
-        regla="test_sin_salto_de_capa_routers_y_cli",
-        ruta="src/infrastructure/cli/registrar_valor_lista.py",
-        motivo="CLI heredado importa validar_cambio de domain.costeo.services.",
-        issue=_ISSUE_481,
-    ),
-    Excepcion(
-        regla="test_sin_salto_de_capa_routers_y_cli",
         ruta="src/infrastructure/cli/exportar_cotizaciones.py",
         motivo="CLI heredado importa construir_export de domain.cotizaciones.services.",
-        issue=_ISSUE_481,
-    ),
-    Excepcion(
-        regla="test_sin_salto_de_capa_routers_y_cli",
-        ruta="src/infrastructure/cli/purga.py",
-        motivo="CLI heredado importa vencimientos de domain.cotizaciones.services.",
         issue=_ISSUE_481,
     ),
 )
