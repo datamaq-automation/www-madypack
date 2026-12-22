@@ -350,3 +350,23 @@ class SenalAudio:
 
     muestras: tuple[float, ...]
     frecuencia_muestreo: int = 16000
+
+
+@dataclass(frozen=True, slots=True)
+class TintaFlexo:
+    """Tinta flexográfica seleccionable para vista previa."""
+
+    id: str
+    nombre: str
+    rgb: tuple[int, int, int]
+
+
+@dataclass(frozen=True, slots=True)
+class ConfigFlexografia:
+    """Parámetros de tramado LPI, tintas y sustratos cargados desde YAML."""
+
+    lpi_presets: tuple[int, ...]
+    lpi_defecto: int
+    angulos_por_colores: dict[int, tuple[float, ...]]
+    tintas: tuple[TintaFlexo, ...]
+    sustratos: dict[str, tuple[int, int, int]]
