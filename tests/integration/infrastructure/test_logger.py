@@ -51,9 +51,13 @@ def test_formateador_consola_dev_con_y_sin_color() -> None:
     reg = logging.LogRecord(
         "asistente.api", logging.INFO, "", 0, "asistente turno sesion=%s", ("abc",), None
     )
+    reg_warn = logging.LogRecord("cotizaciones", logging.WARNING, "", 0, "aviso", (), None)
     plano = FormateadorConsolaDev(usar_color=False).format(reg)
+    plano_warn = FormateadorConsolaDev(usar_color=False).format(reg_warn)
     color = FormateadorConsolaDev(usar_color=True).format(reg)
     assert "\033[" not in plano
+    assert "INFO    asistente.api   [-           ]" in plano
+    assert "WARNING cotizaciones    [-           ]" in plano_warn
     assert "sesion=abc" in plano
     assert "\033[" in color
     assert "abc" in color
