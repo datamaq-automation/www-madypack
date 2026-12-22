@@ -128,8 +128,8 @@ if [ "$modo" = "dev" ]; then
     --origen "$RAIZ/public" --destino "$RAIZ/tmp/public-dev" --env "$RAIZ/.env") || exit 1
   export RUTA_FRONTEND="$RAIZ/tmp/public-dev"
   leer_flag() {
-    local clave="$1" defecto="$2" val=""
-    if [ -f "$RAIZ/.env" ]; then
+    local clave="$1" defecto="$2" val="${!1:-}"
+    if [ -z "$val" ] && [ -f "$RAIZ/.env" ]; then
       val="$(grep -E "^${clave}=" "$RAIZ/.env" | tail -n1 | cut -d= -f2- | tr -d "\"' " || true)"
     fi
     printf '%s' "${val:-$defecto}"
