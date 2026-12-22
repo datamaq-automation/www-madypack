@@ -30,12 +30,13 @@ from src.adapters.asistente.controllers.estados_bot import (
 )
 from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT
 from src.application.asistente.use_cases.conversar import Conversar, Turno
+from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
 from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
 from src.domain.asistente.ports import CanalChatwoot, ResponderAgentBot
 from src.domain.asistente.services.espectro import extraer_mfcc
 from src.domain.asistente.services.habla import normalizar_amplitud, recortar_silencios
 from src.domain.asistente.services.hmm import ClasificadorHMM
-from src.domain.asistente.value_objects import Respuesta, SenalAudio
+from src.domain.asistente.value_objects import ConfigFlexografia, Respuesta, SenalAudio
 from src.infrastructure.fastapi.routers.asistente.agent_bot import (
     PoliticaWhatsApp,
     registrar_agent_bot_si_hay,
@@ -51,6 +52,9 @@ from src.infrastructure.fastapi.routers.asistente.modo_chatwoot import (
     inicio_chatwoot,
     mensaje_chatwoot,
     respuesta_sin_bot,
+)
+from src.infrastructure.fastapi.routers.asistente.vista_previa_logo import (
+    registrar_rutas_vista_previa_logo,
 )
 
 LARGO_MAXIMO_MENSAJE = 500
@@ -117,6 +121,8 @@ def crear_router_asistente(
     politica: PoliticaWhatsApp | None = None,
     metricas_token: str = "",
     compartido: EstadoCompartidoBotController | None = None,
+    caso_logo: PrevisualizarLogoUseCase | None = None,
+    config_flexo: ConfigFlexografia | None = None,
 ) -> APIRouter:
     textos = dict(textos or {})
     router = APIRouter(prefix="/api/asistente")
@@ -142,6 +148,8 @@ def crear_router_asistente(
         registrar_ruta_contacto(router, registrar_lead, obtener_ip, _json, textos, chatwoot)
     if audio_habilitado:
         _registrar_ruta_audio(router, conversar, textos, chatwoot, modelo_audio, umbral_audio)
+    if caso_logo is not None and config_flexo is not None:
+        registrar_rutas_vista_previa_logo(router, caso_logo, config_flexo)
     return router
 
 

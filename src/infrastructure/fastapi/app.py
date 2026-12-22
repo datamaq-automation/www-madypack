@@ -160,6 +160,7 @@ def _config_publica(ajustes: Ajustes) -> dict[str, object]:
         if (ajustes.chatwoot_url and ajustes.chatwoot_inbox_id)
         else "local",
         "audio_habilitado": bool(ajustes.asistente_audio_modelo_ruta),
+        "vista_previa_logo_habilitada": ajustes.asistente_vista_previa_logo_habilitada,
     }
 
 

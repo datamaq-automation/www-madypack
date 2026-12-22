@@ -23,7 +23,10 @@ from src.adapters.asistente.gateways.faq_yaml import (
     cargar_intenciones,
     cargar_textos,
 )
+from src.adapters.asistente.gateways.flexografia_yaml import cargar_flexografia
+from src.adapters.asistente.gateways.imagen_flexo import ImagenFlexoEnMemoriaGateway
 from src.application.asistente.use_cases.conversar import Conversar
+from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
 from src.application.asistente.use_cases.registrar_lead import (
     RegistradorCotizacion,
     RegistrarLeadAsistenteUseCase,
@@ -43,6 +46,7 @@ from src.domain.asistente.ports import (
 )
 from src.domain.asistente.services.hmm import ClasificadorHMM
 from src.domain.asistente.services.ngrams import ClasificadorNGrams
+from src.domain.asistente.value_objects import ConfigFlexografia
 from src.domain.compartido.ports import RelojGateway
 from src.domain.compartido.value_objects import Catalogo
 from src.domain.cotizaciones.entities import Registro
@@ -214,6 +218,15 @@ def _construir_conversar(
     )
 
 
+def _construir_caso_logo(
+    ajustes: Ajustes,
+) -> tuple[PrevisualizarLogoUseCase | None, ConfigFlexografia | None]:
+    if not ajustes.asistente_vista_previa_logo_habilitada:
+        return None, None
+    config_flexo = cargar_flexografia()
+    return PrevisualizarLogoUseCase(ImagenFlexoEnMemoriaGateway(), config_flexo), config_flexo
+
+
 def router_asistente(
     ajustes: Ajustes,
     repo: CotizacionesRepository,
@@ -253,8 +266,7 @@ def router_asistente(
         return None
 
     modelo_audio = _cargar_modelo_audio(ajustes)
-    registrar_lead = _registrar_lead(conversaciones, cotizador, reloj, registrar_cotizacion)
-    # Estado que comparten todos los procesos del servicio (T9a), en la misma base.
+    caso_logo, config_flexo = _construir_caso_logo(ajustes)
     ruta = ajustes.ruta_base_datos
     return crear_router_asistente(
         conversar,
@@ -265,11 +277,13 @@ def router_asistente(
         audio_habilitado=modelo_audio is not None,
         modelo_audio=modelo_audio,
         umbral_audio=ajustes.asistente_audio_umbral_confianza,
-        registrar_lead=registrar_lead,
+        registrar_lead=_registrar_lead(conversaciones, cotizador, reloj, registrar_cotizacion),
         extraer_ip=extraer_ip,
         agente_bot=_construir_agente_bot(ajustes),
         secreto_agent_bot=ajustes.chatwoot_agent_bot_secret.get_secret_value(),
         metricas_token=ajustes.asistente_metricas_token.get_secret_value(),
         politica=_politica_whatsapp(ajustes),
         compartido=_estado_compartido_bot(ruta),
+        caso_logo=caso_logo,
+        config_flexo=config_flexo,
     )

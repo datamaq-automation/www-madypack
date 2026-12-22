@@ -104,3 +104,13 @@ def codificar_png(imagen: ImagenRGBA) -> bytes:
     salida = io.BytesIO()
     img.save(salida, format="PNG", optimize=True)
     return salida.getvalue()
+
+
+class ImagenFlexoEnMemoriaGateway:
+    """Implementación en memoria de `ImagenFlexoGateway`."""
+
+    def decodificar(self, datos: bytes) -> ImagenRGBA:
+        return decodificar_a_imagen_rgba(datos)
+
+    def codificar_png(self, imagen: ImagenRGBA) -> bytes:
+        return codificar_png(imagen)

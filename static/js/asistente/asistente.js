@@ -6,6 +6,7 @@ import { crearGrabador } from './audio.js';
 import { crearConversacion, pedirJson } from './cliente.js';
 import { atribucionDesdeUrl, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
+import { renderizarVistaPreviaLogo } from './vista_previa_logo.js';
 import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
 import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
 
@@ -31,6 +32,8 @@ export function montar(doc, conversacion) {
     if (typeof globalThis.mpTrack === 'function') globalThis.mpTrack(nombre, datos);
   };
   let leadRegistrado = false;
+  let vistaLogoHabilitada = false;
+  let conLogoSeleccionado = false;
   let aperturaRegistrada = false;
   let origenApertura;
   const ubicacionDe = (el) => {
@@ -67,6 +70,19 @@ export function montar(doc, conversacion) {
       a.addEventListener('click', () => registrar(EVENTO_WHATSAPP_MADYBOT, { motivo: motivoDelEnlace(href) }));
     }
     return a;
+  }
+  function burbujaVistaPrevia(resultado) {
+    const p = doc.createElement('p');
+    p.className = 'mp-asistente__burbuja mp-asistente__burbuja--asistente';
+    const img = doc.createElement('img');
+    img.className = 'mp-asistente__logo-img';
+    img.src = resultado.url;
+    img.alt = 'Vista previa flexográfica (' + resultado.colores + ' color/es, ' + resultado.lpi + ' LPI, cobertura ' + resultado.cobertura + '%)';
+    p.appendChild(img);
+    lista.appendChild(p);
+    if (typeof lista.scrollTop === 'number' && typeof lista.scrollHeight === 'number') {
+      lista.scrollTop = lista.scrollHeight;
+    }
   }
   function burbujaAudio(archivo) {
     if (typeof globalThis.URL === 'undefined' || typeof globalThis.URL.createObjectURL !== 'function') {
@@ -120,8 +136,14 @@ export function montar(doc, conversacion) {
       b.type = 'button';
       b.className = 'mp-btn mp-btn--secondary';
       b.textContent = opcion;
-      b.addEventListener('click', () => enviar(opcion));
+      b.addEventListener('click', () => {
+        if (opcion === 'Con logo') conLogoSeleccionado = true;
+        enviar(opcion);
+      });
       botones.appendChild(b);
+    }
+    if (vistaLogoHabilitada && (conLogoSeleccionado || r.clave === 'aclarar_colores')) {
+      renderizarVistaPreviaLogo(doc, botones, { alResultado: burbujaVistaPrevia });
     }
   }
   const reportar = crearReportador({ enviar: enviarReporteEnRed, version: versionDelScript(import.meta.url) });
@@ -166,6 +188,7 @@ export function montar(doc, conversacion) {
       if (audioBtn && audioInput) audioBtn.hidden = false;
       if (micBtn && grabador.soportado()) micBtn.hidden = false;
     },
+    alVistaPreviaLogoHabilitada: () => { vistaLogoHabilitada = true; },
   });
 
   const conectarApertura = (el, ubicacion) => {

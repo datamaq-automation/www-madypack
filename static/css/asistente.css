@@ -72,3 +72,24 @@
   color: var(--color-danger-text);
   font-size: 0.78rem;
 }
+.mp-asistente__logo-flexo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.55rem;
+  border-radius: 12px;
+  border: 1px solid var(--mp-border, var(--color-input-border-fallback));
+  background: var(--mp-surface, var(--neutral-white));
+}
+.mp-asistente__logo-titulo {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.mp-asistente__logo-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
