@@ -158,9 +158,9 @@ export function montar(doc, conversacion) {
       try {
         if (sesionEnCurso) await sesionEnCurso;
         respuesta = await conversacion.decir(texto);
-      } catch (error) {
-        reportar('envio_fallido');
-        throw error;
+      } catch {
+        /* No se relanza: quien llama no espera la promesa. mostrar() avisa del error en el chat. */
+        respuesta = { error: true };
       }
       if (respuesta.error) reportar('envio_fallido');
       mostrar(respuesta);
