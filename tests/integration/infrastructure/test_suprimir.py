@@ -10,7 +10,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from src.domain.asistente.entities import Conversacion
+from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.cli import suprimir
+from src.infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
+from src.infrastructure.sqlite.repositories.chatwoot import (
+    AlmacenEstadosBotSQLite,
+    EstadoChatwootSQLite,
+)
 from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 from tests.integration.adapters.test_sqlite import _registro
@@ -91,7 +98,9 @@ def test_cuenta_los_respaldos_que_pueden_conservar_la_fila(tmp_path: Path) -> No
 def test_main_no_imprime_el_email(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     ruta = tmp_path / "madypack.db"
     _base(ruta, {"a": EMAIL})
-    codigo = suprimir.main(["--email", EMAIL, "--db", str(ruta), "--respaldos", str(tmp_path)])
+    codigo = suprimir.main(
+        ["--email", EMAIL, "--db", str(ruta), "--respaldos", str(tmp_path), "--confirmar"]
+    )
     salida = capsys.readouterr().out
     assert codigo == 0
     assert "borradas: 1" in salida
@@ -100,3 +109,104 @@ def test_main_no_imprime_el_email(tmp_path: Path, capsys: pytest.CaptureFixture[
 
 def test_main_con_base_inexistente_falla(tmp_path: Path) -> None:
     assert suprimir.main(["--email", EMAIL, "--db", str(tmp_path / "no.db")]) == 1
+
+
+def _conversacion(ruta: Path, sesion: str, remota: str) -> None:
+    """Una conversación ficticia completa: asistente, vínculo, mensaje de operador y bot."""
+    RepositorioConversacionesSQLite(ruta, lambda momento: momento).guardar(
+        sesion, Conversacion(), AHORA
+    )
+    estado = EstadoChatwootSQLite(ruta)
+    estado.vincular(sesion, remota, f"fuente-{remota}")
+    estado.encolar(sesion, MensajeOperador(f"m-{remota}", sesion, "Hola"))
+    AlmacenEstadosBotSQLite(ruta).guardar(remota, {"estado": "inicio"})
+
+
+def _filas(ruta: Path) -> dict[str, int]:
+    con = sqlite3.connect(ruta)
+    try:
+        return {
+            tabla: con.execute(f"SELECT COUNT(*) FROM {tabla}").fetchone()[0]
+            for tabla in (
+                "asistente_conversaciones",
+                "asistente_chatwoot_vinculos",
+                "asistente_chatwoot_entrantes",
+                "asistente_bot_estados",
+            )
+        }
+    finally:
+        con.close()
+
+
+def test_borra_la_copia_vinculada_a_la_cotizacion_y_no_la_ajena(tmp_path: Path) -> None:
+    ruta = tmp_path / "madypack.db"
+    _base(ruta, {"a": EMAIL, "b": "otra@ejemplo.test"})
+    _conversacion(ruta, "form-1", "501")
+    _conversacion(ruta, "form-2", "502")
+
+    r = suprimir.suprimir_persona(ruta, EMAIL, AHORA, False, tmp_path)
+
+    assert (r.cotizaciones, r.asistente, r.conversaciones_chatwoot) == (1, 4, ("501",))
+    assert set(_filas(ruta).values()) == {1}
+    assert EstadoChatwootSQLite(ruta).remota_de("form-2") == "502"
+
+
+@pytest.mark.parametrize("clave", ["sesion-ficticia", "601"])
+def test_borra_la_conversacion_indicada_por_cualquiera_de_sus_ids(
+    tmp_path: Path, clave: str
+) -> None:
+    ruta = tmp_path / "madypack.db"
+    _base(ruta, {"a": "otra@ejemplo.test"})
+    _conversacion(ruta, "sesion-ficticia", "601")
+    _conversacion(ruta, "sesion-ajena", "602")
+
+    r = suprimir.suprimir_persona(ruta, EMAIL, AHORA, False, tmp_path, [clave])
+
+    assert (r.cotizaciones, r.asistente) == (0, 4)
+    assert set(_filas(ruta).values()) == {1}
+    con = sqlite3.connect(ruta)
+    assert con.execute("SELECT cotizaciones, asistente FROM supresiones").fetchall() == [(0, 4)]
+    con.close()
+
+
+def test_agrega_la_columna_a_una_constancia_anterior(tmp_path: Path) -> None:
+    ruta = tmp_path / "madypack.db"
+    _base(ruta, {"a": EMAIL})
+    con = sqlite3.connect(ruta)
+    with con:
+        con.execute(
+            "CREATE TABLE supresiones (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "suprimida_en TEXT NOT NULL, cotizaciones INTEGER NOT NULL)"
+        )
+        con.execute("INSERT INTO supresiones (suprimida_en, cotizaciones) VALUES ('antes', 3)")
+
+    suprimir.suprimir_persona(ruta, EMAIL, AHORA, False, tmp_path)
+
+    filas = con.execute("SELECT cotizaciones, asistente FROM supresiones ORDER BY id").fetchall()
+    con.close()
+    assert filas == [(3, 0), (1, 0)]
+
+
+@pytest.mark.parametrize("modo", [[], ["--simular"]])
+def test_main_sin_confirmar_no_borra_y_avisa_de_chatwoot(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], modo: list[str]
+) -> None:
+    ruta = tmp_path / "madypack.db"
+    _base(ruta, {"a": EMAIL})
+    _conversacion(ruta, "form-1", "501")
+
+    assert suprimir.main(["--email", EMAIL, "--db", str(ruta), *modo]) == 0
+
+    salida = capsys.readouterr().out
+    assert "filas del asistente se borrarían: 4" in salida
+    assert "falta a mano: en Chatwoot" in salida
+    assert "vinculadas: 501" in salida
+    assert "--confirmar" in salida
+    assert EMAIL not in salida
+    assert _claves(ruta) == ["a"]
+    assert set(_filas(ruta).values()) == {1}
+
+
+def test_main_rechaza_simular_y_confirmar_juntos(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        suprimir.main(["--email", EMAIL, "--simular", "--confirmar"])
