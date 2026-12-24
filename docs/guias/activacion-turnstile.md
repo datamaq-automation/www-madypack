@@ -1,9 +1,10 @@
 # Activación de Cloudflare Turnstile (verificación anti-robots)
 
-Estado: el backend (#149, #150) y el instalador (`MADY_TURNSTILE_SITEKEY`) están preparados y son **inertes**: sin
-`TURNSTILE_SECRET` y sin clave de sitio no cambia nada. El widget del frontend es #133 (sin mergear). Decisiones del
-dueño del 13/11/2026: si Cloudflare no responde se deja pasar el envío y se cuenta aparte; sin JavaScript se acepta con
-un tope más bajo; el texto de privacidad se aprueba antes de activar en producción.
+Estado (24/12/2026, lectura pública): el widget está en el formulario y producción sirve la clave de sitio real; la
+política publicada ya informa el envío del token y la IP a Cloudflare (sección «Verificación contra robots»). Que el
+servidor tenga `TURNSTILE_SECRET` no se puede comprobar desde afuera: confirmarlo con DevOps. Decisiones del dueño del
+13/11/2026: si Cloudflare no responde se deja pasar el envío y se cuenta aparte; sin JavaScript se acepta con un tope
+más bajo. El orden de abajo sirve para activar un entorno nuevo.
 
 ## Cómo se comporta según lo que esté configurado
 
@@ -28,11 +29,9 @@ Por eso el orden es: primero el widget en la página, después el secreto en el 
    `3x0000000000000000000000000000000AA` (token ya usado). El instalador acepta `0x`, `1x`, `2x` y `3x`.
 3. **Probar en staging:** envío con widget (200), con token falso y secreta `2x…` (422 `verificacion`), sin token
    (200, 200 y 429 al tercero; un envío con token antes no gasta ese tope) y con el secreto vacío (todo como antes). Mirar el export: `rechazos_robots`.
-4. **Texto de privacidad.** #133 agrega a la política una frase sobre Turnstile. **Debe estar aprobado por el dueño
-   antes de activar el widget en producción** (ver el resumen de abajo). #133 no se mergea hasta entonces.
-5. **Producción.** Primero merge de #133 y despliegue con `MADY_TURNSTILE_SITEKEY` real (widget visible). Recién
-   después `TURNSTILE_SECRET` real en el `.env` y reinicio del servicio. Comprobar con `curl -4` antes y después, y
-   que un envío real llegue.
+4. **Texto de privacidad.** Ya está publicado (`data/sitio/privacy-policy.yaml`, sección `verificacion`).
+5. **Producción.** Primero el widget (`MADY_TURNSTILE_SITEKEY` real) y recién después `TURNSTILE_SECRET` real en el
+   `.env` y reinicio del servicio. Comprobar con `curl -4` antes y después, y que un envío real llegue.
 6. **CSP.** Si se activa la CSP (ver `docs/guias/verificacion-ciberdefensa.md` §4), debe permitir
    `https://challenges.cloudflare.com` en `script-src` y `frame-src`.
 
@@ -66,27 +65,3 @@ curl -4 -sS -X POST http://127.0.0.1:8001/api/cotizaciones \
 - **Queda un registro** de la prueba en la base (y, en producción, suma al export y a la medición del día). No hay forma
   de probar un envío válido sin que se guarde; por eso se prueba en staging y no en producción.
 - `GET /api/medidas` y `GET /api/health` no escriben nada y sirven para comprobar que el servicio está arriba.
-
-## Resumen del texto de privacidad que agrega #133 (en lenguaje simple)
-
-Es **una sola frase**, agregada a la lista de cookies "Necesarias" de `politica-de-privacidad.html`:
-
-> "Al enviar el formulario, una verificación de Cloudflare (Turnstile) comprueba que quien lo envía es una persona y no
-> un robot; para eso analiza datos técnicos del navegador."
-
-Qué dice y qué no:
-
-- **Dice:** que Cloudflare comprueba que sos una persona, que lo hace al enviar el formulario y que analiza datos
-  técnicos del navegador. Lo ubica entre las "necesarias", junto a la frase existente de que no se usan para seguirte ni
-  para publicidad.
-- **No dice:** que nuestro servidor le manda a Cloudflare el código de verificación (token) **y la dirección IP** de
-  quien envía; que Cloudflare es un tercero (con servidores fuera de la Argentina); ni cuánto tiempo guarda eso.
-- **Cookies según Cloudflare:** el uso normal del widget entrega un token y, según su documentación, **no necesita
-  cookies**; solo si se activa la opción "pre-clearance" emite la cookie `cf_clearance`, que no usamos. Cloudflare dice
-  que las cookies de sus servicios son "estrictamente necesarias". Aun así, el texto ya menciona una "cookie técnica de
-  seguridad" del servicio que protege el sitio. Fuentes: la documentación de Cloudflare sobre
-  [cookies](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/cloudflare-cookies/) y
-  [pre-clearance](https://developers.cloudflare.com/turnstile/reference/pre-clearance-support). No verificado contra la
-  página de privacidad de Turnstile.
-- **Para decidir el dueño:** si alcanza con esa frase o si conviene agregar que se envían el token y la IP a Cloudflare
-  y que Cloudflare es un tercero. La redacción final y su alcance legal son del dueño.
