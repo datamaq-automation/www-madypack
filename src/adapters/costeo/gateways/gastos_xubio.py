@@ -3,14 +3,13 @@
 """Adaptador de gastos desde la API oficial /API/1.1 (asiento contable manual). Anticorrupción.
 
 Traduce AsientoContableManualBean a RenglonDeGasto. No adivina códigos: el de DEBE y el de HABER
-llegan configurados (Xubio no lo confirmó), y un debeHaber con otro valor falla. El campo
-«grupo» es una extensión del simulador: no se lee. El cliente HTTP queda pendiente.
+llegan configurados (el swagger oficial declara 1 y -1), y un debeHaber con otro valor falla. El
+campo «grupo» es una extensión del simulador: no se lee.
 """
 
 from __future__ import annotations
 
 import json
-import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
@@ -22,14 +21,11 @@ from src.domain.costeo.value_objects import CentroDeCosto, RenglonDeGasto
 
 
 class ErrorGastosXubio(RuntimeError):
-    """La lectura falló por algo distinto de «sin dato»."""
+    """La lectura falló: no equivale a un período sin gastos."""
 
 
 class NoAutorizadoError(ErrorGastosXubio):
     """Token ausente o inválido (401). El cuerpo no se registra."""
-
-
-_ID_AAAAMM = re.compile(r"^\d{6}$")
 
 
 class AsientoInvalido(ValueError):
@@ -44,7 +40,7 @@ def traducir_asiento(
     centros: Mapping[str, CentroDeCosto],
 ) -> list[RenglonDeGasto]:
     _verificar_requeridos(bean)
-    periodo = date.fromisoformat(bean["fecha"][:10])
+    periodo = _fecha(bean)
     return [
         RenglonDeGasto(
             periodo=periodo,
@@ -63,6 +59,13 @@ def _verificar_requeridos(bean: Mapping[str, Any]) -> None:
     for requerido in _REQUERIDOS:
         if not isinstance(bean.get(requerido), str):
             raise AsientoInvalido(f"falta el campo requerido {requerido}")
+
+
+def _fecha(bean: Mapping[str, Any]) -> date:
+    try:
+        return date.fromisoformat(bean["fecha"][:10])
+    except (KeyError, TypeError, ValueError):
+        raise AsientoInvalido("asiento sin fecha válida") from None
 
 
 def _signo(item: Mapping[str, Any], codigo_debe: int, codigo_haber: int) -> int:
@@ -92,10 +95,10 @@ def _centro(item: Mapping[str, Any], centros: Mapping[str, CentroDeCosto]) -> Ce
 
 
 class ClienteAsientosXubioGateway:
-    """GET /API/1.1/asientoContableManualBean/{id}, con id AAAAMM (transaccionid de costos fijos).
+    """GET /API/1.1/asientoContableManualBean: todos los asientos, sin filtros en el swagger.
 
-    404 → None («sin dato»). 401 → NoAutorizadoError. Otros códigos → ErrorGastosXubio, sin cuerpo.
-    Tolerante a los cuerpos de error de la réplica; la conformidad con Xubio real: #149.
+    200 sin asientos → lista vacía. 401 → NoAutorizadoError. Otros códigos, incluido 404 →
+    ErrorGastosXubio, sin cuerpo. Tolera objeto o arreglo; la conformidad con Xubio real: #149.
     """
 
     def __init__(
@@ -111,19 +114,15 @@ class ClienteAsientosXubioGateway:
         self._timeout = timeout
         self._abrir = abrir
 
-    def asiento(self, id_aaaamm: str) -> Mapping[str, Any] | None:
-        if not _ID_AAAAMM.match(id_aaaamm):
-            raise ValueError("el id del asiento debe ser AAAAMM (seis dígitos)")
+    def asientos(self) -> list[Mapping[str, Any]]:
         pedido = urllib.request.Request(
-            f"{self._base}/API/1.1/asientoContableManualBean/{id_aaaamm}",
+            f"{self._base}/API/1.1/asientoContableManualBean",
             headers={"Authorization": f"Bearer {self._token}", "Accept": "application/json"},
         )
         try:
             with self._abrir(pedido, timeout=self._timeout) as respuesta:
                 cuerpo = respuesta.read().decode("utf-8")
         except urllib.error.HTTPError as error:
-            if error.code == 404:
-                return None
             if error.code == 401:
                 raise NoAutorizadoError("token ausente o inválido") from None
             raise ErrorGastosXubio(f"respuesta HTTP {error.code}") from None
@@ -131,27 +130,18 @@ class ClienteAsientosXubioGateway:
             datos = json.loads(cuerpo)
         except json.JSONDecodeError:
             raise ErrorGastosXubio("respuesta que no es JSON") from None
-        if not isinstance(datos, Mapping):
+        lista = [datos] if isinstance(datos, Mapping) else datos
+        if not isinstance(lista, list) or not all(isinstance(a, Mapping) for a in lista):
             raise ErrorGastosXubio("respuesta inesperada")
-        return datos
-
-
-def _meses(desde: date, hasta: date) -> list[str]:
-    """Ids AAAAMM de cada mes entre dos fechas, ambos meses incluidos."""
-    ids: list[str] = []
-    anio, mes = desde.year, desde.month
-    while (anio, mes) <= (hasta.year, hasta.month):
-        ids.append(f"{anio:04d}{mes:02d}")
-        anio, mes = (anio + 1, 1) if mes == 12 else (anio, mes + 1)
-    return ids
+        return lista
 
 
 class FuenteDeGastosXubioGateway:
-    """GastosRepository sobre la API oficial: un asiento por mes (AAAAMM); 404 = mes sin datos.
+    """GastosRepository sobre la API oficial: lee la colección y filtra por la fecha del asiento.
 
-    Junta el cliente con traducir_asiento. Un asiento que no cumple el contrato falla
-    (AsientoInvalido): no se descarta en silencio, porque dejaría un gasto fuera del costo sin
-    avisar. Solo devuelve los renglones cuya fecha cae dentro del rango pedido.
+    Un período sin asientos da una lista vacía. Un asiento del rango que no cumple el contrato, o
+    uno sin fecha válida, falla (AsientoInvalido): no se descarta en silencio, porque dejaría un
+    gasto fuera del costo sin avisar.
     """
 
     def __init__(
@@ -171,15 +161,15 @@ class FuenteDeGastosXubioGateway:
         if desde > hasta:
             raise ValueError("el rango de fechas está al revés")
         salida: list[RenglonDeGasto] = []
-        for id_mes in _meses(desde, hasta):
-            bean = self._cliente.asiento(id_mes)
-            if bean is None:
+        for bean in self._cliente.asientos():
+            if not desde <= _fecha(bean) <= hasta:
                 continue
-            renglones = traducir_asiento(
-                bean,
-                codigo_debe=self._codigo_debe,
-                codigo_haber=self._codigo_haber,
-                centros=self._centros,
+            salida.extend(
+                traducir_asiento(
+                    bean,
+                    codigo_debe=self._codigo_debe,
+                    codigo_haber=self._codigo_haber,
+                    centros=self._centros,
+                )
             )
-            salida.extend(r for r in renglones if desde <= r.periodo <= hasta)
         return salida
