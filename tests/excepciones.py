@@ -39,6 +39,22 @@ EXCEPCIONES: tuple[Excepcion, ...] = (
         motivo="Corpus sintético de regresión del asistente.",
         issue=_ISSUE_481,
     ),
+    # Puentes temporales para las tareas programadas ya instaladas en el servidor.
+    *(
+        Excepcion(
+            regla="test_arbol_canonico",
+            ruta=f"src/infrastructure/operacion/{modulo}.py",
+            motivo="Puente a src/infrastructure/cli; retiro en su docstring.",
+            issue=_ISSUE_306,
+        )
+        for modulo in (
+            "estado_respaldo",
+            "exportar_cotizaciones",
+            "reenviar_pendientes",
+            "respaldar_base",
+            "retencion",
+        )
+    ),
     # Unidades systemd en deploy/ referenciadas por scripts y tests sin sufijo .ejemplo.
     *(
         Excepcion(
