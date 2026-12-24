@@ -40,3 +40,10 @@ def test_cada_campo_de_contacto_tiene_etiqueta_y_autocomplete() -> None:
 def test_el_error_se_anuncia_y_marca_los_campos() -> None:
     assert "err.setAttribute('role', 'alert')" in CONTACTO_JS
     assert "aria-invalid" in CONTACTO_JS
+
+
+def test_los_mensajes_son_un_registro_con_nombre_y_enfocable() -> None:
+    mensajes = re.search(r'<div class="mp-asistente__mensajes"[^>]*>', PLANTILLA)
+    assert mensajes
+    for atributo in ('role="log"', 'aria-live="polite"', "aria-label=", 'tabindex="0"'):
+        assert atributo in mensajes.group(0)
