@@ -81,3 +81,7 @@ def test_un_formulario_no_queda_limitado_al_tope_de_las_opciones() -> None:
 def test_en_pantallas_bajas_el_panel_usa_todo_el_alto() -> None:
     bloque = CSS.split("@media (max-height: 480px)")[1]
     assert "top: 8px; bottom: 8px" in bloque
+
+
+def test_los_campos_del_chat_no_hacen_acercar_la_pantalla_en_iphone() -> None:
+    assert "font-size: 16px" in _regla(".mp-asistente__contacto input")
