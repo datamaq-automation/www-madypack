@@ -77,7 +77,7 @@
   padding: 0.45rem 0.65rem;
   border: 1px solid var(--color-text-fixed-muted);
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: 16px;   /* con menos de 16px, iPhone acerca la pantalla al tocar el campo */
 }
 .mp-asistente__contacto input::placeholder { color: var(--color-text-fixed-muted); }
 .mp-asistente__contacto-error {
