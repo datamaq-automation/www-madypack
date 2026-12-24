@@ -69,8 +69,10 @@ Sin tocar el sitio, se puede contar el envío exitoso mirando la pantalla de agr
 - Solo se mide con consentimiento del visitante (el aviso de cookies) y solo en los dominios de la lista de la
   configuración (`madypack.com.ar` y `www`).
 - Cuando el sitio mide (a partir del release con el arreglo de #415), empuja cada evento al **dataLayer** de GTM, con una
-  lista blanca de campos. Ningún dato personal (nombre, correo, celular, CUIT, IP) sale del sitio hacia la medición.
-  **Hoy, en producción, esto no ocurre** (ver *Estado de producción*).
+  lista blanca de campos. Los eventos no llevan nombre, correo, celular, CUIT ni IP.
+- El contenedor de GTM (se configura fuera del repo) sí lee el correo del formulario (`#mp-email`) y lo envía con
+  hash SHA-256 a Google Ads y Google Analytics, solo con consentimiento (decisiones del dueño del 14/12 y 15/12/2026).
+  La política publicada hoy informa solo el envío a Google Ads (pendiente en #57).
 - `generate_lead` se registra **solo después de que el servidor confirma** que la cotización quedó guardada. Si el
   formulario está vacío, tiene errores o el servidor rechaza el envío, no se registra nada.
 
@@ -93,7 +95,7 @@ Notas:
   configuran en Google Ads ni en Meta.
 - `transaction_id` llega en cada cotización confirmada. `value` y `currency` llegan solo si el servidor calculó un
   valor; si no hay precio, el evento sale sin ellos.
-- Ningún evento trae nombre, correo, teléfono ni CUIT.
+- Ningún evento trae nombre, correo, teléfono ni CUIT. El correo con hash que agrega GTM está descripto en la sección 1.
 
 ## 3. Armar los activadores en GTM
 

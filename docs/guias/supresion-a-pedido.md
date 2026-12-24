@@ -17,7 +17,9 @@ quien pide es la persona titular del e-mail (responder a esa casilla). No guarda
 4. A mano, fuera del comando:
    - En Chatwoot, borrar el contacto y sus conversaciones. Va después del paso 3: el comando no llama a Chatwoot, solo lo avisa.
    - Borrar de las casillas de MadyPack (contacto@ y atencionalcliente@) los correos de esa persona.
-   - Los respaldos ya tomados conservan la fila hasta que vencen (12 meses). No se reescriben; si la persona lo exige, decisión del dueño.
+   - Los respaldos ya tomados conservan la fila hasta que vencen: el respaldo diario guarda las últimas 14 copias
+     (`deploy/madypack-respaldo.service`, `--conservar 14`). No se reescriben; si la persona lo exige, decisión del dueño.
+   - Las copias que se sacaron del servidor (descargas a otros equipos) no tienen un borrado automático: revisarlas aparte.
    - Los exportes diarios no tienen datos personales: no hay nada que borrar.
 5. Responder a la persona confirmando la baja y la salvedad de los respaldos.
 
