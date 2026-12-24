@@ -1,8 +1,9 @@
 # Retención de datos de cotizaciones: plazos, borrado y despliegue
 
 Plazos (SPEC 14, docs/specs/14-retencion-cotizaciones.md en el repo `mady`; el dueño confirmó 12 meses el 26/11/2026,
-según la orquestadora): datos personales de las cotizaciones, **12 meses**; hash de IP, **90 días**. La política
-pública promete 12 meses con eliminación, y el código la cumple: **borra**, no anonimiza. Trabajo de referencia: #11.
+según la orquestadora): datos personales de las cotizaciones, **12 meses**; hash de IP, **90 días**. El código
+**borra**, no anonimiza. El texto de la política publicada todavía no dice lo mismo en todo: las diferencias están
+nombradas en `tests/unit/test_plazos_politica.py`. Trabajo de referencia: #11 y #57.
 
 ## Qué se conserva y cuánto
 | Dato | Plazo | Qué pasa al vencer |
@@ -11,7 +12,7 @@ pública promete 12 meses con eliminación, y el código la cumple: **borra**, n
 | Hash de IP (`ip_hash`) | 90 días desde la creación (`ip_hash_hasta`) | La columna se vacía. |
 | Intentos de límite por IP (tabla `intentos`) | 90 días | Se borran. |
 | Exportes diarios (`AAAA-MM-DD.json`) | sin plazo (decisión del dueño, 07/12/2026) | No se borran: solo tienen conteos, sin datos personales. `--exportes` se acepta por compatibilidad y no borra nada. |
-| Respaldos de la base (`madypack-*.db`) | 12 meses desde la toma | Se borran. Un respaldo tomado después del corte puede contener datos ya vencidos hasta que él mismo venza. |
+| Respaldos de la base (`madypack-*.db`) | las últimas 14 copias diarias (`--conservar 14` en `deploy/madypack-respaldo.service`) | El respaldo diario borra las más viejas; la retención además borra las de más de 12 meses. Un respaldo puede contener datos ya vencidos hasta que él mismo venza. |
 
 Alternativa descartada: **anonimizar** (vaciar los datos personales y conservar la fila con fecha, estado, origen y valor, como
 hizo el código entre el 23/11 y este cambio). Ventaja: los conteos históricos no cambian. Desventaja: la política pública
@@ -27,7 +28,7 @@ dice que los datos se eliminan y habría que cambiar ese texto (revisión legal,
 
 ## Fases de despliegue
 1. **Simulación**: se puede correr cuando se decida, porque no cambia nada.
-2. **Borrado real**: con el plazo de 12 meses coincide con lo que promete la política publicada, así que no hay compuerta legal pendiente. Igual lleva: respaldo verificado (`systemctl start madypack-respaldo.service`), una simulación previa revisada y OK del dueño en la sesión de DevOps.
+2. **Borrado real**: la política publicada todavía dice que la eliminación no es automática, así que el texto se corrige antes de darlo por activo (#57). Además lleva: respaldo verificado (`systemctl start madypack-respaldo.service`), una simulación previa revisada y OK del dueño en la sesión de DevOps.
 
 ## Retención de logs de acceso (confirmada por DevOps)
 - **Apache**: los `access_log` rotan a diario con **15 copias** (unos 15 días). La IP queda en claro en esos logs.
@@ -98,5 +99,5 @@ reversión ni default adicional. Las columnas quedan ahí y el release anterior 
 quedó fuera del repo, en la carpeta de trabajo de la sesión.
 
 ## Asistente e intentos (06/12/2026)
-- **Conversaciones del asistente y mensajes no entendidos:** 12 meses desde la creación (decisión del dueño, 06/12/2026). El plazo es propio (`PLAZO_ASISTENTE_MESES` en `domain/retencion.py`) y no depende de `RETENCION_COTIZACIONES_MESES`. Cada fila lleva `retencion_hasta`; el job diario de purga las **borra** al vencer (desde `4e56f79`, en `develop`; el release `1ea63fe` de producción todavía no la trae, pero el asistente está apagado allá).
+- **Conversaciones del asistente y mensajes no entendidos:** 12 meses desde la creación (decisión del dueño, 06/12/2026). El plazo es propio (`PLAZO_ASISTENTE_MESES` en `src/domain/cotizaciones/value_objects.py`) y no depende de `RETENCION_COTIZACIONES_MESES`. Cada fila lleva `retencion_hasta`; el job diario de purga las **borra** al vencer (desde `4e56f79`, en `develop`; el release `1ea63fe` de producción todavía no la trae, pero el asistente está apagado allá).
 - **Tabla `intentos`:** solo `ip_hash` (HMAC-SHA256 de la IP, con clave, más un sufijo `|asistente` para el contador del asistente) y `marca`; **nunca la IP en claro** (test en `tests/integration/infrastructure/test_plazos_retencion.py`). Se vacía con el plazo de 90 días en la purga y, además, cada escritura borra lo anterior a la ventana de una hora.
