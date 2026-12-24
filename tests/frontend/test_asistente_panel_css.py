@@ -64,3 +64,20 @@ def test_los_mensajes_tienen_un_minimo_mayor_que_cero_y_scroll() -> None:
     m = re.search(r"min-height:\s*(\d+)px", mensajes)
     assert m and int(m.group(1)) > 0, "los mensajes no pueden quedar en 0 px"
     assert "overflow-y: auto" in mensajes
+
+
+def test_con_el_aviso_de_cookies_el_panel_va_arriba_del_aviso() -> None:
+    panel = _regla(".has-consent-banner .mp-asistente__panel")
+    assert "bottom: calc(var(--consent-h, 0px) + 12px)" in panel
+    assert "- var(--consent-h, 0px)" in panel, "el alto tiene que descontar el aviso"
+
+
+def test_un_formulario_no_queda_limitado_al_tope_de_las_opciones() -> None:
+    assert "max-height: none" in _regla(
+        ".mp-asistente__opciones:has(.mp-asistente__contacto, .mp-asistente__logo-flexo)"
+    )
+
+
+def test_en_pantallas_bajas_el_panel_usa_todo_el_alto() -> None:
+    bloque = CSS.split("@media (max-height: 480px)")[1]
+    assert "top: 8px; bottom: 8px" in bloque
