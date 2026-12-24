@@ -5,7 +5,7 @@ El script vive en el repo; **ejecutarlo en el servidor lleva OK del dueño** (De
 
 ## Comando
 ```
-python -m infrastructure.cli.verificar_respaldo RESPALDO [--identidad CLAVE_PRIVADA] [--base BASE_VIVA] [--edad-maxima-horas 26]
+python -m src.infrastructure.cli.verificar_respaldo RESPALDO [--identidad CLAVE_PRIVADA] [--base BASE_VIVA] [--edad-maxima-horas 26]
 ```
 - `RESPALDO`: `madypack-AAAAMMDD-HHMMSS.db` (sin cifrar) o `.db.age` (cifrado; exige `--identidad`).
 - Restaura en una carpeta temporal (modo 700) que se borra sola. No escribe en producción ni abre la base viva más que en solo lectura.
