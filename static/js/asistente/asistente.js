@@ -42,6 +42,20 @@ export function montar(doc, conversacion) {
     return sec ? (sec.id || sec.tagName.toLowerCase()) : 'otro';
   };
 
+  /* Muestra el último mensaje; si no entra entero, desde su comienzo. */
+  function irAlUltimoMensaje() {
+    if (typeof lista.scrollTop !== 'number' || typeof lista.scrollHeight !== 'number') return;
+    const ultimo = lista.lastElementChild;
+    const comienzo = ultimo ? ultimo.offsetTop - lista.offsetTop : NaN;
+    lista.scrollTop = ultimo && ultimo.offsetHeight > lista.clientHeight ? comienzo : lista.scrollHeight;
+  }
+  /* Al deshabilitar o quitar el control con foco, el foco cae en <body>: se pierde el lugar y Escape deja
+   * de cerrar el panel. Solo se recupera si se perdió, sin sacarlo de donde lo haya puesto la persona. */
+  function recuperarFoco(destino) {
+    const activo = doc.activeElement;
+    if (!panel.hidden && (!activo || activo === doc.body)) destino.focus();
+  }
+
   function burbuja(texto, clase) {
     if (!texto) return;
     const p = doc.createElement('p');
@@ -55,9 +69,7 @@ export function montar(doc, conversacion) {
       p.textContent = texto;
     }
     lista.appendChild(p);
-    if (typeof lista.scrollTop === 'number' && typeof lista.scrollHeight === 'number') {
-      lista.scrollTop = lista.scrollHeight;
-    }
+    irAlUltimoMensaje();
   }
   /* Enlace de WhatsApp de ventas dentro del chat. Solo el de MadyBot se mide (T7). */
   function enlaceWhatsapp(href) {
@@ -80,9 +92,7 @@ export function montar(doc, conversacion) {
     img.alt = 'Vista previa flexográfica (' + resultado.colores + ' color/es, ' + resultado.lpi + ' LPI, cobertura ' + resultado.cobertura + '%)';
     p.appendChild(img);
     lista.appendChild(p);
-    if (typeof lista.scrollTop === 'number' && typeof lista.scrollHeight === 'number') {
-      lista.scrollTop = lista.scrollHeight;
-    }
+    irAlUltimoMensaje();
   }
   function burbujaAudio(archivo) {
     if (typeof globalThis.URL === 'undefined' || typeof globalThis.URL.createObjectURL !== 'function') {
@@ -97,9 +107,7 @@ export function montar(doc, conversacion) {
     player.src = globalThis.URL.createObjectURL(archivo);
     p.appendChild(player);
     lista.appendChild(p);
-    if (typeof lista.scrollTop === 'number' && typeof lista.scrollHeight === 'number') {
-      lista.scrollTop = lista.scrollHeight;
-    }
+    irAlUltimoMensaje();
   }
   let enviando = false;
   function fijarOcupado(estado) {
@@ -110,6 +118,11 @@ export function montar(doc, conversacion) {
     if (micBtn) micBtn.disabled = estado;
   }
   function mostrar(r) {
+    dibujarRespuesta(r);
+    /* Las opciones achican el área de mensajes: se baja de nuevo para que la pregunta quede a la vista. */
+    irAlUltimoMensaje();
+  }
+  function dibujarRespuesta(r) {
     botones.replaceChildren();
     if (!r || r.error) {
       burbuja('No pudimos procesar tu consulta. Probá de nuevo en un momento.', 'mp-asistente__burbuja--asistente');
@@ -126,7 +139,10 @@ export function montar(doc, conversacion) {
           ...atribucionDesdeUrl(globalThis.location),
           ...datos,
         });
-        if (res && !res.error) mostrar(res);
+        if (res && !res.error) {
+          mostrar(res);
+          recuperarFoco(lista);
+        }
         return res;
       });
       return;
@@ -151,6 +167,8 @@ export function montar(doc, conversacion) {
   let sesionEnCurso = null;
   async function enviar(texto) {
     if (enviando) return;
+    /* Quien escribe sigue en el campo; quien tocó una opción va a los mensajes (sin abrir el teclado). */
+    const destino = botones.contains && botones.contains(doc.activeElement) ? lista : campo;
     fijarOcupado(true);
     try {
       burbuja(texto, 'mp-asistente__burbuja--cliente');
@@ -166,6 +184,7 @@ export function montar(doc, conversacion) {
       mostrar(respuesta);
     } finally {
       fijarOcupado(false);
+      recuperarFoco(destino);
     }
   }
   function conToken(listo) {
@@ -266,6 +285,7 @@ export function montar(doc, conversacion) {
       mostrar(await conversacion.enviarAudio(archivo));
     } finally {
       fijarOcupado(false);
+      recuperarFoco(micBtn && !micBtn.hidden ? micBtn : lista);
     }
   }
   if (audioBtn && audioInput && typeof conversacion.enviarAudio === 'function') {
