@@ -7,7 +7,7 @@ Decisión del dueño (23/11/2026, opción A) y decisión técnica posterior: la 
 ## Diagrama
 
 ```
- uvicorn ──► infrastructure.fastapi.app:crear_app_desde_entorno
+ uvicorn src.main:app ──► src.infrastructure.fastapi.app:crear_app_desde_entorno
                  │
                  │  lee PRECIOS_CONSTRUCTOR (por defecto vacía)
                  │  carga "src.infrastructure.composicion.precios:construir" con importlib
