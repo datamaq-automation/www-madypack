@@ -180,20 +180,20 @@
 <!-- ============================== HEADER ============================== -->
 <header class="mp-header">
   <a class="mp-header__logo" href="#inicio">
-    <img class="mp-only-light" src="assets/icons/logo.svg" width="128" height="32" alt="MadyPack, bolsas sustentables. Ir al inicio">
-    <img class="mp-only-dark" src="assets/icons/logo-dark.svg" width="128" height="32" alt="MadyPack, bolsas sustentables. Ir al inicio">
+    <img class="mp-only-light" src="assets/icons/logo.svg" width="128" height="32" loading="lazy" alt="MadyPack, bolsas sustentables. Ir al inicio">
+    <img class="mp-only-dark" src="assets/icons/logo-dark.svg" width="128" height="32" loading="lazy" alt="MadyPack, bolsas sustentables. Ir al inicio">
   </a>
 
   <!-- Switch de modo y hamburguesa: en mobile quedan siempre visibles a la derecha del header -->
   <div class="mp-header__actions">
     <button class="mp-theme-toggle" type="button" aria-pressed="false" aria-label="Modo oscuro">
       <span class="mp-theme-toggle__sun" aria-hidden="true">
-        <img class="mp-only-light" src="assets/icons/sun.svg" width="20" height="20" alt="">
-        <img class="mp-only-dark" src="assets/icons/sun-dark.svg" width="20" height="20" alt="">
+        <img class="mp-only-light" src="assets/icons/sun.svg" width="20" height="20" loading="lazy" alt="">
+        <img class="mp-only-dark" src="assets/icons/sun-dark.svg" width="20" height="20" loading="lazy" alt="">
       </span>
       <span class="mp-theme-toggle__knob" aria-hidden="true">
-        <img class="mp-knob mp-only-light" src="assets/icons/knob.svg" width="14" height="14" alt="">
-        <img class="mp-knob mp-only-dark" src="assets/icons/knob-dark.svg" width="14" height="14" alt="">
+        <img class="mp-knob mp-only-light" src="assets/icons/knob.svg" width="14" height="14" loading="lazy" alt="">
+        <img class="mp-knob mp-only-dark" src="assets/icons/knob-dark.svg" width="14" height="14" loading="lazy" alt="">
       </span>
     </button>
     <button class="mp-menu-btn" type="button" aria-expanded="false" aria-controls="mp-nav" aria-label="Menú"><span></span></button>
@@ -235,8 +235,10 @@
     <ul class="mp-benefits__list">
       <li class="mp-benefit">
         <span class="mp-benefit__icon" aria-hidden="true">
-          <img class="mp-lg" src="assets/icons/icon-bag.svg" width="45" height="47" alt="">
-          <img class="mp-sm" src="assets/icons/icon-bag-sm.svg" width="37" height="39" alt="">
+          <picture>
+            <source media="(max-width: 1023px)" srcset="assets/icons/icon-bag-sm.svg" width="37" height="39">
+            <img src="assets/icons/icon-bag.svg" width="45" height="47" alt="">
+          </picture>
         </span>
         <div class="mp-benefit__text">
           <h3 class="mp-benefit__title">Envío gratis a AMBA desde 5.000 u.</h3>
@@ -245,8 +247,10 @@
       </li>
       <li class="mp-benefit">
         <span class="mp-benefit__icon" aria-hidden="true">
-          <img class="mp-lg" src="assets/icons/icon-truck.svg" width="50" height="41" alt="">
-          <img class="mp-sm" src="assets/icons/icon-truck-sm.svg" width="42" height="34" alt="">
+          <picture>
+            <source media="(max-width: 1023px)" srcset="assets/icons/icon-truck-sm.svg" width="42" height="34">
+            <img src="assets/icons/icon-truck.svg" width="50" height="41" alt="">
+          </picture>
         </span>
         <div class="mp-benefit__text">
           <h3 class="mp-benefit__title">Envíos a todo el país</h3>
@@ -255,8 +259,10 @@
       </li>
       <li class="mp-benefit">
         <span class="mp-benefit__icon" aria-hidden="true">
-          <img class="mp-lg" src="assets/icons/icon-wallet.svg" width="45" height="40" alt="">
-          <img class="mp-sm" src="assets/icons/icon-wallet-sm.svg" width="38" height="34" alt="">
+          <picture>
+            <source media="(max-width: 1023px)" srcset="assets/icons/icon-wallet-sm.svg" width="38" height="34">
+            <img src="assets/icons/icon-wallet.svg" width="45" height="40" alt="">
+          </picture>
         </span>
         <div class="mp-benefit__text">
           <h3 class="mp-benefit__title">Todas las formas de pago</h3>
@@ -588,8 +594,8 @@
       <div class="mp-success__actions">
         <a class="mp-btn mp-btn--primary js-whatsapp" href="https://api.whatsapp.com/send/?phone=541125794649&amp;text=%C2%A1Hola%21%20Estoy%20en%20su%20web%20y%20quiero%20hacerles%20una%20consulta%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F&amp;type=phone_number&amp;app_absent=0&amp;utm_source=web" target="_blank" rel="noopener">
           Consultar por
-          <img class="mp-btn__icon mp-only-light" src="assets/icons/icon-whatsapp-btn.svg" width="20" height="20" alt="WhatsApp">
-          <img class="mp-btn__icon mp-only-dark" src="assets/icons/icon-whatsapp-btn-dark.svg" width="20" height="20" alt="WhatsApp">
+          <img class="mp-btn__icon mp-only-light" src="assets/icons/icon-whatsapp-btn.svg" width="20" height="20" loading="lazy" alt="WhatsApp">
+          <img class="mp-btn__icon mp-only-dark" src="assets/icons/icon-whatsapp-btn-dark.svg" width="20" height="20" loading="lazy" alt="WhatsApp">
           <span class="mp-sr-only">(se abre en una pestaña nueva)</span>
         </a>
         <button class="mp-btn mp-btn--on-dark" type="button" id="mp-new-quote">Solicitar otra cotización</button>
@@ -652,15 +658,15 @@
           <ul class="mp-contact-card__rows">
             <li>
               <a class="mp-contact-row" href="mailto:atencionalcliente@madypack.com.ar">
-                <img class="mp-only-light" src="assets/icons/icon-email.svg" width="23" height="23" alt="Email:">
-                <img class="mp-only-dark" src="assets/icons/icon-email-dark.svg" width="23" height="23" alt="Email:">
+                <img class="mp-only-light" src="assets/icons/icon-email.svg" width="23" height="23" loading="lazy" alt="Email:">
+                <img class="mp-only-dark" src="assets/icons/icon-email-dark.svg" width="23" height="23" loading="lazy" alt="Email:">
                 <span>atencionalcliente@madypack.com.ar</span>
               </a>
             </li>
             <li>
               <a class="mp-contact-row js-whatsapp" href="https://api.whatsapp.com/send/?phone=541125794649&amp;text=%C2%A1Hola%21%20Estoy%20en%20su%20web%20y%20quiero%20hacerles%20una%20consulta%20espec%C3%ADfica%20y%20r%C3%A1pida%20sobre%20las%20bolsas%20de%20papel.%20%C2%BFMe%20ayudan%3F&amp;type=phone_number&amp;app_absent=0&amp;utm_source=web" target="_blank" rel="noopener">
-                <img class="mp-only-light" src="assets/icons/icon-whatsapp.svg" width="23" height="23" alt="">
-                <img class="mp-only-dark" src="assets/icons/icon-whatsapp-dark.svg" width="23" height="23" alt="">
+                <img class="mp-only-light" src="assets/icons/icon-whatsapp.svg" width="23" height="23" loading="lazy" alt="">
+                <img class="mp-only-dark" src="assets/icons/icon-whatsapp-dark.svg" width="23" height="23" loading="lazy" alt="">
                 <span>WhatsApp: +54 9 11 2579-4649</span>
                 <span class="mp-sr-only">(se abre en una pestaña nueva)</span>
               </a>
@@ -671,8 +677,8 @@
         <div class="mp-contact-card mp-contact-card--location">
           <h3 class="mp-eyebrow">Ubicación</h3>
           <address class="mp-contact-row mp-contact-row--top">
-            <img class="mp-only-light" src="assets/icons/icon-pin.svg" width="23" height="23" alt="">
-            <img class="mp-only-dark" src="assets/icons/icon-pin-dark.svg" width="23" height="23" alt="">
+            <img class="mp-only-light" src="assets/icons/icon-pin.svg" width="23" height="23" loading="lazy" alt="">
+            <img class="mp-only-dark" src="assets/icons/icon-pin-dark.svg" width="23" height="23" loading="lazy" alt="">
             <span>
               <strong>Ruta Panamericana km 36.7</strong>
               <small>Garín, Buenos Aires, Argentina</small>

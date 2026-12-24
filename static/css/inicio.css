@@ -194,7 +194,7 @@ button, input, select, textarea { font: inherit; }
 .mp-benefit__icon { flex: none; line-height: 0; }
 /* El trazo del SVG sobresale 2,5px por lado (así está en Figma) */
 .mp-benefit__icon img { margin: -2.5px; width: auto; height: auto; max-width: none; }   /* tamaño exacto del SVG */
-.mp-benefit__icon .mp-sm { display: none; }
+.mp-benefit__icon picture { display: contents; }   /* la variante chica la elige <source>: solo se descarga una */
 .mp-benefit__text { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .mp-benefit__title {    /* Label/Large */
   font-size: 16px; line-height: 22px; font-weight: 500; letter-spacing: .5px;

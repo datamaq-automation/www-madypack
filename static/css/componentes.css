@@ -251,8 +251,6 @@ a.mp-contact-row:hover span { text-decoration: underline; }
   .mp-benefit:first-child { border-right: 0; border-bottom: 1px solid var(--color-border-default); }
   .mp-benefit:last-child { border-left: 0; border-top: 1px solid var(--color-border-default); }
   .mp-benefit__icon { width: 38px; display: flex; justify-content: center; }
-  .mp-benefit__icon .mp-lg { display: none; }
-  .mp-benefit__icon .mp-sm { display: block; }
 
   .mp-catalog { padding: 48px 32px; }
   .mp-wholesale { padding: 48px 32px; }
