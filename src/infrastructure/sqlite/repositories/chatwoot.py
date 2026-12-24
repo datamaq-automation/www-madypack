@@ -20,6 +20,7 @@ from __future__ import annotations
 import fcntl
 import json
 import sqlite3
+from collections.abc import Iterable
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -31,7 +32,8 @@ from src.infrastructure.sqlite.models.utiles import _modo_privado
 _ESPERA_SEG: Final = 10
 DIAS_ESTADO_BOT: Final = 7
 TABLA_ESTADO: Final = "asistente_bot_estados"
-TABLAS_DATOS: Final = ("asistente_chatwoot_vinculos", "asistente_chatwoot_entrantes")
+TABLA_VINCULOS: Final = "asistente_chatwoot_vinculos"
+TABLAS_DATOS: Final = (TABLA_VINCULOS, "asistente_chatwoot_entrantes")
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS asistente_chatwoot_vinculos (
@@ -210,6 +212,49 @@ class ContadoresSQLite:
         with closing(_conectar(self._ruta)) as con:
             filas = con.execute("SELECT clave, valor FROM asistente_contadores").fetchall()
         return {str(clave): int(valor) for clave, valor in filas}
+
+
+def suprimir_conversaciones(
+    con: sqlite3.Connection, claves: Iterable[str], *, simular: bool
+) -> tuple[int, list[str]]:
+    """Borra (o cuenta, si `simular`) lo guardado de esas conversaciones: asistente, vínculo,
+    mensajes de operador y estado del bot. Cada clave es un id de sesión o de Chatwoot.
+
+    Devuelve cuántas filas y los ids de Chatwoot hallados: allá hay que borrar aparte. No abre ni
+    confirma la transacción: la maneja quien llama. Una tabla que no existe no cuenta.
+    """
+    existentes = {fila[0] for fila in con.execute("SELECT name FROM sqlite_master")}
+    buscadas = set(claves)
+    vinculos = _vinculos_de(con, buscadas) if TABLA_VINCULOS in existentes else []
+    sesiones = buscadas | {sesion_id for sesion_id, _ in vinculos}
+    halladas = {remota_id for _, remota_id in vinculos}
+    objetivos = (
+        ("asistente_conversaciones", "id", sesiones),
+        *((tabla, "sesion_id", sesiones) for tabla in TABLAS_DATOS),
+        (TABLA_ESTADO, "remota_id", buscadas | halladas),
+    )
+    total = sum(
+        _suprimir_filas(con, tabla, columna, ids, simular)
+        for tabla, columna, ids in objetivos
+        if tabla in existentes
+    )
+    return total, sorted(halladas)
+
+
+def _vinculos_de(con: sqlite3.Connection, claves: set[str]) -> list[tuple[str, str]]:
+    filas = con.execute(f"SELECT sesion_id, remota_id FROM {TABLA_VINCULOS}").fetchall()
+    return [(sesion, remota) for sesion, remota in filas if claves & {sesion, remota}]
+
+
+def _suprimir_filas(
+    con: sqlite3.Connection, tabla: str, columna: str, ids: set[str], simular: bool
+) -> int:
+    condicion = f"FROM {tabla} WHERE {columna} = ?"
+    if simular:
+        return sum(
+            int(con.execute(f"SELECT COUNT(*) {condicion}", (id_,)).fetchone()[0]) for id_ in ids
+        )
+    return sum(con.execute(f"DELETE {condicion}", (id_,)).rowcount for id_ in ids)
 
 
 def purgar_estado_chatwoot(
