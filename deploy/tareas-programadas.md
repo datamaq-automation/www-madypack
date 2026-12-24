@@ -100,7 +100,7 @@ systemctl daemon-reload
 
 ### Copia en Cloudflare R2 (decisión del dueño, 05/12/2026; falta aplicar)
 La copia **ya cifrada con age** se sube a un bucket de R2 (`madypack-respaldos`, bloqueo de 14 días y ciclo de vida de 15 días, configurados en el panel de Cloudflare, no en el código). Procedimiento completo y pasos del dueño: `docs/procedimiento-respaldo-r2.md` (repo `mady`).
-- **Código:** `backend/src/infrastructure/cli/subir_respaldo_r2.py`, solo biblioteca estándar (firma SigV4 con `hmac` y `hashlib`, `urllib`): **no agrega dependencias** al servidor ni a `requirements`.
+- **Código:** `src/infrastructure/cli/subir_respaldo_r2.py`, solo biblioteca estándar (firma SigV4 con `hmac` y `hashlib`, `urllib`): **no agrega dependencias** al servidor ni a `requirements`.
 - **Unidades (borrador):** `deploy/madypack-respaldo-r2.service` (oneshot, usuario `madypack`) y `deploy/madypack-respaldo-r2.timer` (04:00, después del respaldo de las 03:30).
 - **Credenciales:** `/etc/madypack/r2.env` (600, root) con `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`; la unidad lo lee con `EnvironmentFile=-` (el guion lo hace opcional). **Sin ese archivo está apagado**: sale con 0 y no toca el respaldo local.
 - **Qué sube y qué no:** solo los `madypack-*.db.age`. Nunca la base en claro ni el `.sha256`. Nunca borra ni sobrescribe: `HEAD` primero (si existe, no se toca; con otro tamaño es un error) y `PUT` con `If-None-Match: *`.
@@ -126,7 +126,7 @@ Son **dos variables en dos lugares** y las dos son booleanas (`true` o `false` e
 
 El formulario responde antes de que salga el mail (#179). Si el envío al aviso de MadyPack falla dos veces seguidas,
 la cotización queda guardada con el mail en «pendiente» y el log registra un ERROR con su id. Para reenviarlos:
-`infrastructure.cli.reenviar_pendientes --confirmar`.
+`src.infrastructure.cli.reenviar_pendientes --confirmar`.
 
 Las unidades `madypack-reenviar-pendientes.service` y `madypack-reenviar-pendientes.timer` (cada 15 min) están en
 `deploy/` como **borrador**: DevOps las instala aparte, después de revisar el plan. Sin instalarlas, los pendientes se

@@ -63,7 +63,7 @@ de ese cambio: `redirecciones-madypack.conf.bak-20261105` y `madypack.com.ar.con
 Después de cada despliegue a producción (solo lectura, sin valores de secretos):
 
 1. En la salida del despliegue, buscar la línea `indexación generada: INDEXABLE=<valor> en …` (la imprime
-   `infrastructure.cli.indexacion`). En producción tiene que decir `true` (`deploy/instalar.env.produccion.ejemplo`).
+   `src.infrastructure.cli.indexacion`). En producción tiene que decir `true` (`deploy/instalar.env.produccion.ejemplo`).
    `false` o ausencia de la línea es un fallo: el instalador toma `false` si la variable falta.
 2. `curl -4 -s https://madypack.com.ar/robots.txt`: sin `Disallow: /` bajo `User-agent: *`. Solo puede haber bloqueos por bot.
 3. `curl -4 -s -o /dev/null -w "%{http_code}\n" https://madypack.com.ar/sitemap.xml`: 200.
@@ -162,7 +162,7 @@ ls -l /var/lib/madypack/respaldos                    # el archivo nuevo, permiso
 Si la unidad no está instalada, no se corre a mano: se instala primero con el OK del dueño.
 
 **Qué hace.** Una vez por día, a las 03:30 (hora del servidor), `madypack-respaldo.service` corre
-`infrastructure.cli.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados`: copia consistente de la base
+`src.infrastructure.cli.respaldar_base --destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --destino-cifrado /var/lib/madypack-cifrados`: copia consistente de la base
 (API de backup de SQLite, con `integrity_check`), permisos 600, y deja los **14 más recientes**. Decisiones:
 - **Carpeta fuera de los releases.** La carpeta por defecto del programa queda dentro del release y el instalador la borra al
   podar releases viejos.
@@ -227,7 +227,7 @@ install -o madypack -g madypack -m 600 "$R" "$B"
 systemctl start madypack.service
 curl -s http://127.0.0.1:8001/api/health
 ```
-Después hay que revisar si quedaron mails pendientes: el comando `infrastructure.cli.reenviar_pendientes` sin `--confirmar`
+Después hay que revisar si quedaron mails pendientes: el comando `src.infrastructure.cli.reenviar_pendientes` sin `--confirmar`
 solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`, root:root 0600). Con ese archivo en 0600 se corre con `systemd-run --quiet --pipe --wait --collect -p User=madypack -p Group=madypack -p EnvironmentFile=/etc/madypack/produccion.env /opt/apache/madypack/venv/bin/python -m …` (igual que la prueba en seco del export; confirmado por DevOps). No cargar el archivo con `. archivo` en un shell: lo ejecuta como código. La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
 
 **Si se perdieron la base y los respaldos de este servidor y solo queda la copia cifrada** (la de `vps-datamaq`): en la PC del dueño se descifra con la clave privada, se verifica con el mismo comando del paso 1 y se copia al servidor como `$R`; después se sigue desde el paso 2. Descifrado probado en local (cifra, descifra y la base queda íntegra); no se probó en el servidor.
