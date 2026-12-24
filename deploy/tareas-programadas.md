@@ -42,8 +42,8 @@ install -d -o madypack -g madypack -m 750 /var/tmp/export-prueba
 systemd-run --quiet --pipe --wait --collect -p User=madypack -p Group=madypack \
   -p SupplementaryGroups=madypack-exportes -p EnvironmentFile=/etc/madypack/produccion.env \
   -p Environment=EXPORT_COTIZACIONES_RUTA=/var/tmp/export-prueba \
-  -p Environment=PYTHONPATH=/opt/apache/madypack/current/backend/src \
-  /opt/apache/madypack/venv/bin/python -m infrastructure.cli.exportar_cotizaciones --ayer
+  -p Environment=PYTHONPATH=/opt/apache/madypack/current \
+  /opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.exportar_cotizaciones --ayer
 ls -l /var/tmp/export-prueba && cat /var/tmp/export-prueba/*.json
 rm -r /var/tmp/export-prueba
 ```
