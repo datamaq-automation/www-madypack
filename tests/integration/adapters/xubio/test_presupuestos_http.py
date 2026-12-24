@@ -2,6 +2,7 @@
 # tests/integration/adapters/xubio/test_presupuestos_http.py
 """Presupuestos a la réplica: cuerpo, flag, respuestas y faltantes. Datos SIMULADO."""
 
+import dataclasses
 import io
 import json
 import urllib.error
@@ -25,7 +26,7 @@ MAESTROS: dict[str, dict[str, Any]] = {
     "punto de venta": {"id": 1, "nombre": "principal", "codigo": "principal"},
     "depósito": {"id": 2001, "nombre": "bolsas a despachar", "codigo": "BAD"},
     "vendedor": {
-        "id": 3001,
+        "vendedorId": 3001,
         "nombre": "SIMULADO",
         "apellido": "Vendedor",
         "esVendedor": 1,
@@ -130,6 +131,26 @@ def test_el_cuerpo_tiene_los_19_obligatorios_y_los_maestros_resueltos() -> None:
         "nombre": "SIMULADO",
         "pais": "SIMULADO",
     }
+
+
+def test_el_vendedor_va_con_los_nombres_del_swagger_oficial() -> None:
+    adaptador, enviados = _cliente()
+    adaptador.crear(PRESUPUESTO)
+    assert enviados[0]["vendedor"] == {
+        "vendedorId": 3001,
+        "nombre": "SIMULADO",
+        "apellido": "Vendedor",
+        "esVendedor": 1,
+        "activo": 1,
+    }
+
+
+def test_un_vendedor_con_id_en_lugar_de_vendedorid_falla_antes_de_enviar() -> None:
+    adaptador, enviados = _cliente()
+    maestros = {**MAESTROS, "vendedor": {**MAESTROS["vendedor"], "vendedorId": None, "id": 3001}}
+    with pytest.raises(MaestroFaltanteError, match="vendedor"):
+        adaptador.crear(dataclasses.replace(PRESUPUESTO, maestros=maestros))
+    assert enviados == []
 
 
 def test_los_supuestos_son_explicitos_y_fechavto_es_fecha_mas_validez() -> None:
