@@ -406,7 +406,17 @@ DESVIOS: dict[str, frozenset[str]] = {
     "estructura_domain": frozenset(),
     "estructura_application": frozenset(),
     "estructura_adapters": frozenset(),
-    "estructura_infrastructure": frozenset(),
+    # Puentes temporales para las tareas ya instaladas en el servidor (motivo y retiro: su docstring).
+    "estructura_infrastructure": frozenset(
+        {
+            "src/infrastructure/operacion/__init__.py",
+            "src/infrastructure/operacion/estado_respaldo.py",
+            "src/infrastructure/operacion/exportar_cotizaciones.py",
+            "src/infrastructure/operacion/reenviar_pendientes.py",
+            "src/infrastructure/operacion/respaldar_base.py",
+            "src/infrastructure/operacion/retencion.py",
+        }
+    ),
     "init_vacio": frozenset(),
     "frameworks": frozenset(),
     "direccion_dependencias": frozenset(),

@@ -3,6 +3,13 @@
 
 export const BASE_ASISTENTE = '/api/asistente/conversaciones';
 
+/* Campos que el servidor rechazó: `errores` (reglas del pedido) o `detail` (formato, de FastAPI). */
+function camposRechazados(res) {
+  if (res && Array.isArray(res.errores)) return res.errores;
+  if (res && Array.isArray(res.detail)) return res.detail.map((d) => (Array.isArray(d.loc) ? d.loc.at(-1) : ''));
+  return [];
+}
+
 export function crearConversacion(pedir) {
   let id = null;
   // Se resuelve cuando termina `iniciar` (con sesión o con error). Un mensaje que llega antes
@@ -61,7 +68,7 @@ export function crearConversacion(pedir) {
           texto: '',
           opciones: [],
           estado: 'contacto',
-          errores: Array.isArray(res && res.errores) ? res.errores : [],
+          errores: camposRechazados(res),
         };
       }
       return respuesta(res);
