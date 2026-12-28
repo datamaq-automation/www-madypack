@@ -57,14 +57,16 @@ esac
 """
 
 
-def _verificar(tmp_path: Path, *cabeceras: str) -> tuple[int, list[str], str]:
+def _verificar(
+    tmp_path: Path, *cabeceras: str, portada: str = PORTADA
+) -> tuple[int, list[str], str]:
     """Código de salida, líneas de la sección de CSP y resumen final."""
     binarios = tmp_path / "bin"
     binarios.mkdir()
     curl = binarios / "curl"
     curl.write_text(CURL, encoding="utf-8")
     curl.chmod(0o755)
-    (tmp_path / "portada").write_text(PORTADA, encoding="utf-8")
+    (tmp_path / "portada").write_text(portada, encoding="utf-8")
     (tmp_path / "cabeceras").write_bytes(
         "".join(f"{linea}\r\n" for linea in ("HTTP/2 200", *cabeceras, "")).encode()
     )
@@ -127,3 +129,25 @@ def test_mira_la_directiva_que_decide_sobre_los_scripts(
 ) -> None:
     codigo, _, _ = _verificar(tmp_path, f"{OBLIGATORIA}: {politica}")
     assert codigo == codigo_esperado
+
+
+@pytest.mark.parametrize(("nombre", "marca"), [(INFORME, "info"), (OBLIGATORIA, "FALLA")])
+def test_una_portada_sin_scripts_en_linea_no_se_da_por_buena(
+    tmp_path: Path, nombre: str, marca: str
+) -> None:
+    sin_scripts = '<html><body><form action="/api/cotizaciones"></form></body></html>'
+    codigo, lineas, _ = _verificar(tmp_path, f"{nombre}: {COMPLETA}", portada=sin_scripts)
+    assert codigo == (1 if marca == "FALLA" else 0)
+    assert len(lineas) == 1 and lineas[0].split()[0] == marca
+    assert "no se pudieron calcular" in lineas[0]
+
+
+@pytest.mark.parametrize(
+    ("nombre", "marca", "codigo_esperado"), [(INFORME, "info", 0), (OBLIGATORIA, "FALLA", 1)]
+)
+def test_varias_politicas_en_una_cabecera_se_miran_todas(
+    tmp_path: Path, nombre: str, marca: str, codigo_esperado: int
+) -> None:
+    codigo, lineas, _ = _verificar(tmp_path, f"{nombre}: {COMPLETA}, {VIEJA}")
+    assert codigo == codigo_esperado
+    assert [linea.split()[0] for linea in lineas] == ["ok", marca]

@@ -88,16 +88,29 @@ fuentes_de_scripts() {
   done
 }
 
+# politicas_por_renglon: una cabecera puede traer varias políticas separadas por coma y el navegador aplica todas.
+politicas_por_renglon() {
+  local linea politica
+  while IFS= read -r linea; do
+    while IFS= read -r politica; do
+      if [[ "$politica" =~ [^[:space:]] ]]; then printf '%s:%s\n' "${linea%%:*}" "$politica"; fi
+    done < <(tr ',' '\n' <<<"${linea#*:}")
+  done
+}
+
 # comprobar_csp: los scripts en línea de $portada (el import map cambia en cada release) tienen que estar en la CSP de
 # $cabeceras. Si es de solo informe no bloquea nada: se informa y no cuenta como falla. Si es obligatoria, es una falla.
 comprobar_csp() {
-  local politicas linea nombre fuentes hash hashes faltan calculado=si
+  local politicas linea nombre politica fuentes hash hashes faltan calculado=si
   politicas="$(tr -d '\r' <<<"$cabeceras" | grep -iE '^content-security-policy(-report-only)?:' || true)"
   if [ -z "$politicas" ]; then printf '  info   la portada no manda CSP: no se compara\n'; return 0; fi
   hashes="$(hashes_en_linea)" || calculado=no
+  # La portada siempre tiene scripts en línea: sin ninguno, llegó vacía o cortada, y no hay nada comprobado.
+  [ -n "$hashes" ] || calculado=no
   while IFS= read -r linea; do
     nombre="$(tr '[:upper:]' '[:lower:]' <<<"${linea%%:*}")"
-    fuentes="$(fuentes_de_scripts "${linea#*:}")"
+    politica="${linea#*:}"
+    fuentes="$(fuentes_de_scripts "$politica")"
     faltan=""
     if [ "$calculado" = no ]; then
       faltan=" (no se pudieron calcular los hashes de la portada)"
@@ -113,7 +126,7 @@ comprobar_csp() {
     else
       printf '  info   %s no incluye scripts en línea de la portada; es de solo informe y no bloquea:%s\n' "$nombre" "$faltan"
     fi
-  done <<<"$politicas"
+  done < <(politicas_por_renglon <<<"$politicas")
 }
 
 echo "== $BASE (modo: $MODO)"
