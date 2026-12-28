@@ -78,3 +78,13 @@ def test_los_dominios_esperados_llegan_solo_al_chequeo_de_certificados(
     monkeypatch.setenv("AVISO_DOMINIOS", "a.test, b.test")
     assert avisar_fallas.main(["--simular"]) == 0
     assert "b.test: sin dato" in capsys.readouterr().out
+
+
+def test_una_lista_de_dominios_sin_nombres_es_como_si_faltara(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for variable in ("TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID", "AVISO_PING_URL", "AVISO_CARPETA"):
+        monkeypatch.setenv(variable, "x")
+    monkeypatch.setenv("AVISO_DOMINIOS", " , ")
+    assert avisar_fallas.main([]) == 2
+    assert capsys.readouterr().err.strip().endswith("falta configurar AVISO_DOMINIOS")
