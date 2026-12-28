@@ -65,6 +65,7 @@ src/
   domain/                          CÍRCULO 1: dominio puro, un bounded context por carpeta
     compartido/                    núcleo compartido (decisión M1)
     asistente/                     incluye services/ (dialogo + 14 módulos puros)
+    avisos/                        aviso de fallas del servidor por Telegram
     cotizaciones/
     costeo/
     precios/
