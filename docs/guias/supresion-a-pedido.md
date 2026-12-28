@@ -8,17 +8,25 @@ Una persona escribe a atencionalcliente@madypack.com.ar y pide eliminar sus dato
 quien pide es la persona titular del e-mail (responder a esa casilla). No guardar el pedido con datos de más.
 
 ## Pasos (los ejecuta DevOps o el dueño; este repo no toca el servidor)
-1. Simular: `python -m infrastructure.cli.suprimir --email <correo> --simular`. Informa cuántas cotizaciones se borrarían y cuántos respaldos existen.
+1. Simular: `python -m src.infrastructure.cli.suprimir --email <correo>`. Es lo que hace por defecto: no toca nada. Informa cuántas
+   cotizaciones y filas del asistente se borrarían, qué conversaciones de Chatwoot están vinculadas y cuántos respaldos existen.
+   - En Chatwoot, buscar el e-mail y anotar el número de cada conversación de esa persona. La base no vincula una conversación del
+     asistente con un e-mail: cada número se agrega al comando con `--conversacion <número>` (se puede repetir).
 2. Respaldo previo verificado de la base (`systemctl start madypack-respaldo.service`).
-3. Borrar: el mismo comando sin `--simular`. Borra con `secure_delete`, trunca el `-wal` y deja una fila en `supresiones` (fecha y cantidad, sin e-mail).
+3. Borrar: el mismo comando con `--confirmar`. Borra con `secure_delete`, trunca el `-wal` y deja una fila en `supresiones` (fecha y cantidades, sin e-mail).
 4. A mano, fuera del comando:
+   - En Chatwoot, borrar el contacto y sus conversaciones. Va después del paso 3: el comando no llama a Chatwoot, solo lo avisa.
    - Borrar de las casillas de MadyPack (contacto@ y atencionalcliente@) los correos de esa persona.
-   - Los respaldos ya tomados conservan la fila hasta que vencen (12 meses). No se reescriben; si la persona lo exige, decisión del dueño.
+   - Los respaldos ya tomados conservan la fila hasta que vencen: el respaldo diario guarda las últimas 14 copias
+     (`deploy/madypack-respaldo.service`, `--conservar 14`). No se reescriben; si la persona lo exige, decisión del dueño.
+   - Las copias que se sacaron del servidor (descargas a otros equipos) no tienen un borrado automático: revisarlas aparte.
    - Los exportes diarios no tienen datos personales: no hay nada que borrar.
 5. Responder a la persona confirmando la baja y la salvedad de los respaldos.
 
 ## Qué no hace
-- No imprime el e-mail ni otros datos: la salida es solo conteos.
+- No imprime el e-mail ni otros datos: la salida son conteos y números de conversación.
+- No borra los mensajes no entendidos del asistente (`asistente_no_entendidos`): se guardan enmascarados y sin id, así que no se
+  pueden atribuir a una persona. Vencen a los 12 meses.
 - No borra en Google, Meta ni Cloudflare: esos datos los tratan ellos según sus políticas.
 
 ## Rollback

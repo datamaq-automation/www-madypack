@@ -29,6 +29,10 @@ HEADING_MD = re.compile(r"^#{1,6}\s+(.+?)\s*$", re.MULTILINE)
 BACKTICK_PATH = re.compile(
     r"`((?:src|tests|docs|data|scripts|deploy|templates|static|public)/[A-Za-z0-9_.\-/]+)`"
 )
+MODULO_CLI = re.compile(r"(?<![\w./])((?:src\.)?infrastructure\.cli\.\w+)")
+MODULO_COMANDO = re.compile(r"-m ((?:src|infrastructure|tools)\.[\w.]*\w)")
+# Diagnóstico con fecha: describe la estructura de ese momento.
+DOCS_HISTORICOS = frozenset({"docs/referencia/diagnostico-plantillas-catalogo-css.md"})
 PREFIJOS_RUTA_MARCADOR = ("{", "*", "<")
 MAX_LINEAS_DOC = 400
 MIN_LEN_TEXTO_DATA = 30
@@ -277,6 +281,23 @@ def verify_sin_textos_de_data_en_docs(root_dir: Path | None = None) -> list[str]
     return errors
 
 
+def verify_modulos_nombrados_existen(root_dir: Path | None = None) -> list[str]:
+    """Los módulos que la documentación manda a ejecutar existen con esa ruta."""
+    root = root_dir or find_project_root()
+    docs = [root / "README.md", *(root / "docs").rglob("*.md"), *(root / "deploy").glob("*.md")]
+    errors: list[str] = []
+    for doc in docs:
+        rel = doc.relative_to(root).as_posix()
+        if rel in DOCS_HISTORICOS or not doc.exists():
+            continue
+        for numero, linea in enumerate(doc.read_text(encoding="utf-8").splitlines(), start=1):
+            for modulo in {*MODULO_CLI.findall(linea), *MODULO_COMANDO.findall(linea)}:
+                base = root / "scripts" if modulo.startswith("tools.") else root
+                if not base.joinpath(*modulo.split(".")).with_suffix(".py").is_file():
+                    errors.append(f"[DOCS MÓDULO] {rel}:{numero} nombra '{modulo}', que no existe.")
+    return errors
+
+
 def test_raiz_solo_documentos_permitidos() -> None:
     """Solo los Markdown permitidos pueden estar en la raíz del proyecto."""
     errors = verify_raiz_solo_documentos_permitidos()
@@ -323,3 +344,21 @@ def test_sin_textos_de_data_en_docs() -> None:
     """Textos editoriales o de catálogos en data/ no deben copiarse en docs/."""
     errors = verify_sin_textos_de_data_en_docs()
     assert not errors, "\n".join(errors)
+
+
+def test_modulos_nombrados_en_docs_existen() -> None:
+    """Un comando de la documentación no puede llamar a un módulo movido o borrado."""
+    errors = verify_modulos_nombrados_existen()
+    assert not errors, "\n".join(errors)
+
+
+def test_el_chequeo_de_modulos_detecta_la_ruta_vieja(tmp_path: Path) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "guia.md").write_text(
+        "python -m infrastructure.cli.retencion\n`src.infrastructure.cli.borrado`\n",
+        encoding="utf-8",
+    )
+    errors = verify_modulos_nombrados_existen(tmp_path)
+    assert len(errors) == 2
+    assert "guia.md:1" in errors[0]
+    assert "guia.md:2" in errors[1]
