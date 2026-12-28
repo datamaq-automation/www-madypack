@@ -9,14 +9,14 @@ import { crearVerificacion } from "../../../static/js/asistente/verificacion.js"
 const vuelta = () => new Promise((r) => setTimeout(r, 0));
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function preparar(t, { turnstile } = {}) {
+function preparar(t, { turnstile, ...topes } = {}) {
   globalThis.MP_FORMULARIO = { turnstileSitekey: "1x00000000000000000000AA" };
   globalThis.turnstile = turnstile;
   t.after(() => { delete globalThis.MP_FORMULARIO; delete globalThis.turnstile; });
   const scripts = [];
   const doc = { createElement: () => ({}), head: { appendChild: (s) => scripts.push(s) } };
   const caja = { hidden: true };
-  return { scripts, caja, pedirToken: crearVerificacion({ doc, caja, esperaMs: 40, cadaMs: 5 }) };
+  return { scripts, caja, pedirToken: crearVerificacion({ doc, caja, esperaMs: 40, cadaMs: 5, ...topes }) };
 }
 
 /* Widget de prueba: entrega un token distinto en cada pedido, salvo que `falla` diga lo contrario. */
@@ -82,6 +82,28 @@ test("el tope no corta a quien está resolviendo un desafío; si el desafío ven
   w.opciones["before-interactive-callback"]();
   w.opciones["timeout-callback"]();
   await assert.rejects(vencido);
+});
+
+/* Repite `avisos` cada 10 ms, menos que el tope de 40. Dice si el pedido terminó antes de 200 ms. */
+async function cortaRepitiendo(t, topes, ...avisos) {
+  const w = widget({ mudo: true });
+  const { pedirToken } = preparar(t, { turnstile: w, ...topes });
+  const pedido = pedirToken().then(() => "token", () => "cortó");
+  await pausa(0);
+  const repetir = setInterval(() => avisos.forEach((a) => w.opciones[a]()), 10);
+  const fin = await Promise.race([pedido, pausa(200).then(() => "sigue esperando")]);
+  clearInterval(repetir);
+  w.opciones.callback("fin");
+  return fin;
+}
+
+test("los errores repetidos no reinician el tope", async (t) => {
+  assert.equal(await cortaRepitiendo(t, {}, "error-callback"), "cortó");
+});
+
+test("desafíos y errores que se alternan cortan en el límite total", async (t) => {
+  const avisos = ["error-callback", "before-interactive-callback"];
+  assert.equal(await cortaRepitiendo(t, { totalMs: 100 }, ...avisos), "cortó");
 });
 
 test("un error del widget que se recupera solo no se informa", async (t) => {
