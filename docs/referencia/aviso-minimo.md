@@ -15,7 +15,8 @@ base de datos y no manda datos de visitantes ni IP. Código: `src/*/avisos/` y `
 | Servicios y portadas | GET a los tres servicios locales, a las dos portadas y al chat | dos corridas seguidas sin un 200 |
 
 Un estado que falta, no se puede leer o tiene otro formato **es una falla**. El acceso SSH usa el criterio del chequeo
-existente: un ingreso normal no se avisa.
+existente: un ingreso normal no se avisa. Con una alerta abierta, avisa de nuevo si aparece otra o entra otro ingreso
+desconocido; no avisa si una vence.
 
 ## Cuándo manda
 

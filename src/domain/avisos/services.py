@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime, timedelta
@@ -28,6 +29,11 @@ _FUTURO: Final = timedelta(minutes=5)
 _DIAS_CERTIFICADO: Final = 14
 _DIAS_MANUAL: Final = 30
 _DIAS_URGENTE: Final = 7
+
+_CATEGORIAS_CONOCIDAS: Final = frozenset(
+    {"dueno", "dueno_automatico", "dueno_ip_nueva", "donweb", "donweb_v6"}
+)
+_ULTIMO: Final = "ultimo"
 
 SIN_DATO: Final = "no se sabe cómo está, falta el dato o no se puede leer"
 FORMATO: Final = "no se sabe cómo está, el dato no se entiende"
@@ -162,14 +168,42 @@ def revisar_ssh(datos: Mapping[str, Any] | None, ahora: datetime) -> str | None:
     return FORMATO if None in ingresos else None
 
 
+def _ultimo_desconocido(datos: Mapping[str, Any]) -> float | None:
+    """Una categoría que no se conoce cuenta como ingreso desconocido."""
+    ventana = datos.get("ingresos_ventana")
+    ingresos = [i for i in ventana if isinstance(i, Mapping)] if isinstance(ventana, list) else []
+    raros = [_momento(i) for i in ingresos if i.get("categoria") not in _CATEGORIAS_CONOCIDAS]
+    return max((momento for momento in raros if momento is not None), default=None)
+
+
 def clave_de_alertas(datos: Mapping[str, Any] | None) -> str:
-    """Resumen de las alertas: si una se va y aparece otra, la cantidad no cambia y la clave sí.
-    No depende del orden. Ante la duda avisa de más: no se descarta ningún campo."""
+    """Qué alertas hay, para notar una nueva: resumen de cada texto, sin el contador inicial, con
+    su cantidad, y momento del último ingreso desconocido. Sin ese momento, un ingreso que vence y
+    otro que entra entre dos chequeos dejarían la misma cantidad."""
     alertas = datos.get("alertas") if datos is not None else None
-    if not isinstance(alertas, list) or not alertas:
+    if datos is None or not isinstance(alertas, list) or not alertas:
         return ""
-    textos = sorted(json.dumps(alerta, sort_keys=True) for alerta in alertas)
-    return hashlib.sha256("\n".join(textos).encode()).hexdigest()
+    clave: dict[str, float] = {}
+    for alerta in alertas:
+        texto = alerta if isinstance(alerta, str) else json.dumps(alerta, sort_keys=True)
+        numero = re.match(r"\d{1,9}(?= )", texto)
+        resumen = hashlib.sha256(texto[numero.end() if numero else 0 :].encode()).hexdigest()
+        clave[resumen] = clave.get(resumen, 0) + (int(numero.group()) if numero else 1)
+    if (ultimo := _ultimo_desconocido(datos)) is not None:
+        clave[_ULTIMO] = ultimo
+    return json.dumps(clave, sort_keys=True)
+
+
+def _hay_alerta_nueva(antes: str, ahora: str) -> bool:
+    """Una alerta que no estaba, más ingresos que antes u otro ingreso. Que venzan no es novedad."""
+    try:
+        viejas, actuales = json.loads(antes), json.loads(ahora)
+        ultimo = actuales.pop(_ULTIMO, None)
+        if ultimo is not None and ultimo != viejas.get(_ULTIMO):
+            return True
+        return any(cantidad > viejas.get(k, 0) for k, cantidad in actuales.items())
+    except (ValueError, AttributeError, TypeError):
+        return True
 
 
 def _revisar_certificado(datos: object) -> str | None:
@@ -211,6 +245,12 @@ def _reciente(enviado: datetime | None, ahora: datetime) -> bool:
     return enviado is not None and timedelta(0) <= ahora - enviado < RECORDATORIO
 
 
+def _es_la_misma(anterior: Marca, detalle: str, clave: str) -> bool:
+    if anterior.avisado and anterior.clave and clave:
+        return not _hay_alerta_nueva(anterior.clave, clave)
+    return (anterior.avisado, anterior.clave) == (detalle, clave)
+
+
 def decidir(
     chequeo: Chequeo,
     detalle: str | None,
@@ -225,9 +265,9 @@ def decidir(
         return texto, None
     seguidas = anterior.seguidas + 1
     nueva = Marca(seguidas, detalle, ahora, clave)
-    if (anterior.avisado, anterior.clave) == (detalle, clave):
+    if _es_la_misma(anterior, detalle, clave):
         if _reciente(anterior.enviado, ahora):
-            return None, replace(anterior, seguidas=seguidas)
+            return None, replace(nueva, enviado=anterior.enviado)
         return linea_de_falla(chequeo, f"sigue igual, {detalle}"), nueva
     if not anterior.avisado and chequeo.tipo is Tipo.SITIO and seguidas < FALLAS_DE_SITIO:
         return None, Marca(seguidas)
