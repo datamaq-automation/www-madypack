@@ -9,7 +9,10 @@ el nombre del dominio de un certificado. Lo que falta, es viejo o no se entiende
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any, Final
 
@@ -93,7 +96,19 @@ def revisar_ssh(datos: Mapping[str, Any] | None, ahora: datetime) -> str | None:
     estado, alertas = datos.get("estado"), datos.get("alertas")
     if estado not in ("ok", "aviso", "alerta") or not isinstance(alertas, list):
         return FORMATO
-    return f"el chequeo marca alertas ({len(alertas)})" if estado == "alerta" else None
+    if estado == "alerta" or alertas:
+        return f"el chequeo marca alertas ({len(alertas)})"
+    return None
+
+
+def clave_de_alertas(datos: Mapping[str, Any] | None) -> str:
+    """Resumen de las alertas: si una se va y aparece otra, la cantidad no cambia y la clave sí.
+    No depende del orden. Ante la duda avisa de más: no se descarta ningún campo."""
+    alertas = datos.get("alertas") if datos is not None else None
+    if not isinstance(alertas, list) or not alertas:
+        return ""
+    textos = sorted(json.dumps(alerta, sort_keys=True) for alerta in alertas)
+    return hashlib.sha256("\n".join(textos).encode()).hexdigest()
 
 
 def _revisar_certificado(datos: object) -> str | None:
@@ -126,8 +141,17 @@ def linea_de_falla(chequeo: Chequeo, detalle: str) -> str:
     return f"🔴 {chequeo.nombre}: {detalle}.\nQué hacer: {_QUE_HACER[chequeo.tipo]}"
 
 
+def _reciente(enviado: datetime | None, ahora: datetime) -> bool:
+    """Una fecha futura (reloj adelantado alguna vez) cuenta como no enviada: si no, callaría."""
+    return enviado is not None and timedelta(0) <= ahora - enviado < RECORDATORIO
+
+
 def decidir(
-    chequeo: Chequeo, detalle: str | None, marca: Marca | None, ahora: datetime
+    chequeo: Chequeo,
+    detalle: str | None,
+    marca: Marca | None,
+    ahora: datetime,
+    clave: str = "",
 ) -> tuple[str | None, Marca | None]:
     """Texto a enviar (o None) y marca nueva (None si está bien)."""
     anterior = marca or Marca(0)
@@ -135,10 +159,11 @@ def decidir(
         texto = f"✅ {chequeo.nombre}: ya no marca fallas." if anterior.avisado else None
         return texto, None
     seguidas = anterior.seguidas + 1
-    if anterior.avisado == detalle:
-        if anterior.enviado is not None and ahora - anterior.enviado < RECORDATORIO:
-            return None, Marca(seguidas, detalle, anterior.enviado)
-        return linea_de_falla(chequeo, f"sigue igual, {detalle}"), Marca(seguidas, detalle, ahora)
+    nueva = Marca(seguidas, detalle, ahora, clave)
+    if (anterior.avisado, anterior.clave) == (detalle, clave):
+        if _reciente(anterior.enviado, ahora):
+            return None, replace(anterior, seguidas=seguidas)
+        return linea_de_falla(chequeo, f"sigue igual, {detalle}"), nueva
     if not anterior.avisado and chequeo.tipo is Tipo.SITIO and seguidas < FALLAS_DE_SITIO:
         return None, Marca(seguidas)
-    return linea_de_falla(chequeo, detalle), Marca(seguidas, detalle, ahora)
+    return linea_de_falla(chequeo, detalle), nueva
