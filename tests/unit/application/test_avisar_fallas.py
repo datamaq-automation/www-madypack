@@ -69,9 +69,9 @@ def test_si_telegram_falla_no_marca_ni_late_y_despues_lo_repite() -> None:
     mundo = Mundo(telegram=False)
     with pytest.raises(ErrorDeAviso):
         _caso(mundo).execute(AHORA)
-    assert (mundo.pasos, mundo.marcas) == ([], {})
+    assert (mundo.pasos, mundo.marcas) == (["marcas"], {"sitio": Marca(1)})
     mundo.telegram = True
-    assert len(_caso(mundo).execute(AHORA)) == 4
+    assert len(_caso(mundo).execute(AHORA)) == 5
 
 
 def test_simular_muestra_todo_y_no_toca_nada() -> None:
@@ -80,3 +80,49 @@ def test_simular_muestra_todo_y_no_toca_nada() -> None:
     assert len(textos) == len(CHEQUEOS)
     assert [t for t in textos if t.startswith("✅")] == ["✅ copias: bien"]
     assert (mundo.pasos, mundo.marcas) == ([], {})
+
+
+def test_muchas_fallas_van_en_varios_mensajes_y_se_marca_solo_lo_enviado() -> None:
+    mundo = Mundo()
+    muchos = [Chequeo(f"chequeo {n} " + "x" * 150, Tipo.SSH, "origen") for n in range(40)]
+    caso = AvisarFallasUseCase(muchos, mundo, mundo, mundo, mundo, mundo)
+    enviar, mensajes = mundo.enviar, mundo.pasos
+
+    def corta_en_el_segundo(texto: str) -> None:
+        mundo.telegram = not mensajes
+        enviar(texto)
+
+    mundo.enviar = corta_en_el_segundo  # type: ignore[method-assign]
+    with pytest.raises(ErrorDeAviso):
+        caso.execute(AHORA)
+    primeros = [c.nombre for c in muchos if c.nombre in mensajes[0]]
+    assert 0 < len(primeros) < 40 and sorted(mundo.marcas) == sorted(primeros)
+    mundo.enviar, mundo.telegram = enviar, True  # type: ignore[method-assign]
+    mensajes.clear()
+    assert len(caso.execute(AHORA)) == 40 - len(primeros)
+    assert len(mundo.marcas) == 40 and all(len(m) < 4096 for m in mensajes)
+
+
+def test_un_texto_enorme_llega_entero_en_varios_mensajes() -> None:
+    mundo = Mundo()
+    enorme = Chequeo("x" * 9000, Tipo.SSH, "origen")
+    AvisarFallasUseCase([enorme], mundo, mundo, mundo, mundo, mundo).execute(AHORA)
+    mensajes = mundo.pasos[:-2]
+    assert sum(m.count("x") for m in mensajes) == 9000 and "Qué hacer" in mensajes[-1]
+    assert all(len(m) < 4096 for m in mensajes) and list(mundo.marcas) == [enorme.nombre]
+
+
+def test_un_dato_raro_es_falla_de_ese_chequeo_y_no_corta_los_demas() -> None:
+    class Raro(Mundo):
+        def leer_json(self, ruta: str) -> Mapping[str, Any] | None:
+            raise RecursionError
+
+    mundo = Raro()
+    assert len(_caso(mundo).execute(AHORA)) == 4
+    assert mundo.pasos[-1] == "latido"
+
+
+def test_no_admite_dos_chequeos_con_el_mismo_nombre() -> None:
+    mundo = Mundo()
+    with pytest.raises(ValueError, match="mismo nombre"):
+        AvisarFallasUseCase([CHEQUEOS[0]] * 2, mundo, mundo, mundo, mundo, mundo)
