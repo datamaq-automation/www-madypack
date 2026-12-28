@@ -331,9 +331,10 @@ a.mp-contact-row:hover span { text-decoration: underline; }
   .mp-wholesale { padding: 32px 20px; }
   .mp-catalog .mp-container { gap: 24px; }
   .mp-catalog__head .mp-lead { font-size: 14px; line-height: 20px; }
-  .mp-catalog__grid { grid-template-columns: 1fr; gap: 16px; }
+  .mp-catalog__grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .mp-catalog__grid > li:last-child { grid-column: auto; }
-  .mp-card__media { width: 160px; }
+  .mp-card__media { flex-shrink: 1; width: 160px; }   /* cede lugar para que el texto entre en 320 y 360px */
+  .mp-card__body { min-width: min-content; }
 
   .mp-why { padding: 32px 20px; }
   .mp-why__grid { row-gap: 24px; }
