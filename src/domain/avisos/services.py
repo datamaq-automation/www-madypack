@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime, timedelta
@@ -31,6 +32,11 @@ _DIAS_URGENTE: Final = 7
 SIN_DATO: Final = "no se sabe cómo está, falta el dato o no se puede leer"
 FORMATO: Final = "no se sabe cómo está, el dato no se entiende"
 VIEJO: Final = "no se sabe cómo está, el chequeo dejó de actualizarse"
+
+LLAVE: Final = (
+    "🔑 Entraron al servidor con tu llave desde una conexión nueva.\n"
+    "Qué hacer: si no fuiste vos ni tus respaldos, avisá ya a DevOps."
+)
 
 _RESPALDO: Final = "pedile a DevOps que revise la tarea de respaldo hoy. No borres copias viejas."
 _QUE_HACER: Final = {
@@ -85,6 +91,60 @@ def revisar_respaldo_r2(datos: Mapping[str, Any] | None, ahora: datetime) -> str
     return detalles.get(str(datos.get("estado")), FORMATO)
 
 
+def _momento(ingreso: Mapping[str, Any]) -> float | None:
+    """El `ts` solo se compara con otros `ts` del mismo archivo: sin zona horaria también sirve."""
+    ts = ingreso.get("ts")
+    try:
+        if isinstance(ts, str):
+            return datetime.fromisoformat(ts).timestamp()
+        momento = float(ts) if isinstance(ts, (int, float)) and not isinstance(ts, bool) else None
+    except (ValueError, OverflowError):
+        return None
+    return momento if momento is not None and math.isfinite(momento) else None
+
+
+def _con_llave_del_dueno(datos: Mapping[str, Any], clave: str) -> list[tuple[str, float]] | None:
+    """(IP, momento) de los ingresos del dueño desde una conexión nueva; None si no se entiende."""
+    lista = datos.get(clave, [])
+    if not isinstance(lista, list):
+        return None
+    ingresos = []
+    for ingreso in lista:
+        if not isinstance(ingreso, Mapping):
+            return None
+        if ingreso.get("categoria") != "dueno_ip_nueva":
+            continue
+        ip, momento = ingreso.get("ip"), _momento(ingreso)
+        if not isinstance(ip, str) or not ip or momento is None:
+            return None
+        ingresos.append((ip, momento))
+    return ingresos
+
+
+def _ultimo_ingreso_nuevo(datos: Mapping[str, Any]) -> float | None:
+    """Momento del último ingreso de la ventana cuya IP no aparece en uno anterior."""
+    ventana = _con_llave_del_dueno(datos, "ingresos_ventana")
+    semana = _con_llave_del_dueno(datos, "ingresos_7d")
+    if ventana is None or semana is None:
+        return None
+    primeros: dict[str, float] = {}
+    for ip, momento in ventana + semana:
+        primeros[ip] = min(momento, primeros.get(ip, momento))
+    return max((momento for ip, momento in ventana if momento == primeros[ip]), default=None)
+
+
+def avisar_llave(
+    datos: Mapping[str, Any] | None, marca: Marca | None
+) -> tuple[str | None, Marca | None]:
+    """Aviso suelto, una vez por ingreso: no es una falla y no se «normaliza». La marca guarda solo
+    el momento del último ingreso avisado, nunca la IP. Se compara por igualdad: así un reloj
+    adelantado no calla los ingresos siguientes. Lo que no se entiende lo avisa `revisar_ssh`."""
+    ultimo = _ultimo_ingreso_nuevo(datos or {})
+    if ultimo is None or (marca is not None and marca.avisado == repr(ultimo)):
+        return None, marca
+    return LLAVE, Marca(0, repr(ultimo))
+
+
 def revisar_ssh(datos: Mapping[str, Any] | None, ahora: datetime) -> str | None:
     """Avisa solo si el chequeo existente dice `alerta`: un ingreso normal no se avisa. Del origen
     sale la cantidad de alertas y nada más: trae IP, usuarios y huellas."""
@@ -98,7 +158,8 @@ def revisar_ssh(datos: Mapping[str, Any] | None, ahora: datetime) -> str | None:
         return FORMATO
     if estado == "alerta" or alertas:
         return f"el chequeo marca alertas ({len(alertas)})"
-    return None
+    ingresos = [_con_llave_del_dueno(datos, c) for c in ("ingresos_ventana", "ingresos_7d")]
+    return FORMATO if None in ingresos else None
 
 
 def clave_de_alertas(datos: Mapping[str, Any] | None) -> str:

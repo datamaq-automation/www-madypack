@@ -25,6 +25,13 @@ y la corrida siguiente lo repite. Lo ya avisado queda en `/var/lib/madypack-avis
 Al terminar hace un GET a healthchecks.io. Si el aviso deja de correr o no puede enviar, falta ese latido y avisa
 healthchecks.io. Configurarlo con período de 15 minutos y gracia de 30.
 
+## Ingreso con la llave del dueño
+
+Si en `ingresos_ventana` hay un ingreso con `categoria` `dueno_ip_nueva` y esa conexión no aparece antes en
+`ingresos_7d`, manda un mensaje suelto, una sola vez. No es una falla: no se recuerda ni avisa que se normalizó.
+En `marcas.json` guarda solo el momento del ingreso, sin la IP. Con la versión 2 del chequeo, que no tiene esa
+categoría, no hace nada.
+
 ## Modos
 
 - `--simular`: muestra cómo está cada chequeo. No envía, no guarda y no pide secretos.
@@ -52,8 +59,13 @@ Rollback: `systemctl disable --now madypack-aviso.timer` y pausar el monitor de 
 
 ## Sin verificar en el servidor
 
+- La forma de cada ingreso del chequeo SSH v3 (`ts`, `ip`, `categoria`): sale de lo que informó DevOps. Si no coincide,
+  avisa «el dato no se entiende». Correr `--simular` como `mady-hub` antes de activar el timer. Solo lo comprueba si en
+  `ingresos_7d` ya hay algún ingreso `dueno_ip_nueva`; si no hay ninguno, queda sin comprobar.
 - Qué variables tiene `telegram.env`: es de root y nadie lo abrió. El aviso usa dos; la unidad quita las `MYSQL_*` que
   nombra la documentación del parte diario, por si están.
 - El formato de `cert-origen/estado.json` (sale de la documentación de `parte-diario`) y el de `fin` en el estado de R2:
   tiene que traer zona horaria. Si no coinciden, avisa «el dato no se entiende».
+- Límite conocido: si un dominio desaparece del estado de certificados, no se nota. Falta la lista esperada, que depende
+  del formato real.
 - Que las dos portadas públicas den 200 desde el propio servidor.

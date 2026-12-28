@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from src.application.avisos.use_cases.avisar_fallas import AvisarFallasUseCase
 from src.domain.avisos.exceptions import ErrorDeAviso
+from src.domain.avisos.services import LLAVE
 from src.domain.avisos.value_objects import Chequeo, Marca, Tipo
 
 AHORA = datetime(2026, 12, 28, 12, 0, tzinfo=UTC)
@@ -24,9 +25,10 @@ class Mundo:
         self.telegram = telegram
         self.pasos: list[str] = []
         self.marcas: dict[str, Marca] = {}
+        self.json: Mapping[str, Any] | None = None
 
     def leer_json(self, ruta: str) -> Mapping[str, Any] | None:
-        return None
+        return self.json
 
     def ultima_copia(self, patron: str) -> datetime | None:
         return AHORA
@@ -126,3 +128,17 @@ def test_no_admite_dos_chequeos_con_el_mismo_nombre() -> None:
     mundo = Mundo()
     with pytest.raises(ValueError, match="mismo nombre"):
         AvisarFallasUseCase([CHEQUEOS[0]] * 2, mundo, mundo, mundo, mundo, mundo)
+
+
+def test_la_llave_del_dueno_se_avisa_una_vez_y_no_se_normaliza() -> None:
+    mundo = Mundo()
+    ingreso = {"ts": 100, "ip": "192.0.2.10", "categoria": "dueno_ip_nueva"}
+    estado = {"generado": AHORA.isoformat(), "estado": "aviso", "alertas": []}
+    mundo.json = {**estado, "ingresos_ventana": [ingreso], "ingresos_7d": [ingreso]}
+    caso = AvisarFallasUseCase([CHEQUEOS[3]], mundo, mundo, mundo, mundo, mundo)
+    assert CHEQUEOS[3].tipo is Tipo.SSH
+    assert caso.simular(AHORA)[1:] == [LLAVE]
+    assert caso.execute(AHORA) == [LLAVE]
+    assert caso.execute(AHORA) == []
+    mundo.json = {**estado, "ingresos_ventana": [], "ingresos_7d": [ingreso]}
+    assert caso.execute(AHORA) == []
