@@ -1,0 +1,11 @@
+# BORRADOR para DevOps (no instalado). Dispara madypack-aviso.service cada 15 minutos.
+[Unit]
+Description=MadyPack: aviso de fallas cada 15 min
+
+[Timer]
+# Corrido de :00/:15/:30/:45, donde corren los respaldos: no lee un estado a medio escribir.
+OnCalendar=*:07/15
+Unit=madypack-aviso.service
+
+[Install]
+WantedBy=timers.target

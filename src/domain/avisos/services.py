@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+import math
+import re
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any, Final
@@ -28,8 +30,14 @@ _DIAS_CERTIFICADO: Final = 14
 _DIAS_MANUAL: Final = 30
 _DIAS_URGENTE: Final = 7
 
+_CATEGORIAS_CONOCIDAS: Final = frozenset(
+    {"dueno", "dueno_automatico", "dueno_ip_nueva", "donweb", "donweb_v6"}
+)
+_ULTIMO: Final = "ultimo"
+
 SIN_DATO: Final = "no se sabe cómo está, falta el dato o no se puede leer"
 FORMATO: Final = "no se sabe cómo está, el dato no se entiende"
+ALERTAS: Final = "el chequeo marca alertas"
 VIEJO: Final = "no se sabe cómo está, el chequeo dejó de actualizarse"
 
 _RESPALDO: Final = "pedile a DevOps que revise la tarea de respaldo hoy. No borres copias viejas."
@@ -85,6 +93,72 @@ def revisar_respaldo_r2(datos: Mapping[str, Any] | None, ahora: datetime) -> str
     return detalles.get(str(datos.get("estado")), FORMATO)
 
 
+def texto_llave(cantidad: int) -> str:
+    conexiones = "una conexión nueva" if cantidad == 1 else f"{cantidad} conexiones nuevas"
+    return (
+        f"🔑 Entraron al servidor con tu llave desde {conexiones}.\n"
+        "Qué hacer: si alguna no fuiste vos ni tus respaldos, avisá ya a DevOps."
+    )
+
+
+def _momento(ingreso: Mapping[str, Any]) -> float | None:
+    """El `ts` solo se compara con otros `ts` del mismo archivo: sin zona horaria también sirve."""
+    ts = ingreso.get("ts")
+    try:
+        if isinstance(ts, str):
+            return datetime.fromisoformat(ts).timestamp()
+        momento = float(ts) if isinstance(ts, (int, float)) and not isinstance(ts, bool) else None
+    except (ValueError, OverflowError):
+        return None
+    return momento if momento is not None and math.isfinite(momento) else None
+
+
+def _con_llave_del_dueno(datos: Mapping[str, Any], clave: str) -> list[tuple[str, float]] | None:
+    """(IP, momento) de los ingresos del dueño desde una conexión nueva; None si no se entiende."""
+    lista = datos.get(clave, [])
+    if not isinstance(lista, list):
+        return None
+    ingresos = []
+    for ingreso in lista:
+        if not isinstance(ingreso, Mapping):
+            return None
+        if ingreso.get("categoria") != "dueno_ip_nueva":
+            continue
+        ip, momento = ingreso.get("ip"), _momento(ingreso)
+        if not isinstance(ip, str) or not ip or momento is None:
+            return None
+        ingresos.append((ip, momento))
+    return ingresos
+
+
+def _vistos(marca: Marca | None) -> set[float]:
+    try:
+        return {float(momento) for momento in json.loads(marca.clave)} if marca else set()
+    except (ValueError, TypeError):
+        return set()
+
+
+def avisar_llave(
+    datos: Mapping[str, Any] | None, marca: Marca | None
+) -> tuple[str | None, Marca | None]:
+    """Aviso suelto por conexión nueva: no es una falla y no se «normaliza». Mira los 7 días
+    y no solo la ventana de 90 minutos: así una caída del aviso no pierde el ingreso. La marca
+    guarda los momentos ya vistos, nunca la IP. Lo que no se entiende lo avisa `revisar_ssh`."""
+    ventana = _con_llave_del_dueno(datos or {}, "ingresos_ventana")
+    semana = _con_llave_del_dueno(datos or {}, "ingresos_7d")
+    if datos is None or ventana is None or semana is None:
+        return None, marca
+    primeros: dict[str, float] = {}
+    for ip, momento in ventana + semana:
+        primeros[ip] = min(momento, primeros.get(ip, momento))
+    vistos = _vistos(marca)
+    nuevas = sum(momento not in vistos for momento in primeros.values())
+    momentos = sorted({momento for _, momento in ventana + semana})
+    return (texto_llave(nuevas) if nuevas else None), (
+        Marca(0, "llave", clave=json.dumps(momentos)) if momentos else None
+    )
+
+
 def revisar_ssh(datos: Mapping[str, Any] | None, ahora: datetime) -> str | None:
     """Avisa solo si el chequeo existente dice `alerta`: un ingreso normal no se avisa. Del origen
     sale la cantidad de alertas y nada más: trae IP, usuarios y huellas."""
@@ -97,18 +171,48 @@ def revisar_ssh(datos: Mapping[str, Any] | None, ahora: datetime) -> str | None:
     if estado not in ("ok", "aviso", "alerta") or not isinstance(alertas, list):
         return FORMATO
     if estado == "alerta" or alertas:
-        return f"el chequeo marca alertas ({len(alertas)})"
-    return None
+        return f"{ALERTAS} ({len(alertas)})"
+    ingresos = [_con_llave_del_dueno(datos, c) for c in ("ingresos_ventana", "ingresos_7d")]
+    return FORMATO if None in ingresos else None
 
 
-def clave_de_alertas(datos: Mapping[str, Any] | None) -> str:
-    """Resumen de las alertas: si una se va y aparece otra, la cantidad no cambia y la clave sí.
-    No depende del orden. Ante la duda avisa de más: no se descarta ningún campo."""
-    alertas = datos.get("alertas") if datos is not None else None
-    if not isinstance(alertas, list) or not alertas:
+def _ultimo_desconocido(datos: Mapping[str, Any]) -> float | None:
+    """Una categoría que no se conoce cuenta como ingreso desconocido."""
+    ventana = datos.get("ingresos_ventana")
+    ingresos = [i for i in ventana if isinstance(i, Mapping)] if isinstance(ventana, list) else []
+    raros = [_momento(i) for i in ingresos if i.get("categoria") not in _CATEGORIAS_CONOCIDAS]
+    return max((momento for momento in raros if momento is not None), default=None)
+
+
+def clave_de_alertas(datos: Mapping[str, Any] | None, detalle: str | None) -> str:
+    """Qué alertas hay, para notar una nueva: resumen de cada texto, sin el contador inicial, con
+    su cantidad, y momento del último ingreso desconocido. Sin ese momento, un ingreso que vence y
+    otro que entra entre dos chequeos dejarían la misma cantidad.
+
+    Vacía si la falla es otra (chequeo viejo o ilegible): si no, taparía que dejó de funcionar."""
+    if datos is None or detalle is None or not detalle.startswith(ALERTAS):
         return ""
-    textos = sorted(json.dumps(alerta, sort_keys=True) for alerta in alertas)
-    return hashlib.sha256("\n".join(textos).encode()).hexdigest()
+    clave: dict[str, float] = {}
+    for alerta in datos["alertas"]:  # `revisar_ssh` ya comprobó que es una lista
+        texto = alerta if isinstance(alerta, str) else json.dumps(alerta, sort_keys=True)
+        numero = re.match(r"\d{1,9}(?= )", texto)
+        resumen = hashlib.sha256(texto[numero.end() if numero else 0 :].encode()).hexdigest()
+        clave[resumen] = clave.get(resumen, 0) + (int(numero.group()) if numero else 1)
+    if (ultimo := _ultimo_desconocido(datos)) is not None:
+        clave[_ULTIMO] = ultimo
+    return json.dumps(clave, sort_keys=True)
+
+
+def _hay_alerta_nueva(antes: str, ahora: str) -> bool:
+    """Una alerta que no estaba, más ingresos que antes u otro ingreso. Que venzan no es novedad."""
+    try:
+        viejas, actuales = json.loads(antes), json.loads(ahora)
+        ultimo = actuales.pop(_ULTIMO, None)
+        if ultimo is not None and ultimo != viejas.get(_ULTIMO):
+            return True
+        return any(cantidad > viejas.get(k, 0) for k, cantidad in actuales.items())
+    except (ValueError, AttributeError, TypeError):
+        return True
 
 
 def _revisar_certificado(datos: object) -> str | None:
@@ -124,7 +228,10 @@ def _revisar_certificado(datos: object) -> str | None:
     return None
 
 
-def revisar_certificados(datos: Mapping[str, Any] | None, ahora: datetime) -> str | None:
+def revisar_certificados(
+    datos: Mapping[str, Any] | None, ahora: datetime, esperados: Sequence[str] = ()
+) -> str | None:
+    """Un dominio esperado que no figura en el estado es una falla."""
     if datos is None:
         return SIN_DATO
     vigencia = _vigencia(_fecha(datos.get("ultimo_chequeo")), ahora, CERTIFICADOS_MAXIMO)
@@ -133,7 +240,8 @@ def revisar_certificados(datos: Mapping[str, Any] | None, ahora: datetime) -> st
     dominios = datos.get("dominios")
     if not isinstance(dominios, Mapping) or not dominios:
         return FORMATO
-    fallas = [(nombre, _revisar_certificado(dominios[nombre])) for nombre in sorted(dominios)]
+    nombres = sorted({*dominios, *esperados})
+    fallas = [(nombre, _revisar_certificado(dominios.get(nombre))) for nombre in nombres]
     return "; ".join(f"{nombre}: {falla}" for nombre, falla in fallas if falla) or None
 
 
@@ -144,6 +252,12 @@ def linea_de_falla(chequeo: Chequeo, detalle: str) -> str:
 def _reciente(enviado: datetime | None, ahora: datetime) -> bool:
     """Una fecha futura (reloj adelantado alguna vez) cuenta como no enviada: si no, callaría."""
     return enviado is not None and timedelta(0) <= ahora - enviado < RECORDATORIO
+
+
+def _es_la_misma(anterior: Marca, detalle: str, clave: str) -> bool:
+    if anterior.avisado and anterior.clave and clave:
+        return not _hay_alerta_nueva(anterior.clave, clave)
+    return (anterior.avisado, anterior.clave) == (detalle, clave)
 
 
 def decidir(
@@ -160,9 +274,9 @@ def decidir(
         return texto, None
     seguidas = anterior.seguidas + 1
     nueva = Marca(seguidas, detalle, ahora, clave)
-    if (anterior.avisado, anterior.clave) == (detalle, clave):
+    if _es_la_misma(anterior, detalle, clave):
         if _reciente(anterior.enviado, ahora):
-            return None, replace(anterior, seguidas=seguidas)
+            return None, replace(nueva, enviado=anterior.enviado)
         return linea_de_falla(chequeo, f"sigue igual, {detalle}"), nueva
     if not anterior.avisado and chequeo.tipo is Tipo.SITIO and seguidas < FALLAS_DE_SITIO:
         return None, Marca(seguidas)
