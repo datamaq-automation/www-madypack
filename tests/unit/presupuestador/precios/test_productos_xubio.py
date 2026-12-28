@@ -34,28 +34,36 @@ def _cliente(cuerpo: Any) -> ProductosXubioGateway:
     )
 
 
+# Forma de ProductoVentaBean en el swagger oficial 1.1 de Xubio. Datos sintéticos.
 ARREGLO = [
     {
+        "productoid": 91001,
         "codigo": "120819M100SML",
         "nombre": "Bolsa sintética",
-        "tasaIva": {"porcentaje": 21},
-        "activo": True,
+        "unidadMedida": {"ID": 1, "codigo": "UN", "nombre": "Unidad"},
+        "categoria": 3,
+        "tasaIva": {"ID": 5, "codigo": "IVA21", "nombre": "IVA 21", "porcentaje": 21},
+        "activo": 1,
     },
-    {
-        "codigo": "DESC-120819",
-        "nombre": "Descartable sintético",
-        "unidadMedida": "UN",
-        "categoria": "Descartables",
-    },
+    {"codigo": "DESC-120819", "nombre": "Descartable sintético", "activo": 0},
 ]
 
 
-def test_lee_el_arreglo_y_marca_como_none_lo_que_no_trae() -> None:
-    productos = _cliente(ARREGLO).listar()
-    assert [p.codigo for p in productos] == ["120819M100SML", "DESC-120819"]
-    assert productos[0].unidad_medida is None and productos[0].categoria is None
-    assert productos[0].tasa_iva == "21" and productos[0].activo is True
-    assert productos[1].unidad_medida == "UN"
+def test_lee_la_forma_oficial() -> None:
+    producto = _cliente(ARREGLO).listar()[0]
+    assert producto.unidad_medida == "Unidad" and producto.categoria == "3"
+    assert producto.tasa_iva == "21" and producto.productoid == 91001
+    assert producto.activo is True
+
+
+def test_un_producto_inactivo_no_se_confunde_con_un_dato_que_falta() -> None:
+    assert _cliente(ARREGLO).listar()[1].activo is False
+
+
+def test_marca_como_none_lo_que_no_trae_o_no_reconoce() -> None:
+    producto = _cliente([{"codigo": "X", "activo": 7, "categoria": True}]).listar()[0]
+    assert producto.unidad_medida is None and producto.categoria is None
+    assert producto.activo is None and producto.productoid is None
 
 
 def test_acepta_un_objeto_unico_ademas_del_arreglo() -> None:
