@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/entities.py
 """Entidades del asistente: la conversación y el paso de diálogo que la produce."""
 
 from __future__ import annotations
@@ -7,7 +8,7 @@ from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from typing import Any, Final
 
-from domain.asistente.value_objects import (
+from src.domain.asistente.value_objects import (
     _NO,
     _PREGUNTAS_FRECUENTES,
     _SI,
@@ -20,7 +21,7 @@ from domain.asistente.value_objects import (
     TextoNormalizado,
     opciones,
 )
-from domain.catalogo.value_objects import Catalogo
+from src.domain.compartido.value_objects import Catalogo
 
 
 @dataclass(frozen=True, slots=True)

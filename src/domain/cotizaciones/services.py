@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/cotizaciones/services.py
 """Servicios de cotizaciones: reglas, cálculos y funciones del dominio."""
 
 from __future__ import annotations
@@ -9,60 +10,60 @@ from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
-from domain.catalogo.value_objects import (
+from src.domain.compartido.value_objects import (
     CANTIDAD_MAXIMA,
     Catalogo,
 )
-from domain.cotizaciones.entities import Atribucion
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import Atribucion
+from src.domain.cotizaciones.entities import (
     a_enviar as a_enviar,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     clave_de_limite as clave_de_limite,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     confirmar as confirmar,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     encolar as encolar,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     huella_del_cuerpo as huella_del_cuerpo,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     proximo_intento as proximo_intento,
 )
-from domain.cotizaciones.entities import (
+from src.domain.cotizaciones.entities import (
     registrar_fallo as registrar_fallo,
 )
-from domain.cotizaciones.events import (
+from src.domain.cotizaciones.events import (
     archivo_de_ruta as archivo_de_ruta,
 )
-from domain.cotizaciones.events import (
+from src.domain.cotizaciones.events import (
     construir_export as construir_export,
 )
-from domain.cotizaciones.events import (
+from src.domain.cotizaciones.events import (
     dia_de_ayer as dia_de_ayer,
 )
-from domain.cotizaciones.events import (
+from src.domain.cotizaciones.events import (
     dia_de_negocio as dia_de_negocio,
 )
-from domain.cotizaciones.events import (
+from src.domain.cotizaciones.events import (
     llms_txt as llms_txt,
 )
-from domain.cotizaciones.events import (
+from src.domain.cotizaciones.events import (
     robots_txt as robots_txt,
 )
-from domain.cotizaciones.events import (
+from src.domain.cotizaciones.events import (
     sitemap_xml as sitemap_xml,
 )
-from domain.cotizaciones.exceptions import (
+from src.domain.cotizaciones.exceptions import (
     ConflictoDeCuerpo as ConflictoDeCuerpo,
 )
-from domain.cotizaciones.exceptions import (
+from src.domain.cotizaciones.exceptions import (
     ErroresDeValidacion,
 )
-from domain.cotizaciones.value_objects import (
+from src.domain.cotizaciones.value_objects import (
     _BUSCADORES_REFERRER,
     _CONTROL,
     _EMAIL,

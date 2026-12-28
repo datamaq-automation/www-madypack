@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_run_env_privado.py
 """run.sh crea backend/.env con permisos 0600, aunque el umask sea el habitual (022)."""
 
 from __future__ import annotations

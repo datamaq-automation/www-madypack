@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# scripts/publicacion/verificar-reescritura.sh
 # Verifica el historial reescrito por reescribir.sh antes de subirlo (#514, opción D). Solo lee.
 #   1. gitleaks sobre todo NUEVO (git --redact, allowlist de .gitleaks.toml). Sin gitleaks falla, salvo --sin-gitleaks.
 #   2. Ningún literal de REGLAS/reemplazos.txt (las líneas regex: se saltean) en el historial de NUEVO.
@@ -36,7 +37,7 @@ trap 'rm -rf "$tmp"' EXIT
 if [ "$con_gitleaks" -eq 0 ]; then
   echo "AVISO: gitleaks no se corrió (--sin-gitleaks)"
 elif ! command -v gitleaks >/dev/null 2>&1; then
-  mal "falta gitleaks (instalación sin sudo: docs/publicacion-reescritura.md)"
+  mal "falta gitleaks (instalación sin sudo: docs/guias/publicacion-reescritura.md)"
 elif gitleaks git --redact --no-banner -c "$(dirname "$0")/../../.gitleaks.toml" "$nuevo" > "$tmp/gitleaks.txt" 2>&1; then
   ok "gitleaks sin hallazgos"
 else

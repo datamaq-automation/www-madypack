@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_desplegar_produccion.py
 """Compuertas de scripts/desplegar-produccion.sh (el disparador local de producción).
 
 Se arma un repo real con un remoto `origin`, una rama `main` con dos commits y una rama de trabajo
@@ -121,7 +122,8 @@ def entorno(tmp_path: Path) -> Entorno:
     (clon / "scripts" / "ci.sh").chmod(0o755)
     # empaquetar.sh exige los assets del sitio (static/ pasa a public/assets/).
     (clon / "static" / "css").mkdir(parents=True)
-    (clon / "static" / "css" / "estilos.css").write_text("body{}\n", encoding="utf-8")
+    (clon / "static" / "css" / "inicio.css").write_text("body{}\n", encoding="utf-8")
+    (clon / "static" / "css" / "componentes.css").write_text("body{}\n", encoding="utf-8")
     (clon / "static" / "js" / "asistente").mkdir(parents=True)
     (clon / "static" / "js" / "asistente" / "asistente.js").write_text(
         "export {};\n", encoding="utf-8"

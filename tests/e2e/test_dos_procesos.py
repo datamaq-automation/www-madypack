@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/e2e/test_dos_procesos.py
 """Punta a punta con uvicorn real: 2 workers, base SQLite temporal y un SMTP de prueba.
 
 Verifica, entre procesos: el límite de 6 por hora (la séptima da 429), la idempotencia (los
@@ -77,7 +78,7 @@ def entorno(tmp_path: Path) -> Iterator[dict[str, object]]:
         **os.environ,
         # Aislamiento: la app no lee backend/.env; con una ruta inexistente solo usa variables.
         "MADY_ARCHIVO_ENV": str(tmp_path / "no-existe.env"),
-        "PYTHONPATH": str(BACKEND / "src"),
+        "PYTHONPATH": str(BACKEND),
         "ENTORNO": "prod",
         "SECRETO_IP": SECRETO,
         "SERVIR_FRONTEND": "false",
@@ -103,7 +104,7 @@ def entorno(tmp_path: Path) -> Iterator[dict[str, object]]:
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "infrastructure.fastapi.app:crear_app_desde_entorno",
+                "src.infrastructure.fastapi.app:crear_app_desde_entorno",
                 "--factory",
                 "--host",
                 "127.0.0.1",

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/precios/events.py
 """Formato de intercambio de la lista de precios (versión 1) para xubio-api. Sin costos ni márgenes.
 
 Contrato: docs/FORMATO-INTERCAMBIO-LISTA.md de xubio-api. Reglas:
@@ -22,7 +23,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from domain.precios.exceptions import ListaInvalida
+from src.domain.precios.exceptions import ListaInvalida
 
 FORMATO = "lista-precio-intercambio"
 VERSION_ACTUAL = 2  # desde la transición (29/11/2026): v2 con SKU; v1 queda solo como historial

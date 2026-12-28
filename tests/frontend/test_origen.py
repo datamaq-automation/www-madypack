@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_origen.py
 """El formulario envía el origen de la visita (SPEC 08) como campos ocultos que arma el script.
 Sin consentimiento de por medio: el gclid se guarda siempre (decisión del dueño, 07/11), y la
 política de privacidad todavía no lo dice. No se guarda nada en el navegador."""

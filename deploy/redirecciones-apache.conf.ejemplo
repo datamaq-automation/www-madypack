@@ -1,7 +1,7 @@
 # EJEMPLO NO APLICADO. No activar en ningún servidor sin aprobación explícita.
 # Reglas de redirección de WordPress legacy a la web nueva para VirtualHost de Apache.
 #
-# Fuente de verdad: docs/redirecciones.md y backend/src/cotizaciones/domain/redirecciones.py
+# Fuente de verdad: docs/referencia/redirecciones.md y backend/src/cotizaciones/domain/redirecciones.py
 #
 # Requiere: mod_rewrite (RewriteEngine On)
 #
@@ -79,6 +79,6 @@
     RewriteRule ^/productos(/.*)?$ /#catalogo [R=301,NE,L]
 
     # Ícono de PWA legacy que producción ya redirige (alineado con el archivo de producción, sin
-    # entrada en el mapa del dominio: el ícono de 192 sigue pendiente de decisión en docs/redirecciones.md)
+    # entrada en el mapa del dominio: el ícono de 192 sigue pendiente de decisión en docs/referencia/redirecciones.md)
     RewriteRule ^/web-app-manifest-512x512\.png$ /icon-512.png [R=301,L]
 </IfModule>

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Catálogo del negocio desde `data/catalog.yaml`, validado con un esquema estricto al cargarse."""
+# src/adapters/catalogo/gateways/yaml_catalogo.py
+"""Catálogo del negocio desde `data/catalogo.yaml`, validado con un esquema estricto al cargarse."""
 
 from __future__ import annotations
 
@@ -9,10 +10,9 @@ from typing import Annotated, Any, Final, Self
 
 import yaml
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PositiveInt, model_validator
+from src.domain.compartido.value_objects import Catalogo, LimitesMaquina
 
-from domain.catalogo.value_objects import Catalogo, LimitesMaquina
-
-RUTA_POR_DEFECTO: Final = Path(__file__).resolve().parents[4] / "data" / "catalog.yaml"
+RUTA_POR_DEFECTO: Final = Path(__file__).resolve().parents[4] / "data" / "catalogo.yaml"
 
 
 def _sin_repetidos[T](valores: tuple[T, ...]) -> tuple[T, ...]:

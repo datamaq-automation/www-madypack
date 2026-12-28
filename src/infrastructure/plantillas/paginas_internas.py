@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Páginas internas del sitio, declaradas en `data/site/pages/<slug>.yaml`.
+# src/infrastructure/plantillas/paginas_internas.py
+"""Páginas internas del sitio, declaradas en `data/sitio/pages/<slug>.yaml`.
 
 Activar una página es agregar su YAML con `publicada: true`: no hace falta tocar código. Todos los
 YAML se validan aunque no estén publicados, así un error de forma aparece antes de publicar. Solo
@@ -17,13 +18,17 @@ from typing import Any
 
 import yaml
 from markupsafe import Markup
-
-from adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
-from domain.catalogo.value_objects import Catalogo
-from infrastructure.plantillas.sitio import RAIZ_CONTENIDO, RAIZ_PUBLIC, Pagina, _validar_tarjeta
+from src.adapters.catalogo.gateways.yaml_catalogo import YamlCatalogoGateway
+from src.domain.compartido.value_objects import Catalogo
+from src.infrastructure.plantillas.sitio import (
+    RAIZ_CONTENIDO,
+    RAIZ_PUBLIC,
+    Pagina,
+    _validar_tarjeta,
+)
 
 RAIZ_PAGINAS = RAIZ_CONTENIDO / "pages"
-PLANTILLA_INTERNA = "site/pages/internal.html.j2"
+PLANTILLA_INTERNA = "sitio/pages/internal.html.j2"
 _SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _CLAVES_PRESELECCION = ("papel", "manija", "logo")
 

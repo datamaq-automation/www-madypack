@@ -10,12 +10,12 @@ Type=simple
 User=madypack-staging
 Group=madypack-staging
 WorkingDirectory=/opt/apache/staging-madypack/current
-Environment=PYTHONPATH=/opt/apache/staging-madypack/current/src
+Environment=PYTHONPATH=/opt/apache/staging-madypack/current
 # Configuración y secretos: fuera del release y del repo (root:root 0600; systemd lo lee como root, el usuario del servicio no lo necesita).
 EnvironmentFile=/etc/madypack-staging/staging.env
 # Solo loopback: Apache reenvía /api/ (Cloudflare + remoteip + X-Forwarded-For, ver el vhost).
 # Dos workers: el límite por hora y la idempotencia viven en SQLite (atómicos entre procesos).
-ExecStart=/opt/apache/staging-madypack/venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8002 --workers 2
+ExecStart=/opt/apache/staging-madypack/venv/bin/python -m uvicorn src.main:app --host 127.0.0.1 --port 8002 --workers 2
 Restart=on-failure
 RestartSec=3
 # /var/lib/madypack-staging: la base SQLite. Es la única ruta escribible del servicio.

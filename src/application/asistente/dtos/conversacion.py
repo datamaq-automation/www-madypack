@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/asistente/dtos/conversacion.py
+"""DTOs de la capa de aplicación del asistente conversacional."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from src.domain.asistente.value_objects import Respuesta
+
+
+@dataclass(frozen=True, slots=True)
+class TurnoResponse:
+    id: str
+    respuesta: Respuesta
+    estado: str
+
+
+@dataclass(frozen=True, slots=True)
+class CotizacionExternaResponse:
+    ok: bool
+    codigo: int = 200
+    id: int | None = None
+    errores: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class RegistrarLeadResponse:
+    estado_http: int
+    turno: TurnoResponse | None = None
+    errores: tuple[str, ...] = ()
+    cotizacion_id: int | None = None
+    resumen_pedido: str = ""
+
+
+Turno = TurnoResponse
+ResultadoCotizacionExterna = CotizacionExternaResponse
+ResultadoLead = RegistrarLeadResponse

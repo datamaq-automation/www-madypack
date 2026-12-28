@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/contacto.py
 """Ruta HTTP para capturar datos de contacto desde MadyBot y registrar el lead."""
 
 from __future__ import annotations
@@ -9,10 +10,9 @@ from collections.abc import Callable, Mapping
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-
-from application.asistente.use_cases.conversar import Turno
-from application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
-from domain.asistente.ports import CanalChatwoot
+from src.application.asistente.use_cases.conversar import Turno
+from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
+from src.domain.asistente.ports import CanalChatwootGateway
 
 log = logging.getLogger("asistente.api")
 
@@ -32,7 +32,7 @@ class ContactoAsistente(BaseModel):
 
 
 def _espejar_contacto_chatwoot(
-    chatwoot: CanalChatwoot | None,
+    chatwoot: CanalChatwootGateway | None,
     textos: Mapping[str, str],
     sesion_id: str,
     datos: ContactoAsistente,
@@ -72,7 +72,7 @@ def registrar_ruta_contacto(
     extraer_ip: Callable[[Request], str],
     responder_json: Callable[[Turno, Mapping[str, str]], JSONResponse],
     textos: Mapping[str, str],
-    chatwoot: CanalChatwoot | None = None,
+    chatwoot: CanalChatwootGateway | None = None,
 ) -> None:
     @router.post("/conversaciones/{id_}/contacto")
     def contacto(id_: str, request: Request, datos: ContactoAsistente) -> JSONResponse:

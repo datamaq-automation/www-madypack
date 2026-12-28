@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_pagina_404.py
 """public/404.html: página de error propia, para el ErrorDocument (lo planifica DevOps)."""
 
 from __future__ import annotations
@@ -7,9 +8,9 @@ import re
 import shutil
 from pathlib import Path
 
-from domain.cotizaciones.value_objects import RUTAS_PUBLICAS
-from infrastructure.operacion.indexacion import generar
-from infrastructure.settings.config import RAIZ_REPO
+from src.domain.cotizaciones.value_objects import RUTAS_PUBLICAS
+from src.infrastructure.cli.indexacion import generar
+from src.infrastructure.settings.config import RAIZ_REPO
 
 PAGINA = RAIZ_REPO / "public" / "404.html"
 

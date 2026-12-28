@@ -1,0 +1,11 @@
+{% import "correos/_tokens.j2" as t -%}
+<!DOCTYPE html>
+<html lang="es">
+<body style="font-family:Arial,sans-serif;color:{{ t.color_text_primary }};">
+<p style="font-size:22px;font-weight:bold;color:{{ t.color_brand_primary }};">MADYPACK</p>
+<h1 style="font-size:22px;color:{{ t.color_brand_primary }};">¡Gracias por escribirnos, {{ nombre }}!</h1>
+<p style="font-size:15px;color:{{ t.color_text_secondary }};">Recibimos tu consulta. Para hablar con un asesor al instante, escribinos por WhatsApp:</p>
+<p style="margin:0 0 24px;"><a href="{{ whatsapp_url }}" style="display:inline-block;padding:12px 24px;background:{{ t.color_brand_accent }};color:{{ t.color_interactive_on_primary }};text-decoration:none;font-weight:bold;font-size:14px;border-radius:8px;">Consultar por WhatsApp</a></p>
+<p style="font-size:12px;color:{{ t.color_text_secondary }};">MadyPack · Cooperativa de trabajo<br>{{ direccion }}<br>{{ contacto }}<br><br>Recibiste este mail porque nos escribiste desde nuestra web. Si no fuiste vos, podés ignorarlo. Para pedir acceso, corrección o eliminación de tus datos, respondé este mail.</p>
+</body>
+</html>

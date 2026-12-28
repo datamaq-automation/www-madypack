@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/cotizaciones/gateways/precios/cliente_xubio_oficial.py
 """Cliente de la API oficial de Xubio 1.1 para la lista de precios (anticorrupción).
 
 Traduce el bean oficial `listaPrecioBean` a la forma normalizada que consume `PreciosXubioGateway`:
@@ -21,7 +22,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from adapters.cotizaciones.gateways.precios.precios_xubio import ErrorListaPrecios
+from src.adapters.cotizaciones.gateways.precios.precios_xubio import ErrorListaPrecios
 
 RUTA = "/API/1.1/listaPrecioBean/{id}"
 

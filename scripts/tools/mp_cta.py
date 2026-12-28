@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-INSTALAR = RAIZ / "deploy" / "instalar.sh"
+INSTALAR = RAIZ / "scripts" / "preparar-release.sh"
 MODOS = ("original", "filtro")
 
 

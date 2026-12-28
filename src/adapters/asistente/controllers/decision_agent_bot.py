@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/controllers/decision_agent_bot.py
 """Decisión del Agent Bot por evento: motivo, log por decisión y contadores (T8a/T8c).
 
 El log no lleva contenido de mensajes ni datos personales: solo metadatos del evento y el id de la
@@ -11,7 +12,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from adapters.asistente.controllers.metricas import ContadoresController
+from src.adapters.asistente.controllers.metricas import ContadoresController
 
 log = logging.getLogger("asistente.agent_bot")
 

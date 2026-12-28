@@ -3,7 +3,14 @@
 
 import { BASE_ASISTENTE } from './cliente.js';
 
-export function crearTransporte({ conversacion, estaOculto, alMensaje, alAudioHabilitado, alError = () => {} }) {
+export function crearTransporte({
+  conversacion,
+  estaOculto,
+  alMensaje,
+  alAudioHabilitado,
+  alVistaPreviaLogoHabilitada = () => {},
+  alError = () => {},
+}) {
   let cursorOperador = 0;
   let temporizador = null;
   let socket = null;
@@ -30,6 +37,7 @@ export function crearTransporte({ conversacion, estaOculto, alMensaje, alAudioHa
         const cfg = await cfgResp.json();
         chatwootActivo = Boolean(cfg.chatwoot_activo);
         if (cfg.audio_habilitado) alAudioHabilitado();
+        if (cfg.vista_previa_logo_habilitada) alVistaPreviaLogoHabilitada();
       } catch { /* fallback sin operador */ }
     }
     if (!chatwootActivo) return;

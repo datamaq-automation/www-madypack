@@ -25,6 +25,7 @@ corto_base="$(git rev-parse --short "$base")"
 # Líneas añadidas (sin el signo) de los archivos que coinciden con los patrones, entre base y cabeza.
 agregadas() { git diff "$base" "$cabeza" -- "$@" | grep -E '^\+[^+]' | sed 's/^+//' || true; }
 filtrar() { grep "$@" || true; }
+# shellcheck disable=SC2016
 codigo() { tr '`' "'" | awk '!visto[$0]++' | sed 's/^ *//; s/^/- `/; s/$/`/'; }
 bloque() { local t; t="$(cat)"; if [ -n "$t" ]; then printf '%s\n' "$t"; else echo "- (ninguno)"; fi; }
 
@@ -49,7 +50,7 @@ git diff --name-only "$base" "$cabeza" -- public | sed 's/^/- /' | bloque
 echo
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-programa="$(git show "$cabeza:deploy/instalar.sh" 2>/dev/null \
+programa="$(git show "$cabeza:scripts/preparar-release.sh" 2>/dev/null \
   | sed -n "/awk -v modo=\"\$cta_modo\" '/,/^  ' \"\\\$archivo\"/p" | sed '1d;$d')"
 if [ -n "$programa" ] && git cat-file -e "$cabeza:public/index.html" 2>/dev/null; then
   printf '%s\n' "$programa" > "$tmp/bloques.awk"

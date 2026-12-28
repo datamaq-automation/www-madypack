@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_asistente_js.py
 """Widget del asistente (frontend/assets/js/asistente/asistente.js), ejecutado con Node.
 
 Lógica pura con un `pedir` falso y el adaptador con un DOM falso mínimo. Sin Node, la prueba se

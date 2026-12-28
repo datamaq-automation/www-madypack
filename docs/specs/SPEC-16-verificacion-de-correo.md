@@ -70,7 +70,7 @@ cambian de significado**. `verificacion_estado` es independiente de ambos.
 ## 5. Qué ve ventas
 
 - Mail a MadyPack: asunto y cuerpo igual que hoy, con la línea «Correo no verificado».
-- CSV (§7 de `docs/contrato-api.md`): columnas nuevas `Correo verificado` (Sí/No) y
+- CSV (§7 de `docs/referencia/contrato-api.md`): columnas nuevas `Correo verificado` (Sí/No) y
   `Verificado el`. Se llenan al exportar, no en el mail.
 - Ventas no puede verificar a nadie desde el mail: no hay enlace de verificación allí.
 
@@ -85,12 +85,12 @@ cambian de significado**. `verificacion_estado` es independiente de ambos.
 
 ## 7. Tests
 
-Dominio (`tests/domain/test_verificacion.py`):
+Dominio (`tests/unit/domain/`):
 - el token tiene 256 bits (43 caracteres urlsafe) y dos generaciones no coinciden;
 - el hash es SHA-256 y el token en claro no aparece en la estructura guardada;
 - vencimiento: `ahora == vence_en` vigente; `ahora > vence_en` vencido.
 
-Aplicación (`tests/application/test_verificacion.py`, con fakes):
+Aplicación (`tests/unit/application/test_verificacion.py`, con fakes):
 - el registro guarda hash y vencimiento, nunca el token;
 - el mail a MadyPack contiene «Correo no verificado» y no contiene el token;
 - el mail de confirmación contiene el enlace con el token;
@@ -101,21 +101,21 @@ Aplicación (`tests/application/test_verificacion.py`, con fakes):
 - verificar con token vencido → no cambia;
 - token inexistente → no cambia.
 
-Persistencia (`tests/adapters/test_persistencia_verificacion.py`):
+Persistencia (`tests/integration/adapters/`):
 - la migración agrega columnas y deja `no_aplica` en las filas anteriores;
 - el `CHECK` rechaza estados fuera de la lista;
 - la verificación concurrente (dos conexiones) marca una sola vez.
 
-API (`tests/api/test_verificar.py`):
+API (`tests/integration/api/test_verificacion.py`):
 - `GET /verificar?t=<válido>` → 200 y la página de éxito;
 - vencido → página de vencido; usado → página de usado;
 - inexistente o malformado → 404 con la página genérica;
 - la respuesta no contiene el hash ni el token.
 
-Retención (`tests/infrastructure/test_retencion.py`):
+Retención (`tests/integration/infrastructure/test_retencion.py`):
 - una cotización no verificada se borra con la misma regla de retención que las demás.
 
-E2E (`tests/e2e/test_verificacion.py`): alta → mail a ventas sin token → confirmación con
+E2E (`tests/frontend/test_verificacion.py`): alta → mail a ventas sin token → confirmación con
 enlace → clic → `verificada` en el CSV.
 
 ## 8. Plan de PRs apilados (cada uno < 400 líneas entre código y tests)
@@ -128,7 +128,7 @@ PR apilado, se mueve el siguiente a `develop` (regla de CLAUDE.md).
 | 1 | Esquema y migración (columnas, `CHECK`, `no_aplica` en filas viejas), `domain/verificacion.py` (token, hash, vencimiento) y sus tests | ~250 |
 | 2 | Aplicación: registro guarda hash y vencimiento; mail a ventas con la marca; mail de confirmación con enlace; idempotencia; rotación en `reenviar_pendientes`; tests de aplicación y persistencia | ~350 |
 | 3 | Caso de uso `verificar_correo`, ruta `GET /verificar`, páginas de resultado y sus tests (incluido el de dos clics) | ~320 |
-| 4 | Exportación CSV (columnas nuevas), retención sobre no verificadas, `docs/contrato-api.md` §6.2 y §7, test e2e | ~250 |
+| 4 | Exportación CSV (columnas nuevas), retención sobre no verificadas, `docs/referencia/contrato-api.md` §6.2 y §7, test e2e | ~250 |
 
 Ninguno supera 400 líneas. Si el PR 2 se pasa, se parte en 2a (registro) y 2b (reenvío).
 

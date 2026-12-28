@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/costeo/gateways/parametros_json.py
 """Adaptador de ParametrosCosteadorRepository: lee un archivo JSON de configuración.
 
 El archivo real lo carga el dueño en el servidor, fuera del repo; en el repo solo hay un ejemplo
-con valores ficticios (`docs/costeo-parametros-ejemplo.json`). Los números van como texto para
-convertirlos a `Decimal` sin pasar por float. Falla al cargar si falta algún valor.
+con valores ficticios (`docs/referencia/costeo-parametros-ejemplo.json`). Los números van como
+texto para convertirlos a `Decimal` sin pasar por float. Falla al cargar si falta algún valor.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ class ParametrosJsonGateway:
 
     PROVISORIO: los precios de insumos (papel por kilo, pegamento) se reemplazan por la lectura de
     compras de Xubio (costo desde las facturas de compra). Hasta entonces, un valor faltante es
-    «pendiente», nunca cero. Ver docs/inventario-responsabilidades.md.
+    «pendiente», nunca cero. Ver docs/referencia/inventario-responsabilidades.md.
     """
 
     def __init__(self, datos: dict[str, Any]) -> None:

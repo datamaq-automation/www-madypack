@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/cotizaciones/gateways/precios/correspondencia.py
 """Correspondencia combinación de bolsa → código de producto de Xubio (SPEC 09).
 
 Clave: el `codigo` del producto (`BOLSA-001` a `BOLSA-088`), igual que en xubio-api
@@ -12,7 +13,7 @@ import json
 import re
 from pathlib import Path
 
-from domain.catalogo.value_objects import Catalogo, Combinacion
+from src.domain.compartido.value_objects import Catalogo, Combinacion
 
 RUTA_POR_DEFECTO = Path(__file__).with_name("correspondencia_xubio.json")
 PATRON_CODIGO = re.compile(r"^BOLSA-\d{3}$")

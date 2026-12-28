@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_desplegar_config_local.py
 """Config local y --verificar-despues de desplegar-produccion.sh (#494). Sin red ni servidor."""
 
 from __future__ import annotations

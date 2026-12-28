@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_cta_visibilidad_dom.py
 """Verifica en JS/DOM el frontend para ES_WHATSAPP=true y ES_WHATSAPP=false (#120)."""
 
 from __future__ import annotations

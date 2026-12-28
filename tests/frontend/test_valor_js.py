@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_valor_js.py
 """Valor de la conversión del formulario (SPEC 09): funciones puras con Node, y cableado en el HTML.
 
 - valor.js se ejecuta con Node (si está instalado), copiado a una carpeta temporal.

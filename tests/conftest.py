@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/conftest.py
 """Aislamiento de la suite respecto de la configuración local (Issue #240, ítem 1).
 
 Ningún test puede depender del `.env` de quien lo corre: ese archivo no está versionado y
@@ -15,9 +16,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
+from src.infrastructure.settings import config
 
-from infrastructure.settings import config
-from tests.estricto import pytest_runtest_makereport as pytest_runtest_makereport
+from tests.unit.estricto import pytest_runtest_makereport as pytest_runtest_makereport
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -31,6 +32,6 @@ def _sin_env_local(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
 @pytest.fixture(autouse=True)
 def _sin_espera_de_reintento(monkeypatch: pytest.MonkeyPatch) -> None:
     """El reintento del mail a MadyPack espera unos segundos en producción. En las pruebas, nada."""
-    from application.cotizaciones.use_cases import envio_mails
+    from src.application.cotizaciones.use_cases import envio_mails
 
     monkeypatch.setattr(envio_mails, "ESPERA_REINTENTO_SEG", 0.0)

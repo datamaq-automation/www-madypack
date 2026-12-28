@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/remuneraciones/services.py
 """Servicios de dominio de la remuneración: políticas de costo y el convenio más porcentaje."""
 
 from __future__ import annotations
@@ -8,10 +9,10 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
-from domain.remuneraciones.repositories import (
+from src.domain.remuneraciones.ports import (
     SalariosRepository,
 )
-from domain.remuneraciones.value_objects import (
+from src.domain.remuneraciones.value_objects import (
     CENTAVO,
     BaseHoraria,
     Categoria,

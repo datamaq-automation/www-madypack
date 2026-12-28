@@ -1,0 +1,5 @@
+{% extends "sitio/base.html.j2" %}
+{% block contenido %}{% include "sitio/sections/hero.html.j2" %}{% include "sitio/sections/benefits.html.j2" %}{% include "sitio/sections/catalog.html.j2" %}{% if enlaces_paginas | default([]) %}{% include "sitio/sections/enlaces-paginas.html.j2" %}{% endif %}{% if wholesale %}{% include "sitio/sections/wholesale.html.j2" %}{% endif %}{% include "sitio/sections/why-us.html.j2" %}{% include "sitio/sections/reviews.html.j2" %}{% include "sitio/sections/customers.html.j2" %}{% include "sitio/sections/quote.html.j2" %}{% include "sitio/sections/faq.html.j2" %}{% include "sitio/sections/contact.html.j2" %}{% include "sitio/sections/assistant.html.j2" %}{% endblock %}
+{% block scripts %}<!-- Límites del pedido para el formulario: salen de data/catalogo.yaml -->
+<script type="application/json" id="config">{{ limites_json() }}</script>
+{% endblock %}

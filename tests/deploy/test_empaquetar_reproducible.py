@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_empaquetar_reproducible.py
 """scripts/empaquetar.sh es determinista: el mismo commit da el mismo SHA256 del .tar.gz.
 
 Repo temporal armado acá, con valores ficticios. Sin red.
@@ -56,7 +57,8 @@ def _repo_sintetico(tmp: Path) -> Path:
     (repo / "backend" / "app.py").write_text("print('ficticio')\n")
     # empaquetar.sh exige los assets que el sitio necesita (static/ pasa a public/assets/).
     (repo / "static" / "css").mkdir(parents=True)
-    (repo / "static" / "css" / "estilos.css").write_text("body{}\n")
+    (repo / "static" / "css" / "inicio.css").write_text("body{}\n")
+    (repo / "static" / "css" / "componentes.css").write_text("body{}\n")
     (repo / "static" / "js" / "asistente").mkdir(parents=True)
     (repo / "static" / "js" / "asistente" / "asistente.js").write_text("export {};\n")
     env = _entorno(tmp)

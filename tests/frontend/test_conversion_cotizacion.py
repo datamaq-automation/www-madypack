@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_conversion_cotizacion.py
 """La conversión de cotización (generate_lead, evento «pedido») solo se dispara si el servidor
 guardó la cotización.
 

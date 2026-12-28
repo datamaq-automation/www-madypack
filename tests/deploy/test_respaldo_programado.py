@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_respaldo_programado.py
 """El respaldo diario de producción (deploy/madypack-respaldo.*) tiene que ser coherente.
 No se prueba systemd, que no está en CI: se prueba que lo que dicen los archivos coincide con el
 código y con el resto de los ejemplos (destino fuera de los releases, argumentos válidos)."""
@@ -10,8 +11,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-
-import infrastructure.operacion.respaldar_base as cli
+import src.infrastructure.cli.respaldar_base as cli
 
 from .test_produccion_ejemplos import INSTALAR_ENV_PRODUCCION
 
@@ -58,11 +58,11 @@ def test_el_servicio_usa_el_venv_y_el_release_actual_de_produccion() -> None:
     raiz = _raiz_de_releases()
     comando = _exec_start()
     assert comando[0] == f"{raiz}/venv/bin/python"
-    assert comando[1:3] == ["-m", "infrastructure.operacion.respaldar_base"]
+    assert comando[1:3] == ["-m", "src.infrastructure.cli.respaldar_base"]
     claves = _claves(SERVICIO)
     assert claves["WorkingDirectory"] == [f"{raiz}/current"]
     assert claves["Environment"] == [
-        f"PYTHONPATH={raiz}/current/src",
+        f"PYTHONPATH={raiz}/current",
         "EXPORT_COTIZACIONES_RUTA=/var/lib/madypack-exportes",
         "EXPORT_COTIZACIONES_GRUPO=madypack-exportes",
     ]
@@ -97,7 +97,7 @@ def test_la_copia_cifrada_va_fuera_de_los_releases_y_aparte_de_los_respaldos() -
 
 
 def test_el_leeme_nombra_las_rutas_de_la_copia_cifrada_que_usa_el_servicio() -> None:
-    texto = LEEME.read_text(encoding="utf-8")
+    texto = "\n".join(p.read_text(encoding="utf-8") for p in sorted(DEPLOY.glob("*.md")))
     for opcion in ("--cifrar-para", "--destino-cifrado"):
         assert str(_valor(opcion)) in texto, f"el LEEME no menciona {_valor(opcion)}"
 

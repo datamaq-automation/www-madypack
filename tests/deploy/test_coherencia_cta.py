@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_coherencia_cta.py
 """Modo del CTA que publica la página (scripts/lib/coherencia-cta.sh)."""
 
 from __future__ import annotations

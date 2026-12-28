@@ -1,0 +1,18 @@
+{% import "correos/_tokens.j2" as t -%}
+{% from "correos/_macros.html.j2" import tabla_datos, tabla_pedido -%}
+<!DOCTYPE html>
+<html lang="es">
+<body style="font-family:Arial,sans-serif;color:{{ t.color_text_primary }};">
+<p style="font-size:22px;font-weight:bold;color:{{ t.color_brand_primary }};">MADYPACK</p>
+<h1 style="font-size:22px;color:{{ t.color_brand_primary }};">¡Gracias por contactarte, {{ nombre }}!</h1>
+<p style="font-size:15px;color:{{ t.color_text_secondary }};">Recibimos tu solicitud de cotización. Un asesor de MadyPack va a analizar tu pedido y se va a poner en contacto con vos por e-mail muy pronto.</p>
+<p style="font-size:15px;color:{{ t.color_text_secondary }};">Si querés corregir o sumar algo, respondé este mail.</p>
+<h3>Tu pedido</h3>
+{{ tabla_pedido(bolsas, total_numero) }}
+<h3>Tus datos de contacto</h3>
+{{ tabla_datos(filas) }}
+<p style="font-size:15px;color:{{ t.color_text_secondary }};">¿Es urgente? Escribinos por WhatsApp:</p>
+<p style="margin:0 0 24px;"><a href="{{ whatsapp_url }}" style="display:inline-block;padding:12px 24px;background:{{ t.color_brand_accent }};color:{{ t.color_interactive_on_primary }};text-decoration:none;font-weight:bold;font-size:14px;border-radius:8px;">Consultar por WhatsApp</a></p>
+<p style="font-size:12px;color:{{ t.color_text_secondary }};">MadyPack · Cooperativa de trabajo<br>{{ direccion }}<br>{{ contacto }}<br><br>Recibiste este mail porque completaste el formulario de cotización en nuestra web. Si no fuiste vos, podés ignorarlo. Para pedir acceso, corrección o eliminación de tus datos, o darte de baja de las novedades, respondé este mail.</p>
+</body>
+</html>

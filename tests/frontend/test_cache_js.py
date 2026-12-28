@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_cache_js.py
 """Los scripts del frontend se revalidan en cada carga (frontend/.htaccess).
 
 Los módulos ES importan sin ?v=, así que sin esta regla un módulo viejo podría quedar hasta una hora

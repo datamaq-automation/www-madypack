@@ -1,17 +1,24 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/asistente/use_cases/registrar_lead.py
 """Caso de uso: registrar el lead capturado en MadyBot como cotización formal (Opción A)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
 
-from application.asistente.use_cases.conversar import Turno
-from domain.asistente.entities import Conversacion, con_precio, contacto_recibido, resumen
-from domain.asistente.ports import CotizadorDePedido
-from domain.asistente.repositories import ConversacionesRepository
-from domain.asistente.value_objects import Slots
-from domain.catalogo.ports import RelojGateway
+from src.application.asistente.dtos.conversacion import (
+    ResultadoCotizacionExterna as ResultadoCotizacionExterna,
+)
+from src.application.asistente.dtos.conversacion import (
+    ResultadoLead as ResultadoLead,
+)
+from src.application.asistente.dtos.conversacion import (
+    Turno,
+)
+from src.domain.asistente.entities import Conversacion, con_precio, contacto_recibido, resumen
+from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedidoGateway
+from src.domain.asistente.value_objects import Slots
+from src.domain.compartido.ports import RelojGateway
 
 _CAMPOS_CONTACTO = (
     "nombre",
@@ -28,24 +35,7 @@ _CAMPOS_CONTACTO = (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class ResultadoCotizacionExterna:
-    ok: bool
-    codigo: int = 200
-    id: int | None = None
-    errores: tuple[str, ...] = ()
-
-
 RegistradorCotizacion = Callable[[Mapping[str, str], str], ResultadoCotizacionExterna]
-
-
-@dataclass(frozen=True, slots=True)
-class ResultadoLead:
-    estado_http: int
-    turno: Turno | None = None
-    errores: tuple[str, ...] = ()
-    cotizacion_id: int | None = None
-    resumen_pedido: str = ""
 
 
 def _slots_completos(slots: Slots) -> bool:
@@ -66,7 +56,11 @@ def _armar_datos(contacto: Mapping[str, str], conv: Conversacion) -> dict[str, s
         datos["bolsas[0][medida]"] = str(conv.slots.medida)
         datos["bolsas[0][logo]"] = str(conv.slots.logo)
         datos["bolsas[0][cantidad]"] = str(conv.slots.cantidad)
-    datos["mensaje"] = f"Pedido vía MadyBot: {resumen(conv.slots)}"
+        datos["mensaje"] = f"Pedido vía MadyBot: {resumen(conv.slots)}"
+    else:
+        motivo = conv.motivo_derivacion or "derivada"
+        detalle = resumen(conv.slots) or "sin datos de pedido"
+        datos["mensaje"] = f"Derivación vía MadyBot ({motivo}): {detalle}"
     return datos
 
 
@@ -76,7 +70,7 @@ class RegistrarLeadAsistenteUseCase:
     def __init__(
         self,
         repositorio: ConversacionesRepository,
-        cotizador: CotizadorDePedido,
+        cotizador: CotizadorDePedidoGateway,
         reloj: RelojGateway,
         registrar_cotizacion: RegistradorCotizacion,
     ) -> None:
@@ -97,12 +91,10 @@ class RegistrarLeadAsistenteUseCase:
         if conv.estado not in ("contacto", "derivada"):
             return ResultadoLead(estado_http=409)
 
-        cotizacion_id: int | None = None
-        if _slots_completos(conv.slots):
-            res = self._registrar(_armar_datos(contacto, conv), ip)
-            if not res.ok:
-                return ResultadoLead(estado_http=res.codigo, errores=res.errores)
-            cotizacion_id = res.id
+        res = self._registrar(_armar_datos(contacto, conv), ip)
+        if not res.ok:
+            return ResultadoLead(estado_http=res.codigo, errores=res.errores)
+        cotizacion_id = res.id
 
         paso = contacto_recibido(conv)
         if paso.conversacion.estado == "precio":

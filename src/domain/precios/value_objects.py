@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/precios/value_objects.py
 """Objetos de valor del dominio de precios: lectura de Xubio, SKU propio, lista de SKU de stock,
 gramaje fijado y variable de competencia.
 
@@ -14,8 +15,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from domain.precios.entities import Clave, ReferenciaDeMercado
-from domain.precios.exceptions import SkuInvalido
+from src.domain.precios.entities import Clave, ReferenciaDeMercado
+from src.domain.precios.exceptions import SkuInvalido
 
 
 @dataclass(frozen=True, slots=True)

@@ -10,6 +10,8 @@ const CLAVES_ATRIBUCION = [
   'gclid',
 ];
 
+const OBLIGATORIOS = ['nombre', 'email', 'celular'];
+
 export function atribucionDesdeUrl(loc) {
   const salida = {};
   if (!loc || !loc.search) return salida;
@@ -77,8 +79,8 @@ export function renderizarFormularioContacto(doc, contenedor, alEnviar) {
       celular: inputs.celular.value.trim(),
       empresa: inputs.empresa.value.trim(),
     };
-    const vacios = ['nombre', 'email', 'celular'].filter((c) => !datos[c]);
-    for (const c of ['nombre', 'email', 'celular']) {
+    const vacios = OBLIGATORIOS.filter((c) => !datos[c]);
+    for (const c of OBLIGATORIOS) {
       inputs[c].setAttribute('aria-invalid', vacios.includes(c) ? 'true' : 'false');
     }
     if (vacios.length) {
@@ -87,15 +89,21 @@ export function renderizarFormularioContacto(doc, contenedor, alEnviar) {
       inputs[vacios[0]].focus();
       return;
     }
+    let destino = null;
     btn.disabled = true;
     try {
       const res = await alEnviar(datos);
       if (res && res.error) {
         err.textContent = 'Revisá los datos ingresados e intentá de nuevo.';
         err.hidden = false;
+        /* El servidor dice qué campos rechazó: se marcan y el foco va al primero. */
+        const rechazados = OBLIGATORIOS.filter((c) => (res.errores || []).includes(c));
+        for (const c of rechazados) inputs[c].setAttribute('aria-invalid', 'true');
+        destino = rechazados.length ? inputs[rechazados[0]] : btn;
       }
     } finally {
       btn.disabled = false;
+      if (destino) destino.focus();
     }
   });
 

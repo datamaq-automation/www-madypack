@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_datos_estructurados.py
 """Los datos estructurados de la portada no declaran un `Product` sin oferta ni reseña.
 
 Search Console marca como no válido cualquier `Product` del JSON-LD que no tenga `offers`,

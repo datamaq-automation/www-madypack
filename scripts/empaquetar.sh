@@ -57,7 +57,7 @@ if [ -d "$tmp/static" ] && [ ! -e "$tmp/public/assets" ]; then
 fi
 # Sin estos archivos el sitio sale sin estilos ni asistente (el instalador sirve desde public/assets/).
 # Falla aca, antes de armar el tar, en vez de llegar a staging o producción con 404.
-for requerido in public/assets/css/estilos.css public/assets/js/asistente/asistente.js; do
+for requerido in public/assets/css/inicio.css public/assets/css/componentes.css public/assets/js/asistente/asistente.js; do
   [ -f "$tmp/$requerido" ] || { echo "empaquetar: falta $requerido en el paquete (¿static/ sin mover a public/assets?)" >&2; exit 1; }
 done
 printf '%s\n' "$sha" > "$tmp/VERSION"

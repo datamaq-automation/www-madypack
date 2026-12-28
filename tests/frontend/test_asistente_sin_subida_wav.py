@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_asistente_sin_subida_wav.py
 """El chat público no ofrece subir archivos .wav (#350, tarea 3).
 
 Decisión del dueño (16/12/2026). El código de docencia (enviarAudio y el flujo de subida en
@@ -10,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-PLANTILLA = (RAIZ / "templates/site/sections/assistant.html.j2").read_text(encoding="utf-8")
+PLANTILLA = (RAIZ / "templates/sitio/sections/assistant.html.j2").read_text(encoding="utf-8")
 INDEX = (RAIZ / "public/index.html").read_text(encoding="utf-8")
 
 

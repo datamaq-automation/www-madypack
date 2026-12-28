@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_asistente_microfono_js.py
 # ruff: noqa: E501 (el JS embebido tiene líneas largas)
 """Micrófono estilo WhatsApp del chat (#350, tarea 4), probado con Node y un DOM simulado.
 

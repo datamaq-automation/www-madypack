@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_cd_produccion.py
 """CD manual a producción desde GitHub Actions (decisión del dueño, 14/12/2026).
 
 Se verifican los YAML de .github/workflows/ (sin tocar GitHub ni un servidor):

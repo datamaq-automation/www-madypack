@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_vhost_produccion.py
 """La plantilla deploy/vhost-produccion.conf.ejemplo: estructura y sintaxis real si hay Apache.
 
 Las pruebas de estructura leen el archivo sin comentarios y lo atan a lo ya acordado: el puerto y

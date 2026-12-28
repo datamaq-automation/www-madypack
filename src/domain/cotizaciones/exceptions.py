@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/cotizaciones/exceptions.py
 """Excepciones de cotizaciones."""
 
 from __future__ import annotations
@@ -29,3 +30,7 @@ class ErrorDeEnvio(Exception):
         self.tipo = tipo
         self.codigo = codigo
         self.detalle = detalle
+
+
+class CanalSinEstrategia(LookupError):
+    """No hay estrategia registrada para ese canal."""

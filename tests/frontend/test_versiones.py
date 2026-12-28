@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_versiones.py
 """Estilos y scripts del frontend llevan ?v=__VERSION__, que instalar.sh reemplaza por el commit.
 
 Si alguien escribe una versión a mano (una fecha, por ejemplo), el navegador deja de tomar la

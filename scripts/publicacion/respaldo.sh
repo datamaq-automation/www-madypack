@@ -33,11 +33,12 @@ for par in "prs.json:pulls?state=all" "issues.json:issues?state=all" \
   gh api --paginate --slurp "repos/$repo/${par#*:}&per_page=100" > "$destino/${par%%:*}"
 done
 contar() {  # contar ARCHIVO [issues|prs-en-issues|todo]
-  python3 -c 'import json,sys
-datos=[x for pagina in json.load(open(sys.argv[1])) for x in pagina]
-modo=sys.argv[2]
-if modo=="issues": datos=[x for x in datos if "pull_request" not in x]
-print(len(datos))' "$1" "${2:-todo}"
+  local archivo="$1" modo="${2:-todo}"
+  if [ "$modo" = "issues" ]; then
+    jq '[.[][] | select(has("pull_request") | not)] | length' "$archivo"
+  else
+    jq '[.[][]] | length' "$archivo"
+  fi
 }
 refs_bundle="$(git bundle list-heads "$bundle" | wc -l)"
 refs_espejo="$(git -C "$destino/espejo.git" for-each-ref | wc -l)"

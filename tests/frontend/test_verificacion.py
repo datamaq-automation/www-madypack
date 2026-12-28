@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/test_verificacion.py
 """Verificación anti-robots del formulario (Cloudflare Turnstile).
 
 La clave pública no está en el repo: formulario-config.js lleva el marcador __TURNSTILE_SITEKEY__,

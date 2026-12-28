@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/modo_chatwoot.py
 """Modo Chatwoot del asistente (T6a): con bandeja, el sitio no responde por su cuenta."""
 
 from __future__ import annotations
@@ -6,14 +7,13 @@ from __future__ import annotations
 import logging
 
 from fastapi.responses import JSONResponse
-
-from application.asistente.use_cases.conversar import Conversar
-from domain.asistente.ports import CanalChatwoot
+from src.application.asistente.use_cases.conversar import Conversar
+from src.domain.asistente.ports import CanalChatwootGateway
 
 log = logging.getLogger("asistente")
 
 
-def inicio_chatwoot(chatwoot: CanalChatwoot, id_: str) -> JSONResponse:
+def inicio_chatwoot(chatwoot: CanalChatwootGateway, id_: str) -> JSONResponse:
     """Modo Chatwoot: el sitio no responde por su cuenta; atiende un operador."""
     remota = chatwoot.iniciar_conversacion(id_)
     log.info("asistente chatwoot inicio sesion=%s conversacion=%s", id_[:8], remota or "-")
@@ -21,7 +21,7 @@ def inicio_chatwoot(chatwoot: CanalChatwoot, id_: str) -> JSONResponse:
 
 
 def mensaje_chatwoot(
-    conversar: Conversar, chatwoot: CanalChatwoot, id_: str, texto: str
+    conversar: Conversar, chatwoot: CanalChatwootGateway, id_: str, texto: str
 ) -> JSONResponse:
     """Modo Chatwoot: el mensaje va solo a la bandeja (incoming). MadyBot no responde."""
     if conversar.estado_actual(id_) is None:

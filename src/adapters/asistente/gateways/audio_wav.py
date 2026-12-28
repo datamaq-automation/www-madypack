@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/gateways/audio_wav.py
 """Adaptador WAV (stdlib ``wave``) para el puerto ``FuenteAudio`` (#299)."""
 
 from __future__ import annotations
@@ -7,7 +8,7 @@ import struct
 import wave
 from pathlib import Path
 
-from domain.asistente.value_objects import SenalAudio
+from src.domain.asistente.value_objects import SenalAudio
 
 _ESCALA_PCM16 = 32768.0
 _MAX_PCM16 = 32767

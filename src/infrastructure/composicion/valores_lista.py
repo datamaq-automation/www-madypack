@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/composicion/valores_lista.py
 """Fuente de valores de la lista v2 (#289): conecta precios con el repositorio de valores de costeo.
 
 Principal: el repositorio de valores con vigencia (MySQL, con `--valores-mysql`). Respaldo: la
@@ -11,20 +12,20 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-from adapters.costeo.gateways.parametros_yaml import leer_parametros
-from adapters.precios.gateways.valores_lista import ValoresMemoriaGateway, valores_desde_yaml
-from application.precios.use_cases.valores_de_lista import (
-    ConRespaldo,
-    FuenteDeValores,
+from src.adapters.costeo.gateways.parametros_yaml import leer_parametros
+from src.adapters.precios.gateways.valores_con_respaldo import ConRespaldoGateway as ConRespaldo
+from src.adapters.precios.gateways.valores_lista import ValoresMemoriaGateway, valores_desde_yaml
+from src.application.precios.use_cases.valores_de_lista import (
+    FuenteDeValoresGateway,
     ValoresDeLista,
 )
-from domain.costeo.repositories import ValoresRepository
-from domain.precios.value_objects import ParametrosDeMargen
-from infrastructure.composicion.costo_sku import CostosDeBolsa
+from src.domain.costeo.ports import ValoresRepository
+from src.domain.precios.value_objects import ParametrosDeMargen
+from src.infrastructure.composicion.costo_sku import CostosDeBolsa
 
 
 class ValoresDelRepositorio:
-    """FuenteDeValores sobre el repositorio de valores con vigencia (SQL o en memoria)."""
+    """FuenteDeValoresGateway sobre el repositorio de valores con vigencia (SQL o en memoria)."""
 
     def __init__(self, repositorio: ValoresRepository) -> None:
         self._repositorio = repositorio
@@ -34,7 +35,9 @@ class ValoresDelRepositorio:
         return None if valor is None else valor.contenido
 
 
-def armar_fuente(repositorio: ValoresRepository | None, ruta_yaml: Path | None) -> FuenteDeValores:
+def armar_fuente(
+    repositorio: ValoresRepository | None, ruta_yaml: Path | None
+) -> FuenteDeValoresGateway:
     """El repositorio manda; el YAML completa lo que falta. Sin ninguno, no hay valores."""
     respaldo = (
         ValoresMemoriaGateway()

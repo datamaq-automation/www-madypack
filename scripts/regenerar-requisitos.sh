@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
+# scripts/regenerar-requisitos.sh
 # Regenera requirements/requirements.txt y requirements/requirements-dev.txt con hashes (pip-tools).
 # Usa un venv temporal con pip-tools fijado. Necesita red y Python 3.12. No toca .venv/.
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PIP_TOOLS="7.6.2"
-# shellcheck source=scripts/lib/venv.sh
+# shellcheck source=scripts/lib/venv.sh disable=SC1091
 source "$RAIZ/scripts/lib/venv.sh"
 exigir_python
 

@@ -104,7 +104,7 @@ if (-not (Test-Path $envArchivo)) {
     Write-Host '== creado .env a partir de .env.example (revisar los valores)'
 }
 
-$env:PYTHONPATH = $Src
+$env:PYTHONPATH = $Raiz
 
 # Subcomandos de mantenimiento: mismos argumentos que en run.sh.
 if ($Comando -in @('reenviar-pendientes', 'probar-correo', 'respaldar-base')) {
@@ -141,7 +141,7 @@ $modo = if ($Comando -eq 'prod') { 'prod' } else { 'dev' }
 $env:ENTORNO = $modo
 
 $argumentos = @(
-    '-m', 'uvicorn', 'main:app',
+    '-m', 'uvicorn', 'src.main:app',
     '--host', '127.0.0.1', '--port', [string]$Puerto
 )
 if ($modo -eq 'dev') {

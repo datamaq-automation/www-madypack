@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/composicion/fuente_costo_mas_margen.py
 """Armado de la fuente de precios por costo + margen desde el YAML de parámetros (fuera del repo).
 
 Es la raíz de composición del presupuestador: acá se conectan los contextos costeo y precios.
@@ -7,21 +8,21 @@ Es la raíz de composición del presupuestador: acá se conectan los contextos c
 from __future__ import annotations
 
 import hashlib
-import os
 from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
 
-from adapters.costeo.gateways.parametros_yaml import (
+from src.adapters.costeo.gateways.parametros_yaml import (
     cargar_costeo,
     leer_parametros,
     ruta_desde_entorno,
 )
-from adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
-from application.costeo.use_cases.costo_de_combinacion import CostoDeCombinacion
-from application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
-from domain.catalogo.value_objects import Catalogo
-from domain.costeo.services import Costeador
+from src.adapters.precios.gateways.parametros_precios import ParametrosPreciosGateway
+from src.application.costeo.use_cases.costo_de_combinacion import CostoDeCombinacion
+from src.application.precios.use_cases.precios_costo_mas_margen import PreciosCostoMasMargen
+from src.domain.compartido.value_objects import Catalogo
+from src.domain.costeo.services import Costeador
+from src.infrastructure.settings.config import entorno_actual
 
 ORIGEN_VERSION = "costo-mas-margen"
 
@@ -56,5 +57,5 @@ def precios_desde_archivo(ruta: Path, catalogo: Catalogo) -> PreciosCostoMasMarg
 def precios_desde_entorno(
     catalogo: Catalogo, entorno: Mapping[str, str] | None = None
 ) -> PreciosCostoMasMargen:
-    mapa = os.environ if entorno is None else entorno
+    mapa = entorno_actual() if entorno is None else entorno
     return precios_desde_archivo(ruta_desde_entorno(mapa), catalogo)

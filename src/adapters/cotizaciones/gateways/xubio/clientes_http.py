@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Lectura de clientes contra la réplica (GET /v2/clienteBean), por el puerto ClientesPort.
+# src/adapters/cotizaciones/gateways/xubio/clientes_http.py
+"""Lectura de clientes contra la réplica (GET /v2/clienteBean), por el puerto ClientesGateway.
 
 El filtro numeroIdentificacion no se confía al servidor: se comprueba del lado cliente contra `cuit`
 (supuesto a confirmar con Xubio real, #149). Paginado: pagina desde 1 hasta agotar el total.
@@ -16,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from domain.cotizaciones.entities import Cliente
+from src.domain.cotizaciones.entities import Cliente
 
 RUTA = "/v2/clienteBean"
 MAX_PAGINAS = 50

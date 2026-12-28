@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/value_objects.py
 """Objetos de valor del asistente: medidas, texto, léxico, slots y respuestas del diálogo."""
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final
 
-from domain.catalogo.value_objects import Catalogo
+from src.domain.compartido.value_objects import Catalogo
 
 ESTADOS: Final = ("saludo", "pedido", "confirmacion", "precio", "contacto", "cierre", "derivada")
 
@@ -349,3 +350,32 @@ class SenalAudio:
 
     muestras: tuple[float, ...]
     frecuencia_muestreo: int = 16000
+
+
+@dataclass(frozen=True, slots=True)
+class TintaFlexo:
+    """Tinta flexográfica seleccionable para vista previa."""
+
+    id: str
+    nombre: str
+    rgb: tuple[int, int, int]
+
+
+@dataclass(frozen=True, slots=True)
+class ConfigFlexografia:
+    """Parámetros de tramado LPI, tintas y sustratos cargados desde YAML."""
+
+    lpi_presets: tuple[int, ...]
+    lpi_defecto: int
+    angulos_por_colores: dict[int, tuple[float, ...]]
+    tintas: tuple[TintaFlexo, ...]
+    sustratos: dict[str, tuple[int, int, int]]
+
+
+@dataclass(frozen=True, slots=True)
+class MensajeOperador:
+    """Mensaje enviado por un operador humano desde Chatwoot hacia el widget."""
+
+    id: str
+    conversacion_id: str
+    contenido: str

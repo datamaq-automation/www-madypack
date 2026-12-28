@@ -1,4 +1,5 @@
 # shellcheck shell=bash
+# scripts/lib/venv.sh
 # Funciones compartidas por scripts/ci.sh y run.sh. Se cargan con `source`, no se ejecutan.
 # Requiere Python 3.12 o superior. El entorno vive en .venv/ (ignorado por git).
 
@@ -18,7 +19,7 @@ exigir_python() {
   if ! buscar_python >/dev/null; then
     echo "Error: hace falta Python 3.12 o superior y no se encontró en el PATH." >&2
     echo "Instalalo (https://www.python.org/downloads/) y volvé a correr el script." >&2
-    exit 1
+    return 1
   fi
 }
 
@@ -69,7 +70,7 @@ preparar_venv() {
   if ! "$venv/bin/python" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)'; then
     echo "Error: .venv usa una versión de Python anterior a 3.12." >&2
     echo "Borrá la carpeta .venv y volvé a correr el script." >&2
-    exit 1
+    return 1
   fi
 
   _instalar_requisitos "$venv" "$python_sistema" "$RAIZ/requirements/requirements-pip.txt"

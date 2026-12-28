@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/cli/generar_sitio.py
 """CLI para generar o verificar las páginas estáticas: las fijas y las internas publicadas."""
 
 from __future__ import annotations
@@ -8,14 +9,14 @@ from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
-from infrastructure.plantillas.paginas_internas import (
+from src.infrastructure.plantillas.paginas_internas import (
     cargar_paginas,
     enlaces_en_portada,
     pagina_a_pagina,
     paginas_publicadas,
     url_de_inicio,
 )
-from infrastructure.plantillas.sitio import PAGINAS, RAIZ_PUBLIC, Pagina, renderizar_pagina
+from src.infrastructure.plantillas.sitio import PAGINAS, RAIZ_PUBLIC, Pagina, renderizar_pagina
 
 
 def _portada_con_enlaces(portada: Pagina, enlaces: list[dict[str, str]]) -> Pagina:
@@ -29,7 +30,7 @@ def _portada_con_enlaces(portada: Pagina, enlaces: list[dict[str, str]]) -> Pagi
 
 
 def paginas_a_generar() -> list[Pagina]:
-    """Las páginas fijas, más cada página interna con `publicada: true` en data/site/pages/."""
+    """Las páginas fijas, más cada página interna con `publicada: true` en data/sitio/pages/."""
     url = url_de_inicio()
     publicadas = paginas_publicadas()
     fijas = list(PAGINAS)

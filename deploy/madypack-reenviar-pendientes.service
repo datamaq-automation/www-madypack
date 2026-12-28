@@ -12,10 +12,10 @@ TimeoutStartSec=10min
 User=madypack
 Group=madypack
 WorkingDirectory=/opt/apache/madypack/current
-Environment=PYTHONPATH=/opt/apache/madypack/current/src
+Environment=PYTHONPATH=/opt/apache/madypack/current
 EnvironmentFile=/etc/madypack/produccion.env
 # Sin --confirmar solo simula. Con --confirmar envía, y solo si MAIL_HABILITADO=true.
-ExecStart=/opt/apache/madypack/venv/bin/python -m infrastructure.operacion.reenviar_pendientes --confirmar
+ExecStart=/opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.reenviar_pendientes --confirmar
 NoNewPrivileges=true
 ProtectHome=true
 ProtectSystem=full

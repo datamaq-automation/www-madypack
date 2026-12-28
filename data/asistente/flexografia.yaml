@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Parámetros flexográficos para vista previa de logos en memoria.
+lpi_presets: [45, 55, 65, 85]
+lpi_defecto: 65
+angulos_por_colores:
+  1: [45.0]
+  2: [15.0, 75.0]
+tintas:
+  - id: negro
+    nombre: Negro
+    rgb: [24, 24, 24]
+  - id: blanco
+    nombre: Blanco
+    rgb: [248, 248, 245]
+  - id: azul
+    nombre: Azul reflejo
+    rgb: [18, 62, 138]
+  - id: rojo
+    nombre: Rojo
+    rgb: [184, 34, 34]
+  - id: verde
+    nombre: Verde
+    rgb: [26, 112, 62]
+  - id: naranja
+    nombre: Naranja
+    rgb: [212, 92, 24]
+sustratos:
+  Kraft marrón: [182, 146, 102]
+  Kraft blanco: [244, 242, 236]

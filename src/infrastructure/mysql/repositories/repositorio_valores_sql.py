@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/mysql/repositories/repositorio_valores_sql.py
 """Adaptador SQL del ValoresRepository (mismas reglas que la versión en memoria).
 
 Habla DB-API 2.0 y no importa ningún driver: la conexión la entrega quien llama
@@ -14,8 +15,8 @@ from collections.abc import Callable
 from datetime import date, datetime
 from typing import Any
 
-from domain.costeo.services import validar_cambio
-from domain.costeo.value_objects import ValorVigente
+from src.domain.costeo.services import validar_cambio
+from src.domain.costeo.value_objects import ValorVigente
 
 TABLA = "valores_costeo"
 _FORMATO_MARCA = "%Y-%m-%d %H:%M:%S"

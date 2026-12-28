@@ -14,6 +14,7 @@
 /* =========================================================================
    1. TOKENS — mismos nombres que las variables de color de Figma
    ========================================================================= */
+/* breakpoints: 1240px 1023px 768px 639px */
 :root {
   /* Color · modo claro */
   --color-brand-primary: #1e3a7b;
@@ -54,6 +55,17 @@
   --radius-24: 24px;
   --radius-button: 8px;
   --shadow-madypack: 0 2px 10px rgba(0, 0, 0, .1);
+  --shadow-float: 0 6px 20px rgba(15, 23, 42, .28);
+  --shadow-float-hover: 0 8px 24px rgba(15, 23, 42, .34);
+  --shadow-panel: 0 10px 30px rgba(15, 23, 42, .25);
+  --shadow-header: 0 10px 10px rgba(0, 0, 0, .08);
+  --color-placeholder-input: var(--color-text-secondary);
+  --color-bg-on-dark-subtle: rgba(255, 255, 255, .06);
+  --color-bg-on-dark-hover: rgba(255, 255, 255, .1);
+  --color-border-on-dark: rgba(255, 255, 255, .5);
+  --color-border-on-dark-dashed: rgba(255, 255, 255, .7);
+  --color-border-on-dark-muted: rgba(147, 197, 253, .35);
+  --color-bg-error-subtle: rgba(248, 113, 113, .18);
   --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --container: 1152px;
@@ -80,6 +92,7 @@
     --color-interactive-primary: #5ba3fb;
     --color-interactive-on-primary: #0f172a;
     --color-surface-subtle: #0f172a;
+    --color-placeholder-input: var(--color-text-fixed-muted);
     --show-light: none;
     --show-dark: inline-block;
     color-scheme: dark;
@@ -100,6 +113,7 @@
   --color-interactive-primary: #5ba3fb;
   --color-interactive-on-primary: #0f172a;
   --color-surface-subtle: #0f172a;
+  --color-placeholder-input: var(--color-text-fixed-muted);
   --show-light: none;
   --show-dark: inline-block;
   color-scheme: dark;

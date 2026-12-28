@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/e2e/test_hito_ensamblado.py
 """Hito de punta a punta sin red (#302): capacidad normal → costo por alcance → sistema vigente.
 
 Encadena los servicios de dominio que ya están en develop, con datos sintéticos en el propio test.
@@ -10,13 +11,13 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from domain.costeo.services import (
+from src.domain.costeo.services import (
     SISTEMA_VIGENTE,
     VARIABLE_RESULTANTE,
     PromedioMovil,
     elementos_del_alcance,
 )
-from domain.costeo.value_objects import (
+from src.domain.costeo.value_objects import (
     Alcance,
     CapacidadNormal,
     ElementosDelCosto,

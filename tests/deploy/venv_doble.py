@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/venv_doble.py
 """Doble liviano de venv para pruebas de deploy/instalar.sh sin crear venvs reales en cada test."""
 
 from __future__ import annotations

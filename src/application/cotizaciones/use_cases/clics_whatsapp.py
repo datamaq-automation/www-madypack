@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/cotizaciones/use_cases/clics_whatsapp.py
 """Clics al botón de WhatsApp (SPEC 20): un conteo por día y canal de atribución.
 
 Un clic no es una consulta: no crea filas en `cotizaciones` ni guarda IP, hash ni contenido. Si
@@ -9,9 +10,9 @@ from __future__ import annotations
 
 import logging
 
-from domain.catalogo.ports import RelojGateway
-from domain.cotizaciones.repositories import CotizacionesRepository
-from domain.cotizaciones.services import canal_de
+from src.domain.compartido.ports import RelojGateway
+from src.domain.cotizaciones.ports import CotizacionesRepository
+from src.domain.cotizaciones.services import canal_de
 
 log = logging.getLogger("cotizaciones")
 # Los parámetros vienen de la URL: se recortan antes de clasificarlos.

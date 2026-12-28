@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_publicacion_reescritura.py
 """scripts/publicacion/reescribir.sh y verificar-reescritura.sh (#514, opción D).
 
 Repos temporales armados acá, con valores ficticios (IP de documentación, dominios .test). Sin red.

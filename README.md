@@ -108,7 +108,7 @@ completa está en `deploy/vhost-produccion.conf.ejemplo`. Con `ENTORNO=prod`, `S
 
 ## Ramas y despliegue
 
-- Las ramas y quién mergea: `docs/flujo-de-ramas.md`.
+- Las ramas y quién mergea: `docs/guias/flujo-de-ramas.md`.
 - Cada push a `develop` o `main`, y cada PR, corre el CI (`.github/workflows/ci.yml`).
 - El despliegue es siempre manual, desde Actions y con aprobación del dueño: a staging desde `develop`
   (`desplegar-staging.yml`) y a producción desde `main` con etiqueta (`desplegar-produccion.yml`).
@@ -140,7 +140,7 @@ El código es software libre bajo la **GNU Affero General Public License v3.0 o 
 Las marcas («MadyPack», logos), las fotos, el catálogo y las marcas de terceros **no** están
 cubiertos por la licencia: ver `NOTICE` y `licencias/LEEME.md`.
 
-El gate local (`./scripts/ci.sh`, vía `tests/test_licencias.py`) verifica las cabeceras
+El gate local (`./scripts/ci.sh`, vía `tests/unit/test_licencias.py`) verifica las cabeceras
 `SPDX-License-Identifier: AGPL-3.0-or-later` y la compatibilidad de licencias de las dependencias.
 
 ## Cómo contribuir (DCO)
@@ -159,5 +159,5 @@ Un aporte cuyos commits no lleven `Signed-off-by` no se acepta.
 
 ## Estado
 
-- Backend implementado y con tests. Ver `docs/contrato-api.md` para el contrato y los supuestos pendientes.
+- Backend implementado y con tests. Ver `docs/referencia/contrato-api.md` para el contrato y los supuestos pendientes.
 - El sitio envía a `/api/cotizaciones`, el único endpoint del formulario. No hay PHP en el repo.

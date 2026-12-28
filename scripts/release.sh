@@ -51,8 +51,8 @@ sha_paquete="$(cut -d' ' -f1 "$salida/$nombre.sha256")"
 (cd "$salida" && sha256sum -c --status "$nombre.sha256") || error "el SHA256 del paquete no coincide con su .sha256"
 sha_instalador="$(git show "$sha:deploy/instalar.sh" | sha256sum | cut -d' ' -f1)"
 
-# Portada en modo «directo» (ES_WHATSAPP=true): se resuelven los bloques con el mismo awk de instalar.sh.
-programa="$(git show "$sha:deploy/instalar.sh" \
+# Portada en modo «directo» (ES_WHATSAPP=true): se resuelven los bloques con el mismo awk de preparar-release.sh.
+programa="$(git show "$sha:scripts/preparar-release.sh" \
   | sed -n "/awk -v modo=\"\$cta_modo\" '/,/^  ' \"\\\$archivo\"/p" | sed '1d;$d')"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

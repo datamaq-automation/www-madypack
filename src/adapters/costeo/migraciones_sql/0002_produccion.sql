@@ -1,5 +1,5 @@
 -- 0002: esquema de producción (solo esquema, sin datos). Portable: MySQL y sqlite.
--- Diseño: docs/importador-produccion.md. Las filas no se borran: cada importación es una versión.
+-- Diseño: docs/referencia/importador-produccion.md. Las filas no se borran: cada importación es una versión.
 CREATE TABLE IF NOT EXISTS produccion_mensual (
   periodo CHAR(7) NOT NULL,
   fuente VARCHAR(100) NOT NULL,

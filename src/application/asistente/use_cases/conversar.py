@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/asistente/use_cases/conversar.py
 """Caso de uso del asistente (SPEC 20): recibe un mensaje y devuelve la respuesta.
 
 Analiza el texto (normalización, léxico, gramática e intención), avanza la máquina de estados,
@@ -11,18 +12,14 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, fields, replace
+from dataclasses import fields, replace
 from typing import Final
 
-from application.asistente.gateways.dcg import parsear_dcg
-from application.asistente.gateways.ir_grafos import combinar_ranking
-from application.asistente.gateways.ir_vectorial import MotorVectorial
-from application.asistente.gateways.ngrams import ClasificadorNGrams
-from application.asistente.gateways.segmentacion import segmentar_oraciones
-from domain.asistente.entities import Conversacion, Paso
-from domain.asistente.ports import CotizadorDePedido
-from domain.asistente.repositories import ConversacionesRepository
-from domain.asistente.services import (
+from src.application.asistente.dtos.conversacion import Turno as Turno
+from src.domain.asistente.entities import Conversacion, Paso
+from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedidoGateway
+from src.domain.asistente.services.dcg import parsear_dcg
+from src.domain.asistente.services.dialogo import (
     IndiceFaq,
     Lexico,
     clasificar,
@@ -32,27 +29,24 @@ from domain.asistente.services import (
     normalizar,
     responder,
 )
-from domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
-from domain.catalogo.ports import RelojGateway
-from domain.catalogo.value_objects import Catalogo
+from src.domain.asistente.services.ir_grafos import combinar_ranking
+from src.domain.asistente.services.ir_vectorial import MotorVectorial
+from src.domain.asistente.services.ngrams import ClasificadorNGrams
+from src.domain.asistente.services.segmentacion import segmentar_oraciones
+from src.domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
+from src.domain.compartido.ports import RelojGateway
+from src.domain.compartido.value_objects import Catalogo
 
 MAXIMO_MENSAJES: Final = 30
 # Estados en los que una pregunta frecuente se responde sin cambiar el estado.
 _CON_FAQ: Final = frozenset({"saludo", "pedido", "confirmacion"})
 
 
-@dataclass(frozen=True, slots=True)
-class Turno:
-    id: str
-    respuesta: Respuesta
-    estado: str
-
-
-class Conversar:
+class ConversarUseCase:
     def __init__(
         self,
         repositorio: ConversacionesRepository,
-        cotizador: CotizadorDePedido,
+        cotizador: CotizadorDePedidoGateway,
         reloj: RelojGateway,
         *,
         catalogo: Catalogo,
@@ -62,6 +56,7 @@ class Conversar:
         usar_segmentacion: bool = False,
         usar_dcg: bool = False,
         clasificador_ngrams: ClasificadorNGrams | None = None,
+        umbral_ngrams: float = 0.0,
         motor_vectorial: MotorVectorial | None = None,
         autoridad_faq: Mapping[str, float] | None = None,
     ) -> None:
@@ -75,6 +70,7 @@ class Conversar:
         self._usar_segmentacion = usar_segmentacion
         self._usar_dcg = usar_dcg
         self._clasificador_ngrams = clasificador_ngrams
+        self._umbral_ngrams = umbral_ngrams
         self._motor_vectorial = motor_vectorial
         self._autoridad_faq = autoridad_faq
 
@@ -101,6 +97,9 @@ class Conversar:
         self._repo.guardar(id_, siguiente, self._reloj.ahora())
         return Turno(id_, paso.respuesta, siguiente.estado)
 
+    def execute(self, id_: str, texto: str) -> Turno | None:
+        return self.mensaje(id_, texto)
+
     def _extraer_slots(self, enmascarado: str, analizado: TextoNormalizado) -> Slots:
         if not self._usar_segmentacion:
             slots = extraer(analizado, self._lexico)
@@ -122,7 +121,9 @@ class Conversar:
     ) -> str:
         intencion = clasificar(analizado, slots)
         if intencion == "otro" and slots.vacio() and self._clasificador_ngrams is not None:
-            return self._clasificador_ngrams.predecir(enmascarado)
+            return self._clasificador_ngrams.predecir_con_umbral(
+                enmascarado, umbral=self._umbral_ngrams
+            )
         return intencion
 
     def _buscar_faq(self, enmascarado: str, analizado: TextoNormalizado) -> str | None:
@@ -166,3 +167,6 @@ def _fusionar_slots(base: Slots, extra: Slots | None) -> Slots:
     if not base.conflictos and extra.conflictos:
         cambios["conflictos"] = extra.conflictos
     return replace(base, **cambios) if cambios else base
+
+
+Conversar = ConversarUseCase

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/application/cotizaciones/mappers/mensajes.py
 """Texto de los mails. Son funciones puras: reciben la cotización y devuelven el mensaje."""
 
 from __future__ import annotations
@@ -8,8 +9,8 @@ from typing import Any
 from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
-from domain.cotizaciones.entities import Mensaje, Registro
-from domain.cotizaciones.value_objects import Cotizacion
+from src.domain.cotizaciones.entities import Mensaje, Registro
+from src.domain.cotizaciones.value_objects import Cotizacion
 
 RenderizadorPlantilla = Callable[[str, Mapping[str, Any]], str]
 
@@ -121,7 +122,7 @@ def mensaje_madypack(
     ]
     html = (
         renderizar(
-            "emails/internal-quote.html.j2",
+            "correos/internal-quote.html.j2",
             {
                 "fecha": fecha,
                 "tipos": _tipos(cot),
@@ -162,7 +163,7 @@ def _mensaje_consulta(
         _fila("Acepta promociones", cot.acepta_promociones),
     ]
     html = (
-        renderizar("emails/internal-inquiry.html.j2", {"fecha": fecha, "filas": filas})
+        renderizar("correos/internal-inquiry.html.j2", {"fecha": fecha, "filas": filas})
         if renderizar is not None
         else ""
     )
@@ -194,7 +195,7 @@ def mensaje_confirmacion(
     ]
     html = (
         renderizar(
-            "emails/customer-confirmation.html.j2",
+            "correos/customer-confirmation.html.j2",
             {
                 "nombre": nombre,
                 "bolsas": _bolsas_para_plantilla(cot),
@@ -241,7 +242,7 @@ def mensaje_whatsapp_consulta(
     nombre = cot.nombre.split(" ")[0][:40]
     html = (
         renderizar(
-            "emails/whatsapp-inquiry.html.j2",
+            "correos/whatsapp-inquiry.html.j2",
             {
                 "nombre": nombre,
                 "whatsapp_url": url_whatsapp(),

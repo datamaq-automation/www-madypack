@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/cotizaciones/gateways/verificacion/turnstile.py
 """Verificación anti-robots con Cloudflare Turnstile (siteverify). Solo lectura, timeout corto.
 
 Envía a Cloudflare el token del widget, la clave secreta y la IP del visitante

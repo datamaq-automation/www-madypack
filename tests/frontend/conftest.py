@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/frontend/conftest.py
 """Fixtures de las pruebas de frontend."""
 
 from __future__ import annotations

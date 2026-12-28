@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_arranque_servicios.py
 """Los servicios de systemd arrancan como procesos reales (`python -m`), no solo importados.
 
 Regresión del 04/12/2026: el export diario fallaba con NameError porque su bloque `__main__`
@@ -21,11 +22,10 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-
-from domain.cotizaciones.entities import Registro
-from domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
-from infrastructure.settings.config import RAIZ_REPO
-from infrastructure.sqlite.sqlite import RepositorioSQLite
+from src.domain.cotizaciones.entities import Registro
+from src.domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
+from src.infrastructure.settings.config import RAIZ_REPO
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 DEPLOY = RAIZ_REPO / "deploy"
 SRC = RAIZ_REPO / "src"
@@ -87,7 +87,7 @@ def _correr(
 ) -> subprocess.CompletedProcess[str]:
     entorno = {
         "PATH": os.environ.get("PATH", ""),
-        "PYTHONPATH": str(SRC),
+        "PYTHONPATH": str(SRC.parent),
         "ENTORNO": "dev",
         "RUTA_BASE_DATOS": str(base),
         "EXPORT_COTIZACIONES_RUTA": str(exportes),
@@ -103,11 +103,11 @@ def _correr(
 
 
 def test_el_respaldo_arranca_como_servicio(base: Path, tmp_path: Path) -> None:
-    assert "infrastructure.operacion.respaldar_base" in _modulos(RESPALDO)
+    assert "src.infrastructure.cli.respaldar_base" in _modulos(RESPALDO)
     destino = tmp_path / "respaldos"
     destino.mkdir()
     resultado = _correr(
-        "infrastructure.operacion.respaldar_base",
+        "src.infrastructure.cli.respaldar_base",
         ["--destino", str(destino), "--conservar", "14"],
         base,
         tmp_path,
@@ -117,22 +117,22 @@ def test_el_respaldo_arranca_como_servicio(base: Path, tmp_path: Path) -> None:
 
 
 def test_el_estado_del_respaldo_arranca_como_servicio(base: Path, tmp_path: Path) -> None:
-    assert "infrastructure.operacion.estado_respaldo" in _modulos(RESPALDO)
+    assert "src.infrastructure.cli.estado_respaldo" in _modulos(RESPALDO)
     exportes = tmp_path / "exportes"
     exportes.mkdir()
-    resultado = _correr("infrastructure.operacion.estado_respaldo", [], base, exportes)
+    resultado = _correr("src.infrastructure.cli.estado_respaldo", [], base, exportes)
     assert resultado.returncode == 0, resultado.stderr
     assert (exportes / "ultimo-respaldo.json").is_file()
 
 
 def test_la_retencion_en_simulacion_arranca_como_servicio(base: Path, tmp_path: Path) -> None:
-    assert "infrastructure.operacion.retencion" in _modulos(RETENCION)
+    assert "src.infrastructure.cli.retencion" in _modulos(RETENCION)
     assert "--simular" in shlex.split(_lineas(RETENCION, "ExecStart")[0])
     exportes, respaldos = tmp_path / "exportes", tmp_path / "respaldos"
     exportes.mkdir()
     respaldos.mkdir()
     resultado = _correr(
-        "infrastructure.operacion.retencion",
+        "src.infrastructure.cli.retencion",
         ["--simular", "--exportes", str(exportes), "--respaldos", str(respaldos)],
         base,
         exportes,
@@ -157,7 +157,7 @@ def test_el_ejemplo_de_retencion_encuentra_el_codigo_como_los_servicios_reales()
 
 def test_suprimir_en_simulacion_arranca_como_proceso(base: Path, tmp_path: Path) -> None:
     resultado = _correr(
-        "infrastructure.operacion.suprimir",
+        "src.infrastructure.cli.suprimir",
         ["--email", "ana@ejemplo.test", "--simular", "--respaldos", str(tmp_path)],
         base,
         tmp_path,
@@ -175,11 +175,11 @@ def test_verificar_respaldo_arranca_como_proceso(base: Path, tmp_path: Path) -> 
     destino.close()
     origen.close()
     resultado = _correr(
-        "infrastructure.operacion.verificar_respaldo", [str(respaldo)], base, tmp_path
+        "src.infrastructure.cli.verificar_respaldo", [str(respaldo)], base, tmp_path
     )
     assert resultado.returncode == 0, resultado.stderr
 
 
 def test_reenviar_pendientes_sin_confirmar_arranca_como_proceso(base: Path, tmp_path: Path) -> None:
-    resultado = _correr("infrastructure.operacion.reenviar_pendientes", [], base, tmp_path)
+    resultado = _correr("src.infrastructure.cli.reenviar_pendientes", [], base, tmp_path)
     assert resultado.returncode == 0, resultado.stderr

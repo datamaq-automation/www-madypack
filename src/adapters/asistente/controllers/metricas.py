@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/asistente/controllers/metricas.py
 """Contadores en memoria del Agent Bot y su ruta interna de solo lectura (T8c).
 
 Sin datos personales: solo cuentas por motivo. La ruta no se monta sin `ASISTENTE_METRICAS_TOKEN`

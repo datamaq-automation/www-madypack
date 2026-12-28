@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/costeo/gateways/produccion_csv.py
 """Producción histórica desde un CSV agregado, fuera del repo (mismo criterio que los parámetros).
 
 Variable: PRODUCCION_HISTORICA_RUTA. Formato: encabezado `mes,bolsas`; mes AAAA-MM; bolsas entero o
@@ -17,7 +18,7 @@ from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from domain.costeo.value_objects import ProduccionMensual
+from src.domain.costeo.value_objects import ProduccionMensual
 
 VARIABLE = "PRODUCCION_HISTORICA_RUTA"
 

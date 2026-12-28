@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/fastapi/routers/asistente/metricas.py
 """Ruta GET /api/asistente/metricas con los contadores del Agent Bot."""
 
 from __future__ import annotations
@@ -7,8 +8,7 @@ import hmac
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-
-from adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
+from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
 
 
 def registrar_metricas(

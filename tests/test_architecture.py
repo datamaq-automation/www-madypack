@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/test_architecture.py
 """Validador de la plantilla de 4 círculos (docs/arquitectura/plan-reestructuracion-4-circulos.md).
 
 Cada regla devuelve sus desvíos actuales. La lista declarada de cada regla (DESVIOS) solo puede
@@ -11,6 +12,10 @@ Las excepciones declaradas (EXCEPCIONES) no se validan en ninguna regla.
 from __future__ import annotations
 
 import ast
+import importlib.util
+import os
+import re
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -26,27 +31,11 @@ SRC = RAIZ / "src"
 TESTS = RAIZ / "tests"
 
 
-EXCEPCIONES: tuple[str, ...] = (
-    "src/infrastructure/operacion/",  # scripts programados: se quedan como están
-    "src/application/asistente/gateways/cfg.py",  # los 14 módulos de cálculo: deuda declarada
-    "src/application/asistente/gateways/dcg.py",
-    "src/application/asistente/gateways/espectro.py",
-    "src/application/asistente/gateways/habla.py",
-    "src/application/asistente/gateways/hmm.py",
-    "src/application/asistente/gateways/ir_booleano.py",
-    "src/application/asistente/gateways/ir_grafos.py",
-    "src/application/asistente/gateways/ir_vectorial.py",
-    "src/application/asistente/gateways/morfologia.py",
-    "src/application/asistente/gateways/ngrams.py",
-    "src/application/asistente/gateways/pcfg_evaluacion.py",
-    "src/application/asistente/gateways/segmentacion.py",
-    "src/application/asistente/gateways/sintesis.py",
-    "src/application/asistente/gateways/traza.py",
-)
+EXCEPCIONES: tuple[str, ...] = ()
 
 
 CARPETAS_DOMINIO = frozenset(
-    {"entities", "value_objects", "services", "repositories", "ports", "events", "exceptions"}
+    {"entities", "value_objects", "services", "ports", "events", "exceptions"}
 )
 
 
@@ -55,7 +44,6 @@ PLANTILLA_DOMINIO = frozenset(
         "entities.py",
         "value_objects.py",
         "services.py",
-        "repositories.py",
         "events.py",
         "exceptions.py",
         "ports.py",
@@ -66,7 +54,7 @@ PLANTILLA_DOMINIO = frozenset(
 SUBCARPETAS_APPLICATION = frozenset({"use_cases", "dtos", "mappers"})
 
 
-SUBCARPETAS_ADAPTERS = frozenset({"controllers", "presenters", "gateways", "view_models"})
+SUBCARPETAS_ADAPTERS = frozenset({"controllers", "presenters", "gateways"})
 
 
 RAICES_SRC = frozenset({"domain", "application", "adapters", "infrastructure"})
@@ -75,13 +63,15 @@ RAICES_SRC = frozenset({"domain", "application", "adapters", "infrastructure"})
 ARCHIVOS_RAIZ_SRC = frozenset({"main.py", "__init__.py"})
 
 
-CARPETAS_TESTS = frozenset({"unit", "integration", "e2e", "frontend", "deploy"})
+CARPETAS_TESTS = frozenset({"unit", "integration", "e2e", "docs", "scripts", "frontend", "deploy"})
 
 
-ARCHIVOS_RAIZ_TESTS = frozenset({"__init__.py", "conftest.py", "test_architecture.py"})
+ARCHIVOS_RAIZ_TESTS = frozenset(
+    {"__init__.py", "conftest.py", "excepciones.py", "test_architecture.py"}
+)
 
 
-FRAMEWORKS = frozenset({"fastapi", "starlette", "sqlite3", "httpx"})
+FRAMEWORKS = frozenset({"fastapi", "starlette", "sqlite3", "httpx", "pymysql"})
 
 
 CAPAS_PROHIBIDAS = {
@@ -137,9 +127,9 @@ def _modulos_importados(ruta: Path) -> set[str]:
     mods: set[str] = set()
     for nodo in ast.walk(arbol):
         if isinstance(nodo, ast.Import):
-            mods.update(a.name for a in nodo.names)
+            mods.update(a.name.removeprefix("src.") for a in nodo.names)
         elif isinstance(nodo, ast.ImportFrom) and nodo.module and nodo.level == 0:
-            mods.add(nodo.module)
+            mods.add(nodo.module.removeprefix("src."))
     return mods
 
 
@@ -200,7 +190,7 @@ def v_estructura_application() -> list[str]:
 
 
 def v_estructura_adapters() -> list[str]:
-    """adapters/<contexto>/ solo tiene controllers, presenters, gateways y view_models."""
+    """adapters/<contexto>/ solo tiene controllers, presenters y gateways."""
     desvios = []
     for p in _src():
         partes = _partes(p)
@@ -222,12 +212,15 @@ def v_estructura_adapters() -> list[str]:
 def v_estructura_infrastructure() -> list[str]:
     """infrastructure: fastapi/{routers,dependencies}, {sqlite,mysql}/{models,repositories}."""
     permitidos_por_carpeta = {
-        "fastapi": frozenset({"routers", "dependencies.py", "dependencies", "__init__.py"}),
+        "fastapi": frozenset(
+            {"app.py", "routers", "dependencies.py", "dependencies", "__init__.py"}
+        ),
         "sqlite": frozenset({"models", "repositories", "__init__.py"}),
         "mysql": frozenset({"models", "repositories", "__init__.py"}),
         "settings": None,
         "plantillas": None,
         "cli": None,
+        "composicion": None,
     }
     desvios = []
     for p in _src():
@@ -283,7 +276,7 @@ def v_direccion_dependencias() -> list[str]:
                     raiz == "domain"
                     and contexto is not None
                     and len(mod.split(".")) > 1
-                    and mod.split(".")[1] not in (contexto, "catalogo")
+                    and mod.split(".")[1] not in (contexto, "compartido")
                 )
                 if mal or cruza:
                     desvios.append(f"{_rel(p)}:{mod}")
@@ -411,115 +404,25 @@ REGLAS: dict[str, Callable[[], list[str]]] = {
 DESVIOS: dict[str, frozenset[str]] = {
     "raiz_src": frozenset(),
     "estructura_domain": frozenset(),
-    "estructura_application": frozenset(
-        {
-            "src/application/asistente/gateways/__init__.py",
-        }
-    ),
+    "estructura_application": frozenset(),
     "estructura_adapters": frozenset(),
+    # Puentes temporales para las tareas ya instaladas en el servidor (motivo y retiro: su docstring).
     "estructura_infrastructure": frozenset(
         {
-            "src/infrastructure/composicion/__init__.py",
-            "src/infrastructure/composicion/asistente.py",
-            "src/infrastructure/composicion/costo_sku.py",
-            "src/infrastructure/composicion/fuente_costo_mas_margen.py",
-            "src/infrastructure/composicion/fuentes_precios.py",
-            "src/infrastructure/composicion/lista_intercambio.py",
-            "src/infrastructure/composicion/precios.py",
-            "src/infrastructure/composicion/registrar_valor_lista.py",
-            "src/infrastructure/composicion/valores_lista.py",
-            "src/infrastructure/fastapi/app.py",
-            "src/infrastructure/fastapi/constructor_precios.py",
-            "src/infrastructure/fastapi/cotizador_asistente.py",
-            "src/infrastructure/fastapi/despachador.py",
-            "src/infrastructure/fastapi/endurecimiento.py",
-            "src/infrastructure/fastapi/ip_cliente.py",
-            "src/infrastructure/sqlite/asistente.py",
-            "src/infrastructure/sqlite/chatwoot.py",
-            "src/infrastructure/sqlite/esquema.py",
-            "src/infrastructure/sqlite/sqlite.py",
-            "src/infrastructure/sqlite/utiles.py",
+            "src/infrastructure/operacion/__init__.py",
+            "src/infrastructure/operacion/estado_respaldo.py",
+            "src/infrastructure/operacion/exportar_cotizaciones.py",
+            "src/infrastructure/operacion/reenviar_pendientes.py",
+            "src/infrastructure/operacion/respaldar_base.py",
+            "src/infrastructure/operacion/retencion.py",
         }
     ),
     "init_vacio": frozenset(),
     "frameworks": frozenset(),
     "direccion_dependencias": frozenset(),
-    "estructura_tests": frozenset(
-        {
-            "tests/adapters/",
-            "tests/api/",
-            "tests/application/",
-            "tests/arquitectura/",
-            "tests/asistente/",
-            "tests/catalogo/",
-            "tests/composicion/",
-            "tests/concurrencia/",
-            "tests/domain/",
-            "tests/estricto.py",
-            "tests/infrastructure/",
-            "tests/presupuestador/",
-            "tests/remuneraciones/",
-            "tests/test_aislamiento.py",
-            "tests/test_config.py",
-            "tests/test_estricto.py",
-            "tests/test_licencias.py",
-            "tests/test_parametros_no_versionados.py",
-            "tests/test_umbral_cobertura.py",
-            "tests/tools/",
-            "tests/widget/",
-        }
-    ),
-    "sufijo_usecase": frozenset(
-        {
-            "src/application/asistente/use_cases/conversar.py:Conversar",
-            "src/application/asistente/use_cases/conversar.py:Turno",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoCotizacionExterna",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoLead",
-            "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:RepositorioDeRutasLectura",
-            "src/application/cotizaciones/use_cases/reenviar_pendientes.py:Resumen",
-            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Entrada",
-            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Politica",
-            "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen",
-            "src/application/precios/use_cases/valores_de_lista.py:ConRespaldo",
-            "src/application/precios/use_cases/valores_de_lista.py:FuenteDeValores",
-            "src/application/precios/use_cases/valores_de_lista.py:MargenDeLista",
-            "src/application/precios/use_cases/valores_de_lista.py:ValoresDeLista",
-        }
-    ),
-    "execute_usecase": frozenset(
-        {
-            "src/application/asistente/use_cases/conversar.py:Conversar sin execute",
-            "src/application/asistente/use_cases/conversar.py:Turno sin execute",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoCotizacionExterna sin execute",
-            "src/application/asistente/use_cases/registrar_lead.py:ResultadoLead sin execute",
-            "src/application/costeo/use_cases/costo_de_combinacion.py:CostoDeCombinacion sin execute",
-            "src/application/costeo/use_cases/costo_de_combinacion.py:formato_de_combinacion() (función, no clase)",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:RepositorioDeRutasLectura sin execute",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:costo_corte_e1() (función, no clase)",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:costo_de_bolsa_por_ruta() (función, no clase)",
-            "src/application/costeo/use_cases/ruta_de_combinacion.py:nombre_ruta_por_defecto() (función, no clase)",
-            "src/application/cotizaciones/use_cases/envio_mails.py:confirmacion_permitida() (función, no clase)",
-            "src/application/cotizaciones/use_cases/estimar_valor.py:CanalSinEstrategia sin execute",
-            "src/application/cotizaciones/use_cases/reenviar_pendientes.py:Resumen sin execute",
-            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Entrada sin execute",
-            "src/application/cotizaciones/use_cases/registrar_cotizacion.py:Politica sin execute",
-            "src/application/precios/use_cases/lista_intercambio.py:generar_lista() (función, no clase)",
-            "src/application/precios/use_cases/lista_intercambio.py:precios_por_codigo() (función, no clase)",
-            "src/application/precios/use_cases/precios_costo_mas_margen.py:PreciosCostoMasMargen sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:ConRespaldo sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:FuenteDeValores sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:MargenDeLista sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:ValorDeListaInvalido sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:ValoresDeLista sin execute",
-            "src/application/precios/use_cases/valores_de_lista.py:bases_del_catalogo() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:clave_base() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:claves_de_lista() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:leer_valores_de_lista() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:validar_contenido() (función, no clase)",
-            "src/application/precios/use_cases/valores_de_lista.py:version_de_valores() (función, no clase)",
-        }
-    ),
+    "estructura_tests": frozenset(),
+    "sufijo_usecase": frozenset(),
+    "execute_usecase": frozenset(),
     "sufijo_dto": frozenset(),
     "sufijo_mapper": frozenset(),
     "sufijo_controller": frozenset(),
@@ -582,11 +485,11 @@ def test_detecta_frameworks_fuera_de_infra_y_gateways(arbol: Path) -> None:
 def test_detecta_dependencia_hacia_afuera_y_entre_contextos(arbol: Path) -> None:
     _escribir(arbol, "src/domain/cotizaciones/services.py", "from application.x import y\n")
     _escribir(arbol, "src/domain/cotizaciones/entities.py", "from domain.costeo import z\n")
-    _escribir(arbol, "src/domain/catalogo/vo.py", "from domain.cotizaciones import w\n")
+    _escribir(arbol, "src/domain/compartido/vo.py", "from domain.cotizaciones import w\n")
     _escribir(arbol, "src/application/a/use_cases/u.py", "from adapters.x import q\n")
     assert v_direccion_dependencias() == [
         "src/application/a/use_cases/u.py:adapters.x",
-        "src/domain/catalogo/vo.py:domain.cotizaciones",
+        "src/domain/compartido/vo.py:domain.cotizaciones",
         "src/domain/cotizaciones/entities.py:domain.costeo",
         "src/domain/cotizaciones/services.py:application.x",
     ]
@@ -611,3 +514,350 @@ def test_las_excepciones_no_cuentan_como_gateways(arbol: Path) -> None:
         "class ErrorDeGateway(Exception):\n    pass\n\nclass FuenteXGateway:\n    pass\n",
     )
     assert v_sufijo_gateway() == []
+
+
+def test_no_raw_sql_formatting() -> None:
+    hallazgos = []
+    for p in _src():
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if (
+                isinstance(nodo, ast.Call)
+                and isinstance(nodo.func, ast.Name)
+                and nodo.func.id == "text"
+                and nodo.args
+                and isinstance(nodo.args[0], (ast.JoinedStr, ast.BinOp))
+            ):
+                hallazgos.append(f"{_rel(p)}:{nodo.lineno}")
+    assert not hallazgos, f"SQL dinámico prohibido: {hallazgos}"
+
+
+def test_no_relative_imports() -> None:
+    hallazgos = []
+    for p in _src():
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.ImportFrom) and nodo.level > 0:
+                hallazgos.append(f"{_rel(p)}:{nodo.lineno}")
+    assert not hallazgos, f"imports relativos prohibidos: {hallazgos}"
+
+
+def test_jinja2_solo_en_plantillas() -> None:
+    for p in _src():
+        rel = _rel(p)
+        texto = p.read_text(encoding="utf-8")
+        if not rel.startswith("src/infrastructure/plantillas/"):
+            assert "jinja2" not in _modulos_importados(p), rel
+        assert "Jinja2Templates" not in texto and "TemplateResponse" not in texto, rel
+        assert "<!doctype" not in texto.lower() and "<html" not in texto.lower(), rel
+
+
+def test_no_unstructured_prints() -> None:
+    hallazgos = []
+    for p in _src():
+        rel = _rel(p)
+        if rel.startswith("src/infrastructure/cli/"):
+            continue
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if (
+                isinstance(nodo, ast.Call)
+                and isinstance(nodo.func, ast.Name)
+                and nodo.func.id == "print"
+            ):
+                hallazgos.append(f"{rel}:{nodo.lineno}")
+    assert not hallazgos, f"print() en producción: {hallazgos}"
+
+
+def test_no_os_environ_direct_access() -> None:
+    hallazgos = []
+    for p in _src():
+        rel = _rel(p)
+        if rel == "src/infrastructure/settings/config.py":
+            continue
+        texto = p.read_text(encoding="utf-8")
+        if "os.environ" in texto or "os.getenv" in texto:
+            hallazgos.append(rel)
+    assert not hallazgos, f"acceso directo a os.environ/os.getenv: {hallazgos}"
+
+
+def test_relative_path_headers() -> None:
+    faltantes = []
+    for base in (SRC, TESTS):
+        for p in _py(base):
+            if p.name == "__init__.py":
+                continue
+            rel = _rel(p)
+            cabecera = "\n".join(p.read_text(encoding="utf-8").splitlines()[:5])
+            if rel not in cabecera:
+                faltantes.append(rel)
+    assert not faltantes, f"archivos sin cabecera de ruta relativa: {faltantes}"
+
+
+_ARBOL_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
+    re.compile(p)
+    for p in (
+        r"^src/__init__\.py$",
+        r"^src/main\.py$",
+        r"^src/domain/__init__\.py$",
+        r"^src/domain/[^/]+/__init__\.py$",
+        r"^src/domain/[^/]+/(entities|value_objects|services|ports|events|exceptions)\.py$",
+        r"^src/domain/[^/]+/(entities|value_objects|services|ports|events|exceptions)/(__init__|[^/]+)\.py$",
+        r"^src/application/__init__\.py$",
+        r"^src/application/[^/]+/__init__\.py$",
+        r"^src/application/[^/]+/(dtos|mappers)\.py$",
+        r"^src/application/[^/]+/(dtos|mappers)/(__init__|[^/]+)\.py$",
+        r"^src/application/[^/]+/use_cases/(.+/)?[^/]+\.py$",
+        r"^src/adapters/__init__\.py$",
+        r"^src/adapters/[^/]+/__init__\.py$",
+        r"^src/adapters/[^/]+/(controllers|presenters|gateways)/(.+/)?[^/]+\.py$",
+        r"^src/adapters/[^/]+/migraciones_sql/.+\.sql$",
+        r"^src/infrastructure/__init__\.py$",
+        r"^src/infrastructure/fastapi/__init__\.py$",
+        r"^src/infrastructure/fastapi/app\.py$",
+        r"^src/infrastructure/fastapi/dependencies\.py$",
+        r"^src/infrastructure/fastapi/dependencies/(__init__|[^/]+)\.py$",
+        r"^src/infrastructure/fastapi/routers/(.+/)?[^/]+\.py$",
+        r"^src/infrastructure/composicion/(__init__|[^/]+)\.py$",
+        r"^src/infrastructure/cli/(__init__|[^/]+)\.py$",
+        r"^src/infrastructure/plantillas/(__init__|[^/]+)\.py$",
+        r"^src/infrastructure/settings/(__init__|config|logger)\.py$",
+        r"^src/infrastructure/[^/]+/__init__\.py$",
+        r"^src/infrastructure/[^/]+/(models|repositories)/(.+/)?[^/]+\.py$",
+        r"^tests/__init__\.py$",
+        r"^tests/conftest\.py$",
+        r"^tests/excepciones\.py$",
+        r"^tests/test_[^/]+\.py$",
+        r"^tests/(unit|integration|e2e|frontend)/(.+/)?[^/]+\.py$",
+        r"^tests/(docs|scripts|deploy)/(__init__|[^/]+)\.py$",
+        r"^tests/frontend/js/[^/]+\.test\.mjs$",
+    )
+)
+
+
+def find_project_root() -> Path:
+    return RAIZ
+
+
+def _load_exceptions(regla: str | None = None) -> tuple[list[dict[str, str]], list[str]]:
+    exc_file = TESTS / "excepciones.py"
+    if not exc_file.exists():
+        return [], []
+    spec = importlib.util.spec_from_file_location("_project_excepciones", exc_file)
+    if spec is None or spec.loader is None:
+        return [], [f"[EXCEPCIONES] No se pudo cargar {_rel(exc_file)}."]
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["_project_excepciones"] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception as exc:
+        return [], [f"[EXCEPCIONES] Error al importar tests/excepciones.py: {exc}"]
+    raw = getattr(module, "EXCEPCIONES", ())
+    items: list[dict[str, str]] = []
+    for entry in raw:
+        item = {
+            "regla": str(getattr(entry, "regla", "")),
+            "ruta": str(getattr(entry, "ruta", "")),
+            "motivo": str(getattr(entry, "motivo", "")),
+            "issue": str(getattr(entry, "issue", "")),
+        }
+        if regla is None or item["regla"] == regla:
+            items.append(item)
+    return items, []
+
+
+def _match_exception(
+    rel_path: str, exceptions: list[dict[str, str]], used: set[tuple[str, str]]
+) -> bool:
+    normalized = rel_path.rstrip("/")
+    for exc in exceptions:
+        ruta = exc["ruta"]
+        if ruta.endswith("/"):
+            prefix = ruta.rstrip("/")
+            if normalized == prefix or normalized.startswith(prefix + "/"):
+                used.add((exc["regla"], ruta))
+                return True
+        elif normalized == ruta:
+            used.add((exc["regla"], ruta))
+            return True
+    return False
+
+
+def _expired_exception_errors(
+    exceptions: list[dict[str, str]], used: set[tuple[str, str]]
+) -> list[str]:
+    return [
+        f"[EXCEPCIÓN CADUCADA] '{exc['ruta']}' en tests/excepciones.py para '{exc['regla']}' "
+        "ya cumple o no existe; borrala de tests/excepciones.py."
+        for exc in exceptions
+        if (exc["regla"], exc["ruta"]) not in used
+    ]
+
+
+def _base_name(base: ast.expr) -> str:
+    if isinstance(base, ast.Name):
+        return base.id
+    if isinstance(base, ast.Attribute):
+        return base.attr
+    if isinstance(base, ast.Subscript):
+        return _base_name(base.value)
+    return ""
+
+
+def test_sin_salto_de_capa_routers_y_cli() -> None:
+    """Regla 5: routers y CLI no importan src.domain.*.services directamente."""
+    exceptions, errors = _load_exceptions("test_sin_salto_de_capa_routers_y_cli")
+    used: set[tuple[str, str]] = set()
+    patron_dom_srv = re.compile(r"^src\.domain\.[^.]+\.services(\.|$)")
+    for p in _src():
+        rel = _rel(p)
+        if not (
+            rel.startswith("src/infrastructure/fastapi/routers/")
+            or rel.startswith("src/infrastructure/cli/")
+        ):
+            continue
+        if _match_exception(rel, exceptions, used):
+            continue
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in ast.walk(arbol):
+            if not isinstance(nodo, (ast.Import, ast.ImportFrom)):
+                continue
+            mod = (
+                nodo.module or ""
+                if isinstance(nodo, ast.ImportFrom)
+                else ",".join(a.name for a in nodo.names)
+            )
+            for m in mod.split(","):
+                if patron_dom_srv.match(m.strip()):
+                    errors.append(
+                        f"[SALTO DE CAPA] {rel}:{nodo.lineno} importa '{m.strip()}' directamente."
+                    )
+    errors.extend(_expired_exception_errors(exceptions, used))
+    assert not errors, "\n".join(errors)
+
+
+def test_ports_hygiene() -> None:
+    """Higiene de puertos: domain/*/ports.py solo declara Protocol/ABC *Repository o *Gateway."""
+    exceptions, errors = _load_exceptions("test_ports_hygiene")
+    used: set[tuple[str, str]] = set()
+    for p in _py(SRC / "domain"):
+        rel = _rel(p)
+        if not (rel.endswith("/ports.py") or "/ports/" in rel):
+            continue
+        if _match_exception(rel, exceptions, used):
+            continue
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        for nodo in arbol.body:
+            if not isinstance(nodo, ast.ClassDef):
+                continue
+            bases = {_base_name(b) for b in nodo.bases}
+            if not (bases & {"Protocol", "ABC"}):
+                errors.append(f"[PORTS] {rel}:{nodo.lineno} '{nodo.name}' no hereda Protocol/ABC.")
+            if not nodo.name.endswith(("Repository", "Gateway")):
+                errors.append(
+                    f"[PORTS] {rel}:{nodo.lineno} '{nodo.name}' debe terminar en Repository/Gateway."
+                )
+    errors.extend(_expired_exception_errors(exceptions, used))
+    assert not errors, "\n".join(errors)
+
+
+def test_jinja2_isolation() -> None:
+    """Regla 10: Jinja2 solo en infrastructure/plantillas/, sin TemplateResponse ni HTML literal."""
+    exceptions, errors = _load_exceptions("test_jinja2_isolation")
+    used: set[tuple[str, str]] = set()
+    html_pattern = re.compile(r"<!doctype|<html\b", re.IGNORECASE)
+    for p in _src():
+        rel = _rel(p)
+        if _match_exception(rel, exceptions, used):
+            continue
+        arbol = ast.parse(p.read_text(encoding="utf-8"))
+        in_plantillas = rel.startswith("src/infrastructure/plantillas/")
+        for mod in _modulos_importados(p):
+            if not in_plantillas and (mod == "jinja2" or mod.startswith("jinja2.")):
+                errors.append(f"[JINJA2] {rel} importa '{mod}' fuera de plantillas/.")
+            if mod == "fastapi.templating" or mod.startswith("fastapi.templating."):
+                errors.append(f"[JINJA2] {rel} importa '{mod}' (prohibido).")
+        for nodo in ast.walk(arbol):
+            if isinstance(nodo, ast.Name) and nodo.id in ("Jinja2Templates", "TemplateResponse"):
+                errors.append(f"[JINJA2] {rel}:{nodo.lineno} usa '{nodo.id}'.")
+            elif (
+                isinstance(nodo, ast.Constant)
+                and isinstance(nodo.value, str)
+                and html_pattern.search(nodo.value)
+            ):
+                errors.append(f"[HTML LITERAL] {rel}:{nodo.lineno} contiene <!DOCTYPE o <html.")
+    errors.extend(_expired_exception_errors(exceptions, used))
+    assert not errors, "\n".join(errors)
+
+
+def test_arbol_canonico() -> None:
+    """Regla 9: Cada archivo de src/ y tests/ coincide con el árbol canónico o excepciones."""
+    exceptions, errors = _load_exceptions("test_arbol_canonico")
+    used: set[tuple[str, str]] = set()
+    for base in (SRC, TESTS):
+        for current_root, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".pytest_cache", ".ruff_cache")]
+            for file in files:
+                if file.endswith(".pyc"):
+                    continue
+                rel = (Path(current_root) / file).relative_to(RAIZ).as_posix()
+                if any(pat.match(rel) for pat in _ARBOL_PATTERNS):
+                    continue
+                if _match_exception(rel, exceptions, used):
+                    continue
+                errors.append(f"[ÁRBOL] '{rel}' fuera del árbol canónico y sin excepción.")
+    errors.extend(_expired_exception_errors(exceptions, used))
+    assert not errors, "\n".join(errors)
+
+
+def test_excepciones_validas() -> None:
+    """Regla 9: Toda excepción en tests/excepciones.py es válida y sin duplicados."""
+    exceptions, errors = _load_exceptions()
+    valid_tests = {
+        nodo.name
+        for p in _py(TESTS)
+        if p.name.startswith("test_")
+        for nodo in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
+        if isinstance(nodo, ast.FunctionDef) and nodo.name.startswith("test_")
+    }
+    seen: set[tuple[str, str]] = set()
+    issue_re = re.compile(r"^https?://\S+/issues/\d+/?$")
+    for exc in exceptions:
+        regla, ruta, issue = exc["regla"], exc["ruta"], exc["issue"]
+        if regla not in valid_tests:
+            errors.append(f"[EXCEPCIÓN] Regla '{regla}' inexistente.")
+        target = RAIZ / ruta.rstrip("/")
+        if (ruta.endswith("/") and not target.is_dir()) or (
+            not ruta.endswith("/") and not target.exists()
+        ):
+            errors.append(f"[EXCEPCIÓN] Ruta '{ruta}' inexistente.")
+        if not issue_re.match(issue):
+            errors.append(f"[EXCEPCIÓN] Issue '{issue}' inválido.")
+        if (regla, ruta) in seen:
+            errors.append(f"[EXCEPCIÓN] Duplicada ({regla}, {ruta}).")
+        seen.add((regla, ruta))
+    assert not errors, "\n".join(errors)
+
+
+def test_sin_carpetas_vacias() -> None:
+    """Regla 9: Sin .gitkeep/.keep ni paquetes con solo __init__.py salvo excepciones."""
+    exceptions, errors = _load_exceptions("test_sin_carpetas_vacias")
+    used: set[tuple[str, str]] = set()
+    res = subprocess.run(
+        ["git", "-C", str(RAIZ), "ls-files"], capture_output=True, text=True, check=False
+    )
+    if res.returncode == 0:
+        for rel in res.stdout.splitlines():
+            if Path(rel).name in (".gitkeep", ".keep") and not _match_exception(
+                rel, exceptions, used
+            ):
+                errors.append(f"[CARPETA VACÍA] '{rel}' prohibido.")
+    for base in (SRC, TESTS):
+        for current_root, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".pytest_cache", ".ruff_cache")]
+            if files == ["__init__.py"] and not dirs:
+                rel_dir = Path(current_root).relative_to(RAIZ).as_posix() + "/"
+                if not _match_exception(rel_dir, exceptions, used):
+                    errors.append(f"[CARPETA VACÍA] '{rel_dir}' solo contiene __init__.py.")
+    errors.extend(_expired_exception_errors(exceptions, used))
+    assert not errors, "\n".join(errors)

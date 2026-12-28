@@ -1,6 +1,6 @@
 # SPEC 20: canales «Cotizá online» (asistente por reglas) y «Escribinos» (correo)
 
-Glosario de costo, margen y precio: [margenes-glosario-y-flujo.md](../margenes-glosario-y-flujo.md) (las definiciones viven allá).
+Glosario de costo, margen y precio: [costo-completo.md](../referencia/costo-completo.md) (las definiciones viven allá).
 
 Estado: **SPEC técnica, en implementación por etapas.** Requisitos: `mady/docs/specs/20-canales-asistente-y-correo.md`
 (decisiones del dueño del 05/12/2026). Este documento dice **cómo** se implementa en `www-madypack`; ante una

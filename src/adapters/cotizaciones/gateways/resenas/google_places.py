@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/cotizaciones/gateways/resenas/google_places.py
 """Reseñas de Google desde Places API (New). Solo lectura, timeout corto y caché en memoria.
 
 Pide `GET /v1/places/{id}?languageCode=es` con la máscara de campos mínima. La clave viaja en la
@@ -21,7 +22,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from domain.cotizaciones.value_objects import MAX_RESENAS, Resena, Resenas
+from src.domain.cotizaciones.value_objects import MAX_RESENAS, Resena, Resenas
 
 log = logging.getLogger(__name__)
 

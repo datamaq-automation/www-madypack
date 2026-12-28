@@ -6,6 +6,7 @@ import { crearGrabador } from './audio.js';
 import { crearConversacion, pedirJson } from './cliente.js';
 import { atribucionDesdeUrl, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
+import { renderizarVistaPreviaLogo } from './vista_previa_logo.js';
 import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
 import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
 
@@ -31,6 +32,8 @@ export function montar(doc, conversacion) {
     if (typeof globalThis.mpTrack === 'function') globalThis.mpTrack(nombre, datos);
   };
   let leadRegistrado = false;
+  let vistaLogoHabilitada = false;
+  let conLogoSeleccionado = false;
   let aperturaRegistrada = false;
   let origenApertura;
   const ubicacionDe = (el) => {
@@ -38,6 +41,20 @@ export function montar(doc, conversacion) {
     const sec = el.closest ? el.closest('section[id], header, aside, footer') : null;
     return sec ? (sec.id || sec.tagName.toLowerCase()) : 'otro';
   };
+
+  /* Muestra el último mensaje; si no entra entero, desde su comienzo. */
+  function irAlUltimoMensaje() {
+    if (typeof lista.scrollTop !== 'number' || typeof lista.scrollHeight !== 'number') return;
+    const ultimo = lista.lastElementChild;
+    const comienzo = ultimo ? ultimo.offsetTop - lista.offsetTop : NaN;
+    lista.scrollTop = ultimo && ultimo.offsetHeight > lista.clientHeight ? comienzo : lista.scrollHeight;
+  }
+  /* Al deshabilitar o quitar el control con foco, el foco cae en <body>: se pierde el lugar y Escape deja
+   * de cerrar el panel. Solo se recupera si se perdió, sin sacarlo de donde lo haya puesto la persona. */
+  function recuperarFoco(destino) {
+    const activo = doc.activeElement;
+    if (!panel.hidden && (!activo || activo === doc.body)) destino.focus();
+  }
 
   function burbuja(texto, clase) {
     if (!texto) return;
@@ -52,9 +69,7 @@ export function montar(doc, conversacion) {
       p.textContent = texto;
     }
     lista.appendChild(p);
-    if (typeof lista.scrollTop === 'number' && typeof lista.scrollHeight === 'number') {
-      lista.scrollTop = lista.scrollHeight;
-    }
+    irAlUltimoMensaje();
   }
   /* Enlace de WhatsApp de ventas dentro del chat. Solo el de MadyBot se mide (T7). */
   function enlaceWhatsapp(href) {
@@ -67,6 +82,17 @@ export function montar(doc, conversacion) {
       a.addEventListener('click', () => registrar(EVENTO_WHATSAPP_MADYBOT, { motivo: motivoDelEnlace(href) }));
     }
     return a;
+  }
+  function burbujaVistaPrevia(resultado) {
+    const p = doc.createElement('p');
+    p.className = 'mp-asistente__burbuja mp-asistente__burbuja--asistente';
+    const img = doc.createElement('img');
+    img.className = 'mp-asistente__logo-img';
+    img.src = resultado.url;
+    img.alt = 'Vista previa flexográfica (' + resultado.colores + ' color/es, ' + resultado.lpi + ' LPI, cobertura ' + resultado.cobertura + '%)';
+    p.appendChild(img);
+    lista.appendChild(p);
+    irAlUltimoMensaje();
   }
   function burbujaAudio(archivo) {
     if (typeof globalThis.URL === 'undefined' || typeof globalThis.URL.createObjectURL !== 'function') {
@@ -81,9 +107,7 @@ export function montar(doc, conversacion) {
     player.src = globalThis.URL.createObjectURL(archivo);
     p.appendChild(player);
     lista.appendChild(p);
-    if (typeof lista.scrollTop === 'number' && typeof lista.scrollHeight === 'number') {
-      lista.scrollTop = lista.scrollHeight;
-    }
+    irAlUltimoMensaje();
   }
   let enviando = false;
   function fijarOcupado(estado) {
@@ -94,6 +118,11 @@ export function montar(doc, conversacion) {
     if (micBtn) micBtn.disabled = estado;
   }
   function mostrar(r) {
+    dibujarRespuesta(r);
+    /* Las opciones achican el área de mensajes: se baja de nuevo para que la pregunta quede a la vista. */
+    irAlUltimoMensaje();
+  }
+  function dibujarRespuesta(r) {
     botones.replaceChildren();
     if (!r || r.error) {
       burbuja('No pudimos procesar tu consulta. Probá de nuevo en un momento.', 'mp-asistente__burbuja--asistente');
@@ -110,7 +139,10 @@ export function montar(doc, conversacion) {
           ...atribucionDesdeUrl(globalThis.location),
           ...datos,
         });
-        if (res && !res.error) mostrar(res);
+        if (res && !res.error) {
+          mostrar(res);
+          recuperarFoco(lista);
+        }
         return res;
       });
       return;
@@ -120,8 +152,14 @@ export function montar(doc, conversacion) {
       b.type = 'button';
       b.className = 'mp-btn mp-btn--secondary';
       b.textContent = opcion;
-      b.addEventListener('click', () => enviar(opcion));
+      b.addEventListener('click', () => {
+        if (opcion === 'Con logo') conLogoSeleccionado = true;
+        enviar(opcion);
+      });
       botones.appendChild(b);
+    }
+    if (vistaLogoHabilitada && (conLogoSeleccionado || r.clave === 'aclarar_colores')) {
+      renderizarVistaPreviaLogo(doc, botones, { alResultado: burbujaVistaPrevia });
     }
   }
   const reportar = crearReportador({ enviar: enviarReporteEnRed, version: versionDelScript(import.meta.url) });
@@ -129,6 +167,8 @@ export function montar(doc, conversacion) {
   let sesionEnCurso = null;
   async function enviar(texto) {
     if (enviando) return;
+    /* Quien escribe sigue en el campo; quien tocó una opción va a los mensajes (sin abrir el teclado). */
+    const destino = botones.contains && botones.contains(doc.activeElement) ? lista : campo;
     fijarOcupado(true);
     try {
       burbuja(texto, 'mp-asistente__burbuja--cliente');
@@ -136,14 +176,15 @@ export function montar(doc, conversacion) {
       try {
         if (sesionEnCurso) await sesionEnCurso;
         respuesta = await conversacion.decir(texto);
-      } catch (error) {
-        reportar('envio_fallido');
-        throw error;
+      } catch {
+        /* No se relanza: quien llama no espera la promesa. mostrar() avisa del error en el chat. */
+        respuesta = { error: true };
       }
       if (respuesta.error) reportar('envio_fallido');
       mostrar(respuesta);
     } finally {
       fijarOcupado(false);
+      recuperarFoco(destino);
     }
   }
   function conToken(listo) {
@@ -166,6 +207,7 @@ export function montar(doc, conversacion) {
       if (audioBtn && audioInput) audioBtn.hidden = false;
       if (micBtn && grabador.soportado()) micBtn.hidden = false;
     },
+    alVistaPreviaLogoHabilitada: () => { vistaLogoHabilitada = true; },
   });
 
   const conectarApertura = (el, ubicacion) => {
@@ -243,6 +285,7 @@ export function montar(doc, conversacion) {
       mostrar(await conversacion.enviarAudio(archivo));
     } finally {
       fijarOcupado(false);
+      recuperarFoco(micBtn && !micBtn.hidden ? micBtn : lista);
     }
   }
   if (audioBtn && audioInput && typeof conversacion.enviarAudio === 'function') {

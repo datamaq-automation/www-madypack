@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# tests/deploy/test_logformat.py
 """El include del formato de log de madypack (deploy/97-madypack-logformat.conf.ejemplo).
 
 `combined_cip` tiene que ser el `combined` estándar de Apache más la IP de la conexión (`%{c}a`) al
@@ -59,7 +60,7 @@ def test_la_plantilla_del_vhost_anota_que_los_customlog_usan_combined_cip() -> N
 
 def test_el_leeme_documenta_el_include_y_el_apodo() -> None:
     """Lo que el servidor tiene instalado tiene que estar escrito donde lo busca DevOps."""
-    texto = (INCLUDE.parent / "LEEME.md").read_text(encoding="utf-8")
+    texto = "\n".join(p.read_text(encoding="utf-8") for p in sorted(INCLUDE.parent.glob("*.md")))
     for fragmento in (
         "/opt/apache/conf.d/97-madypack-logformat.conf",
         INCLUDE.name,

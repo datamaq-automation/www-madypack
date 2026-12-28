@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/adapters/cotizaciones/gateways/xubio/presupuestos_http.py
 """Adaptador de presupuestos hacia la réplica (POST /API/1.1/presupuestoBean).
 
 Escribe solo con la flag de escritura de prueba (sin ella, la réplica responde 405).
@@ -16,7 +17,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from adapters.cotizaciones.gateways.xubio.clientes_http import _ClienteLeido
+from src.adapters.cotizaciones.gateways.xubio.clientes_http import _ClienteLeido
 
 RUTA = "/API/1.1/presupuestoBean"
 CAMPOS_MAESTRO: dict[str, tuple[str, ...]] = {

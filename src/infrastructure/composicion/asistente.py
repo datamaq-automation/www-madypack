@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# src/infrastructure/composicion/asistente.py
 """Composición del asistente (SPEC 20): cruce de piezas entre asistente y cotizaciones."""
 
 from __future__ import annotations
@@ -10,43 +11,59 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Request
-
-from adapters.asistente.controllers.estados_bot import (
+from src.adapters.asistente.controllers.estados_bot import (
     EstadoCompartidoBotController,
     EstadosBotSobreAlmacenController,
 )
-from adapters.asistente.controllers.metricas import ContadoresController
-from adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
-from adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
-from adapters.asistente.gateways.faq_yaml import cargar_faq, cargar_textos
-from application.asistente.gateways.hmm import ClasificadorHMM
-from application.asistente.use_cases.conversar import Conversar
-from application.asistente.use_cases.registrar_lead import (
+from src.adapters.asistente.controllers.metricas import ContadoresController
+from src.adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
+from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+from src.adapters.asistente.gateways.faq_yaml import (
+    cargar_faq,
+    cargar_intenciones,
+    cargar_textos,
+)
+from src.adapters.asistente.gateways.flexografia_yaml import cargar_flexografia
+from src.adapters.asistente.gateways.imagen_flexo import ImagenFlexoEnMemoriaGateway
+from src.application.asistente.use_cases.conversar import Conversar
+from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
+from src.application.asistente.use_cases.registrar_lead import (
     RegistradorCotizacion,
     RegistrarLeadAsistenteUseCase,
     ResultadoCotizacionExterna,
 )
-from application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE, WHATSAPP_NUMERO
-from application.cotizaciones.use_cases.registrar_cotizacion import (
+from src.application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE, WHATSAPP_NUMERO
+from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     VENTANA_LIMITE,
     Entrada,
     RegistrarCotizacionUseCase,
 )
-from domain.asistente.ports import CanalChatwoot, EstadoChatwoot
-from domain.catalogo.ports import RelojGateway
-from domain.catalogo.value_objects import Catalogo
-from domain.cotizaciones.entities import Registro
-from domain.cotizaciones.ports import FuentePreciosGateway, TurnstileGateway
-from domain.cotizaciones.repositories import CotizacionesRepository
-from domain.cotizaciones.services import clave_de_limite, sumar_meses
-from domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
-from infrastructure.fastapi.cotizador_asistente import CotizadorConFuentePrecios
-from infrastructure.fastapi.ip_cliente import IpConfig, ip_del_cliente
-from infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp
-from infrastructure.fastapi.routers.asistente.api import crear_router_asistente
-from infrastructure.settings.config import Ajustes
-from infrastructure.sqlite.asistente import RepositorioConversacionesSQLite
-from infrastructure.sqlite.chatwoot import (
+from src.domain.asistente.ports import (
+    CanalChatwootGateway,
+    ConversacionesRepository,
+    CotizadorDePedidoGateway,
+    EstadoChatwootRepository,
+)
+from src.domain.asistente.services.hmm import ClasificadorHMM
+from src.domain.asistente.services.ngrams import ClasificadorNGrams
+from src.domain.asistente.value_objects import ConfigFlexografia
+from src.domain.compartido.ports import RelojGateway
+from src.domain.compartido.value_objects import Catalogo
+from src.domain.cotizaciones.entities import Registro
+from src.domain.cotizaciones.ports import (
+    CotizacionesRepository,
+    FuentePreciosGateway,
+    TurnstileGateway,
+)
+from src.domain.cotizaciones.services import clave_de_limite, sumar_meses
+from src.domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
+from src.infrastructure.fastapi.dependencies.cotizador_asistente import CotizadorConFuentePrecios
+from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig, ip_del_cliente
+from src.infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp
+from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
+from src.infrastructure.settings.config import Ajustes
+from src.infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
+from src.infrastructure.sqlite.repositories.chatwoot import (
     AlmacenEstadosBotSQLite,
     ContadoresSQLite,
     EstadoChatwootSQLite,
@@ -57,8 +74,8 @@ CLAVE_ASISTENTE = "|asistente"
 
 
 def _construir_chatwoot(
-    ajustes: Ajustes, estado: EstadoChatwoot | None = None
-) -> CanalChatwoot | None:
+    ajustes: Ajustes, estado: EstadoChatwootRepository | None = None
+) -> CanalChatwootGateway | None:
     if not ajustes.chatwoot_url and not ajustes.chatwoot_inbox_id:
         return None
     if not ajustes.chatwoot_url or not ajustes.chatwoot_inbox_id:
@@ -175,6 +192,41 @@ def _estado_compartido_bot(ruta: Path) -> EstadoCompartidoBotController:
     )
 
 
+def _construir_clasificador_ngrams(ajustes: Ajustes) -> ClasificadorNGrams | None:
+    if not ajustes.asistente_ngrams_habilitado:
+        return None
+    return ClasificadorNGrams.entrenar(cargar_intenciones(), n=1, k_suavizado=0.2)
+
+
+def _construir_conversar(
+    ajustes: Ajustes,
+    conversaciones: ConversacionesRepository,
+    cotizador: CotizadorDePedidoGateway,
+    reloj: RelojGateway,
+    catalogo: Catalogo,
+) -> Conversar:
+    return Conversar(
+        conversaciones,
+        cotizador,
+        reloj,
+        catalogo=catalogo,
+        faq=cargar_faq(),
+        usar_segmentacion=ajustes.asistente_segmentacion_habilitada,
+        usar_dcg=ajustes.asistente_dcg_habilitado,
+        clasificador_ngrams=_construir_clasificador_ngrams(ajustes),
+        umbral_ngrams=ajustes.asistente_ngrams_umbral,
+    )
+
+
+def _construir_caso_logo(
+    ajustes: Ajustes,
+) -> tuple[PrevisualizarLogoUseCase | None, ConfigFlexografia | None]:
+    if not ajustes.asistente_vista_previa_logo_habilitada:
+        return None, None
+    config_flexo = cargar_flexografia()
+    return PrevisualizarLogoUseCase(ImagenFlexoEnMemoriaGateway(), config_flexo), config_flexo
+
+
 def router_asistente(
     ajustes: Ajustes,
     repo: CotizacionesRepository,
@@ -190,8 +242,8 @@ def router_asistente(
         ajustes.ruta_base_datos, lambda momento: sumar_meses(momento, PLAZO_ASISTENTE_MESES)
     )
     cotizador = CotizadorConFuentePrecios(precios, catalogo)
-    # Modo conservador (#314): solo reglas deterministas (sin n-grams ni IR probabilístico).
-    conversar = Conversar(conversaciones, cotizador, reloj, catalogo=catalogo, faq=cargar_faq())
+    # Modo conservador (#314) por defecto; opt-in vía ASISTENTE_NGRAMS_HABILITADO=true.
+    conversar = _construir_conversar(ajustes, conversaciones, cotizador, reloj, catalogo)
 
     def extraer_ip(request: Request) -> str:
         return ip_del_cliente(
@@ -214,8 +266,7 @@ def router_asistente(
         return None
 
     modelo_audio = _cargar_modelo_audio(ajustes)
-    registrar_lead = _registrar_lead(conversaciones, cotizador, reloj, registrar_cotizacion)
-    # Estado que comparten todos los procesos del servicio (T9a), en la misma base.
+    caso_logo, config_flexo = _construir_caso_logo(ajustes)
     ruta = ajustes.ruta_base_datos
     return crear_router_asistente(
         conversar,
@@ -226,11 +277,13 @@ def router_asistente(
         audio_habilitado=modelo_audio is not None,
         modelo_audio=modelo_audio,
         umbral_audio=ajustes.asistente_audio_umbral_confianza,
-        registrar_lead=registrar_lead,
+        registrar_lead=_registrar_lead(conversaciones, cotizador, reloj, registrar_cotizacion),
         extraer_ip=extraer_ip,
         agente_bot=_construir_agente_bot(ajustes),
         secreto_agent_bot=ajustes.chatwoot_agent_bot_secret.get_secret_value(),
         metricas_token=ajustes.asistente_metricas_token.get_secret_value(),
         politica=_politica_whatsapp(ajustes),
         compartido=_estado_compartido_bot(ruta),
+        caso_logo=caso_logo,
+        config_flexo=config_flexo,
     )
