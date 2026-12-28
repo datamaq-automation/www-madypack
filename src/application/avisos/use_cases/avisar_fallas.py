@@ -120,8 +120,8 @@ class AvisarFallasUseCase:
             datos = self._estados.leer_json(chequeo.origen)
             if chequeo.tipo is Tipo.CERTIFICADOS:
                 return revisar_certificados(datos, ahora, chequeo.esperados), ""
-            clave = clave_de_alertas(datos) if chequeo.tipo is Tipo.SSH else ""
-            return _REVISORES[chequeo.tipo](datos, ahora), clave
+            detalle = _REVISORES[chequeo.tipo](datos, ahora)
+            return detalle, clave_de_alertas(datos, detalle) if chequeo.tipo is Tipo.SSH else ""
         except Exception:
             return FORMATO, ""
 

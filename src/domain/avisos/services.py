@@ -37,6 +37,7 @@ _ULTIMO: Final = "ultimo"
 
 SIN_DATO: Final = "no se sabe cómo está, falta el dato o no se puede leer"
 FORMATO: Final = "no se sabe cómo está, el dato no se entiende"
+ALERTAS: Final = "el chequeo marca alertas"
 VIEJO: Final = "no se sabe cómo está, el chequeo dejó de actualizarse"
 
 _RESPALDO: Final = "pedile a DevOps que revise la tarea de respaldo hoy. No borres copias viejas."
@@ -170,7 +171,7 @@ def revisar_ssh(datos: Mapping[str, Any] | None, ahora: datetime) -> str | None:
     if estado not in ("ok", "aviso", "alerta") or not isinstance(alertas, list):
         return FORMATO
     if estado == "alerta" or alertas:
-        return f"el chequeo marca alertas ({len(alertas)})"
+        return f"{ALERTAS} ({len(alertas)})"
     ingresos = [_con_llave_del_dueno(datos, c) for c in ("ingresos_ventana", "ingresos_7d")]
     return FORMATO if None in ingresos else None
 
@@ -183,10 +184,14 @@ def _ultimo_desconocido(datos: Mapping[str, Any]) -> float | None:
     return max((momento for momento in raros if momento is not None), default=None)
 
 
-def clave_de_alertas(datos: Mapping[str, Any] | None) -> str:
+def clave_de_alertas(datos: Mapping[str, Any] | None, detalle: str | None) -> str:
     """Qué alertas hay, para notar una nueva: resumen de cada texto, sin el contador inicial, con
     su cantidad, y momento del último ingreso desconocido. Sin ese momento, un ingreso que vence y
-    otro que entra entre dos chequeos dejarían la misma cantidad."""
+    otro que entra entre dos chequeos dejarían la misma cantidad.
+
+    Vacía si la falla es otra (chequeo viejo o ilegible): si no, taparía que dejó de funcionar."""
+    if detalle is None or not detalle.startswith(ALERTAS):
+        return ""
     alertas = datos.get("alertas") if datos is not None else None
     if datos is None or not isinstance(alertas, list) or not alertas:
         return ""
