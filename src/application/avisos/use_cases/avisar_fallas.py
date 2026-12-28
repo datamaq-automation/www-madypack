@@ -17,6 +17,7 @@ from src.domain.avisos.ports import (
 )
 from src.domain.avisos.services import (
     FORMATO,
+    avisar_llave,
     clave_de_alertas,
     decidir,
     linea_de_falla,
@@ -29,6 +30,7 @@ from src.domain.avisos.services import (
 from src.domain.avisos.value_objects import Chequeo, Marca, Tipo
 
 LARGO_MAXIMO: Final = 3500  # Telegram admite 4096 y cuenta doble algunos símbolos
+_MARCA_LLAVE: Final = "llave-del-dueno"
 _TITULO: Final = "Avisos del servidor"
 _Novedad = tuple[str, str, Marca | None]  # chequeo, texto y marca si el texto sale
 _REVISORES: Final = {
@@ -71,6 +73,11 @@ class AvisarFallasUseCase:
             if texto is not None:
                 novedades.append((nombre, texto, marca))
             _marcar(nuevas, nombre, marca if texto is None else anterior)
+        anterior = anteriores.get(_MARCA_LLAVE)
+        llave, marca = self._llave(anterior)
+        if llave is not None:
+            novedades.append((_MARCA_LLAVE, llave, marca))
+        _marcar(nuevas, _MARCA_LLAVE, marca if llave is None else anterior)
         try:
             self._enviar(novedades, nuevas)
         finally:
@@ -86,12 +93,22 @@ class AvisarFallasUseCase:
 
     def simular(self, ahora: datetime) -> list[str]:
         """Cómo está cada chequeo ahora, sin mirar lo ya avisado. No envía, no guarda, no late."""
-        return [
+        llave, _ = self._llave(None)
+        estados = [
             f"✅ {chequeo.nombre}: bien"
             if (detalle := self._revisar(chequeo, ahora)[0]) is None
             else linea_de_falla(chequeo, detalle)
             for chequeo in self._chequeos
         ]
+        return [*estados, llave] if llave is not None else estados
+
+    def _llave(self, anterior: Marca | None) -> tuple[str | None, Marca | None]:
+        """Un dato raro ya sale como falla del chequeo SSH: acá solo no corta la corrida."""
+        rutas = [c.origen for c in self._chequeos if c.tipo is Tipo.SSH]
+        try:
+            return avisar_llave(self._estados.leer_json(rutas[0]) if rutas else None, anterior)
+        except Exception:
+            return None, anterior
 
     def _revisar(self, chequeo: Chequeo, ahora: datetime) -> tuple[str | None, str]:
         """Detalle de la falla y su clave. Un dato raro es falla solo de ese chequeo."""
