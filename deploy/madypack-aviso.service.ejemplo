@@ -1,0 +1,37 @@
+# BORRADOR para DevOps (no instalado). Avisa por Telegram solo si algo falla. Ver docs/referencia/aviso-minimo.md.
+[Unit]
+Description=MadyPack: aviso de fallas del servidor por Telegram
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Cuenta sin privilegios que ya lee los estados; respaldo-externo solo permite ver las copias cifradas.
+User=mady-hub
+Group=mady-hub
+SupplementaryGroups=madypack-exportes respaldo-externo
+WorkingDirectory=/opt/apache/madypack/current
+Environment=PYTHONPATH=/opt/apache/madypack/current
+# Root 600: los lee systemd, no el programa. telegram.env trae TELEGRAM_TOKEN y TELEGRAM_CHAT_ID;
+# aviso.env, AVISO_PING_URL y AVISO_DOMINIOS. telegram.env es del parte diario y puede traer la base: se quita.
+EnvironmentFile=/etc/mady-hub/telegram.env
+EnvironmentFile=/etc/madypack/aviso.env
+UnsetEnvironment=MYSQL_HOST MYSQL_PORT MYSQL_USER MYSQL_PASSWORD MYSQL_DB MYSQL_DATABASE MYSQL_SSL_CA
+ExecStart=/opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.avisar_fallas
+StateDirectory=madypack-aviso
+# systemd 239 no define STATE_DIRECTORY (llegó en la 240): la ruta va explícita.
+Environment=AVISO_CARPETA=/var/lib/madypack-aviso
+StateDirectoryMode=0750
+TimeoutStartSec=3min
+MemoryMax=128M
+Nice=10
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077

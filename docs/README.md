@@ -28,6 +28,7 @@ Documentación vigente del repositorio, organizada por tipo según la estructura
 * [verificacion-restauracion.md](guias/verificacion-restauracion.md) — Comprobación de integridad y descifrado de respaldos `.db.age`.
 
 ## Referencia (`referencia/`)
+* [aviso-minimo.md](referencia/aviso-minimo.md) — Aviso por Telegram solo si algo falla en el servidor.
 * [arquitectura-ddd.md](referencia/arquitectura-ddd.md) — Bounded contexts y reglas DDD del backend.
 * [asistente-chatwoot-webhook.md](referencia/asistente-chatwoot-webhook.md) — Diseño e integración del webhook y bot de Chatwoot.
 * [auditoria-srs-spec.md](referencia/auditoria-srs-spec.md) — Auditoría técnica contra `srs-spec-backend-fastapi.md` y backlog de brechas.

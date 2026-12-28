@@ -35,7 +35,6 @@ _REVISORES: Final = {
     Tipo.RESPALDO: revisar_respaldo,
     Tipo.RESPALDO_R2: revisar_respaldo_r2,
     Tipo.SSH: revisar_ssh,
-    Tipo.CERTIFICADOS: revisar_certificados,
 }
 
 
@@ -102,6 +101,8 @@ class AvisarFallasUseCase:
             if chequeo.tipo is Tipo.COPIAS:
                 return revisar_copia(self._estados.ultima_copia(chequeo.origen), ahora), ""
             datos = self._estados.leer_json(chequeo.origen)
+            if chequeo.tipo is Tipo.CERTIFICADOS:
+                return revisar_certificados(datos, ahora, chequeo.esperados), ""
             clave = clave_de_alertas(datos) if chequeo.tipo is Tipo.SSH else ""
             return _REVISORES[chequeo.tipo](datos, ahora), clave
         except Exception:

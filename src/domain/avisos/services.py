@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any, Final
@@ -124,7 +124,10 @@ def _revisar_certificado(datos: object) -> str | None:
     return None
 
 
-def revisar_certificados(datos: Mapping[str, Any] | None, ahora: datetime) -> str | None:
+def revisar_certificados(
+    datos: Mapping[str, Any] | None, ahora: datetime, esperados: Sequence[str] = ()
+) -> str | None:
+    """Un dominio esperado que no figura en el estado es una falla."""
     if datos is None:
         return SIN_DATO
     vigencia = _vigencia(_fecha(datos.get("ultimo_chequeo")), ahora, CERTIFICADOS_MAXIMO)
@@ -133,7 +136,8 @@ def revisar_certificados(datos: Mapping[str, Any] | None, ahora: datetime) -> st
     dominios = datos.get("dominios")
     if not isinstance(dominios, Mapping) or not dominios:
         return FORMATO
-    fallas = [(nombre, _revisar_certificado(dominios[nombre])) for nombre in sorted(dominios)]
+    nombres = sorted({*dominios, *esperados})
+    fallas = [(nombre, _revisar_certificado(dominios.get(nombre))) for nombre in nombres]
     return "; ".join(f"{nombre}: {falla}" for nombre, falla in fallas if falla) or None
 
 
