@@ -26,6 +26,7 @@ CONTEXTOS_DE_NEGOCIO = frozenset(
         "presupuestos",
         "integracion_xubio",
         "remuneraciones",
+        "avisos",
     }
 )
 MODULOS_PROHIBIDOS_EN_DOMINIO = frozenset({"sqlite3", "smtplib"})
