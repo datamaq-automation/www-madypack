@@ -61,8 +61,8 @@ El script verifica el SHA256 antes de enviar. Muestra solo la salida del instala
 `PYTHONPATH` del release actual, el mismo comando que `./run.sh respaldar-base`:
 
 ```bash
-cd /opt/apache/staging-madypack/current/backend
-PYTHONPATH=src /opt/apache/staging-madypack/venv/bin/python -m infrastructure.cli.respaldar_base \
+cd /opt/apache/staging-madypack/current
+PYTHONPATH=. /opt/apache/staging-madypack/venv/bin/python -m src.infrastructure.cli.respaldar_base \
   --destino /var/lib/madypack-staging/respaldos
 ```
 

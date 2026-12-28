@@ -13,7 +13,7 @@ agrega con un YAML. No hace falta tocar código.
    - `preguntas`: si hay, se muestra la sección de preguntas y se genera su `FAQPage`.
    - `en_portada`: texto del enlace desde la portada. Sin este campo, la portada no enlaza a la página.
 4. Dejar `publicada: false` mientras se revisa. Pasar a `publicada: true` cuando ventas lo apruebe.
-5. Regenerar: `PYTHONPATH=src .venv/bin/python -m infrastructure.cli.generar_sitio`. Verificar con `--verificar`.
+5. Regenerar: `PYTHONPATH=. .venv/bin/python -m src.infrastructure.cli.generar_sitio`. Verificar con `--verificar`.
 
 Cada YAML se valida aunque no esté publicado: un error de forma aparece antes de publicar.
 
