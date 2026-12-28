@@ -22,6 +22,7 @@ StateDirectory=madypack-aviso
 # systemd 239 no define STATE_DIRECTORY (llegó en la 240): la ruta va explícita.
 Environment=AVISO_CARPETA=/var/lib/madypack-aviso
 StateDirectoryMode=0750
+# Un oneshot no tiene tope por defecto: si algo se traba, el timer no lanzaría otra corrida.
 TimeoutStartSec=3min
 MemoryMax=128M
 Nice=10
