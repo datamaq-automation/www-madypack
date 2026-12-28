@@ -22,6 +22,7 @@ set -euo pipefail
 # shellcheck source=scripts/lib/coherencia-cta.sh
 # shellcheck source=scripts/lib/coherencia-cta.sh disable=SC1091
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/coherencia-cta.sh"
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 BASE=""
 MODO="pruebas"
@@ -65,6 +66,67 @@ comprobar() {
 # esperar <ruta> <código> [destino]: lo mismo sobre la URL base. El destino es una ruta de este mismo sitio.
 esperar() {
   comprobar "$BASE$1" "$2" "${3:+$BASE$3}" "$1"
+}
+
+# hashes_en_linea: hash CSP de cada script en línea de $portada, uno por renglón. Lo calcula el mismo código que el instalador.
+hashes_en_linea() {
+  local carpeta estado=0
+  carpeta="$(mktemp -d)"
+  printf '%s' "$portada" >"$carpeta/index.html"
+  python3 -I "$RAIZ/src/infrastructure/cli/csp_importmap.py" "$carpeta" "$carpeta/hashes" 2>/dev/null || estado=1
+  if [ -f "$carpeta/hashes" ]; then cut -f2 "$carpeta/hashes"; fi
+  rm -rf "$carpeta"
+  return "$estado"
+}
+
+# fuentes_de_scripts <política>: la directiva que decide sobre los scripts en línea, o nada si no hay ninguna.
+fuentes_de_scripts() {
+  local nombre directiva
+  for nombre in script-src-elem script-src default-src; do
+    directiva="$(tr ';' '\n' <<<"$1" | sed 's/^[[:space:]]*//' | grep -iE "^$nombre([[:space:]]|\$)" | head -n 1 || true)"
+    if [ -n "$directiva" ]; then printf '%s\n' "$directiva"; return 0; fi
+  done
+}
+
+# politicas_por_renglon: una cabecera puede traer varias políticas separadas por coma y el navegador aplica todas.
+politicas_por_renglon() {
+  local linea politica
+  while IFS= read -r linea; do
+    while IFS= read -r politica; do
+      if [[ "$politica" =~ [^[:space:]] ]]; then printf '%s:%s\n' "${linea%%:*}" "$politica"; fi
+    done < <(tr ',' '\n' <<<"${linea#*:}")
+  done
+}
+
+# comprobar_csp: los scripts en línea de $portada (el import map cambia en cada release) tienen que estar en la CSP de
+# $cabeceras. Si es de solo informe no bloquea nada: se informa y no cuenta como falla. Si es obligatoria, es una falla.
+comprobar_csp() {
+  local politicas linea nombre politica fuentes hash hashes faltan calculado=si
+  politicas="$(tr -d '\r' <<<"$cabeceras" | grep -iE '^content-security-policy(-report-only)?:' || true)"
+  if [ -z "$politicas" ]; then printf '  info   la portada no manda CSP: no se compara\n'; return 0; fi
+  hashes="$(hashes_en_linea)" || calculado=no
+  # La portada siempre tiene scripts en línea: sin ninguno, llegó vacía o cortada, y no hay nada comprobado.
+  [ -n "$hashes" ] || calculado=no
+  while IFS= read -r linea; do
+    nombre="$(tr '[:upper:]' '[:lower:]' <<<"${linea%%:*}")"
+    politica="${linea#*:}"
+    fuentes="$(fuentes_de_scripts "$politica")"
+    faltan=""
+    if [ "$calculado" = no ]; then
+      faltan=" (no se pudieron calcular los hashes de la portada)"
+    elif [ -n "$fuentes" ] && ! { grep -qi "'unsafe-inline'" <<<"$fuentes" && ! grep -qiE "'(sha(256|384|512)|nonce)-" <<<"$fuentes"; }; then
+      for hash in $hashes; do
+        if ! grep -qF "'$hash'" <<<"$fuentes"; then faltan+=" $hash"; fi
+      done
+    fi
+    if [ -z "$faltan" ]; then
+      ok "$nombre permite los scripts en línea de la portada"
+    elif [ "$nombre" = content-security-policy ]; then
+      falla "$nombre no permite scripts en línea de la portada y el navegador los bloquea:$faltan"
+    else
+      printf '  info   %s no incluye scripts en línea de la portada; es de solo informe y no bloquea:%s\n' "$nombre" "$faltan"
+    fi
+  done < <(politicas_por_renglon <<<"$politicas")
 }
 
 echo "== $BASE (modo: $MODO)"
@@ -155,6 +217,9 @@ if [ "$MODO" = "produccion" ]; then
 else
   if grep -qi '^x-robots-tag:.*noindex' <<<"$cabeceras"; then ok "el entorno de pruebas manda noindex"; else falla "el entorno de pruebas NO manda noindex (¿se publicó como producción?)"; fi
 fi
+
+echo "-- CSP y scripts en línea"
+comprobar_csp
 
 echo
 echo "== $OK correctas, $FALLAS con falla"
