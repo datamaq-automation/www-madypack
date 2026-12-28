@@ -327,7 +327,7 @@ PATRON_MEDIDA: Final = re.compile(
     rf"(?<![\d,])(?P<a>{_NUMERO}){_UNIDAD.format(n=1)}{_SEPARADOR}"
     rf"(?P<b>{_NUMERO}){_UNIDAD.format(n=2)}"
     rf"(?:{_SEPARADOR}(?P<c>{_NUMERO}){_UNIDAD.format(n=3)})?"
-    r"(?![\d,])"
+    r"(?!\d|,\d)"  # una coma sin número detrás es puntuación, no un decimal
 )
 
 LARGO_MAXIMO: Final = 500
