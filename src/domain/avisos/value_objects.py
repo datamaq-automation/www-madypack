@@ -29,8 +29,10 @@ class Chequeo:
 
 @dataclass(frozen=True, slots=True)
 class Marca:
-    """Memoria de una falla. `avisado` es el último detalle enviado; vacío si no se avisó."""
+    """Memoria de una falla. `avisado` es el último detalle enviado; vacío si no se avisó. `clave`
+    distingue dos fallas con el mismo detalle; no se muestra."""
 
     seguidas: int
     avisado: str = ""
     enviado: datetime | None = None
+    clave: str = ""
