@@ -56,7 +56,11 @@ async function probar(t, disparar) {
     assert.deepEqual(rechazos, []);
     assert.deepEqual(reportes.filter((r) => r === "envio_fallido"), ["envio_fallido"]);
     assert.equal(c.lista.hijos.at(-1).textContent, AVISO);
-    assert.equal(c.campo.disabled, false);
+    /* No queda bloqueado: se puede mandar otro mensaje. */
+    c.campo.value = "de nuevo";
+    c.form.oyentes.submit({ preventDefault() {} });
+    await vuelta();
+    assert.equal(c.lista.hijos.at(-2).textContent, "de nuevo");
   } finally {
     process.off("unhandledRejection", anotar);
   }
