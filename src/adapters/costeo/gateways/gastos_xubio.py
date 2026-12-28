@@ -19,6 +19,8 @@ from typing import Any
 
 from src.domain.costeo.value_objects import CentroDeCosto, RenglonDeGasto
 
+POR_PAGINA = 1000  # máximo que acepta la réplica; sin `limite` devuelve 100
+
 
 class ErrorGastosXubio(RuntimeError):
     """La lectura falló: no equivale a un período sin gastos."""
@@ -41,14 +43,17 @@ def traducir_asiento(
 ) -> list[RenglonDeGasto]:
     _verificar_requeridos(bean)
     periodo = _fecha(bean)
+    items = bean.get("asientoContableManualItem")
+    if not isinstance(items, list) or not items:
+        raise AsientoInvalido("asiento sin renglones")
     return [
         RenglonDeGasto(
             periodo=periodo,
             cuenta_codigo=_cuenta(item),
             centro=_centro(item, centros),
-            importe=_signo(item, codigo_debe, codigo_haber) * Decimal(str(item.get("importe", 0))),
+            importe=_signo(item, codigo_debe, codigo_haber) * _importe(item),
         )
-        for item in bean.get("asientoContableManualItem") or []
+        for item in items
     ]
 
 
@@ -77,6 +82,13 @@ def _signo(item: Mapping[str, Any], codigo_debe: int, codigo_haber: int) -> int:
     raise AsientoInvalido("debeHaber sin código configurado")
 
 
+def _importe(item: Mapping[str, Any]) -> Decimal:
+    importe = item.get("importe")
+    if isinstance(importe, bool) or not isinstance(importe, int | float):
+        raise AsientoInvalido("renglón sin importe numérico")
+    return Decimal(str(importe))
+
+
 def _cuenta(item: Mapping[str, Any]) -> str:
     cuenta = item.get("cuenta") or {}
     codigo = cuenta.get("codigo")
@@ -95,7 +107,12 @@ def _centro(item: Mapping[str, Any], centros: Mapping[str, CentroDeCosto]) -> Ce
 
 
 class ClienteAsientosXubioGateway:
-    """GET /API/1.1/asientoContableManualBean: todos los asientos, sin filtros en el swagger.
+    """GET /API/1.1/asientoContableManualBean: todos los asientos, página por página.
+
+    Pide con `limite` y `desplazamiento` hasta recibir una página vacía. Esos parámetros son de la
+    réplica: el swagger oficial no los declara. Si un asiento se repite (el servidor ignora
+    `desplazamiento` o la lista cambió durante la lectura) o no trae `transaccionid`, no se puede
+    asegurar que la lista esté completa y falla, en vez de devolver menos gastos.
 
     200 sin asientos → lista vacía. 401 → NoAutorizadoError. Otros códigos, incluido 404 →
     ErrorGastosXubio, sin cuerpo. Tolera objeto o arreglo; la conformidad con Xubio real: #149.
@@ -115,8 +132,23 @@ class ClienteAsientosXubioGateway:
         self._abrir = abrir
 
     def asientos(self) -> list[Mapping[str, Any]]:
+        todos: list[Mapping[str, Any]] = []
+        vistos: set[int] = set()
+        while pagina := self._pagina(len(todos)):
+            for asiento in pagina:
+                identidad = asiento.get("transaccionid")
+                if not isinstance(identidad, int) or isinstance(identidad, bool):
+                    raise ErrorGastosXubio("lista sin garantía de completa: falta transaccionid")
+                if identidad in vistos:
+                    raise ErrorGastosXubio("lista sin garantía de completa: asiento repetido")
+                vistos.add(identidad)
+            todos.extend(pagina)
+        return todos
+
+    def _pagina(self, desplazamiento: int) -> list[Mapping[str, Any]]:
+        parametros = f"limite={POR_PAGINA}&desplazamiento={desplazamiento}"
         pedido = urllib.request.Request(
-            f"{self._base}/API/1.1/asientoContableManualBean",
+            f"{self._base}/API/1.1/asientoContableManualBean?{parametros}",
             headers={"Authorization": f"Bearer {self._token}", "Accept": "application/json"},
         )
         try:

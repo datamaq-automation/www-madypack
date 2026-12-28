@@ -6,6 +6,7 @@ import email.message
 import io
 import json
 import urllib.error
+import urllib.parse
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -24,6 +25,7 @@ CENTROS = {"PROD": CentroDeCosto.PRODUCCION}
 
 def _bean(id_mes: str, importe: float, fecha: str, debe_haber: int = 1) -> dict[str, Any]:
     return {
+        "transaccionid": int(id_mes),
         "externalId": f"sint-{id_mes}",
         "nombre": "Asiento sintético",
         "descripcion": "Ejemplo",
@@ -55,11 +57,13 @@ class _Respuesta:
 
 
 def _replica(asientos: list[dict[str, Any]], pedidos: list[str]) -> ClienteAsientosXubioGateway:
-    """Réplica simulada: devuelve la colección completa, como la API oficial."""
+    """Réplica simulada: cien asientos por respuesta, como mucho."""
 
     def abrir(pedido: Any, timeout: float) -> Any:
         pedidos.append(pedido.full_url)
-        return _Respuesta(json.dumps(asientos))
+        consulta = urllib.parse.parse_qs(urllib.parse.urlsplit(pedido.full_url).query)
+        desde = int(consulta["desplazamiento"][0])
+        return _Respuesta(json.dumps(asientos[desde : desde + 100]))
 
     return ClienteAsientosXubioGateway("http://replica.local", "token-prueba", abrir=abrir)
 
@@ -68,15 +72,13 @@ def _fuente(cliente: ClienteAsientosXubioGateway) -> FuenteDeGastosXubioGateway:
     return FuenteDeGastosXubioGateway(cliente, codigo_debe=1, codigo_haber=-1, centros=CENTROS)
 
 
-def test_junta_los_asientos_del_rango_con_un_solo_pedido() -> None:
-    pedidos: list[str] = []
+def test_junta_los_asientos_del_rango() -> None:
     asientos = [
         _bean("9001", 100.0, "2026-01-31"),
         _bean("9002", 250.5, "2026-02-10"),
         _bean("9003", 80.0, "2026-02-28"),
     ]
-    renglones = _fuente(_replica(asientos, pedidos)).renglones(date(2026, 1, 1), date(2026, 3, 31))
-    assert len(pedidos) == 1
+    renglones = _fuente(_replica(asientos, [])).renglones(date(2026, 1, 1), date(2026, 3, 31))
     assert [r.importe for r in renglones] == [Decimal("100.0"), Decimal("250.5"), Decimal("80.0")]
     assert all(r.centro is CentroDeCosto.PRODUCCION for r in renglones)
 
@@ -86,6 +88,14 @@ def test_filtra_por_fecha_con_los_dos_extremos_incluidos() -> None:
     asientos = [_bean(str(n), 1.0, fecha) for n, fecha in enumerate(fechas)]
     renglones = _fuente(_replica(asientos, [])).renglones(date(2026, 2, 1), date(2026, 2, 28))
     assert [r.periodo for r in renglones] == [date(2026, 2, 1), date(2026, 2, 28)]
+
+
+def test_encuentra_el_mes_aunque_este_despues_de_los_primeros_cien() -> None:
+    asientos = [_bean(str(n), 1.0, "2026-02-10") for n in range(120)]
+    asientos += [_bean(str(n), 1.0, "2026-03-10") for n in range(120, 153)]
+    fuente = _fuente(_replica(asientos, []))
+    assert len(fuente.renglones(date(2026, 2, 1), date(2026, 2, 28))) == 120
+    assert len(fuente.renglones(date(2026, 3, 1), date(2026, 3, 31))) == 33
 
 
 def test_un_mes_sin_asientos_no_es_error() -> None:
