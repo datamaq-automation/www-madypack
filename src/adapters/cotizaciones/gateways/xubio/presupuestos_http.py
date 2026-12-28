@@ -22,8 +22,10 @@ from src.adapters.cotizaciones.gateways.xubio.clientes_http import _ClienteLeido
 RUTA = "/API/1.1/presupuestoBean"
 CAMPOS_MAESTRO: dict[str, tuple[str, ...]] = {
     "provincia": ("provincia_id", "codigo", "nombre", "pais"),
-    "vendedor": ("id", "nombre", "apellido", "esVendedor", "activo"),
+    "vendedor": ("vendedorId", "nombre", "apellido", "esVendedor", "activo"),
 }
+# Nombre del id de cada maestro: el swagger oficial no usa «id» en provincia ni en vendedor.
+CAMPO_ID = {"provincia": "provincia_id", "vendedor": "vendedorId"}
 
 
 class ErrorPresupuestosXubio(RuntimeError):
@@ -118,7 +120,7 @@ class PresupuestosXubioHttpGateway:
     def _maestro(self, presupuesto: _PresupuestoParaXubio, nombre: str) -> Mapping[str, Any]:
         tabla = presupuesto.maestros or self._maestros
         entrada = tabla.get(nombre)
-        if entrada is None or (entrada.get("id") is None and entrada.get("provincia_id") is None):
+        if entrada is None or entrada.get(CAMPO_ID.get(nombre, "id")) is None:
             raise MaestroFaltanteError(f"falta el maestro «{nombre}» (sin id en la tabla)")
         faltan = [c for c in CAMPOS_MAESTRO.get(nombre, ()) if entrada.get(c) is None]
         if faltan:

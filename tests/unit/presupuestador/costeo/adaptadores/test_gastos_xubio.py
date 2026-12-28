@@ -66,6 +66,19 @@ def test_un_debe_haber_sin_codigo_configurado_falla_y_no_se_adivina() -> None:
         _traducir(bean)
 
 
+@pytest.mark.parametrize("importe", [{}, {"importe": None}, {"importe": "100"}])
+def test_un_renglon_sin_importe_falla_y_no_cuenta_cero(importe: dict[str, Any]) -> None:
+    renglon = {"cuenta": {"codigo": "X"}, "debeHaber": 1, **importe}
+    with pytest.raises(AsientoInvalido, match="importe"):
+        _traducir({**FIXTURE, "asientoContableManualItem": [renglon]})
+
+
+@pytest.mark.parametrize("renglones", [None, []])
+def test_un_asiento_sin_renglones_falla(renglones: list[Any] | None) -> None:
+    with pytest.raises(AsientoInvalido, match="renglones"):
+        _traducir({**FIXTURE, "asientoContableManualItem": renglones})
+
+
 def test_un_requerido_faltante_falla() -> None:
     bean = {k: v for k, v in FIXTURE.items() if k != "numeroDocumento"}
     with pytest.raises(AsientoInvalido, match="numeroDocumento"):

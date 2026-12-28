@@ -3,6 +3,7 @@
 """Lectura de productos por GET /API/1.1/ProductoVentaBean (ProductosRepository).
 
 La réplica devuelve arreglo (desvío, #149) y no filtra: el código se filtra en cliente.
+Forma oficial (swagger 1.1): `activo` y `categoria` son enteros y `unidadMedida`, un objeto.
 Tolera objeto o arreglo. Un 401 da mensaje claro sin token.
 """
 
@@ -70,15 +71,21 @@ def _producto(crudo: Any) -> Producto | None:
         return None
     tasa = crudo.get("tasaIva")
     porcentaje = tasa.get("porcentaje") if isinstance(tasa, dict) else None
-    activo = crudo.get("activo")
+    unidad = crudo.get("unidadMedida")
+    nombre_unidad = unidad.get("nombre") if isinstance(unidad, dict) else None
+    categoria = _entero(crudo.get("categoria"))
+    activo = _entero(crudo.get("activo"))
     return Producto(
         codigo=crudo["codigo"].strip(),
         nombre=crudo.get("nombre") if isinstance(crudo.get("nombre"), str) else None,
-        unidad_medida=crudo.get("unidadMedida")
-        if isinstance(crudo.get("unidadMedida"), str)
-        else None,
-        categoria=crudo.get("categoria") if isinstance(crudo.get("categoria"), str) else None,
+        unidad_medida=nombre_unidad if isinstance(nombre_unidad, str) else None,
+        categoria=str(categoria) if categoria is not None else None,
         tasa_iva=str(porcentaje) if porcentaje is not None else None,
-        activo=activo if isinstance(activo, bool) else None,
-        productoid=crudo.get("productoid") if isinstance(crudo.get("productoid"), int) else None,
+        activo=bool(activo) if activo in (0, 1) else None,
+        productoid=_entero(crudo.get("productoid")),
     )
+
+
+def _entero(valor: Any) -> int | None:
+    """El swagger declara enteros; un booleano no cuenta como entero."""
+    return valor if isinstance(valor, int) and not isinstance(valor, bool) else None
