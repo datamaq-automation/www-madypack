@@ -27,6 +27,13 @@ def _medidas(texto: str) -> list[str]:
         ("22 x 10 x 30 centimetros", ["22 x 10 x 30 cm"]),
         ("220 x 100 x 300 mm", ["22 x 10 x 30 cm"]),
         ("unas de 30x40 y otras de 22x10x30", ["30 x 40 cm", "22 x 10 x 30 cm"]),
+        # Una coma de puntuación no corta la medida; la decimal se conserva (#506).
+        ("2000 bolsas de 22 x 10 x 30, kraft marrón", ["22 x 10 x 30 cm"]),
+        ("22x10x30,sin logo", ["22 x 10 x 30 cm"]),
+        ("30 x 40, sin manija", ["30 x 40 cm"]),
+        ("30x40, 22x10x30", ["30 x 40 cm", "22 x 10 x 30 cm"]),
+        ("12,5 x 8 x 19, con manija", ["12,5 x 8 x 19 cm"]),
+        ("22 x 10 x 30,5", ["22 x 10 x 30,5 cm"]),
     ],
 )
 def test_lee_medidas(texto: str, esperado: list[str]) -> None:
