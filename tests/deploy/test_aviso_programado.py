@@ -40,5 +40,10 @@ def test_los_secretos_salen_solo_de_los_dos_archivos_de_root() -> None:
     assert any("MYSQL_PASSWORD" in linea for linea in lineas if linea.startswith("UnsetEnv"))
 
 
+def test_tiene_un_tope_total_menor_al_intervalo_del_timer() -> None:
+    """Un oneshot no tiene tope por defecto: una corrida trabada frenaría las siguientes."""
+    assert "TimeoutStartSec=3min" in _lineas("madypack-aviso.service.ejemplo")
+
+
 def test_el_timer_corre_cada_15_minutos() -> None:
     assert "OnCalendar=*:07/15" in _lineas("madypack-aviso.timer.ejemplo")

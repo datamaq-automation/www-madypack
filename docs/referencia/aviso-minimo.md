@@ -29,6 +29,23 @@ healthchecks.io. Configurarlo con período de 15 minutos y gracia de 30.
 
 - `--simular`: muestra cómo está cada chequeo. No envía, no guarda y no pide secretos.
 - `--probar`: manda un único mensaje de prueba. No revisa nada.
+
+Como root, con los mismos permisos que la unidad (`--probar` necesita también `telegram.env`):
+
+```bash
+systemd-run --pipe --wait -p User=mady-hub -p Group=mady-hub \
+  -p SupplementaryGroups="madypack-exportes respaldo-externo" \
+  -p WorkingDirectory=/opt/apache/madypack/current -p EnvironmentFile=/etc/madypack/aviso.env \
+  /opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.avisar_fallas --simular
+
+systemd-run --pipe --wait -p User=mady-hub -p Group=mady-hub \
+  -p WorkingDirectory=/opt/apache/madypack/current -p EnvironmentFile=/etc/mady-hub/telegram.env \
+  /opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.avisar_fallas --probar
+```
+
+- `--simular` imprime una línea `✅ <chequeo>: bien` por chequeo, o `🔴 <chequeo>: <detalle>.` y debajo `Qué hacer: …`.
+  Sale con 0 aunque haya fallas.
+- `--probar` imprime `mensaje de prueba enviado`.
 - Salida: 0 terminó, 1 no pudo avisar, 2 falta configuración.
 
 ## Qué necesita en el servidor
