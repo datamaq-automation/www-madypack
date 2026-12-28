@@ -20,11 +20,13 @@ class Tipo(Enum):
 
 @dataclass(frozen=True, slots=True)
 class Chequeo:
-    """`origen` es un archivo, un patrón de archivos o una URL, según el tipo."""
+    """`origen` es un archivo, un patrón de archivos o una URL, según el tipo.
+    `esperados` son los dominios que tienen que figurar en el estado de certificados."""
 
     nombre: str
     tipo: Tipo
     origen: str
+    esperados: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

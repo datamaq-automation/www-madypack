@@ -89,6 +89,11 @@ def test_certificados_por_vencer(dominio: dict[str, Any], esperado: str | None) 
     assert s.revisar_certificados(_cert(**dominio), AHORA) == esperado
 
 
+def test_un_dominio_esperado_que_no_figura_es_una_falla() -> None:
+    assert s.revisar_certificados(_cert(dias=90), AHORA, ("a.test",)) is None
+    assert s.revisar_certificados(_cert(dias=90), AHORA, ("a.test", "b.test")) == "b.test: sin dato"
+
+
 def test_certificados_sin_dominios_o_con_chequeo_viejo() -> None:
     assert s.revisar_certificados({**_cert(), "dominios": {}}, AHORA) == s.FORMATO
     viejo = {**_cert(dias=90), "ultimo_chequeo": _hace(hours=37)}
