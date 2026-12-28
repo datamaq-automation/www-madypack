@@ -20,10 +20,10 @@ HTML = """<script type="application/ld+json">{"a": 1}</script>
 <script type="importmap">{"imports": {}}</script>
 <script src="/x.js"></script>
 <script>var comun = 1;</script>
-<!-- mp-cta:original -->
+<!-- mp-cta:directo -->
 <script>var solo_original = 1;</script>
 <!-- /mp-cta -->
-<!-- mp-cta:filtro -->
+<!-- mp-cta:asistido -->
 <script>var solo_filtro = 1;</script>
 <!-- /mp-cta -->
 """
