@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /* Adaptador DOM del asistente «Cotizá online» (SPEC 20). Sin dependencias de terceros. */
 
-import { esClaveTurnstileValida } from '../cotizacion/validacion.js';
 import { crearGrabador } from './audio.js';
 import { crearConversacion, pedirJson } from './cliente.js';
 import { atribucionDesdeUrl, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
+import { crearVerificacion } from './verificacion.js';
 import { renderizarVistaPreviaLogo } from './vista_previa_logo.js';
 import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
 import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
@@ -163,8 +163,23 @@ export function montar(doc, conversacion) {
     }
   }
   const reportar = crearReportador({ enviar: enviarReporteEnRed, version: versionDelScript(import.meta.url) });
-  // Apertura del chat (token de Turnstile + creación de la sesión). Un mensaje espera a que termine.
+  /* Apertura del chat (token de Turnstile + creación de la sesión). Un mensaje espera a que termine.
+     Si falla, no queda marcada: volver a abrir el chat o mandar un mensaje la intenta de nuevo (#507). */
+  const pedirToken = crearVerificacion({ doc, caja: raiz.querySelector('.mp-asistente__verificacion') });
+  let conectada = false;
   let sesionEnCurso = null;
+  async function conectar() {
+    const r = await conversacion.iniciar(await pedirToken());
+    if (!r || r.error) return false;
+    conectada = true;
+    mostrar(r);
+    transporte.iniciar();
+    return true;
+  }
+  function abrirSesion() {
+    sesionEnCurso ??= conectar().catch(() => conectada).finally(() => { sesionEnCurso = null; });
+    return sesionEnCurso;
+  }
   async function enviar(texto) {
     if (enviando) return;
     /* Quien escribe sigue en el campo; quien tocó una opción va a los mensajes (sin abrir el teclado). */
@@ -174,7 +189,7 @@ export function montar(doc, conversacion) {
       burbuja(texto, 'mp-asistente__burbuja--cliente');
       let respuesta;
       try {
-        if (sesionEnCurso) await sesionEnCurso;
+        if (!conectada) await abrirSesion();
         respuesta = await conversacion.decir(texto);
       } catch {
         /* No se relanza: quien llama no espera la promesa. mostrar() avisa del error en el chat. */
@@ -186,17 +201,6 @@ export function montar(doc, conversacion) {
       fijarOcupado(false);
       recuperarFoco(destino);
     }
-  }
-  function conToken(listo) {
-    const clave = (globalThis.MP_FORMULARIO || {}).turnstileSitekey || '';
-    const caja = raiz.querySelector('.mp-asistente__verificacion');
-    if (!esClaveTurnstileValida(clave) || !globalThis.turnstile || !caja) return listo('');
-    caja.hidden = false;
-    globalThis.turnstile.render(caja, {
-      sitekey: clave,
-      language: 'es',
-      callback: (token) => { caja.hidden = true; listo(token); },
-    });
   }
   const transporte = crearTransporte({
     conversacion,
@@ -237,7 +241,6 @@ export function montar(doc, conversacion) {
       cerrarPanel();
     }
   });
-  let iniciada = false;
   abrir.addEventListener('click', () => {
     const abrirPanel = panel.hidden !== false;
     panel.hidden = !abrirPanel;
@@ -249,26 +252,15 @@ export function montar(doc, conversacion) {
     }
     origenApertura = undefined;
     campo.focus();
-    if (iniciada) {
+    if (conectada) {
       transporte.iniciar();
       return;
     }
-    iniciada = true;
-    sesionEnCurso = new Promise((terminar) => {
-      conToken(async (token) => {
-        try {
-          const r = await conversacion.iniciar(token);
-          if (r && r.error) {
-            botones.replaceChildren();
-            burbuja('No pudimos conectar con el chat en este momento.', 'mp-asistente__burbuja--asistente');
-            return;
-          }
-          mostrar(r);
-          transporte.iniciar();
-        } finally {
-          terminar();
-        }
-      });
+    if (sesionEnCurso) return;
+    abrirSesion().then((lista) => {
+      if (lista) return;
+      botones.replaceChildren();
+      burbuja('No pudimos conectar con el chat en este momento.', 'mp-asistente__burbuja--asistente');
     });
   });
   form.addEventListener('submit', (evento) => {
