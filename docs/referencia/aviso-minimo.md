@@ -27,10 +27,13 @@ healthchecks.io. Configurarlo con período de 15 minutos y gracia de 30.
 
 ## Ingreso con la llave del dueño
 
-Si en `ingresos_ventana` hay un ingreso con `categoria` `dueno_ip_nueva` y esa conexión no aparece antes en
-`ingresos_7d`, manda un mensaje suelto, una sola vez. No es una falla: no se recuerda ni avisa que se normalizó.
-En `marcas.json` guarda solo el momento del ingreso, sin la IP. Con la versión 2 del chequeo, que no tiene esa
-categoría, no hace nada.
+Si entre los ingresos de los últimos 7 días hay una conexión con `categoria` `dueno_ip_nueva` que todavía no avisó, manda
+un mensaje suelto con la cantidad de conexiones nuevas. No es una falla: no se recuerda ni avisa que se normalizó. Mira
+los 7 días (`ingresos_7d`) y no solo la ventana de 90 minutos, para no perder un ingreso si el aviso estuvo caído. La
+primera corrida avisa de los que ya estén ahí.
+
+En `marcas.json` guarda solo los momentos de los ingresos ya vistos, sin la IP. Con la versión 2 del chequeo, que no
+tiene esa categoría, no hace nada.
 
 ## Modos
 
@@ -83,6 +86,4 @@ Rollback: `systemctl disable --now madypack-aviso.timer` y pausar el monitor de 
   nombra la documentación del parte diario, por si están.
 - El formato de `cert-origen/estado.json` (sale de la documentación de `parte-diario`) y el de `fin` en el estado de R2:
   tiene que traer zona horaria. Si no coinciden, avisa «el dato no se entiende».
-- Límite conocido: si un dominio desaparece del estado de certificados, no se nota. Falta la lista esperada, que depende
-  del formato real.
 - Que las dos portadas públicas den 200 desde el propio servidor.

@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from src.application.avisos.use_cases.avisar_fallas import AvisarFallasUseCase
 from src.domain.avisos.exceptions import ErrorDeAviso
-from src.domain.avisos.services import LLAVE
+from src.domain.avisos.services import texto_llave
 from src.domain.avisos.value_objects import Chequeo, Marca, Tipo
 
 AHORA = datetime(2026, 12, 28, 12, 0, tzinfo=UTC)
@@ -137,8 +137,20 @@ def test_la_llave_del_dueno_se_avisa_una_vez_y_no_se_normaliza() -> None:
     mundo.json = {**estado, "ingresos_ventana": [ingreso], "ingresos_7d": [ingreso]}
     caso = AvisarFallasUseCase([CHEQUEOS[3]], mundo, mundo, mundo, mundo, mundo)
     assert CHEQUEOS[3].tipo is Tipo.SSH
-    assert caso.simular(AHORA)[1:] == [LLAVE]
-    assert caso.execute(AHORA) == [LLAVE]
+    assert caso.simular(AHORA)[1:] == [texto_llave(1)]
+    assert caso.execute(AHORA) == [texto_llave(1)]
     assert caso.execute(AHORA) == []
     mundo.json = {**estado, "ingresos_ventana": [], "ingresos_7d": [ingreso]}
     assert caso.execute(AHORA) == []
+
+
+def test_si_no_sale_el_aviso_de_la_llave_se_repite() -> None:
+    mundo = Mundo(telegram=False)
+    ingreso = {"ts": 100, "ip": "192.0.2.10", "categoria": "dueno_ip_nueva"}
+    estado = {"generado": AHORA.isoformat(), "estado": "aviso", "alertas": []}
+    mundo.json = {**estado, "ingresos_ventana": [], "ingresos_7d": [ingreso]}
+    caso = AvisarFallasUseCase([CHEQUEOS[3]], mundo, mundo, mundo, mundo, mundo)
+    with pytest.raises(ErrorDeAviso):
+        caso.execute(AHORA)
+    mundo.telegram = True
+    assert caso.execute(AHORA) == [texto_llave(1)]

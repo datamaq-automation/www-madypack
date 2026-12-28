@@ -33,11 +33,6 @@ SIN_DATO: Final = "no se sabe cómo está, falta el dato o no se puede leer"
 FORMATO: Final = "no se sabe cómo está, el dato no se entiende"
 VIEJO: Final = "no se sabe cómo está, el chequeo dejó de actualizarse"
 
-LLAVE: Final = (
-    "🔑 Entraron al servidor con tu llave desde una conexión nueva.\n"
-    "Qué hacer: si no fuiste vos ni tus respaldos, avisá ya a DevOps."
-)
-
 _RESPALDO: Final = "pedile a DevOps que revise la tarea de respaldo hoy. No borres copias viejas."
 _QUE_HACER: Final = {
     Tipo.RESPALDO: _RESPALDO,
@@ -91,6 +86,14 @@ def revisar_respaldo_r2(datos: Mapping[str, Any] | None, ahora: datetime) -> str
     return detalles.get(str(datos.get("estado")), FORMATO)
 
 
+def texto_llave(cantidad: int) -> str:
+    conexiones = "una conexión nueva" if cantidad == 1 else f"{cantidad} conexiones nuevas"
+    return (
+        f"🔑 Entraron al servidor con tu llave desde {conexiones}.\n"
+        "Qué hacer: si alguna no fuiste vos ni tus respaldos, avisá ya a DevOps."
+    )
+
+
 def _momento(ingreso: Mapping[str, Any]) -> float | None:
     """El `ts` solo se compara con otros `ts` del mismo archivo: sin zona horaria también sirve."""
     ts = ingreso.get("ts")
@@ -121,28 +124,32 @@ def _con_llave_del_dueno(datos: Mapping[str, Any], clave: str) -> list[tuple[str
     return ingresos
 
 
-def _ultimo_ingreso_nuevo(datos: Mapping[str, Any]) -> float | None:
-    """Momento del último ingreso de la ventana cuya IP no aparece en uno anterior."""
-    ventana = _con_llave_del_dueno(datos, "ingresos_ventana")
-    semana = _con_llave_del_dueno(datos, "ingresos_7d")
-    if ventana is None or semana is None:
-        return None
-    primeros: dict[str, float] = {}
-    for ip, momento in ventana + semana:
-        primeros[ip] = min(momento, primeros.get(ip, momento))
-    return max((momento for ip, momento in ventana if momento == primeros[ip]), default=None)
+def _vistos(marca: Marca | None) -> set[float]:
+    try:
+        return {float(momento) for momento in json.loads(marca.clave)} if marca else set()
+    except (ValueError, TypeError):
+        return set()
 
 
 def avisar_llave(
     datos: Mapping[str, Any] | None, marca: Marca | None
 ) -> tuple[str | None, Marca | None]:
-    """Aviso suelto, una vez por ingreso: no es una falla y no se «normaliza». La marca guarda solo
-    el momento del último ingreso avisado, nunca la IP. Se compara por igualdad: así un reloj
-    adelantado no calla los ingresos siguientes. Lo que no se entiende lo avisa `revisar_ssh`."""
-    ultimo = _ultimo_ingreso_nuevo(datos or {})
-    if ultimo is None or (marca is not None and marca.avisado == repr(ultimo)):
+    """Aviso suelto por conexión nueva: no es una falla y no se «normaliza». Mira los 7 días
+    y no solo la ventana de 90 minutos: así una caída del aviso no pierde el ingreso. La marca
+    guarda los momentos ya vistos, nunca la IP. Lo que no se entiende lo avisa `revisar_ssh`."""
+    ventana = _con_llave_del_dueno(datos or {}, "ingresos_ventana")
+    semana = _con_llave_del_dueno(datos or {}, "ingresos_7d")
+    if datos is None or ventana is None or semana is None:
         return None, marca
-    return LLAVE, Marca(0, repr(ultimo))
+    primeros: dict[str, float] = {}
+    for ip, momento in ventana + semana:
+        primeros[ip] = min(momento, primeros.get(ip, momento))
+    vistos = _vistos(marca)
+    nuevas = sum(momento not in vistos for momento in primeros.values())
+    momentos = sorted({momento for _, momento in ventana + semana})
+    return (texto_llave(nuevas) if nuevas else None), (
+        Marca(0, "llave", clave=json.dumps(momentos)) if momentos else None
+    )
 
 
 def revisar_ssh(datos: Mapping[str, Any] | None, ahora: datetime) -> str | None:

@@ -77,7 +77,7 @@ class AvisarFallasUseCase:
         llave, marca = self._llave(anterior)
         if llave is not None:
             novedades.append((_MARCA_LLAVE, llave, marca))
-        _marcar(nuevas, _MARCA_LLAVE, anterior)
+        _marcar(nuevas, _MARCA_LLAVE, marca if llave is None else anterior)
         try:
             self._enviar(novedades, nuevas)
         finally:

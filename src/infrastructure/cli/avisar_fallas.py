@@ -66,7 +66,7 @@ def _correr(modo: str) -> str:
         modo, (*_TELEGRAM, "AVISO_PING_URL", "AVISO_CARPETA", "AVISO_DOMINIOS")
     )
     valores = {v: leer_variable_entorno(v) or "" for v in exigidas}
-    if faltan := [v for v, valor in valores.items() if not valor]:
+    if faltan := [v for v, valor in valores.items() if not valor.strip(" ,")]:
         raise ValueError(f"falta configurar {', '.join(faltan)}")
     mensajero = TelegramMensajeroGateway(
         valores.get("TELEGRAM_TOKEN", ""), valores.get("TELEGRAM_CHAT_ID", "")
