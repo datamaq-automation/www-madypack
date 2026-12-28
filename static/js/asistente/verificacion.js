@@ -6,11 +6,15 @@ import { esClaveTurnstileValida } from '../cotizacion/validacion.js';
 
 const URL_TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
+/* Tope mientras la persona resuelve un desafío: Turnstile avisa antes si vence, esto es un resguardo. */
+const DESAFIO_MS = 120000;
+
 /* Devuelve pedirToken(): el token, '' si el sitio no usa Turnstile, o un rechazo si no se pudo verificar. */
 export function crearVerificacion({ doc, caja, esperaMs = 8000, cadaMs = 200 }) {
   const clave = (globalThis.MP_FORMULARIO || {}).turnstileSitekey || '';
   let widget = null;
   let pendiente = null;
+  let reloj = null;
   let agotado = false;
 
   async function esperarTurnstile() {
@@ -30,7 +34,18 @@ export function crearVerificacion({ doc, caja, esperaMs = 8000, cadaMs = 200 }) 
     throw new Error('Turnstile no cargó a tiempo');
   }
 
+  function rechazar() {
+    clearTimeout(reloj);
+    caja.hidden = true;
+    pendiente.rechazar(new Error('Turnstile no pudo verificar'));
+  }
+  function limitar(ms) {
+    clearTimeout(reloj);
+    reloj = setTimeout(rechazar, ms);
+  }
+
   function dibujar() {
+    limitar(esperaMs);   // el widget puede cargar y no responder nunca
     if (widget !== null) {
       globalThis.turnstile.reset(widget);   // cada token sirve una sola vez
       return;
@@ -38,12 +53,16 @@ export function crearVerificacion({ doc, caja, esperaMs = 8000, cadaMs = 200 }) 
     widget = globalThis.turnstile.render(caja, {
       sitekey: clave,
       language: 'es',
-      callback: (token) => { caja.hidden = true; pendiente.resolver(token); },
-      /* Turnstile reintenta solo: se le da el mismo tope antes de avisar. */
-      'error-callback': () => {
-        const { rechazar } = pendiente;
-        setTimeout(() => rechazar(new Error('Turnstile no pudo verificar')), esperaMs);
+      callback: (token) => {
+        clearTimeout(reloj);
+        caja.hidden = true;
+        pendiente.resolver(token);
       },
+      'before-interactive-callback': () => limitar(DESAFIO_MS),
+      'after-interactive-callback': () => limitar(esperaMs),
+      'timeout-callback': rechazar,
+      /* Turnstile reintenta solo: se le da el tope antes de avisar. */
+      'error-callback': () => limitar(esperaMs),
     }) ?? null;
   }
 
@@ -51,8 +70,8 @@ export function crearVerificacion({ doc, caja, esperaMs = 8000, cadaMs = 200 }) 
     if (!esClaveTurnstileValida(clave) || !caja) return '';
     await esperarTurnstile();
     caja.hidden = false;
-    return new Promise((resolver, rechazar) => {
-      pendiente = { resolver, rechazar };
+    return new Promise((resolver, fallar) => {
+      pendiente = { resolver, rechazar: fallar };
       dibujar();
     });
   };

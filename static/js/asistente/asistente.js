@@ -12,7 +12,10 @@ import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelT
 
 export { crearConversacion };
 
-export function montar(doc, conversacion) {
+/* Cuánto esperar antes de mostrar «Conectando…»: si conecta enseguida, no parpadea. */
+const AVISO_MS = 300;
+
+export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {}) {
   const raiz = doc.getElementById('mp-asistente');
   if (!raiz || raiz.dataset.habilitado !== 'true') return null;
   const abrir = doc.getElementById('mp-asistente-abrir');
@@ -57,7 +60,7 @@ export function montar(doc, conversacion) {
   }
 
   function burbuja(texto, clase) {
-    if (!texto) return;
+    if (!texto) return null;
     const p = doc.createElement('p');
     p.className = 'mp-asistente__burbuja ' + clase;
     const partes = partesDelTexto(texto);
@@ -70,6 +73,7 @@ export function montar(doc, conversacion) {
     }
     lista.appendChild(p);
     irAlUltimoMensaje();
+    return p;
   }
   /* Enlace de WhatsApp de ventas dentro del chat. Solo el de MadyBot se mide (T7). */
   function enlaceWhatsapp(href) {
@@ -111,8 +115,7 @@ export function montar(doc, conversacion) {
   }
   let enviando = false;
   function fijarOcupado(estado) {
-    enviando = estado;
-    campo.disabled = estado;
+    enviando = estado;   // el campo no se deshabilita: perdería el foco, y se puede ir escribiendo
     if (submitBtn) submitBtn.disabled = estado;
     if (audioBtn) audioBtn.disabled = estado;
     if (micBtn) micBtn.disabled = estado;
@@ -165,31 +168,57 @@ export function montar(doc, conversacion) {
   const reportar = crearReportador({ enviar: enviarReporteEnRed, version: versionDelScript(import.meta.url) });
   /* Apertura del chat (token de Turnstile + creación de la sesión). Un mensaje espera a que termine.
      Si falla, no queda marcada: volver a abrir el chat o mandar un mensaje la intenta de nuevo (#507). */
-  const pedirToken = crearVerificacion({ doc, caja: raiz.querySelector('.mp-asistente__verificacion') });
+  const pedirToken = crearVerificacion({ doc, caja: raiz.querySelector('.mp-asistente__verificacion'), ...topes });
   let conectada = false;
   let sesionEnCurso = null;
   async function conectar() {
     const r = await conversacion.iniciar(await pedirToken());
-    if (!r || r.error) return false;
+    if (!r || r.error) return;
     conectada = true;
     mostrar(r);
     transporte.iniciar();
-    return true;
+  }
+  /* Una sola apertura a la vez. Avisa mientras espera y, si falla, una sola vez. */
+  async function intentarConectar() {
+    let aviso = null;
+    const reloj = setTimeout(() => {
+      aviso = burbuja('Conectando…', 'mp-asistente__burbuja--asistente');
+    }, avisoMs);
+    try {
+      await conectar();
+    } catch { /* se informa abajo */ } finally {
+      clearTimeout(reloj);
+      if (aviso) aviso.remove();
+    }
+    if (!conectada) {
+      botones.replaceChildren();
+      burbuja('No pudimos conectar con el chat en este momento.', 'mp-asistente__burbuja--asistente');
+    }
+    return conectada;
   }
   function abrirSesion() {
-    sesionEnCurso ??= conectar().catch(() => conectada).finally(() => { sesionEnCurso = null; });
+    sesionEnCurso ??= intentarConectar().finally(() => { sesionEnCurso = null; });
     return sesionEnCurso;
   }
   async function enviar(texto) {
     if (enviando) return;
     /* Quien escribe sigue en el campo; quien tocó una opción va a los mensajes (sin abrir el teclado). */
     const destino = botones.contains && botones.contains(doc.activeElement) ? lista : campo;
+    if (submitBtn && doc.activeElement === submitBtn) campo.focus();
     fijarOcupado(true);
     try {
-      burbuja(texto, 'mp-asistente__burbuja--cliente');
+      const enviada = burbuja(texto, 'mp-asistente__burbuja--cliente');
+      if (!conectada && !(await abrirSesion())) {
+        reportar('envio_fallido');
+        /* No se envió: lo escrito vuelve al campo, salvo que ya haya otro texto. */
+        if (!campo.value) {
+          campo.value = texto;
+          enviada.remove();
+        }
+        return;
+      }
       let respuesta;
       try {
-        if (!conectada) await abrirSesion();
         respuesta = await conversacion.decir(texto);
       } catch {
         /* No se relanza: quien llama no espera la promesa. mostrar() avisa del error en el chat. */
@@ -256,15 +285,11 @@ export function montar(doc, conversacion) {
       transporte.iniciar();
       return;
     }
-    if (sesionEnCurso) return;
-    abrirSesion().then((lista) => {
-      if (lista) return;
-      botones.replaceChildren();
-      burbuja('No pudimos conectar con el chat en este momento.', 'mp-asistente__burbuja--asistente');
-    });
+    abrirSesion();
   });
   form.addEventListener('submit', (evento) => {
     evento.preventDefault();
+    if (enviando) return;   // lo escrito mientras tanto queda en el campo
     const texto = campo.value;
     campo.value = '';
     if (texto.trim()) enviar(texto);

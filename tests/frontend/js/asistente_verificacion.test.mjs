@@ -20,12 +20,15 @@ function preparar(t, { turnstile } = {}) {
 }
 
 /* Widget de prueba: entrega un token distinto en cada pedido, salvo que `falla` diga lo contrario. */
-function widget({ falla = false } = {}) {
-  let opciones;
+function widget({ falla = false, mudo = false } = {}) {
   let n = 0;
-  const w = { falla, dibujos: 0, resets: 0 };
-  const responder = () => setTimeout(() => (w.falla ? opciones["error-callback"]() : opciones.callback(`t${++n}`)), 0);
-  w.render = (_, o) => { opciones = o; w.dibujos += 1; responder(); return "w0"; };
+  const w = { falla, mudo, dibujos: 0, resets: 0 };
+  const responder = () => setTimeout(() => {
+    if (w.mudo) return;
+    if (w.falla) w.opciones["error-callback"]();
+    else w.opciones.callback(`t${++n}`);
+  }, 0);
+  w.render = (_, o) => { w.opciones = o; w.dibujos += 1; responder(); return "w0"; };
   w.reset = () => { w.resets += 1; responder(); };
   return w;
 }
@@ -56,6 +59,31 @@ test("un error del widget avisa después del tope y el reintento usa un token nu
   assert.deepEqual([w.dibujos, w.resets], [1, 1]);
 });
 
+test("un widget que nunca responde corta en el tope y se puede reintentar", async (t) => {
+  const w = widget({ mudo: true });
+  const { pedirToken, caja } = preparar(t, { turnstile: w });
+  await assert.rejects(pedirToken());
+  assert.equal(caja.hidden, true);
+  w.mudo = false;
+  assert.equal(await pedirToken(), "t1");
+});
+
+test("el tope no corta a quien está resolviendo un desafío; si el desafío vence, sí", async (t) => {
+  const w = widget({ mudo: true });
+  const { pedirToken } = preparar(t, { turnstile: w });
+  const resuelto = pedirToken();
+  await pausa(5);
+  w.opciones["before-interactive-callback"]();
+  await pausa(80);
+  w.opciones.callback("humano");
+  assert.equal(await resuelto, "humano");
+  const vencido = pedirToken();
+  await pausa(5);
+  w.opciones["before-interactive-callback"]();
+  w.opciones["timeout-callback"]();
+  await assert.rejects(vencido);
+});
+
 test("un error del widget que se recupera solo no se informa", async (t) => {
   const w = widget({ falla: true });
   const { pedirToken } = preparar(t, { turnstile: w });
@@ -73,54 +101,97 @@ test("sin Turnstile configurado no espera ni verifica", async (t) => {
   assert.equal(await crearVerificacion({ doc: {}, caja: {} })(), "");
 });
 
-/* Chat completo, sin Turnstile: `inicios` dice cómo termina cada intento de abrir la conversación. */
-function chat(t, inicios) {
+/* Chat completo. `inicios` dice cómo termina cada intento; con Turnstile, el servidor exige token. */
+function chat(t, inicios, { conTurnstile = false } = {}) {
   t.mock.method(globalThis, "fetch", async () => ({ json: async () => ({}) }));
+  if (conTurnstile) preparar(t);
+  const doc = { body: {}, querySelectorAll: () => [], head: { appendChild() {} } };
   const crear = () => ({
     hijos: [], hidden: false, dataset: {}, oyentes: {}, value: "", textContent: "",
-    appendChild(h) { this.hijos.push(h); },
+    set disabled(v) { if (v && doc.activeElement === this) doc.activeElement = doc.body; },
+    appendChild(h) { h.padre = this; this.hijos.push(h); },
     replaceChildren() { this.hijos = []; },
-    setAttribute() {}, focus() {}, querySelector: () => null,
+    remove() { this.padre.hijos = this.padre.hijos.filter((h) => h !== this); },
+    setAttribute() {}, focus() { doc.activeElement = this; }, querySelector: () => null,
     addEventListener(e, f) { this.oyentes[e] = f; },
   });
-  const [raiz, abrir, panel, lista, botones, form, campo] = Array.from({ length: 7 }, crear);
+  const [raiz, abrir, panel, lista, botones, form, campo, enviar, caja] = Array.from({ length: 9 }, crear);
   raiz.dataset.habilitado = "true";
   panel.hidden = true;
   const partes = {
     ".mp-asistente__panel": panel, ".mp-asistente__mensajes": lista,
-    ".mp-asistente__opciones": botones, form,
+    ".mp-asistente__opciones": botones, ".mp-asistente__verificacion": caja, form,
   };
   raiz.querySelector = (s) => partes[s] || null;
-  form.querySelector = (s) => (s === "input" ? campo : null);
-  const doc = {
-    body: {}, createElement: crear, querySelectorAll: () => [],
-    getElementById: (id) => (id === "mp-asistente" ? raiz : abrir),
-  };
-  const c = { pedidos: 0, id: null };
+  form.querySelector = (s) => ({ input: campo, 'button[type="submit"]': enviar })[s] || null;
+  doc.createElement = crear;
+  doc.getElementById = (id) => (id === "mp-asistente" ? raiz : abrir);
+  const c = { doc, panel, campo, enviar, pedidos: 0, id: null };
   const decir = (texto) => ({ error: false, texto, opciones: [], estado: "pedido" });
   montar(doc, {
     get id() { return c.id; },
-    async iniciar() {
-      if (inicios[c.pedidos++] !== "ok") return { error: true };
+    async iniciar(token) {
+      if (inicios[c.pedidos++] !== "ok" || (conTurnstile && !token)) return { error: true };
       c.id = "x";
       return decir("¡Hola!");
     },
     decir: async () => (c.id ? decir("¿Medida?") : { error: true }),
-  });
+  }, { avisoMs: 5, esperaMs: 60, cadaMs: 5 });
   c.clic = async () => { abrir.oyentes.click(); await vuelta(); };
-  c.escribir = async () => {
-    campo.value = "2000 bolsas";
+  c.escribir = async (texto = "2000 bolsas") => {
+    campo.value = texto;
     form.oyentes.submit({ preventDefault() {} });
     await vuelta();
   };
+  c.escape = () => panel.oyentes.keydown({ key: "Escape", preventDefault() {} });
   c.textos = () => lista.hijos.map((h) => h.textContent);
   return c;
 }
 
+const SIN_CONEXION = "No pudimos conectar con el chat en este momento.";
+
+test("con Turnstile que llega tarde, el chat avisa que conecta y después responde", async (t) => {
+  const c = chat(t, ["ok"], { conTurnstile: true });
+  await c.clic();
+  await pausa(15);
+  assert.deepEqual(c.textos(), ["Conectando…"]);
+  globalThis.turnstile = widget();
+  await pausa(25);
+  assert.deepEqual(c.textos(), ["¡Hola!"]);
+  await c.escribir();
+  assert.deepEqual(c.textos(), ["¡Hola!", "2000 bolsas", "¿Medida?"]);
+});
+
+test("escribir mientras conecta no pierde el foco ni lo escrito, y Escape cierra", async (t) => {
+  const c = chat(t, ["ok"], { conTurnstile: true });
+  await c.clic();
+  c.enviar.focus();
+  await c.escribir();
+  assert.equal(c.doc.activeElement, c.campo);
+  await c.escribir("otra consulta");
+  assert.equal(c.campo.value, "otra consulta");
+  c.escape();
+  assert.equal(c.panel.hidden, true);
+  await pausa(90);
+});
+
+test("si no conecta, avisa una sola vez y lo escrito vuelve al campo", async (t) => {
+  const c = chat(t, ["ok"], { conTurnstile: true });
+  await c.clic();
+  await c.escribir();
+  await pausa(90);
+  assert.deepEqual(c.textos(), [SIN_CONEXION]);
+  assert.equal(c.campo.value, "2000 bolsas");
+  globalThis.turnstile = widget();
+  await c.escribir(c.campo.value);
+  await pausa(10);
+  assert.deepEqual(c.textos().slice(1), ["2000 bolsas", "¡Hola!", "¿Medida?"]);
+});
+
 test("cerrar y volver a abrir intenta conectar de nuevo", async (t) => {
   const c = chat(t, ["falla", "ok"]);
   await c.clic();
-  assert.deepEqual(c.textos(), ["No pudimos conectar con el chat en este momento."]);
+  assert.deepEqual(c.textos(), [SIN_CONEXION]);
   await c.clic();
   await c.clic();
   assert.equal(c.textos().at(-1), "¡Hola!");
