@@ -100,6 +100,6 @@ def test_con_una_alerta_abierta_avisa_si_el_chequeo_deja_de_funcionar_y_cuando_v
 def test_la_clave_no_lleva_textos_y_una_danada_avisa() -> None:
     clave = s.clave_de_alertas(_estado(CAMBIO, _ingresos(1), ts=(10,)), s.ALERTAS)
     assert "ruta" not in clave and "192.0.2" not in clave
-    assert [s.clave_de_alertas(d, s.ALERTAS) for d in (None, {}, _estado())] == ["", "", ""]
+    assert [s.clave_de_alertas(_estado(CAMBIO), d) for d in (None, s.VIEJO, s.FORMATO)] == [""] * 3
     for danada in ("{", "[]", '{"a": "b"}'):
         assert _pasar(_estado(CAMBIO), Marca(1, "x", AHORA, danada), 15)[0] is True

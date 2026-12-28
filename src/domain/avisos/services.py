@@ -190,13 +190,10 @@ def clave_de_alertas(datos: Mapping[str, Any] | None, detalle: str | None) -> st
     otro que entra entre dos chequeos dejarían la misma cantidad.
 
     Vacía si la falla es otra (chequeo viejo o ilegible): si no, taparía que dejó de funcionar."""
-    if detalle is None or not detalle.startswith(ALERTAS):
-        return ""
-    alertas = datos.get("alertas") if datos is not None else None
-    if datos is None or not isinstance(alertas, list) or not alertas:
+    if datos is None or detalle is None or not detalle.startswith(ALERTAS):
         return ""
     clave: dict[str, float] = {}
-    for alerta in alertas:
+    for alerta in datos["alertas"]:  # `revisar_ssh` ya comprobó que es una lista
         texto = alerta if isinstance(alerta, str) else json.dumps(alerta, sort_keys=True)
         numero = re.match(r"\d{1,9}(?= )", texto)
         resumen = hashlib.sha256(texto[numero.end() if numero else 0 :].encode()).hexdigest()
