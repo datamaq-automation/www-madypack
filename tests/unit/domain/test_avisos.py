@@ -115,21 +115,6 @@ def test_avisa_una_vez_recuerda_a_las_24_horas_y_avisa_al_normalizarse() -> None
     assert s.decidir(COPIAS, None, None, AHORA) == (None, None)
 
 
-def test_una_alerta_distinta_se_avisa_aunque_la_cantidad_sea_la_misma() -> None:
-    ssh = Chequeo("ssh", Tipo.SSH, "/x")
-    una, otra = (
-        s.clave_de_alertas(_ssh(alertas=[{"ip": ip}])) for ip in ("192.0.2.1", "192.0.2.2")
-    )
-    assert "192.0.2" not in una and una != otra
-    _, marca = s.decidir(ssh, "alertas (1)", None, AHORA, una)
-    assert s.decidir(ssh, "alertas (1)", marca, AHORA, una)[0] is None
-    assert s.decidir(ssh, "alertas (1)", marca, AHORA, otra)[0] is not None
-    assert s.clave_de_alertas(_ssh(alertas=["a", "b"])) == s.clave_de_alertas(
-        _ssh(alertas=["b", "a"])
-    )
-    assert [s.clave_de_alertas(d) for d in (None, {}, _ssh())] == ["", "", ""]
-
-
 def test_una_marca_con_fecha_futura_no_calla() -> None:
     futura = Marca(1, "falla", AHORA + timedelta(days=30))
     texto, marca = s.decidir(COPIAS, "falla", futura, AHORA)

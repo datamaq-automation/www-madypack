@@ -15,7 +15,8 @@ base de datos y no manda datos de visitantes ni IP. Código: `src/*/avisos/` y `
 | Servicios y portadas | GET a los tres servicios locales, a las dos portadas y al chat | dos corridas seguidas sin un 200 |
 
 Un estado que falta, no se puede leer o tiene otro formato **es una falla**. El acceso SSH usa el criterio del chequeo
-existente: un ingreso normal no se avisa.
+existente: un ingreso normal no se avisa. Con una alerta abierta, avisa de nuevo si aparece otra o entra otro ingreso
+desconocido; no avisa si una vence.
 
 ## Cuándo manda
 
@@ -30,7 +31,8 @@ healthchecks.io. Configurarlo con período de 15 minutos y gracia de 30.
 Si entre los ingresos de los últimos 7 días hay una conexión con `categoria` `dueno_ip_nueva` que todavía no avisó, manda
 un mensaje suelto con la cantidad de conexiones nuevas. No es una falla: no se recuerda ni avisa que se normalizó. Mira
 los 7 días (`ingresos_7d`) y no solo la ventana de 90 minutos, para no perder un ingreso si el aviso estuvo caído. La
-primera corrida avisa de los que ya estén ahí.
+primera corrida, sin memoria previa, manda un solo mensaje con todas las conexiones nuevas de los últimos 7 días: es
+esperable y no significa que alguien esté entrando en ese momento.
 
 En `marcas.json` guarda solo los momentos de los ingresos ya vistos, sin la IP. Con la versión 2 del chequeo, que no
 tiene esa categoría, no hace nada.
