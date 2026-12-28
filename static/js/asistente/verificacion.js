@@ -6,15 +6,16 @@ import { esClaveTurnstileValida } from '../cotizacion/validacion.js';
 
 const URL_TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
-/* Tope mientras la persona resuelve un desafío: Turnstile avisa antes si vence, esto es un resguardo. */
-const DESAFIO_MS = 120000;
+/* Límite de todo el pedido, desafíos incluidos: nada lo reinicia. Turnstile avisa antes si un desafío vence. */
+const TOTAL_MS = 120000;
 
 /* Devuelve pedirToken(): el token, '' si el sitio no usa Turnstile, o un rechazo si no se pudo verificar. */
-export function crearVerificacion({ doc, caja, esperaMs = 8000, cadaMs = 200 }) {
+export function crearVerificacion({ doc, caja, esperaMs = 8000, cadaMs = 200, totalMs = TOTAL_MS }) {
   const clave = (globalThis.MP_FORMULARIO || {}).turnstileSitekey || '';
   let widget = null;
   let pendiente = null;
-  let reloj = null;
+  let reloj = null;   // espera sin desafío; null mientras la persona resuelve uno
+  let total = null;
   let agotado = false;
 
   async function esperarTurnstile() {
@@ -34,18 +35,28 @@ export function crearVerificacion({ doc, caja, esperaMs = 8000, cadaMs = 200 }) 
     throw new Error('Turnstile no cargó a tiempo');
   }
 
-  function rechazar() {
+  function parar() {
     clearTimeout(reloj);
+    reloj = null;
+  }
+  function terminar() {
+    parar();
+    clearTimeout(total);
     caja.hidden = true;
+  }
+  function rechazar() {
+    terminar();
     pendiente.rechazar(new Error('Turnstile no pudo verificar'));
   }
-  function limitar(ms) {
-    clearTimeout(reloj);
-    reloj = setTimeout(rechazar, ms);
+  function limitar() {
+    parar();
+    reloj = setTimeout(rechazar, esperaMs);
   }
 
   function dibujar() {
-    limitar(esperaMs);   // el widget puede cargar y no responder nunca
+    limitar();   // el widget puede cargar y no responder nunca
+    clearTimeout(total);
+    total = setTimeout(rechazar, totalMs);
     if (widget !== null) {
       globalThis.turnstile.reset(widget);   // cada token sirve una sola vez
       return;
@@ -54,15 +65,14 @@ export function crearVerificacion({ doc, caja, esperaMs = 8000, cadaMs = 200 }) 
       sitekey: clave,
       language: 'es',
       callback: (token) => {
-        clearTimeout(reloj);
-        caja.hidden = true;
+        terminar();
         pendiente.resolver(token);
       },
-      'before-interactive-callback': () => limitar(DESAFIO_MS),
-      'after-interactive-callback': () => limitar(esperaMs),
+      'before-interactive-callback': parar,
+      'after-interactive-callback': limitar,
       'timeout-callback': rechazar,
-      /* Turnstile reintenta solo: se le da el tope antes de avisar. */
-      'error-callback': () => limitar(esperaMs),
+      /* Turnstile reintenta solo: se le da el tope antes de avisar. Otro error no lo reinicia. */
+      'error-callback': () => { if (reloj === null) limitar(); },
     }) ?? null;
   }
 
