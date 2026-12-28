@@ -74,3 +74,21 @@ test("mensaje escrito que falla", (t) => probar(t, ({ form, campo }) => {
 test("opción tocada que falla", (t) => probar(t, ({ botones }) => {
   botones.hijos[0].oyentes.click();
 }));
+
+test("doble clic en una opción: se manda una sola vez", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => ({ ok: false, json: async () => ({}) }));
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const enviados = [];
+  const c = chat(async (texto) => {
+    enviados.push(texto);
+    return { error: false, texto: "¿Medida?", opciones: [], estado: "pedido" };
+  });
+  c.abrir.oyentes.click();
+  await vuelta();
+  const opcion = c.botones.hijos[0];
+  opcion.oyentes.click();
+  opcion.oyentes.click();
+  await vuelta();
+  assert.deepEqual(enviados, ["Sin logo"]);
+  assert.deepEqual(c.lista.hijos.map((h) => h.textContent), ["Hola", "Sin logo", "¿Medida?"]);
+});
