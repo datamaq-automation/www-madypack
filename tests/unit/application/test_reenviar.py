@@ -12,10 +12,7 @@ from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from src.domain.cotizaciones.entities import Mensaje, Registro
-
-
-from src.domain.cotizaciones.entities import CanalEntrada
+from src.domain.cotizaciones.entities import CanalEntrada, Mensaje, Registro
 
 from tests.unit.application.fakes import (
     CorreoEnMemoria,

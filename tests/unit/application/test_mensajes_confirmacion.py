@@ -189,12 +189,22 @@ def test_el_correo_de_un_anuncio_dice_de_donde_llego() -> None:
     assert "Respondé este mail" in mensaje.html
 
 
-def test_sin_email_el_correo_avisa_que_no_se_puede_responder() -> None:
+@pytest.mark.parametrize("email", ["", "ana arroba ejemplo"])
+def test_sin_un_email_valido_el_correo_avisa_que_no_se_puede_responder(email: str) -> None:
     mensaje = mensaje_madypack(
-        _consulta("anuncio", email=""), "v@ejemplo.test", renderizar=renderizar
+        _consulta("anuncio", email=email), "v@ejemplo.test", renderizar=renderizar
     )
     assert mensaje.responder_a == ""
-    assert "No dejó e-mail" in mensaje.html and "Respondé este mail" not in mensaje.html
+    assert "No dejó un e-mail válido" in mensaje.html and "Respondé este mail" not in mensaje.html
+
+
+@pytest.mark.parametrize(
+    ("celular", "aviso"), [("11 5555-0123", "Usá el celular."), ("", "Tampoco dejó un celular.")]
+)
+def test_sin_email_solo_manda_al_celular_si_lo_dejo(celular: str, aviso: str) -> None:
+    consulta = _consulta("anuncio", email="")
+    consulta = replace(consulta, cotizacion=replace(consulta.cotizacion, celular=celular))
+    assert aviso in mensaje_madypack(consulta, "v@ejemplo.test", renderizar=renderizar).html
 
 
 def test_un_canal_desconocido_igual_llega_a_ventas_con_lo_que_trae() -> None:

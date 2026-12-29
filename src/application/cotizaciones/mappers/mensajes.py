@@ -219,11 +219,11 @@ def _mensaje_consulta(
     contacto y el mensaje."""
     cot = registro.cotizacion
     titulo, enviada, asunto = TEXTOS_CONSULTA.get(registro.canal_entrada, _CONSULTA_OTRA)
-    respuesta = (
-        "Respondé este mail para contestarle al cliente."
-        if cot.email
-        else "No dejó e-mail: este correo no se puede responder. Usá el celular."
-    )
+    if _responder_a(cot):
+        respuesta = "Respondé este mail para contestarle al cliente."
+    else:
+        respuesta = "No dejó un e-mail válido: este correo no se puede responder."
+        respuesta += " Usá el celular." if cot.celular else " Tampoco dejó un celular."
     fecha = registro.creada_en.astimezone(ZONA_LOCAL).strftime("%d/%m/%Y %H:%M")
     filas = [
         *_fila_numero(registro),
