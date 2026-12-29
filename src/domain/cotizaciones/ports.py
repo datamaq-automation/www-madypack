@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal, Protocol
 
@@ -80,8 +80,15 @@ class PresupuestosGateway(Protocol):
 
 
 class CotizacionesRepository(Protocol):
-    def guardar_si_nueva(self, registro: Registro) -> tuple[Registro, bool]:
-        """Inserta si la clave no existe. Devuelve (registro guardado, True si se insertó)."""
+    def guardar_si_nueva(
+        self,
+        registro: Registro,
+        *,
+        claves_vecinas: tuple[str, ...] = (),
+        ventana: timedelta = timedelta(0),
+    ) -> tuple[Registro, bool]:
+        """Inserta si no existe la clave, ni una de `claves_vecinas` creada a menos de `ventana` del
+        registro. Atómico entre procesos. Devuelve (registro guardado, True si se insertó)."""
         ...
 
     def reclamar(self, id: int, tipo: TipoEnvio, hasta: datetime, ahora: datetime) -> bool:

@@ -24,7 +24,17 @@ class RepositorioEnMemoria:
         self._reclamos: dict[tuple[int, str], datetime] = {}
         self.intentos_envio: dict[tuple[int, str], int] = {}
 
-    def guardar_si_nueva(self, registro: Registro) -> tuple[Registro, bool]:
+    def guardar_si_nueva(
+        self,
+        registro: Registro,
+        *,
+        claves_vecinas: tuple[str, ...] = (),
+        ventana: timedelta = timedelta(0),
+    ) -> tuple[Registro, bool]:
+        for clave in claves_vecinas:
+            vecina = self.registros.get(clave)
+            if vecina is not None and abs(registro.creada_en - vecina.creada_en) < ventana:
+                return vecina, False
         if registro.clave in self.registros:
             return self.registros[registro.clave], False
         guardado = replace(registro, id=self._siguiente)
