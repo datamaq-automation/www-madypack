@@ -90,24 +90,7 @@ def test_las_rutas_410_del_dominio_dan_410(ruta: str) -> None:
     assert _resolver(ruta) == (410, None)
 
 
-# Divergencias conocidas entre el mapa del dominio y el ejemplo de Apache. Son decisión del dueño
-# (qué ve el público): el test no las resuelve ni las esconde. Es un xfail estricto, que avisa
-# cuando la divergencia se cierre.
-_DIVERGENCIAS: dict[str, str] = {
-    "/productos/servicio-de-confeccion-de-bolsas-de-papel/": (
-        "el dominio (23/10) manda a /#cotizar; "
-        "el ejemplo y docs/referencia/redirecciones.md (26/10) a /#catalogo"
-    ),
-}
-
-
-def _caso_301(redireccion: Redireccion) -> object:
-    motivo = _DIVERGENCIAS.get(redireccion.origen)
-    marcas = [pytest.mark.xfail(strict=True, reason=motivo)] if motivo else []
-    return pytest.param(redireccion, id=redireccion.origen, marks=marcas)
-
-
-@pytest.mark.parametrize("redireccion", [_caso_301(r) for r in REDIRECCIONES_301])
+@pytest.mark.parametrize("redireccion", REDIRECCIONES_301, ids=lambda r: r.origen)
 def test_las_redirecciones_301_del_dominio_dan_el_destino_del_dominio(
     redireccion: Redireccion,
 ) -> None:
