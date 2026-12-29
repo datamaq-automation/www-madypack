@@ -94,6 +94,13 @@ def _decidir(
     return atender.execute(*datos)
 
 
+def _legible(evento: object) -> bool:
+    """El evento es un objeto, y también `conversation` y `sender` si vienen."""
+    return isinstance(evento, dict) and all(
+        isinstance(evento.get(campo) or {}, dict) for campo in ("conversation", "sender")
+    )
+
+
 def _conversacion(evento: dict[str, Any]) -> str:
     return str((evento.get("conversation") or {}).get("id", ""))
 
@@ -153,6 +160,9 @@ def registrar_ruta_agent_bot(
             evento = json.loads(cuerpo.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             return JSONResponse({"ok": False}, status_code=400)
+        if not _legible(evento):
+            log.warning("agent bot: evento con formato inesperado, se ignora")
+            return JSONResponse({"ok": True, "respondio": False})
         argumentos = (conversar, chatwoot, responder, textos, notificador, politica, estados_bot)
         trabajo = partial(procesar_evento, evento, *argumentos, contadores=contadores)
         # El aviso de que escribió una persona no hace fila: calla al bot aunque esté contestando.
