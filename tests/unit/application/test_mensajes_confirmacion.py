@@ -14,7 +14,7 @@ from src.application.cotizaciones.mappers.mensajes import (
     mensaje_madypack,
     url_whatsapp,
 )
-from src.domain.cotizaciones.entities import Atribucion, Registro
+from src.domain.cotizaciones.entities import Atribucion, CanalEntrada, Registro
 from src.domain.cotizaciones.services import atribucion_desde
 from src.domain.cotizaciones.value_objects import CANALES, Cotizacion, LineaBolsa
 from src.infrastructure.plantillas.entorno import renderizar
@@ -169,3 +169,65 @@ def test_la_confirmacion_al_visitante_no_lleva_el_origen() -> None:
     mensaje = mensaje_confirmacion(registro, "respuestas@ejemplo.test", renderizar=renderizar)
     for dato in ("Origen", "Google Ads", "campania-interna", "Clic-123"):
         assert dato not in mensaje.asunto + mensaje.texto + mensaje.html
+
+
+def _consulta(canal: CanalEntrada, email: str = "ana@ejemplo.test") -> Registro:
+    """Consulta sin pedido, como las de «Escribinos» o las de un anuncio."""
+    r = _registro()
+    cot = replace(r.cotizacion, bolsas=(), email=email, comentarios="Necesito bolsas")
+    return replace(r, cotizacion=cot, canal_entrada=canal, atribucion=Atribucion(gclid="abc"))
+
+
+def test_el_correo_de_un_anuncio_dice_de_donde_llego() -> None:
+    mensaje = mensaje_madypack(_consulta("anuncio"), "ventas@ejemplo.test", renderizar=renderizar)
+    assert mensaje.asunto == "Consulta de anuncio · Ana Pérez"
+    assert mensaje.responder_a == "ana@ejemplo.test"
+    for cuerpo in (mensaje.texto, mensaje.html):
+        assert "Nueva consulta de un anuncio" in cuerpo
+        assert "Google Ads" in cuerpo and "Necesito bolsas" in cuerpo
+        assert "Escribinos" not in cuerpo and "abc" not in cuerpo  # el gclid no se muestra
+    assert "Respondé este mail" in mensaje.html
+
+
+@pytest.mark.parametrize("email", ["", "ana arroba ejemplo"])
+def test_sin_un_email_valido_el_correo_avisa_que_no_se_puede_responder(email: str) -> None:
+    mensaje = mensaje_madypack(
+        _consulta("anuncio", email=email), "v@ejemplo.test", renderizar=renderizar
+    )
+    assert mensaje.responder_a == ""
+    assert "No dejó un e-mail válido" in mensaje.html and "Respondé este mail" not in mensaje.html
+
+
+@pytest.mark.parametrize(
+    ("celular", "aviso"), [("11 5555-0123", "Usá el celular."), ("", "Tampoco dejó un celular.")]
+)
+def test_sin_email_solo_manda_al_celular_si_lo_dejo(celular: str, aviso: str) -> None:
+    consulta = _consulta("anuncio", email="")
+    consulta = replace(consulta, cotizacion=replace(consulta.cotizacion, celular=celular))
+    assert aviso in mensaje_madypack(consulta, "v@ejemplo.test", renderizar=renderizar).html
+
+
+def test_un_canal_desconocido_igual_llega_a_ventas_con_lo_que_trae() -> None:
+    sin_pedido = mensaje_madypack(_consulta("otro"), "v@ejemplo.test", renderizar=renderizar)
+    assert sin_pedido.asunto == "Consulta · Ana Pérez" and "Necesito bolsas" in sin_pedido.texto
+    con_pedido = mensaje_madypack(replace(_registro(), canal_entrada="otro"), "v@ejemplo.test")
+    assert con_pedido.asunto.startswith("Cotización web") and "Kraft marrón" in con_pedido.texto
+
+
+def test_el_correo_de_escribinos_no_cambia() -> None:
+    mensaje = mensaje_madypack(_consulta("correo"), "v@ejemplo.test", renderizar=renderizar)
+    assert mensaje.asunto == "Consulta web (Escribinos) · Ana Pérez"
+    assert (
+        "Nueva consulta (Escribinos)" in mensaje.html and "Enviada desde la web el" in mensaje.html
+    )
+    assert "Origen" not in mensaje.html
+
+
+@pytest.mark.parametrize("canal", ["formulario", "anuncio"])
+def test_el_correo_interno_lleva_el_numero_y_el_del_cliente_no(canal: CanalEntrada) -> None:
+    registro = replace(_consulta(canal) if canal == "anuncio" else _registro(), id=1234)
+    interno = mensaje_madypack(registro, "ventas@ejemplo.test", renderizar=renderizar)
+    assert " N.º 1234 · Ana Pérez" in interno.asunto
+    assert "Número: 1234" in interno.texto and "1234" in interno.html
+    cliente = mensaje_confirmacion(registro, "ventas@ejemplo.test", renderizar=renderizar)
+    assert "1234" not in cliente.asunto + cliente.texto + cliente.html
