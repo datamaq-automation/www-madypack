@@ -19,6 +19,7 @@ Un release cualquiera suele traer muchos PR: tratarlo como release grande y leer
    del dueño **antes** de desplegar. (Automatizar este paso toca el servidor: decisión del dueño, no implementada.)
 5. **Correo.** Confirmar en solo lectura (nombres, sin imprimir valores) que `MAIL_DESTINO` y `MAIL_RESPUESTAS` son
    `contacto@madypack.com.ar` (`docs/referencia/destinos-correo-por-entorno.md`) y que `MAIL_CONFIRMACION` sigue en `false` (#111).
+   Para encenderla hace falta una versión posterior a la v2026.12.29, en cualquier entorno. `MAIL_DESTINO` lleva una sola dirección.
 6. **Variables nuevas del release.** Todas opcionales con defecto seguro; comprobar que **no** estén cargadas por error:
    `ES_WHATSAPP` (en `instalar.env` y en el backend, deben valer lo mismo y activarse juntas (orden manual: primero backend y reinicio, después sitio y reinstalación; el chequeo automático ya no compara el backend, #124); `true` = WhatsApp directo, el sitio actual; `false` = Chatwoot; los nombres viejos `MADY_CTA_FILTRO`/`CTA_FILTRO` funcionan con aviso: renombrarlos),
    y las de Turnstile, Xubio y reseñas (`docs/guias/activacion-turnstile.md`). Mirar las plantillas

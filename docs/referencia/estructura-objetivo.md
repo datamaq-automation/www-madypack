@@ -40,8 +40,9 @@ Fuente: el plan de reestructuración en 4 círculos, aprobado por el dueño, que
 5. Un contexto de negocio no importa a otro, salvo `compartido`.
 6. Los puertos no se definen en `application/`: viven en `domain/<c>/ports.py`.
 7. Tiempo, espera, logging y secretos entran por puertos inyectados (`Reloj`, `Espera`, `GeneradorDeIds`). Las
-   conexiones se arman solo en `infrastructure/fastapi/dependencies/`. **Hoy se cumple en parte y ninguna prueba lo
-   cuida:** la fecha entra por `RelojGateway`; la espera, los cronómetros y el logging no. Las conexiones se abren en los
+   conexiones se arman solo en `infrastructure/fastapi/dependencies/`. **Hoy se cumple en
+   parte:** la fecha entra por `RelojGateway`; la espera, los cronómetros y el logging no. En `application/`,
+   `test_reglas_application.py` cuida la fecha y no deja sumar esperas ni cronómetros. Las conexiones se abren en los
    repositorios de `infrastructure/` y en los comandos de `cli/`. Detalle: arquitectura-ddd.md, sección 6.
 
 ### Convenciones
