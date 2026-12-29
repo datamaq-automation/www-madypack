@@ -5,6 +5,9 @@
 Chatwoot manda aquí los eventos message_created de la bandeja. Solo atendemos los mensajes del
 visitante (message_type incoming, sender contact): los outgoing y los del propio bot se ignoran,
 así no hay bucles. La respuesta del motor sale por la Application API con el token del bot.
+
+Acá solo se lee el evento. Cuándo el bot responde, deriva, calla o reabre lo deciden los casos de
+uso de `src/application/asistente/use_cases/agent_bot.py`.
 """
 
 from __future__ import annotations
@@ -20,7 +23,6 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from src.adapters.asistente.controllers.decision_agent_bot import (
     TIPOS_DEL_EQUIPO,
-    DecisionController,
     motivo_sin_datos,
     registrar_decision,
     tipo_sender,
@@ -31,8 +33,12 @@ from src.adapters.asistente.controllers.estados_bot import (
 )
 from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
 from src.adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
-from src.application.asistente.use_cases.conversar import Conversar, Turno
-from src.domain.asistente.entities import EstadoBot
+from src.application.asistente.dtos.conversacion import DecisionBotResponse
+from src.application.asistente.use_cases.agent_bot import (
+    ResponderVisitanteUseCase,
+    SilenciarBotUseCase,
+)
+from src.application.asistente.use_cases.conversar import Conversar
 from src.domain.asistente.ports import (
     AvisosWidgetGateway,
     CanalChatwootGateway,
@@ -45,35 +51,12 @@ from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_RED, Trabajo
 log = logging.getLogger("asistente.agent_bot")
 
 
-def _texto_del_turno(turno: Turno, textos: dict[str, str]) -> str:
-    r = turno.respuesta
-    return textos.get(r.clave, "").replace("{dato}", r.dato or "")
-
-
-# Clave del motor → motivo de la lista configurable (ASISTENTE_MOTIVOS_WHATSAPP).
-ETIQUETA_WHATSAPP = "derivado_whatsapp"
-ETIQUETA_HUMANO = "atiende_agente"
-TEXTO_CONTACTO = "estado_contacto"
-MOTIVO_POR_CLAVE = {
-    "derivar_pedido_del_cliente": "pedido_cliente",
-    "derivar_fuera_de_catalogo": "fuera_de_catalogo",
-    "derivar_sin_precio": "sin_precio",
-    "derivar_no_entiende": "no_entiende",
-    "precio": "precio_con_datos",
-}
-
-
 def _es_mensaje_del_visitante(evento: dict[str, Any]) -> bool:
     return (
         evento.get("event") == "message_created"
         and evento.get("message_type") == "incoming"
         and tipo_sender(evento) not in TIPOS_DEL_EQUIPO
     )
-
-
-def _atendible(estado: str | None) -> bool:
-    # Derivada: el bot ya no responde en esta conversación; la atiende la bandeja.
-    return estado is not None and estado != "derivada"
 
 
 def procesar_evento(
@@ -88,56 +71,27 @@ def procesar_evento(
     *,
     contadores: ContadoresController | None = None,
 ) -> bool:
-    """Atiende un evento. Devuelve True si el bot respondió y registra el motivo de la decisión.
-
-    Sin `politica`: comportamiento anterior (derivada = silencio, sin enlace de WhatsApp).
-    Con `politica`: al derivar por un motivo de la lista manda el enlace de ventas y la etiqueta,
-    y sigue atendiendo en una conversación nueva del motor.
-    """
-    decision = _decidir(
-        evento, conversar, chatwoot, responder, textos, notificador, politica, estados
+    """Atiende un evento. Devuelve True si el bot respondió y registra el motivo de la decisión."""
+    estados = estados if estados is not None else EstadosBotMemoriaController()
+    silenciar = SilenciarBotUseCase(responder, estados)
+    atender = ResponderVisitanteUseCase(
+        conversar, chatwoot, responder, notificador, estados, textos=textos, politica=politica
     )
+    decision = _decidir(evento, silenciar, atender)
     registrar_decision(evento, decision, contadores)
     return decision.respondio
 
 
 def _decidir(
-    evento: dict[str, Any],
-    conversar: Conversar,
-    chatwoot: CanalChatwootGateway,
-    responder: ResponderAgentBotGateway,
-    textos: dict[str, str],
-    notificador: AvisosWidgetGateway,
-    politica: PoliticaWhatsApp | None,
-    estados: EstadosBotRepository | None,
-) -> DecisionController:
+    evento: dict[str, Any], silenciar: SilenciarBotUseCase, atender: ResponderVisitanteUseCase
+) -> DecisionBotResponse:
+    """Según quién escribió: una persona del equipo, el visitante o alguien que se ignora."""
     if _es_saliente_humano(evento):
-        _silenciar(
-            evento, responder, estados if estados is not None else EstadosBotMemoriaController()
-        )
-        return DecisionController(False, "agente_humano")
+        return silenciar.execute(_conversacion(evento))
     datos = _mensaje_del_visitante(evento)
     if datos is None:
-        return DecisionController(False, motivo_sin_datos(evento))
-    remota_id, contenido = datos
-    if politica is None:
-        sesion = chatwoot.estado.sesion_de(remota_id)
-        if sesion is None:
-            return DecisionController(False, "sin_sesion")
-        return _atender_sin_politica(
-            remota_id, sesion, contenido, conversar, chatwoot, responder, textos, notificador
-        )
-    return _atender_con_politica(
-        remota_id,
-        contenido,
-        estados if estados is not None else EstadosBotMemoriaController(),
-        conversar,
-        chatwoot,
-        responder,
-        textos,
-        notificador,
-        politica,
-    )
+        return DecisionBotResponse(False, motivo_sin_datos(evento))
+    return atender.execute(*datos)
 
 
 def _conversacion(evento: dict[str, Any]) -> str:
@@ -159,163 +113,6 @@ def _es_saliente_humano(evento: dict[str, Any]) -> bool:
         and evento.get("message_type") == "outgoing"
         and (evento.get("sender") or {}).get("type") == "user"
     )
-
-
-def _silenciar(
-    evento: dict[str, Any], responder: ResponderAgentBotGateway, estados: EstadosBotRepository
-) -> None:
-    remota_id = _conversacion(evento)
-    if not remota_id:
-        return
-    estado = estados.obtener(remota_id) or EstadoBot(motor="")
-    if not estado.silenciada:
-        estado.silenciada = True
-        estados.guardar(remota_id, estado)
-        responder.etiquetar(remota_id, ETIQUETA_HUMANO)
-
-
-def _atender_sin_politica(
-    remota_id: str,
-    sesion: str,
-    contenido: str,
-    conversar: Conversar,
-    chatwoot: CanalChatwootGateway,
-    responder: ResponderAgentBotGateway,
-    textos: dict[str, str],
-    notificador: AvisosWidgetGateway,
-) -> DecisionController:
-    estado = conversar.estado_actual(sesion)
-    if not _atendible(estado):
-        return DecisionController(False, "sin_estado" if estado is None else "derivada")
-    turno = conversar.mensaje(sesion, contenido)
-    if turno is None:
-        return DecisionController(False, "sin_turno")
-    texto = _texto_del_turno(turno, textos)
-    return _publicar(remota_id, sesion, texto, responder, chatwoot, notificador)
-
-
-def _estado_de(
-    remota_id: str,
-    sesion_conocida: str | None,
-    estados: EstadosBotRepository,
-    conversar: Conversar,
-    responder: ResponderAgentBotGateway,
-) -> EstadoBot | None:
-    """Estado de la conversación. Sin estado en memoria, arma uno: con la sesión que ya conoce la
-    bandeja o, tras un reinicio, una sesión nueva del motor sin saludo, con las etiquetas
-    de Chatwoot.
-    Si no se pueden leer las etiquetas, devuelve None: el bot no contesta ese mensaje y no guarda
-    nada, así el siguiente lo reintenta."""
-    existente = estados.obtener(remota_id)
-    if existente is not None:
-        return existente
-    etiquetas = responder.leer_etiquetas(remota_id)
-    if etiquetas is None:
-        return None
-    estado = EstadoBot(
-        motor=sesion_conocida or conversar.iniciar().id,
-        wa_enviado=ETIQUETA_WHATSAPP in etiquetas,
-        silenciada=ETIQUETA_HUMANO in etiquetas,
-    )
-    estados.guardar(remota_id, estado)
-    return estado
-
-
-def _atender_con_politica(
-    remota_id: str,
-    contenido: str,
-    estados: EstadosBotRepository,
-    conversar: Conversar,
-    chatwoot: CanalChatwootGateway,
-    responder: ResponderAgentBotGateway,
-    textos: dict[str, str],
-    notificador: AvisosWidgetGateway,
-    politica: PoliticaWhatsApp,
-) -> DecisionController:
-    sesion_conocida = chatwoot.estado.sesion_de(remota_id)
-    estado = _estado_de(remota_id, sesion_conocida, estados, conversar, responder)
-    if estado is None:
-        return DecisionController(False, "error_chatwoot")
-    decision = _turno_con_estado(
-        remota_id,
-        contenido,
-        estado,
-        sesion_conocida,
-        conversar,
-        chatwoot,
-        responder,
-        textos,
-        notificador,
-        politica,
-    )
-    estados.guardar(remota_id, estado)
-    return decision
-
-
-def _turno_con_estado(
-    remota_id: str,
-    contenido: str,
-    estado: EstadoBot,
-    sesion_conocida: str | None,
-    conversar: Conversar,
-    chatwoot: CanalChatwootGateway,
-    responder: ResponderAgentBotGateway,
-    textos: dict[str, str],
-    notificador: AvisosWidgetGateway,
-    politica: PoliticaWhatsApp,
-) -> DecisionController:
-    if estado.silenciada:
-        return DecisionController(False, "atiende_agente")
-    sesion = sesion_conocida or estado.motor
-    if estado.cerrada:
-        estado.motor = conversar.iniciar().id
-        estado.cerrada = False
-    turno = conversar.mensaje(estado.motor, contenido)
-    if turno is None:
-        return DecisionController(False, "sin_turno")
-    estado.cerrada = turno.estado in ("derivada", "cierre")
-    if turno.respuesta.clave == TEXTO_CONTACTO and estado.wa_enviado:
-        # Ya se derivó a WhatsApp: no se piden datos otra vez; se repite el enlace del mismo motivo.
-        estado.cerrada = True
-        enlace = politica.enlace(remota_id, estado.motivo_wa)
-        return _publicar(remota_id, sesion, enlace, responder, chatwoot, notificador)
-    texto = _texto_del_turno(turno, textos)
-    motivo = MOTIVO_POR_CLAVE.get(turno.respuesta.clave)
-    if motivo is not None and motivo in politica.motivos:
-        estado.wa_enviado = True
-        estado.motivo_wa = motivo
-        enlace = politica.enlace(remota_id, motivo)
-        return _publicar(
-            remota_id,
-            sesion,
-            f"{texto}\n{enlace}".strip(),
-            responder,
-            chatwoot,
-            notificador,
-            etiqueta=ETIQUETA_WHATSAPP,
-        )
-    return _publicar(remota_id, sesion, texto, responder, chatwoot, notificador)
-
-
-def _publicar(
-    remota_id: str,
-    sesion: str,
-    texto: str,
-    responder: ResponderAgentBotGateway,
-    chatwoot: CanalChatwootGateway,
-    notificador: AvisosWidgetGateway,
-    etiqueta: str | None = None,
-) -> DecisionController:
-    if not texto:
-        return DecisionController(False, "sin_texto")
-    mensaje_id = responder.responder(remota_id, texto)
-    if mensaje_id is None:
-        return DecisionController(False, "error_chatwoot")
-    if etiqueta is not None:
-        responder.etiquetar(remota_id, etiqueta)
-    chatwoot.registrar_mensaje_operador(remota_id, texto, mensaje_id=mensaje_id)
-    notificador.notificar(sesion, {"id": mensaje_id, "texto": texto})
-    return DecisionController(True, "derivado" if etiqueta is not None else "respondio")
 
 
 def registrar_ruta_agent_bot(

@@ -9,10 +9,10 @@ conversación de Chatwoot (correlación).
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
 from typing import Any
 
 from src.adapters.asistente.controllers.metricas import ContadoresController
+from src.application.asistente.dtos.conversacion import DecisionBotResponse
 
 log = logging.getLogger("asistente.agent_bot")
 
@@ -23,14 +23,6 @@ TIPOS_DEL_EQUIPO = frozenset({"user", "agent_bot"})
 
 def tipo_sender(evento: dict[str, Any]) -> str:
     return str((evento.get("sender") or {}).get("type") or "")
-
-
-@dataclass(frozen=True)
-class DecisionController:
-    """Qué hizo el bot con un evento y por qué. Lo lee `_registrar` (log) y los contadores."""
-
-    respondio: bool
-    motivo: str
 
 
 def motivo_sin_datos(evento: dict[str, Any]) -> str:
@@ -44,7 +36,7 @@ def motivo_sin_datos(evento: dict[str, Any]) -> str:
 
 
 def registrar_decision(
-    evento: dict[str, Any], decision: DecisionController, contadores: ContadoresController | None
+    evento: dict[str, Any], decision: DecisionBotResponse, contadores: ContadoresController | None
 ) -> None:
     """Una línea de info por decisión y el conteo. Sin contenido de mensajes ni datos personales:
     solo metadatos del evento y el id de la conversación de Chatwoot (correlación)."""
