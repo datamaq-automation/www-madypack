@@ -11,6 +11,7 @@ import time
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
@@ -140,6 +141,29 @@ def test_firma_mala_vencida_o_ausente_responde_401() -> None:
         cliente.post("/api/asistente/agent-bot", json=_evento("cw-1")),
     ]
     assert [m.status_code for m in malas] == [401, 401, 401]
+    assert responder.enviados == []
+
+
+@pytest.mark.parametrize(
+    "evento",
+    [
+        _evento("cw-1", conversation="cw-1"),
+        _evento("cw-1", conversation=["cw-1"]),
+        _evento("cw-1", sender="ana"),
+        _evento("cw-1", message_type="outgoing", sender=["user"]),
+        [1, 2],
+        "texto",
+        None,
+    ],
+)
+def test_un_evento_firmado_con_formato_inesperado_se_ignora(evento: object) -> None:
+    responder = _Responder()
+    cliente, _ = _cliente(responder)
+    cuerpo = json.dumps(evento).encode()
+    ts = str(int(time.time()))
+    cabeceras = {"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": _firmar(cuerpo, ts)}
+    resp = cliente.post("/api/asistente/agent-bot", content=cuerpo, headers=cabeceras)
+    assert (resp.status_code, resp.json()) == (200, {"ok": True, "respondio": False})
     assert responder.enviados == []
 
 

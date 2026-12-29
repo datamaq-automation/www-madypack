@@ -9,7 +9,6 @@ Solo envía con MAIL_HABILITADO=true. Nunca imprime credenciales.
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -17,11 +16,10 @@ from datetime import UTC, datetime
 from src.domain.cotizaciones.entities import Mensaje
 from src.domain.cotizaciones.exceptions import ErrorDeEnvio
 from src.domain.cotizaciones.ports import CorreoGateway
+from src.domain.cotizaciones.value_objects import es_email
 from src.infrastructure.fastapi.app import construir_correo
 from src.infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from src.infrastructure.settings.config import Ajustes, cargar_ajustes
-
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def mensaje_de_prueba(destinatario: str, responder_a: str) -> Mensaje:
@@ -53,7 +51,7 @@ def ejecutar_prueba(
             file=sys.stderr,
         )
         return 2
-    if not _EMAIL.match(destinatario):
+    if not es_email(destinatario):
         print("El destino no parece una dirección de correo válida.", file=sys.stderr)
         return 2
 

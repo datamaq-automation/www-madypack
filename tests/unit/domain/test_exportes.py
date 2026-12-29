@@ -99,7 +99,7 @@ def test_por_canal_tiene_las_seis_claves_y_suma_el_total() -> None:
         date(2026, 10, 22),
         [("enviado", "google_ads"), ("pendiente", "meta"), ("enviado", "directo")],
     )
-    assert datos["version"] == 9 == VERSION_ESQUEMA
+    assert datos["version"] == 10 == VERSION_ESQUEMA
     por_canal = cast(dict[str, int], datos["por_canal"])
     assert set(por_canal) == set(CANALES)
     assert por_canal["google_ads"] == 1 and por_canal["meta"] == 1 and por_canal["directo"] == 1

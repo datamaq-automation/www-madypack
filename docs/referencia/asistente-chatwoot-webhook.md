@@ -202,6 +202,18 @@ Si un agente humano escribe en la conversación (mensaje saliente de un usuario 
 conversación: pone la etiqueta `atiende_agente` y no responde más a los mensajes del visitante. El silencio es por
 conversación. El estado está en la base compartida (ver «Estado compartido entre procesos»).
 
+### Mensajes reenviados por Chatwoot
+Chatwoot reenvía un evento, con el mismo id, si la respuesta fue 429 o 500: hasta 3 intentos, cada 3 s.
+- **Ya contestado:** se ignora, aunque llegue a otro proceso.
+- **En curso en otro proceso:** la ruta responde 429 y Chatwoot lo manda otra vez.
+- **No se pudieron leer las etiquetas:** todavía no pasó nada; también responde 429 y el reenvío se atiende.
+- **Error propio antes de publicar:** responde 500, el id se suelta y el reenvío se atiende. Si el motor ya había avanzado,
+  recibe el mismo texto otra vez.
+- **Chatwoot no confirmó la publicación:** el mensaje queda como atendido, porque pudo salir igual. No se reintenta.
+- **El proceso se cortó con el mensaje tomado:** el id se libera a los 60 s (`VENCE_SEG`). Los 3 intentos terminan
+  antes, en unos 9 s: en ese caso Chatwoot pasa la conversación a una persona. Si el corte fue entre publicar y
+  anotarlo, un reenvío posterior puede repetir esa respuesta.
+
 ### Reinicio del servicio (estado de la conversación)
 
 El estado del bot por conversación (la sesión del motor, si ya se derivó, si está silenciada) está en la base SQLite
@@ -216,7 +228,7 @@ Qué hace el servicio cuando llega un mensaje de una conversación sin estado en
 3. Abre una **sesión nueva del motor sin saludo** (el saludo no se manda). El historial de la conversación queda en
    Chatwoot, no en el motor.
 4. Si **no se pueden leer las etiquetas** (Chatwoot caído, error de red), el bot **no contesta ese mensaje** y no
-   guarda nada: el siguiente mensaje vuelve a intentarlo. Se prefiere el silencio a contestar sobre una conversación
+   guarda nada: responde 429, para que Chatwoot lo reenvíe. Se prefiere el silencio a contestar sobre una conversación
    que puede estar atendida por una persona.
 
 Límites conocidos:
@@ -238,6 +250,7 @@ memoria de cada proceso:
   - `asistente_chatwoot_entrantes`: mensajes de operador pendientes para el widget. Un mensaje se guarda una sola vez
     aunque llegue dos veces (dedupe por el id del mensaje de Chatwoot).
   - `asistente_bot_estados`: estado del Agent Bot por conversación.
+  - `asistente_bot_mensajes`: ids de los mensajes que el bot atiende o ya atendió, sin contenido.
   - `asistente_contadores`: contadores de las métricas.
 - **Cómo llega la respuesta al widget:** el widget la lee por polling de la base, así que funciona aunque el evento
   haya llegado a otro worker. El WebSocket revisa la base cada segundo (`INTERVALO_ENTREGA_WS_SEG`) y entrega lo nuevo;
@@ -246,14 +259,14 @@ memoria de cada proceso:
   `/var/lib/madypack/madypack.db`. La base, su `-wal` y su `-shm` quedan en 0600 (la base guarda datos personales).
 - **Concurrencia:** la base va en WAL y cada conexión espera hasta 10 s ante bloqueo (`busy_timeout`). Una prueba escribe
   desde dos procesos a la vez y no pierde filas.
-- **Retención:** el estado del bot vence a los 7 días desde su última actualización. Los ids de la conversación y los
+- **Retención:** el estado del bot y los ids de los mensajes que atendió vencen a los 7 días. Los ids de la conversación y los
   mensajes pendientes, al plazo de datos (12 meses). Lo borra la purga de `retencion` junto con el resto de la base.
   Una fila sin fecha se borra. El conteo aparece en la salida de `retencion` como «filas del estado de Chatwoot».
 - **Qué guarda:** ids de sesión y de conversación, el estado del bot (motor, banderas y motivo, sin texto) y el texto de
   los mensajes del operador que el widget todavía no mostró. Los contadores no tienen datos personales.
 - **Token del webhook:** va en la ruta (`/api/asistente/webhook/chatwoot/<token>`). La aplicación enmascara el token en sus
   logs. El access log de Apache, fuera de la aplicación, debe enmascararlo también.
-- **Revertir:** `DROP TABLE` de las cuatro tablas. No toca las cotizaciones ni las conversaciones del asistente.
+- **Revertir:** `DROP TABLE` de las cinco tablas. No toca las cotizaciones ni las conversaciones del asistente.
 
 ## Métricas internas del Agent Bot
 

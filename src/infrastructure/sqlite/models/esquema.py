@@ -36,33 +36,33 @@ def agregar_columnas_faltantes(con: sqlite3.Connection, plazo_meses: int) -> Non
         "intentos_confirmacion": "INTEGER NOT NULL DEFAULT 0",
         "origen": "TEXT NOT NULL DEFAULT 'sin-marcar'",
         "bolsas": "TEXT NOT NULL DEFAULT ''",
-        # Origen de la visita. Migración reversible: revertir es DROP COLUMN de estas cinco
-        # columnas (SQLite 3.35 o superior). No borra filas: solo quita las columnas nuevas.
+        # Para volver atrás no hay que quitar ninguna columna: el código anterior las ignora,
+        # porque nombra las que usa y todas tienen valor por defecto o aceptan nulo. Además,
+        # DROP COLUMN no existe en la versión mínima admitida (SQLite 3.26; llegó en la 3.35).
+        # Origen de la visita.
         "fuente": "TEXT NOT NULL DEFAULT ''",
         "medio": "TEXT NOT NULL DEFAULT ''",
         "campana": "TEXT NOT NULL DEFAULT ''",
         "pagina_entrada": "TEXT NOT NULL DEFAULT ''",
         "gclid": "TEXT NOT NULL DEFAULT ''",
         # Monto estimado en ARS sin IVA, como texto decimal (sin float). NULL sin precio.
-        # Revertir es DROP COLUMN valor_estimado. No borra filas.
         "valor_estimado": "TEXT",
         # Versión de la lista de precios con la que se calculó el valor (ISO 9001: trazar
         # qué precio se cotizó y cuándo). Sin margen ni costos: solo origen, base, huella del
-        # YAML y fecha de carga. Vacía en las filas anteriores. Revertir es DROP COLUMN
-        # version_precios.
+        # YAML y fecha de carga. Vacía en las filas anteriores.
         "version_precios": "TEXT NOT NULL DEFAULT ''",
         # Plazos de retención (decisión del dueño, 23/11). `retencion_hasta` ya venía en el
         # esquema sin uso; `ip_hash_hasta` vence el hash de IP a los 90 días. `purgada_en`
-        # marca la fila que el job ya anonimizó. Revertir es DROP COLUMN de estas tres.
+        # marca la fila que el job ya anonimizó.
         "retencion_hasta": "TEXT",
         "ip_hash_hasta": "TEXT",
         "purgada_en": "TEXT",
         # Seguimiento comercial (ISO 9001). Las filas anteriores quedan «nueva» por el DEFAULT:
-        # no se reescribe ningún dato. Revertir es DROP COLUMN de estas dos; no borra filas.
+        # no se reescribe ningún dato.
         "estado_comercial": "TEXT NOT NULL DEFAULT 'nueva'",
         "primera_respuesta_en": "TEXT",
         # Canal de entrada (SPEC 20). Las filas anteriores quedan «formulario» por el DEFAULT: no
-        # se reescribe ningún dato. Revertir es DROP COLUMN canal_entrada; no borra filas.
+        # se reescribe ningún dato.
         "canal_entrada": "TEXT NOT NULL DEFAULT 'formulario'",
     }
     for columna, tipo in nuevas.items():

@@ -53,7 +53,8 @@ Los puntos principales:
   - Remitente y usuario: `cotizacion@madypack.com.ar` (decidido por el dueño). Destino: `contacto@madypack.com.ar`.
   - `SMTP_HOST` debe ser `<host-del-servidor>` (puerto 587, STARTTLS). El certificado TLS es de ese
     nombre (Let's Encrypt); con `mail.madypack.com.ar` la verificación TLS falla. No desactivar la verificación.
-- `RUTA_BASE_DATOS`: SQLite fuera de `public/`.
+- `RUTA_BASE_DATOS`: SQLite fuera de `public/`. Versión mínima de SQLite: 3.26, con las funciones JSON. El código no puede
+  usar nada posterior (por ejemplo `RETURNING`): lo controla `tests/unit/infrastructure/test_sqlite_minimo.py`.
 - `SECRETO_IP`: clave para el hash de IP. Obligatoria en prod.
 - `CONFIAR_PROXY=true` detrás de Apache, para leer la IP real del cliente.
 
