@@ -63,6 +63,8 @@ log = logging.getLogger("asistente.agent_bot")
 # Chatwoot corta el pedido a los 5 s y no lo reenvía; con 429 sí. Es el total que un mensaje puede
 # esperar al anterior de su conversación, en este proceso y en los demás: deja 2 s para contestarlo.
 ESPERA_TURNO_SEG: Final = 3.0
+# Desde que llega el mensaje, hasta cuándo puede seguir la lectura previa a publicar: deja 1 s.
+PLAZO_LECTURA_SEG: Final = 4.0
 
 
 def _es_mensaje_del_visitante(evento: dict[str, Any]) -> bool:
@@ -86,6 +88,7 @@ def procesar_evento(
     contadores: ContadoresController | None = None,
     turnos: TurnosBotRepository | None = None,
     espera_seg: float = ESPERA_TURNO_SEG,
+    queda: Callable[[], float] | None = None,
 ) -> DecisionBotResponse:
     """Atiende un evento. Devuelve si el bot respondió y por qué, y registra la decisión."""
     estados = estados if estados is not None else EstadosBotMemoriaController()
@@ -100,7 +103,7 @@ def procesar_evento(
         textos=textos,
         politica=politica,
     )
-    decision = _decidir(evento, silenciar, atender, espera_seg)
+    decision = _decidir(evento, silenciar, atender, espera_seg, queda)
     registrar_decision(evento, decision, contadores)
     return decision
 
@@ -110,6 +113,7 @@ def _decidir(
     silenciar: SilenciarBotUseCase,
     atender: ResponderVisitanteUseCase,
     espera_seg: float,
+    queda: Callable[[], float] | None,
 ) -> DecisionBotResponse:
     """Según quién escribió: una persona del equipo, el visitante o alguien que se ignora."""
     if _es_saliente_humano(evento):
@@ -117,7 +121,8 @@ def _decidir(
     datos = _mensaje_del_visitante(evento)
     if datos is None:
         return DecisionBotResponse(False, motivo_sin_datos(evento))
-    return atender.execute(*datos, espera_seg, asignada=_asignada_a_una_persona(evento))
+    asignada = _asignada_a_una_persona(evento)
+    return atender.execute(*datos, espera_seg, asignada=asignada, queda=queda)
 
 
 def _asignada_a_una_persona(evento: dict[str, Any]) -> bool:
@@ -163,11 +168,15 @@ async def _en_su_turno(
         return await hilos.ejecutar(trabajo), True
     if _mensaje_del_visitante(evento) is None:
         return DecisionBotResponse(False, motivo_sin_datos(evento)), False
-    limite, desde = time.monotonic() + ESPERA_TURNO_SEG, time.perf_counter()
+    llegada, desde = time.monotonic(), time.perf_counter()
+    limite, vence = llegada + ESPERA_TURNO_SEG, llegada + PLAZO_LECTURA_SEG
+
+    def queda() -> float:
+        return vence - time.monotonic()
 
     def con_lo_que_queda() -> DecisionBotResponse:
         medicion_turno.sumar("espera", desde)
-        return trabajo(espera_seg=max(0.0, limite - time.monotonic()))
+        return trabajo(espera_seg=max(0.0, limite - time.monotonic()), queda=queda)
 
     try:
         return await hilos.ejecutar(con_lo_que_queda, _conversacion(evento), ESPERA_TURNO_SEG), True

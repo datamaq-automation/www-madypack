@@ -204,7 +204,8 @@ conversación. El estado está en la base compartida (ver «Estado compartido en
 
 **Asignada sin escribir:** mientras la conversación tenga una persona asignada (`assignee_type` = `User`) y no esté
 pendiente, MadyBot no contesta ni avanza el pedido. Lo mira en el evento y otra vez, en Chatwoot, antes de publicar; si
-esa segunda lectura falla, la respuesta sale. No se guarda: al desasignarla o devolverla a pendiente, vuelve a contestar.
+esa segunda lectura falla o tarda más de 1 s (menos, si pasaron más de 3 s desde
+que llegó el mensaje), la respuesta sale. No se guarda: al desasignarla o devolverla a pendiente, vuelve a contestar.
 Si la persona ya había escrito, el silencio de arriba sigue.
 
 La asignación automática de la bandeja no se distingue de la de una persona. Chatwoot 4.20.1 solo la hace en
