@@ -159,7 +159,7 @@ def _procesar_webhook_chatwoot(
         return JSONResponse({"ok": True, "registrado": False})
     try:
         datos = _extraer_mensaje_operador(cuerpo)
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except (ValueError, RecursionError):
         return JSONResponse({"ok": False}, status_code=400)
     if datos is None:
         log.info("asistente webhook bandeja sin mensaje de operador conversacion=-")

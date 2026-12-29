@@ -12,6 +12,7 @@ import json
 import logging
 from datetime import UTC, datetime
 from decimal import Decimal
+from unittest.mock import Mock
 
 import pytest
 from fastapi import FastAPI
@@ -20,6 +21,7 @@ from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemori
 from src.application.asistente.use_cases.conversar import Conversar
 from src.domain.asistente.entities import Conversacion
 from src.domain.asistente.value_objects import Slots
+from src.infrastructure.fastapi.routers.asistente import chatwoot_rutas
 from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 
 from tests.unit.catalogo.vigente import CATALOGO
@@ -117,3 +119,14 @@ def test_un_evento_con_formato_inesperado_se_ignora(evento: object) -> None:
         f"{RUTA}/secreto-de-prueba", content=json.dumps(evento).encode()
     )
     assert (respuesta.status_code, respuesta.json()) == (200, {"ok": True, "registrado": False})
+
+
+@pytest.mark.parametrize("error", [ValueError, RecursionError])
+def test_un_evento_que_no_se_puede_leer_se_rechaza(
+    monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    cliente = _cliente("secreto-de-prueba", True)
+    monkeypatch.setattr(f"{chatwoot_rutas.__name__}.json.loads", Mock(side_effect=error))
+    respuesta = cliente.post(f"{RUTA}/secreto-de-prueba", content=b"{}")
+    monkeypatch.undo()
+    assert (respuesta.status_code, respuesta.json()) == (400, {"ok": False})

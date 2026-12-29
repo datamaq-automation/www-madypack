@@ -164,7 +164,7 @@ def registrar_ruta_agent_bot(
             return JSONResponse({"ok": False}, status_code=401)
         try:
             evento = json.loads(cuerpo.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except (ValueError, RecursionError):
             return JSONResponse({"ok": False}, status_code=400)
         if not evento_legible(evento):
             log.warning("agent bot: evento con formato inesperado, se ignora")
