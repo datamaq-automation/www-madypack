@@ -24,6 +24,12 @@ from src.domain.asistente.value_objects import (
 from src.domain.compartido.value_objects import Catalogo
 
 
+def la_atiende_una_persona(estado: str | None, tipo_asignado: str | None) -> bool:
+    """La conversación de Chatwoot tiene una persona asignada y no volvió al bot (pendiente).
+    Con la conversación pendiente, el asignado suele ser el propio Agent Bot (`AgentBot`)."""
+    return tipo_asignado == "User" and estado != "pending"
+
+
 @dataclass(frozen=True, slots=True)
 class Conversacion:
     estado: str = "saludo"

@@ -152,8 +152,8 @@ da 404. Con secreto y una firma inválida, da 401. La firma se verifica sobre el
 
 1. En Chatwoot, abrir la **bandeja** (inbox) del sitio, entrar a sus **Configuraciones** y buscar **Bot Configuration**.
 2. Elegir el Agent Bot creado. Desde ese momento, los mensajes entrantes de la bandeja van al bot.
-3. Para pasar una conversación a un agente humano, el agente la toma en Chatwoot. MadyBot deja de responder en esa
-   conversación (ver «Silencio cuando atiende un agente»).
+3. Para pasar una conversación a un agente humano, el agente la toma en Chatwoot (se la asigna o escribe). MadyBot
+   deja de responder en esa conversación (ver «Silencio cuando atiende un agente»).
 
 ### Rotación de los dos secretos
 
@@ -201,6 +201,14 @@ Cuando el asistente no puede cotizar sola una consulta, deriva a WhatsApp. Regla
 Si un agente humano escribe en la conversación (mensaje saliente de un usuario de Chatwoot), MadyBot calla en esa
 conversación: pone la etiqueta `atiende_agente` y no responde más a los mensajes del visitante. El silencio es por
 conversación. El estado está en la base compartida (ver «Estado compartido entre procesos»).
+
+**Asignada sin escribir:** mientras la conversación tenga una persona asignada (`assignee_type` = `User`) y no esté
+pendiente, MadyBot no contesta ni avanza el pedido. Lo mira en el evento y otra vez, en Chatwoot, antes de publicar; si
+esa segunda lectura falla, la respuesta sale. No se guarda: al desasignarla o devolverla a pendiente, vuelve a contestar.
+Si la persona ya había escrito, el silencio de arriba sigue.
+
+La asignación automática de la bandeja no se distingue de la de una persona. Chatwoot 4.20.1 solo la hace en
+conversaciones abiertas, también las que abrió él porque el bot falló o tardó.
 
 ### Mensajes reenviados por Chatwoot
 Chatwoot reenvía un evento, con el mismo id, si la respuesta fue 429 o 500: hasta 3 intentos, cada 3 s.

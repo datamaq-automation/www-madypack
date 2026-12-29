@@ -61,6 +61,28 @@ def test_leer_etiquetas_ante_un_error_devuelve_none() -> None:
     assert adaptador.leer_etiquetas("5") is None
 
 
+@pytest.mark.parametrize(
+    ("detalle", "esperado"),
+    [
+        ({"status": "open", "meta": {"assignee_type": "User"}}, True),
+        ({"status": "open", "meta": {"assignee_type": "AgentBot"}}, False),
+        ({"status": "pending", "meta": {"assignee_type": "User"}}, False),
+        ({"status": "open", "meta": {}}, False),
+        ({"labels": []}, None),
+    ],
+)
+def test_tiene_persona_sale_del_detalle_de_la_conversacion(
+    detalle: dict[str, object], esperado: bool | None
+) -> None:
+    adaptador = AgentBotHttpGateway(
+        "https://chat.ejemplo.test",
+        "9",
+        "token-bot-de-prueba",
+        transporte=lambda _r, _t: (200, json.dumps(detalle).encode()),
+    )
+    assert adaptador.tiene_persona("cw-7") is esperado
+
+
 def test_el_codigo_http_de_chatwoot_queda_en_el_log(caplog: pytest.LogCaptureFixture) -> None:
     cuerpo = json.dumps({"id": 9, "labels": []}).encode("utf-8")
     adaptador = AgentBotHttpGateway(

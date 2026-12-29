@@ -41,6 +41,7 @@ from src.application.asistente.use_cases.agent_bot import (
     SilenciarBotUseCase,
 )
 from src.application.asistente.use_cases.conversar import Conversar
+from src.domain.asistente.entities import la_atiende_una_persona
 from src.domain.asistente.ports import (
     AvisosWidgetGateway,
     CanalChatwootGateway,
@@ -116,7 +117,15 @@ def _decidir(
     datos = _mensaje_del_visitante(evento)
     if datos is None:
         return DecisionBotResponse(False, motivo_sin_datos(evento))
-    return atender.execute(*datos, espera_seg)
+    return atender.execute(*datos, espera_seg, asignada=_asignada_a_una_persona(evento))
+
+
+def _asignada_a_una_persona(evento: dict[str, Any]) -> bool:
+    """Lo que el evento dice de la conversación; puede haber cambiado después."""
+    conversacion = evento.get("conversation") or {}
+    meta = conversacion.get("meta")
+    tipo = meta.get("assignee_type") if isinstance(meta, dict) else None
+    return la_atiende_una_persona(conversacion.get("status"), tipo)
 
 
 def _conversacion(evento: dict[str, Any]) -> str:

@@ -7,12 +7,14 @@ from __future__ import annotations
 import json
 import logging
 import urllib.request
+from typing import Any
 
 from src.adapters.asistente.gateways.chatwoot_http import (
     CABECERAS_BASE,
     Transporte,
     _transporte_urllib,
 )
+from src.domain.asistente.entities import la_atiende_una_persona
 
 log = logging.getLogger("asistente.agent_bot")
 
@@ -85,20 +87,8 @@ class AgentBotHttpGateway:
 
     def leer_etiquetas(self, conversacion_remota_id: str) -> frozenset[str] | None:
         """GET .../conversations/{id}: el detalle trae `labels` (Chatwoot 4.20.1)."""
-        url = f"{self._base}/api/v1/accounts/{self._cuenta}/conversations/{conversacion_remota_id}"
-        req = urllib.request.Request(
-            url,
-            headers={**CABECERAS_BASE, "api_access_token": self._token},
-            method="GET",
-        )
         try:
-            estado_http, respuesta = self._transporte(req, self._timeout)
-            log.info(
-                "agent bot: chatwoot http=%s op=leer_etiquetas conversacion=%s",
-                estado_http,
-                conversacion_remota_id,
-            )
-            datos = json.loads(respuesta.decode("utf-8"))
+            datos = self._detalle(conversacion_remota_id, "leer_etiquetas")
             # Sin la lista no se sabe qué tiene: tomarla por vacía haría borrar las demás.
             if not isinstance(datos["labels"], list):
                 raise TypeError("labels no es una lista")
@@ -109,6 +99,35 @@ class AgentBotHttpGateway:
                 conversacion_remota_id,
             )
             return None
+
+    def tiene_persona(self, conversacion_remota_id: str) -> bool | None:
+        """El mismo detalle trae `status` y `meta.assignee_type` (Chatwoot 4.20.1)."""
+        try:
+            datos = self._detalle(conversacion_remota_id, "leer_asignacion")
+            return la_atiende_una_persona(datos["status"], datos["meta"].get("assignee_type"))
+        except Exception:
+            log.exception(
+                "agent bot: no se pudo leer la asignación de la conversación %s",
+                conversacion_remota_id,
+            )
+            return None
+
+    def _detalle(self, conversacion_remota_id: str, operacion: str) -> dict[str, Any]:
+        url = f"{self._base}/api/v1/accounts/{self._cuenta}/conversations/{conversacion_remota_id}"
+        req = urllib.request.Request(
+            url,
+            headers={**CABECERAS_BASE, "api_access_token": self._token},
+            method="GET",
+        )
+        estado_http, respuesta = self._transporte(req, self._timeout)
+        log.info(
+            "agent bot: chatwoot http=%s op=%s conversacion=%s",
+            estado_http,
+            operacion,
+            conversacion_remota_id,
+        )
+        detalle: dict[str, Any] = json.loads(respuesta.decode("utf-8"))
+        return detalle
 
     def responder(self, conversacion_remota_id: str, contenido: str) -> str | None:
         if not contenido:

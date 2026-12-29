@@ -72,6 +72,9 @@ class _Mundo:
         self.enviados.append(texto)
         return self.id_publicado
 
+    def tiene_persona(self, _remota: str) -> bool | None:
+        return False
+
     def leer_etiquetas(self, _remota: str) -> frozenset[str] | None:
         return self.leidas
 

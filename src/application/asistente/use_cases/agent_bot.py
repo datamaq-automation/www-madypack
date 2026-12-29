@@ -54,6 +54,7 @@ class _Entrante:
     contenido: str
     id: str
     dueno: str
+    asignada: bool = False  # según el evento, ya tiene una persona asignada
     publicado: bool = False
 
 
@@ -105,10 +106,16 @@ class ResponderVisitanteUseCase:
         self._politica = politica
 
     def execute(
-        self, remota_id: str, contenido: str, mensaje_id: str, espera_seg: float = 0
+        self,
+        remota_id: str,
+        contenido: str,
+        mensaje_id: str,
+        espera_seg: float = 0,
+        *,
+        asignada: bool = False,
     ) -> DecisionBotResponse:
         """`espera_seg`: cuánto puede esperar a que termine el mensaje anterior."""
-        entrante = _Entrante(remota_id, contenido, mensaje_id, uuid.uuid4().hex)
+        entrante = _Entrante(remota_id, contenido, mensaje_id, uuid.uuid4().hex, asignada)
         if mensaje_id:
             toma = self._turnos.tomar(remota_id, mensaje_id, entrante.dueno)
             if toma is not TomaDeTurno.TOMADO:
@@ -144,6 +151,10 @@ class ResponderVisitanteUseCase:
             log.exception("agent bot: no se pudo anotar como atendido el mensaje %s", entrante.id)
 
     def _atender(self, entrante: _Entrante) -> DecisionBotResponse:
+        # Sin correr el motor: lo que se le escribe a una persona no avanza el pedido. No se guarda:
+        # al desasignarla o devolverla a pendiente, el bot vuelve a contestar.
+        if entrante.asignada:
+            return DecisionBotResponse(False, "atiende_agente")
         sesion = self._chatwoot.estado.sesion_de(entrante.remota_id)
         if self._politica is None:
             return self._sin_politica(entrante, sesion)
@@ -209,12 +220,16 @@ class ResponderVisitanteUseCase:
         turno = self._conversar.mensaje(estado.motor, entrante.contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
+        derivacion = estado.wa_enviado, estado.motivo_wa
         texto, etiqueta = self._respuesta(entrante.remota_id, turno, estado, politica)
         # Una persona pudo tomar la conversación mientras se armaba la respuesta.
         actual = self._estados.obtener(entrante.remota_id)
         if actual is not None and actual.silenciada:
             return DecisionBotResponse(False, "atiende_agente")
-        return self._publicar(entrante, sesion, texto, etiqueta)
+        decision = self._publicar(entrante, sesion, texto, etiqueta)
+        if decision.motivo == "atiende_agente":  # el enlace no salió
+            estado.wa_enviado, estado.motivo_wa = derivacion
+        return decision
 
     def _respuesta(
         self, remota_id: str, turno: TurnoResponse, estado: EstadoBot, politica: PoliticaWhatsApp
@@ -245,6 +260,10 @@ class ResponderVisitanteUseCase:
         if not texto:
             return DecisionBotResponse(False, "sin_texto")
         remota_id = entrante.remota_id
+        # La pudieron asignar mientras esperaba o se armaba la respuesta. Si no se puede leer, sale:
+        # al llegar el mensaje no tenía a nadie y reintentar avanzaría dos veces el motor.
+        if self._responder.tiene_persona(remota_id):
+            return DecisionBotResponse(False, "atiende_agente")
         mensaje_id = self._responder.responder(remota_id, texto)
         if mensaje_id is None:  # pudo salir igual (tiempo agotado): no se reintenta
             return DecisionBotResponse(False, "error_chatwoot")
