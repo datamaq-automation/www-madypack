@@ -140,6 +140,13 @@ class TurnosBotRepository(Protocol):
         """Olvida un mensaje tomado y sin terminar, para que un reenvío se pueda atender."""
         ...
 
+    def tomar_conversacion(self, remota_id: str, dueno: str) -> bool:
+        """Un mensaje a la vez por conversación. Puede esperar un rato a que se libere; False si
+        sigue tomada. Un turno sin soltar vence solo."""
+        ...
+
+    def soltar_conversacion(self, remota_id: str, dueno: str) -> None: ...
+
 
 class AvisosWidgetGateway(Protocol):
     """Puerto para avisarle al widget del visitante que hay un mensaje nuevo."""
