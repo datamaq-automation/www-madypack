@@ -67,6 +67,7 @@ from src.infrastructure.sqlite.repositories.chatwoot import (
     ContadoresSQLite,
     EstadoChatwootSQLite,
 )
+from src.infrastructure.sqlite.repositories.turnos_bot import TurnosBotSQLite
 
 log = logging.getLogger("asistente")
 CLAVE_ASISTENTE = "|asistente"
@@ -184,10 +185,11 @@ def _registrar_lead(
 
 
 def _estado_compartido_bot(ruta: Path) -> EstadoCompartidoBotController:
-    """Estado del Agent Bot y contadores en la base SQLite, compartidos entre procesos (T9a)."""
+    """Estado, contadores y turnos del Agent Bot en SQLite, compartidos entre procesos (T9a)."""
     return EstadoCompartidoBotController(
         EstadosBotSobreAlmacenController(AlmacenEstadosBotSQLite(ruta)),
         ContadoresController(ContadoresSQLite(ruta)),
+        TurnosBotSQLite(ruta),
     )
 
 

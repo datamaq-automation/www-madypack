@@ -14,7 +14,8 @@ from typing import Any, Protocol
 
 from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.domain.asistente.entities import EstadoBot
-from src.domain.asistente.ports import EstadosBotRepository
+from src.domain.asistente.ports import EstadosBotRepository, TurnosBotRepository
+from src.domain.asistente.value_objects import TomaDeTurno
 
 
 class AlmacenDatosBotController(Protocol):
@@ -78,9 +79,39 @@ class EstadosBotMemoriaController(EstadosBotSobreAlmacenController):
         super().__init__(_AlmacenDatosMemoria())
 
 
+class TurnosBotMemoriaController:
+    """Turnos en memoria del proceso (tests y operación sin base). No vencen: si el proceso se
+    corta, se pierden con él."""
+
+    def __init__(self) -> None:
+        self._cerrojo = threading.Lock()
+        self._duenos: dict[str, str] = {}
+        self._terminados: set[str] = set()
+
+    def tomar(self, remota_id: str, mensaje_id: str, dueno: str) -> TomaDeTurno:
+        with self._cerrojo:
+            if mensaje_id in self._terminados:
+                return TomaDeTurno.ATENDIDO
+            if mensaje_id in self._duenos:
+                return TomaDeTurno.OCUPADO
+            self._duenos[mensaje_id] = dueno
+            return TomaDeTurno.TOMADO
+
+    def terminar(self, mensaje_id: str, dueno: str) -> None:
+        with self._cerrojo:
+            if self._duenos.get(mensaje_id) == dueno:
+                self._terminados.add(mensaje_id)
+
+    def soltar(self, mensaje_id: str, dueno: str) -> None:
+        with self._cerrojo:
+            if self._duenos.get(mensaje_id) == dueno and mensaje_id not in self._terminados:
+                del self._duenos[mensaje_id]
+
+
 @dataclass(frozen=True)
 class EstadoCompartidoBotController:
-    """Estado y contadores del Agent Bot que comparten todos los procesos del servicio."""
+    """Estado, contadores y turnos del Agent Bot que comparten todos los procesos del servicio."""
 
     estados: EstadosBotRepository
     contadores: ContadoresController
+    turnos: TurnosBotRepository

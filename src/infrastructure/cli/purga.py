@@ -9,7 +9,7 @@
 - Intentos de límite por IP de más de 90 días: se borran.
 - Asistente (SPEC 20): las filas de `asistente_conversaciones` y `asistente_no_entendidos` con
   `retencion_hasta` vencido se borran. Una base sin esas tablas (anterior al asistente) no cuenta.
-- Estado de Chatwoot (T9): el estado del bot vence a los 7 días; ids y mensajes pendientes, al
+- Estado de Chatwoot (T9): estado del bot e ids que atendió, a los 7 días; vínculos y pendientes, al
   plazo de datos. Ver `infrastructure.sqlite.repositories.chatwoot.purgar_estado_chatwoot`.
 
 Funciones puras de acceso a la base, sin reloj ni argumentos de línea de comando. Las usa el comando

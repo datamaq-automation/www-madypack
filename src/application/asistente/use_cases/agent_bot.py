@@ -8,6 +8,7 @@ se atiende lo resuelve la entrada (la ruta), que conoce el formato de Chatwoot.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
@@ -20,8 +21,9 @@ from src.domain.asistente.ports import (
     CanalChatwootGateway,
     EstadosBotRepository,
     ResponderAgentBotGateway,
+    TurnosBotRepository,
 )
-from src.domain.asistente.value_objects import PoliticaWhatsApp
+from src.domain.asistente.value_objects import PoliticaWhatsApp, TomaDeTurno
 
 ETIQUETA_WHATSAPP: Final = "derivado_whatsapp"
 ETIQUETA_HUMANO: Final = "atiende_agente"
@@ -34,14 +36,21 @@ MOTIVO_POR_CLAVE: Final[Mapping[str, str]] = {
     "derivar_no_entiende": "no_entiende",
     "precio": "precio_con_datos",
 }
+OCUPADO: Final = "ocupado"
+MOTIVO_POR_TOMA: Final[Mapping[TomaDeTurno, str]] = {
+    TomaDeTurno.OCUPADO: OCUPADO,
+    TomaDeTurno.ATENDIDO: "repetido",
+}
 
 
 @dataclass(frozen=True, slots=True)
 class _Entrante:
-    """Un mensaje del visitante."""
+    """Un mensaje del visitante y quién lo tomó. Sin `id` no hay cómo reconocer un reenvío."""
 
     remota_id: str
     contenido: str
+    id: str
+    dueno: str
 
 
 class SilenciarBotUseCase:
@@ -63,6 +72,10 @@ class ResponderVisitanteUseCase:
     Sin `politica`: derivada = silencio, sin enlace de WhatsApp.
     Con `politica`: al derivar por un motivo de la lista manda el enlace de ventas y la etiqueta,
     y sigue atendiendo en una conversación nueva del motor.
+
+    Cada mensaje se contesta una vez: su id se toma antes de atenderlo y queda como atendido apenas
+    sale la respuesta. Si algo falla antes, se suelta y el reenvío de Chatwoot se puede atender.
+    Si el proceso se corta entre publicar y marcarlo, un reenvío puede repetir la respuesta.
     """
 
     def __init__(
@@ -72,6 +85,7 @@ class ResponderVisitanteUseCase:
         responder: ResponderAgentBotGateway,
         avisos: AvisosWidgetGateway,
         estados: EstadosBotRepository,
+        turnos: TurnosBotRepository,
         *,
         textos: Mapping[str, str],
         politica: PoliticaWhatsApp | None,
@@ -81,11 +95,25 @@ class ResponderVisitanteUseCase:
         self._responder = responder
         self._avisos = avisos
         self._estados = estados
+        self._turnos = turnos
         self._textos = textos
         self._politica = politica
 
-    def execute(self, remota_id: str, contenido: str) -> DecisionBotResponse:
-        entrante = _Entrante(remota_id, contenido)
+    def execute(self, remota_id: str, contenido: str, mensaje_id: str) -> DecisionBotResponse:
+        entrante = _Entrante(remota_id, contenido, mensaje_id, uuid.uuid4().hex)
+        if mensaje_id:
+            toma = self._turnos.tomar(remota_id, mensaje_id, entrante.dueno)
+            if toma is not TomaDeTurno.TOMADO:
+                return DecisionBotResponse(False, MOTIVO_POR_TOMA[toma])
+        try:
+            decision = self._atender(entrante)
+        except Exception:
+            self._turnos.soltar(mensaje_id, entrante.dueno)
+            raise
+        self._turnos.terminar(mensaje_id, entrante.dueno)
+        return decision
+
+    def _atender(self, entrante: _Entrante) -> DecisionBotResponse:
         sesion = self._chatwoot.estado.sesion_de(entrante.remota_id)
         if self._politica is None:
             return self._sin_politica(entrante, sesion)
@@ -184,6 +212,7 @@ class ResponderVisitanteUseCase:
         mensaje_id = self._responder.responder(remota_id, texto)
         if mensaje_id is None:
             return DecisionBotResponse(False, "error_chatwoot")
+        self._turnos.terminar(entrante.id, entrante.dueno)
         if etiqueta is not None:
             self._responder.etiquetar(remota_id, etiqueta)
         self._chatwoot.registrar_mensaje_operador(remota_id, texto, mensaje_id=mensaje_id)
