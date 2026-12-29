@@ -85,7 +85,7 @@ class Ajustes(BaseSettings):
     )
 
     mail_habilitado: bool = False
-    mail_confirmacion: bool = True
+    mail_confirmacion: bool = False  # la confirmación al cliente se enciende a propósito
     mail_remitente: str = ""
     mail_destino: str = ""
     mail_respuestas: str = ""

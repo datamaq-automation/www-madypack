@@ -63,6 +63,7 @@ def _ajustes(tmp_path: Path) -> Ajustes:
         ruta_frontend=tmp_path / "sin-frontend",
         secreto_ip=SecretStr("secreto-de-prueba-de-sesenta-caracteres-aaaaaaaaaaaaaaaaaaaaaa"),
         mail_habilitado=True,
+        mail_confirmacion=True,
         smtp_host="smtp.ejemplo.test",
         mail_remitente="cotizacion@ejemplo.test",
         mail_destino="contacto@ejemplo.test",
