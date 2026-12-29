@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # tests/integration/api/test_asistente_agent_bot_dos_procesos.py
-"""Una persona que toma la conversación a mitad de un turno del bot (#538), sobre la base real y con
-dos juegos de repositorios, como dos procesos."""
+"""Una persona que toma la conversación a mitad de un turno (#538) y los mensajes reenviados por
+Chatwoot (#539), sobre la base real y con dos juegos de repositorios, como dos procesos."""
 
 from __future__ import annotations
 
@@ -19,12 +19,13 @@ from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 from src.adapters.asistente.controllers.estados_bot import EstadosBotSobreAlmacenController
 from src.application.asistente.dtos.conversacion import DecisionBotResponse
-from src.domain.asistente.value_objects import PoliticaWhatsApp, Respuesta
+from src.domain.asistente.value_objects import PoliticaWhatsApp, Respuesta, TomaDeTurno
 from src.infrastructure.fastapi.routers.asistente.agent_bot import (
     procesar_evento,
     registrar_ruta_agent_bot,
 )
 from src.infrastructure.sqlite.repositories.chatwoot import AlmacenEstadosBotSQLite
+from src.infrastructure.sqlite.repositories.turnos_bot import TurnosBotSQLite
 
 SECRETO = "secreto-de-prueba"
 TEXTOS = {"pregunta": "¿Qué medida?"}
@@ -42,8 +43,11 @@ class _Mundo:
         self.recibidos: list[str] = []
         self.enviados: list[str] = []
         self.etiquetas: list[str] = []
+        self.leidas: frozenset[str] | None = frozenset()
+        self.id_publicado: str | None = "x1"
         self.al_pensar: Callable[[], object] = lambda: None
         self.al_publicar: Callable[[], object] = lambda: None
+        self.al_registrar: Callable[[], object] = lambda: None
 
     @property
     def estado(self) -> Any:
@@ -60,19 +64,19 @@ class _Mundo:
         self.al_pensar()
         return _Turno()
 
-    def responder(self, _remota: str, texto: str) -> str:
+    def responder(self, _remota: str, texto: str) -> str | None:
         self.al_publicar()
         self.enviados.append(texto)
-        return "x1"
+        return self.id_publicado
 
-    def leer_etiquetas(self, _remota: str) -> frozenset[str]:
-        return frozenset()
+    def leer_etiquetas(self, _remota: str) -> frozenset[str] | None:
+        return self.leidas
 
     def etiquetar(self, _remota: str, etiqueta: str) -> None:
         self.etiquetas.append(etiqueta)
 
     def registrar_mensaje_operador(self, *_a: object, **_k: object) -> None:
-        return None
+        self.al_registrar()
 
     def notificar(self, *_a: object) -> None:
         return None
@@ -84,10 +88,13 @@ class _Proceso:
     def __init__(self, ruta: Path, mundo: _Mundo) -> None:
         self.mundo: Any = mundo
         self.estados = EstadosBotSobreAlmacenController(AlmacenEstadosBotSQLite(ruta))
+        self.turnos = TurnosBotSQLite(ruta)
 
     def recibir(self, evento: dict[str, Any]) -> DecisionBotResponse:
         m = self.mundo
-        return procesar_evento(evento, m, m, m, TEXTOS, m, POLITICA, self.estados)
+        return procesar_evento(
+            evento, m, m, m, TEXTOS, m, POLITICA, self.estados, turnos=self.turnos
+        )
 
 
 @pytest.fixture
@@ -100,15 +107,15 @@ def procesos(tmp_path: Path, mundo: _Mundo) -> tuple[_Proceso, _Proceso]:
     return _Proceso(tmp_path / "a.sqlite", mundo), _Proceso(tmp_path / "a.sqlite", mundo)
 
 
-def _visitante(id_: int = 1) -> dict[str, Any]:
-    return {
-        "id": id_,
+def _visitante(id_: int | None = 1, texto: str = "hola") -> dict[str, Any]:
+    evento = {
         "event": "message_created",
         "message_type": "incoming",
-        "content": "hola",
+        "content": texto,
         "sender": {"id": 7},
         "conversation": {"id": 5},
     }
+    return evento if id_ is None else {**evento, "id": id_}
 
 
 PERSONA = {**_visitante(90), "message_type": "outgoing", "sender": {"type": "user"}}
@@ -123,7 +130,7 @@ def test_si_una_persona_toma_la_conversacion_en_medio_del_turno_el_bot_no_public
     assert (mundo.enviados, mundo.etiquetas) == ([], ["atiende_agente"])
     mundo.al_pensar = lambda: None
     for proceso in procesos:
-        assert proceso.recibir(_visitante(2)).motivo == "atiende_agente"
+        assert proceso.recibir(_visitante(2)).motivo in ("atiende_agente", "repetido")
     assert mundo.recibidos == ["hola"]
 
 
@@ -135,6 +142,84 @@ def test_si_la_toma_mientras_se_publica_el_silencio_no_se_borra(
     assert uno.recibir(_visitante(1)).respondio is True  # ya estaba saliendo
     assert uno.recibir(_visitante(2)) == DecisionBotResponse(False, "atiende_agente")
     assert len(mundo.enviados) == 1
+
+
+def test_un_reenvio_se_contesta_una_sola_vez(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
+) -> None:
+    uno, otro = procesos
+    assert uno.recibir(_visitante(1)).respondio is True
+    assert otro.recibir(_visitante(1)) == DecisionBotResponse(False, "repetido")
+    assert otro.recibir(_visitante(2)).respondio is True  # mismo texto, otro mensaje
+    assert (len(mundo.enviados), len(mundo.recibidos)) == (2, 2)
+
+
+def test_un_reenvio_que_llega_durante_el_turno_queda_ocupado(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
+) -> None:
+    uno, otro = procesos
+    vistos: list[DecisionBotResponse] = []
+    mundo.al_publicar = lambda: vistos.append(otro.recibir(_visitante(1)))
+    assert uno.recibir(_visitante(1)).respondio is True
+    assert vistos == [DecisionBotResponse(False, "ocupado", reintentar=True)]
+    assert len(mundo.enviados) == 1
+
+
+def _falla() -> None:
+    raise RuntimeError("corte de prueba")
+
+
+def test_si_falla_antes_de_publicar_el_reenvio_se_atiende(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
+) -> None:
+    mundo.al_pensar = _falla
+    with pytest.raises(RuntimeError):
+        procesos[0].recibir(_visitante(1))
+    mundo.al_pensar = lambda: None
+    assert procesos[1].recibir(_visitante(1)).respondio is True
+    assert len(mundo.enviados) == 1
+
+
+def test_si_falla_despues_de_publicar_el_reenvio_no_repite_la_respuesta(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
+) -> None:
+    mundo.al_registrar = _falla
+    with pytest.raises(RuntimeError):
+        procesos[0].recibir(_visitante(1))
+    assert procesos[1].recibir(_visitante(1)) == DecisionBotResponse(False, "repetido")
+    assert len(mundo.enviados) == 1
+
+
+def test_si_publica_y_no_puede_anotarlo_el_reenvio_no_repite_la_respuesta(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(procesos[0].turnos, "terminar", lambda *_a: _falla())
+    assert procesos[0].recibir(_visitante(1)).respondio is True
+    assert procesos[1].recibir(_visitante(1)).motivo == "ocupado"
+    assert len(mundo.enviados) == 1
+
+
+def test_sin_poder_leer_las_etiquetas_pide_el_reenvio_y_despues_lo_atiende(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
+) -> None:
+    mundo.leidas = None
+    assert _ruta(procesos[0])(_visitante(1)).status_code == 429
+    mundo.leidas = frozenset()
+    assert procesos[1].recibir(_visitante(1)).respondio is True
+
+
+def test_si_chatwoot_no_confirma_la_publicacion_no_se_reintenta(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
+) -> None:
+    mundo.id_publicado = None
+    assert procesos[0].recibir(_visitante(1)) == DecisionBotResponse(False, "error_chatwoot")
+    assert procesos[1].recibir(_visitante(1)).motivo == "repetido"
+
+
+def test_un_evento_sin_id_se_atiende_siempre(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
+) -> None:
+    assert [procesos[0].recibir(_visitante(None)).respondio for _ in range(2)] == [True, True]
 
 
 def _ruta(proceso: _Proceso) -> Callable[[dict[str, Any]], Any]:
@@ -149,6 +234,7 @@ def _ruta(proceso: _Proceso) -> Callable[[dict[str, Any]], Any]:
         m,
         POLITICA,
         estados=proceso.estados,
+        turnos=proceso.turnos,
     )
     app.include_router(router)
     cliente = TestClient(app)
@@ -161,6 +247,18 @@ def _ruta(proceso: _Proceso) -> Callable[[dict[str, Any]], Any]:
         return cliente.post("/agent-bot", content=cuerpo, headers=cabeceras)
 
     return enviar
+
+
+def test_la_ruta_pide_el_reenvio_solo_si_el_mensaje_esta_en_curso(
+    procesos: tuple[_Proceso, _Proceso],
+) -> None:
+    uno, otro = procesos
+    enviar = _ruta(uno)
+    assert otro.turnos.tomar("5", "1", "otro") is TomaDeTurno.TOMADO
+    assert enviar(_visitante(1)).status_code == 429
+    otro.turnos.terminar("1", "otro")
+    respuesta = enviar(_visitante(1))
+    assert (respuesta.status_code, respuesta.json()) == (200, {"ok": True, "respondio": False})
 
 
 def test_el_aviso_de_una_persona_no_hace_fila_detras_del_turno_del_bot(

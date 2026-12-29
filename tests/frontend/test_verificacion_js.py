@@ -108,3 +108,84 @@ def test_el_envio_solo_se_frena_si_la_verificacion_esta_cargando_o_pendiente() -
     assert "estadoVerificacion === 'pendiente'" in bloque
     rama_fallo = bloque[bloque.index("estadoVerificacion === 'fallo'") :]
     assert "return" not in rama_fallo, "si falla, no debe frenarse: decide el servidor"
+
+
+RUNNER_CARGA = r"""
+const { iniciarVerificacion } = await import(process.argv[1]);
+const conObservador = process.argv[2] === 'si';
+const pasos = process.argv.slice(3);
+const scripts = [];
+const timers = [];
+const oyentes = {};
+let observador = null;
+const doc = {
+  documentElement: { getAttribute: () => null },
+  head: { appendChild: (s) => { scripts.push(s); } },
+  createElement: () => ({}),
+  getElementById: () => ({ hidden: true }),
+};
+const win = {
+  MP_FORMULARIO: { turnstileSitekey: '1x00000000000000000000AA' },
+  setTimeout: (fn, ms) => { timers.push([fn, ms]); },
+};
+if (conObservador) {
+  win.IntersectionObserver = class {
+    constructor(avisar) { observador = this; this.avisar = avisar; }
+    observe(elemento) { this.elemento = elemento; }
+    disconnect() { this.cerrado = true; }
+  };
+}
+const form = { addEventListener: (tipo, fn) => { oyentes[tipo] = fn; } };
+const v = iniciarVerificacion({ doc, win, form });
+const acciones = {
+  lejos: () => observador.avisar([{ isIntersecting: false }]),
+  cerca: () => observador.avisar([{ isIntersecting: true }]),
+  foco: () => oyentes.focusin(),
+  enviar: () => v.estado(),
+  chat: () => win.mpPedirTurnstile(),
+};
+const alAbrir = [scripts.length, timers.length];
+pasos.forEach((p) => acciones[p]());
+process.stdout.write(JSON.stringify({
+  alAbrir, scripts: scripts.length, plazos: timers.map((t) => t[1]), estado: v.estado(),
+  mira: observador !== null && observador.elemento === form,
+}));
+"""
+
+
+def _carga(observador: str, *pasos: str) -> dict[str, Any]:
+    salida = subprocess.run(
+        [
+            NODE,
+            "--input-type=module",
+            "-e",
+            RUNNER_CARGA,
+            VERIFICACION.as_uri(),
+            observador,
+            *pasos,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    resultado: dict[str, Any] = json.loads(salida.stdout)
+    return resultado
+
+
+@pytest.mark.parametrize(
+    "pasos",
+    [("cerca",), ("foco",), ("enviar",), ("chat",), ("lejos", "cerca", "foco", "chat", "enviar")],
+)
+def test_turnstile_se_pide_una_sola_vez_y_recien_al_acercarse(pasos: tuple[str, ...]) -> None:
+    """Pesa 1,5 MB: al abrir la portada no se baja, y el plazo corre desde el pedido (#138)."""
+    resultado = _carga("si", *pasos)
+    assert resultado["alAbrir"] == [0, 0]
+    assert resultado["mira"] is True
+    assert resultado["scripts"] == 1
+    assert resultado["plazos"] == [8000]
+    assert resultado["estado"] == "cargando"
+
+
+def test_sin_observador_turnstile_se_pide_al_abrir_como_antes() -> None:
+    assert _carga("no")["alAbrir"] == [1, 1]

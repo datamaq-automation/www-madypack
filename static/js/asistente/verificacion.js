@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/* Token de Turnstile para abrir el chat (#507). El script lo carga el formulario de cotización: puede
- * llegar después de abrir el chat, o no llegar. Se espera con un tope y cada pedido se puede repetir. */
+/* Token de Turnstile para abrir el chat (#507). El script es el del formulario de cotización: se pide si
+ * todavía no se cargó, y puede llegar después de abrir el chat o no llegar. Se espera con un tope y cada
+ * pedido se puede repetir. */
 
 import { esClaveTurnstileValida } from '../cotizacion/validacion.js';
 
@@ -20,6 +21,7 @@ export function crearVerificacion({ doc, caja, esperaMs = 8000, cadaMs = 200, to
 
   async function esperarTurnstile() {
     if (globalThis.turnstile) return;
+    if (globalThis.mpPedirTurnstile) globalThis.mpPedirTurnstile();
     if (agotado) {
       /* Reintento: si el script falló, no vuelve a cargarse solo. */
       const script = doc.createElement('script');

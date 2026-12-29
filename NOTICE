@@ -26,7 +26,7 @@ La licencia AGPL cubre el código. No cubre, ni otorga ningún derecho sobre, lo
    reservados hasta confirmar su autoría (ver licencias/LEEME.md).
 
 RECURSOS DE TERCEROS CON LICENCIA PROPIA
-- Tipografía Inter (frontend/assets/fonts/inter-var-latin.woff2), de The Inter Project Authors,
+- Tipografía Inter (frontend/assets/fonts/inter-var-latin-400-900.woff2), de The Inter Project Authors,
   bajo SIL Open Font License 1.1. Texto: licencias/inter-OFL-1.1.txt.
 
 El detalle de origen y licencia de cada recurso está en licencias/LEEME.md.

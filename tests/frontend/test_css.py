@@ -128,3 +128,19 @@ def test_breakpoints_declarados_y_sin_hojas_muertas() -> None:
             continue
         for ancho in MEDIA_WIDTH.findall(hoja.read_text()):
             assert ancho in declarados, f"breakpoint {ancho} no declarado en {hoja.name}"
+
+
+def test_la_fuente_precargada_es_la_que_usa_el_css_y_cubre_los_grosores() -> None:
+    """Si difieren, el navegador baja dos fuentes o inventa la negrita (#138)."""
+    tokens = (CSS_DIR / "tokens.css").read_text(encoding="utf-8")
+    fuentes = re.findall(r"url\(\"\.\./fonts/([^\"]+)\"\)", tokens)
+    assert [p.name for p in (RAIZ / "static" / "fonts").glob("*.woff2")] == fuentes
+    for pagina in ("index.html", "politica-de-privacidad.html"):
+        html = (RAIZ / "public" / pagina).read_text(encoding="utf-8")
+        assert re.findall(r'rel="preload" href="assets/fonts/([^"]+)"', html) == fuentes
+    rango = re.search(r"font-weight: (\d+) (\d+);", tokens)
+    assert rango is not None
+    minimo, maximo = map(int, rango.groups())
+    for hoja in CSS_DIR.glob("*.css"):
+        for grosor in re.findall(r"font-weight: *(\d+);", hoja.read_text(encoding="utf-8")):
+            assert minimo <= int(grosor) <= maximo, f"grosor {grosor} sin fuente en {hoja.name}"

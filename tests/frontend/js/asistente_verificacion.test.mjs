@@ -228,3 +228,13 @@ test("mandar un mensaje después de la falla conecta y lo responde", async (t) =
   await c.escribir();
   assert.deepEqual(c.textos().slice(1), ["2000 bolsas", "¡Hola!", "¿Medida?"]);
 });
+
+test("si el formulario todavía no pidió el script, el chat se lo pide y no agrega otro", async (t) => {
+  const { pedirToken, scripts } = preparar(t);
+  t.after(() => { delete globalThis.mpPedirTurnstile; });
+  let pedidos = 0;
+  globalThis.mpPedirTurnstile = () => { pedidos += 1; globalThis.turnstile = widget(); };
+  assert.equal(await pedirToken(), "t1");
+  assert.equal(await pedirToken(), "t2");
+  assert.deepEqual([pedidos, scripts.length], [1, 0]);
+});
