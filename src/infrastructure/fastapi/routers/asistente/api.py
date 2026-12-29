@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field, field_validator
 from src.adapters.asistente.controllers.estados_bot import (
     EstadoCompartidoBotController,
     EstadosBotMemoriaController,
+    TurnosBotMemoriaController,
 )
 from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT
 from src.application.asistente.dtos.audio import ClasificarAudioRequest
@@ -231,7 +232,7 @@ def _registrar_bot_y_metricas(
 ) -> None:
     """Agent Bot y métricas sobre el estado compartido (en memoria si no se pasa)."""
     bot = compartido or EstadoCompartidoBotController(
-        EstadosBotMemoriaController(), CONTADORES_AGENT_BOT
+        EstadosBotMemoriaController(), CONTADORES_AGENT_BOT, TurnosBotMemoriaController()
     )
     registrar_metricas(router, metricas_token, bot.contadores)
     registrar_agent_bot_si_hay(

@@ -210,3 +210,86 @@ def test_main_sin_confirmar_no_borra_y_avisa_de_chatwoot(
 def test_main_rechaza_simular_y_confirmar_juntos(tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
         suprimir.main(["--email", EMAIL, "--simular", "--confirmar"])
+
+
+def _con_datos(ruta: Path, **filas: tuple[str, str, str]) -> None:
+    """Cotizaciones con (e-mail, celular, comentarios), numeradas desde 1."""
+    repo = RepositorioSQLite(ruta, plazo_datos_meses=12)
+    for clave, (email, celular, comentarios) in filas.items():
+        base = _registro(clave)
+        cot = replace(base.cotizacion, email=email, celular=celular, comentarios=comentarios)
+        repo.guardar_si_nueva(replace(base, cotizacion=cot))
+
+
+@pytest.mark.parametrize(
+    "datos",
+    [
+        [],
+        ["--email", ""],
+        ["--email", "  "],
+        ["--email", "@"],
+        ["--celular", ""],
+        ["--celular", "15-1234"],
+        ["--conversacion", " "],
+    ],
+)
+def test_un_dato_vacio_o_incompleto_se_rechaza_y_no_borra_las_que_no_tienen_email(
+    tmp_path: Path, datos: list[str]
+) -> None:
+    ruta = tmp_path / "madypack.db"
+    _con_datos(ruta, a=("", "", ""), b=("", "", ""))
+    with pytest.raises(SystemExit) as salida:
+        suprimir.main([*datos, "--confirmar", "--db", str(ruta)])
+    assert salida.value.code == 2
+    assert _claves(ruta) == ["a", "b"]
+
+
+def test_la_funcion_tampoco_acepta_todo_vacio_ni_toma_vacio_como_email(tmp_path: Path) -> None:
+    ruta = tmp_path / "madypack.db"
+    _con_datos(ruta, a=("", "", ""), b=("", "", ""))
+    with pytest.raises(ValueError, match="falta un dato"):
+        suprimir.suprimir_persona(ruta, " ", AHORA, False, tmp_path)
+    r = suprimir.suprimir_persona(ruta, "", AHORA, False, tmp_path, cotizaciones=[1])
+    assert (r.cotizaciones, _claves(ruta)) == (1, ["b"])
+
+
+def test_borra_por_numero_y_avisa_los_que_no_existen(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ruta = tmp_path / "madypack.db"
+    _con_datos(ruta, a=("", "", ""), b=("", "", ""), c=(EMAIL, "", ""))
+    numeros = ["--cotizacion", "2", "--cotizacion", "99"]
+    assert suprimir.main([*numeros, "--confirmar", "--db", str(ruta)]) == 0
+    assert _claves(ruta) == ["a", "c"]
+    salida = capsys.readouterr().out
+    assert "cotizaciones borradas: 1" in salida and "no existen: cotizaciones 99" in salida
+
+
+def test_por_celular_solo_muestra_los_numeros(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ruta = tmp_path / "madypack.db"
+    _con_datos(
+        ruta,
+        a=("", "+54 9 11 5555-0123", ""),
+        b=("", "011 15 5555 0123", ""),
+        c=("", "11 5555-0124", ""),
+        d=("", "", ""),
+    )
+    assert suprimir.main(["--celular", "1155550123", "--confirmar", "--db", str(ruta)]) == 0
+    assert _claves(ruta) == ["a", "b", "c", "d"]
+    salida = capsys.readouterr().out
+    assert "no se tocan: cotizaciones 1, 2\n" in salida
+    assert "5555" not in salida
+
+
+def test_avisa_si_el_email_figura_en_el_texto_de_otra(tmp_path: Path) -> None:
+    ruta = tmp_path / "madypack.db"
+    _con_datos(
+        ruta,
+        a=(EMAIL, "", ""),
+        b=("trabajo@ejemplo.test", "", "Otro e-mail: Ana@ejemplo.test."),
+        c=("", "", "juana@ejemplo.test y ana@ejemplo.testigo"),
+    )
+    r = suprimir.suprimir_persona(ruta, EMAIL, AHORA, False, tmp_path)
+    assert (r.cotizaciones, r.a_revisar, _claves(ruta)) == (1, (2,), ["b", "c"])

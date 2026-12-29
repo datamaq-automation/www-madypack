@@ -69,3 +69,43 @@ def test_el_codigo_http_de_chatwoot_queda_en_el_log(caplog: pytest.LogCaptureFix
     with caplog.at_level(logging.INFO, logger="asistente.agent_bot"):
         adaptador.leer_etiquetas("5")
     assert "chatwoot http=201 op=leer_etiquetas conversacion=5" in caplog.text
+
+
+def _etiquetar(etiqueta: str, detalle: bytes | None) -> list[list[str]]:
+    """Etiqueta una conversación cuyo detalle es `detalle` (None: no responde). Lo que se mandó."""
+    mandadas: list[list[str]] = []
+
+    def chatwoot(req: urllib.request.Request, _t: float) -> tuple[int, bytes]:
+        if req.get_method() == "GET":
+            if detalle is None:
+                raise OSError("sin respuesta")
+            return 200, detalle
+        assert req.full_url == "https://chat.test/api/v1/accounts/1/conversations/5/labels"
+        assert isinstance(req.data, bytes)
+        mandadas.append(json.loads(req.data)["labels"])
+        return 200, b"{}"
+
+    AgentBotHttpGateway("https://chat.test", "1", "tok", transporte=chatwoot).etiquetar(
+        "5", etiqueta
+    )
+    return mandadas
+
+
+def test_etiquetar_conserva_las_etiquetas_que_ya_tenia() -> None:
+    detalle = json.dumps({"labels": ["urgente", "atiende_agente"]}).encode()
+    assert _etiquetar("derivado_whatsapp", detalle) == [
+        ["atiende_agente", "derivado_whatsapp", "urgente"]
+    ]
+    assert _etiquetar("derivado_whatsapp", b'{"labels": []}') == [["derivado_whatsapp"]]
+
+
+def test_etiquetar_no_manda_nada_si_ya_la_tiene() -> None:
+    assert _etiquetar("atiende_agente", b'{"labels": ["atiende_agente", "urgente"]}') == []
+
+
+@pytest.mark.parametrize("detalle", [None, b"{}", b'{"labels": null}', b"no es json"])
+def test_etiquetar_no_borra_nada_si_no_puede_leer_las_que_tiene(
+    detalle: bytes | None, caplog: pytest.LogCaptureFixture
+) -> None:
+    assert _etiquetar("atiende_agente", detalle) == []
+    assert "conversación 5 sin la etiqueta atiende_agente" in caplog.text

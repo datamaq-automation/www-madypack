@@ -22,7 +22,7 @@ from src.application.cotizaciones.mappers.mensajes import (
     mensaje_madypack,
 )
 from src.domain.compartido.ports import RelojGateway
-from src.domain.cotizaciones.entities import Registro, TipoEnvio
+from src.domain.cotizaciones.entities import Registro, TipoEnvio, correo_al_cliente
 from src.domain.cotizaciones.exceptions import ErrorDeEnvio
 from src.domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
 
@@ -96,9 +96,8 @@ class ReenviarPendientesUseCase:
 
     def _confirmacion_activa(self, registro: Registro) -> bool:
         """Correo al cliente según el canal: WhatsApp (Escribinos) o confirmación del formulario."""
-        if registro.canal_entrada == "correo":
-            return self._entrega_whatsapp
-        return self._mail_confirmacion
+        habilitados = {"whatsapp": self._entrega_whatsapp, "confirmacion": self._mail_confirmacion}
+        return habilitados.get(correo_al_cliente(registro.canal_entrada), False)
 
     def _pausar_si_corresponde(self, primera: bool) -> bool:
         if not primera and self._pausa > 0:

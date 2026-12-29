@@ -7,7 +7,17 @@ qué condiciones se usan. Licencia del código (decisiones del dueño, 07/12/202
 ## Tipografía
 | Recurso | Origen | Licencia | Texto |
 |---|---|---|---|
-| `frontend/assets/fonts/inter-var-latin.woff2` | Inter, de The Inter Project Authors (https://github.com/rsms/inter), con subconjunto latino | SIL Open Font License 1.1 | `licencias/inter-OFL-1.1.txt` (copia del `LICENSE.txt` de Inter) |
+| `frontend/assets/fonts/inter-var-latin-400-900.woff2` | Inter, de The Inter Project Authors (https://github.com/rsms/inter), con subconjunto latino | SIL Open Font License 1.1 | `licencias/inter-OFL-1.1.txt` (copia del `LICENSE.txt` de Inter) |
+
+Versión modificada (29/12/2026, #138): a la fuente original (48 KB, en el historial de git) se le quitaron los grosores
+100 a 399 y las variantes de números que el sitio no usa; quedan 34 KB y los mismos 230 caracteres. La licencia lo
+permite y Inter no declara un nombre reservado. Con `fonttools` 4.69.1 y `brotli`:
+
+```bash
+fonttools varLib.instancer inter-var-latin.woff2 wght=400:900 -o inter.ttf
+pyftsubset inter.ttf --unicodes='*' --name-IDs='*' --flavor=woff2 \
+  --layout-features=kern,mark,mkmk,calt,ccmp,locl,tnum --output-file=inter-var-latin-400-900.woff2
+```
 
 La OFL permite distribuir la fuente junto con software bajo cualquier licencia, AGPL incluida, siempre que viaje con
 su texto de licencia. Pendiente: copiar también el texto junto a la fuente en `frontend/assets/fonts/`. Es un cambio en

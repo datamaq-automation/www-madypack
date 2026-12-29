@@ -129,7 +129,7 @@ class EnviadorDeMailsUseCase:
             return
         # Con MAIL_CONFIRMACION=false no se envía nada, tampoco en una repetición cuya fila ya
         # estaba en "pendiente" (creada antes del cambio de la variable).
-        if not self._politica.confirma_al_cliente(registro.canal_entrada == "correo"):
+        if not self._politica.confirma_al_cliente(registro.canal_entrada):
             return
         if not self._politica.mail_habilitado or self._correo is None:
             return
