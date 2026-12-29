@@ -49,6 +49,7 @@ from src.domain.asistente.ports import (
     TurnosBotRepository,
 )
 from src.domain.asistente.value_objects import PoliticaWhatsApp
+from src.infrastructure.fastapi.dependencies import medicion_turno
 from src.infrastructure.fastapi.dependencies.trabajos import (
     MAXIMO_RED,
     SinTurnoError,
@@ -153,15 +154,35 @@ async def _en_su_turno(
         return await hilos.ejecutar(trabajo), True
     if _mensaje_del_visitante(evento) is None:
         return DecisionBotResponse(False, motivo_sin_datos(evento)), False
-    limite = time.monotonic() + ESPERA_TURNO_SEG
+    limite, desde = time.monotonic() + ESPERA_TURNO_SEG, time.perf_counter()
 
     def con_lo_que_queda() -> DecisionBotResponse:
+        medicion_turno.sumar("espera", desde)
         return trabajo(espera_seg=max(0.0, limite - time.monotonic()))
 
     try:
         return await hilos.ejecutar(con_lo_que_queda, _conversacion(evento), ESPERA_TURNO_SEG), True
     except SinTurnoError:
+        medicion_turno.sumar("espera", desde)
         return DecisionBotResponse(False, OCUPADO, reintentar=True), False
+
+
+async def _en_su_turno_medido(
+    hilos: TrabajosEnHilos,
+    evento: dict[str, Any],
+    trabajo: Callable[..., DecisionBotResponse],
+) -> tuple[DecisionBotResponse, bool]:
+    """Deja en el registro cuánto tardó el turno. Los eventos que el bot ignora no se miden."""
+    if _mensaje_del_visitante(evento) is None:
+        return await _en_su_turno(hilos, evento, trabajo)
+    anterior, motivo, bien = medicion_turno.empezar(), "excepcion", False
+    try:
+        decision, registrada = await _en_su_turno(hilos, evento, trabajo)
+        motivo = decision.motivo
+        bien = not decision.reintentar and motivo != "error_chatwoot"
+        return decision, registrada
+    finally:
+        medicion_turno.terminar(anterior, motivo, bien)
 
 
 def registrar_ruta_agent_bot(
@@ -211,7 +232,7 @@ def registrar_ruta_agent_bot(
         trabajo = partial(
             procesar_evento, evento, *argumentos, contadores=contadores, turnos=turnos_bot
         )
-        decision, registrada = await _en_su_turno(hilos, evento, trabajo)
+        decision, registrada = await _en_su_turno_medido(hilos, evento, trabajo)
         registrar = partial(registrar_decision, evento, decision, contadores)
         # Escribe en la base, que puede estar tomada: en un hilo y con la respuesta ya enviada.
         despues = None if registrada else BackgroundTask(hilos.ejecutar, registrar)

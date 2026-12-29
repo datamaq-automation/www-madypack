@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import urllib.request
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from urllib.parse import quote, urlencode
@@ -17,7 +18,7 @@ from src.adapters.asistente.controllers.estados_bot import (
 )
 from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
-from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway, _transporte_urllib
 from src.adapters.asistente.gateways.faq_yaml import (
     cargar_faq,
     cargar_intenciones,
@@ -59,6 +60,7 @@ from src.domain.cotizaciones.services import clave_de_limite, sumar_meses
 from src.domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from src.infrastructure.fastapi.dependencies.cotizador_asistente import CotizadorConFuentePrecios
 from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig, ip_del_cliente
+from src.infrastructure.fastapi.dependencies.medicion_turno import medir
 from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from src.infrastructure.settings.config import Ajustes
 from src.infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
@@ -84,6 +86,10 @@ def _construir_chatwoot(
     return ChatwootHttpGateway(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id, estado=estado)
 
 
+def _transporte_medido(req: urllib.request.Request, timeout: float) -> tuple[int, bytes]:
+    return medir("chatwoot", lambda: _transporte_urllib(req, timeout))
+
+
 def _construir_agente_bot(ajustes: Ajustes) -> AgentBotHttpGateway | None:
     if not (ajustes.chatwoot_url and ajustes.chatwoot_account_id and ajustes.chatwoot_bot_token):
         return None
@@ -91,6 +97,7 @@ def _construir_agente_bot(ajustes: Ajustes) -> AgentBotHttpGateway | None:
         ajustes.chatwoot_url,
         ajustes.chatwoot_account_id,
         ajustes.chatwoot_bot_token.get_secret_value(),
+        transporte=_transporte_medido,
     )
 
 
@@ -184,12 +191,20 @@ def _registrar_lead(
     )
 
 
+class TurnosBotMedidosSQLite(TurnosBotSQLite):
+    """Suma a la duración del turno lo que se esperó al mensaje anterior de la conversación."""
+
+    def tomar_conversacion(self, remota_id: str, dueno: str, espera_seg: float = 0) -> bool:
+        tomar = super().tomar_conversacion
+        return medir("espera", lambda: tomar(remota_id, dueno, espera_seg))
+
+
 def _estado_compartido_bot(ruta: Path) -> EstadoCompartidoBotController:
     """Estado, contadores y turnos del Agent Bot en SQLite, compartidos entre procesos (T9a)."""
     return EstadoCompartidoBotController(
         EstadosBotSobreAlmacenController(AlmacenEstadosBotSQLite(ruta)),
         ContadoresController(ContadoresSQLite(ruta)),
-        TurnosBotSQLite(ruta),
+        TurnosBotMedidosSQLite(ruta),
     )
 
 
