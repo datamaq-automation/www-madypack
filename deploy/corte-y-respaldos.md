@@ -92,7 +92,8 @@ anuncios (`?gclid=`, `?utm_*`) quede antes del ancla, que `www` redirija al domi
 conexión que tarda en abrirse se reintenta; si una falla aparece una sola vez y desaparece al repetir, es la red, no el sitio.
 
 También compara los scripts en línea de la portada con la CSP (#50). Si falta un hash y la cabecera es de solo informe, sale
-como `info` y no cambia el resultado; si es obligatoria, es una falla.
+como `info` y no cambia el resultado; si es obligatoria, es una falla. Con `--linea-base`, que usan los despliegues antes de
+enviar, esa falla también sale como `info`: así no frena la versión que la corrige.
 
 **Rollback.** El WordPress ya se retiró (su respaldo está en `/root/backup-madypack-wp-20261105/`, en el mismo disco del
 servidor), así que restaurar el vhost del corte (`madypack.com.ar.conf.bak-corte-20261105_1158`) ya **no** devuelve el sitio
