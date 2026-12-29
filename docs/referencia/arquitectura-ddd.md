@@ -130,11 +130,10 @@ Ninguno rompe los límites de la sección 1 que hoy cuida una prueba.
 2. `src/infrastructure/settings/config.py` guarda `alicuota_iva`, un valor de **precios**.
 3. `src/adapters/costeo/gateways/parametros_yaml.py` lee un solo archivo con los parámetros de **costeo** y de **precios**.
 4. `src/application/costeo/mappers/combinacion.py` tiene `_ANCHO_REAL_MM`, la tabla de anchos: es dato del **catálogo**.
-5. `src/infrastructure/fastapi/routers/asistente/agent_bot.py` decide cuándo el bot deriva, calla o reabre: es de
-   **asistente**, no de una ruta web.
 
 **Ya resuelto:** el mínimo del pedido y los textos anteriores de las medidas salieron del código y están en
-`data/catalogo.yaml`. Qué precio se publica se decide en `src/adapters/cotizaciones/presenters/presentacion.py`.
+`data/catalogo.yaml`. Qué precio se publica se decide en `src/adapters/cotizaciones/presenters/presentacion.py`. Cuándo el bot del
+chat deriva, calla o reabre se decide en `src/application/asistente/use_cases/agent_bot.py`; la ruta web solo lee el evento.
 
 ## 6. Reglas acordadas que el código todavía no cumple o ninguna prueba cuida
 
@@ -145,7 +144,7 @@ Ninguno rompe los límites de la sección 1 que hoy cuida una prueba.
 2. **Puertos solo en el dominio.** Se cumple a medias: no hay ninguno en `src/application/`, pero hay seis `Protocol`
    fuera del dominio. El más claro es `AlmacenDatosBotController`, en
    `src/adapters/asistente/controllers/estados_bot.py`. Los demás están en `metricas.py`, el mismo `estados_bot.py`,
-   `presentacion.py`, `agent_bot.py` y `cotizador_asistente.py`. Ninguna prueba lo cuida.
+   `presentacion.py` y `cotizador_asistente.py`. Ninguna prueba lo cuida.
 3. **Solo la composición importa costeo y precios a la vez.** Dos comandos también lo hacen: `lista_intercambio.py` y
    `registrar_valor_lista.py`, en `src/infrastructure/cli/`. La prueba de `test_dependencias.py` sobre esta regla busca el
    paquete `presupuestador`, que ya no existe, así que no detecta nada. Lo decide el dueño.

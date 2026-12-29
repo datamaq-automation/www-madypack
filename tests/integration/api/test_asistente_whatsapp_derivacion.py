@@ -10,11 +10,11 @@ from src.adapters.asistente.controllers.estados_bot import (
     EstadosBotMemoriaController,
 )
 from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
+from src.application.asistente.use_cases.agent_bot import ETIQUETA_WHATSAPP
 from src.domain.asistente.entities import EstadoBot
 from src.domain.asistente.ports import EstadosBotRepository
 from src.domain.asistente.value_objects import PoliticaWhatsApp, Respuesta
 from src.infrastructure.fastapi.routers.asistente.agent_bot import (
-    ETIQUETA_WHATSAPP,
     procesar_evento,
 )
 
