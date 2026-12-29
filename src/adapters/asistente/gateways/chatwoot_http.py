@@ -44,6 +44,7 @@ def verificar_token_webhook(token: str, secreto: str) -> bool:
 # Chatwoot firma cada webhook del Agent Bot con HMAC-SHA256 sobre "<timestamp>.<cuerpo>" y
 # manda X-Chatwoot-Timestamp y X-Chatwoot-Signature: sha256=<hex> (lib/webhooks/trigger.rb:57-61).
 TOLERANCIA_FIRMA_SEG = 300
+INTENTOS = 2
 
 
 def evento_legible(evento: object) -> bool:
@@ -125,28 +126,45 @@ class ChatwootHttpGateway(BuzonChatwootMemoriaGateway):
         self._estado.vincular(sesion_id, remota_id, source_id)
         return remota_id
 
-    def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> None:
-        if not contenido:
-            return
+    def _conversacion_de(self, sesion_id: str) -> tuple[str, str] | None:
+        """(source_id, remota_id); si la sesión todavía no tiene conversación, la crea."""
+        for _ in range(INTENTOS):
+            source_id = self._estado.source_de(sesion_id)
+            remota_id = self._estado.remota_de(sesion_id)
+            if source_id and remota_id:
+                return source_id, remota_id
+            self.iniciar_conversacion(sesion_id)
         source_id = self._estado.source_de(sesion_id)
         remota_id = self._estado.remota_de(sesion_id)
-        if not source_id or not remota_id:
-            return
-        try:
-            self._post(
-                f"/contacts/{source_id}/conversations/{remota_id}/messages",
-                {"content": contenido, "echo_id": f"{tipo}:{sesion_id}"},
-            )
-        except Exception:
-            log.exception("chatwoot: error al enviar mensaje a la conversación %s", remota_id)
+        return (source_id, remota_id) if source_id and remota_id else None
 
-    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
+    def _entregar(self, envio: Callable[[], object], remota_id: str) -> bool:
+        for intento in range(1, INTENTOS + 1):
+            try:
+                envio()
+                return True
+            except Exception:
+                log.exception("chatwoot: envío %s fallido a la conversación %s", intento, remota_id)
+        return False
+
+    def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> bool:
+        if not contenido:
+            return True
+        destino = self._conversacion_de(sesion_id)
+        if destino is None:
+            return False
+        source_id, remota_id = destino
+        ruta = f"/contacts/{source_id}/conversations/{remota_id}/messages"
+        payload = {"content": contenido, "echo_id": f"{tipo}:{sesion_id}"}
+        return self._entregar(lambda: self._post(ruta, payload), remota_id)
+
+    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> bool:
         if not audio_wav:
-            return
-        source_id = self._estado.source_de(sesion_id)
-        remota_id = self._estado.remota_de(sesion_id)
-        if not source_id or not remota_id:
-            return
+            return True
+        destino = self._conversacion_de(sesion_id)
+        if destino is None:
+            return False
+        source_id, remota_id = destino
         frontera = "----MadyPackAudioBoundary"
         cuerpo = (
             (
@@ -168,10 +186,7 @@ class ChatwootHttpGateway(BuzonChatwootMemoriaGateway):
             },
             method="POST",
         )
-        try:
-            self._transporte(req, self._timeout)
-        except Exception:
-            log.exception("chatwoot: error al adjuntar audio a la conversación %s", remota_id)
+        return self._entregar(lambda: self._transporte(req, self._timeout), remota_id)
 
     def actualizar_contacto(
         self,

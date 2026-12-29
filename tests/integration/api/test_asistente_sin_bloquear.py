@@ -71,9 +71,9 @@ class _BuzonLento(BuzonChatwootMemoriaGateway):
         super().__init__()
         self._traba = traba
 
-    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
+    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> bool:
         self._traba.esperar()
-        super().enviar_audio(sesion_id, audio_wav, nombre)
+        return super().enviar_audio(sesion_id, audio_wav, nombre)
 
 
 class _LogoLento:

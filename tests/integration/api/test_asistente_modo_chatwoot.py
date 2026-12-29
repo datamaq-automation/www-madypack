@@ -7,6 +7,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
@@ -74,12 +75,32 @@ def test_sin_chatwoot_el_saludo_y_la_respuesta_son_de_madybot() -> None:
 
 
 def test_con_chatwoot_el_saludo_no_tiene_texto_del_bot() -> None:
-    cliente, buzon = _cliente(con_chatwoot=True)
+    cliente, _ = _cliente(con_chatwoot=True)
     inicio = cliente.post("/api/asistente/conversaciones", json={}).json()
     assert inicio["estado"] == "chatwoot"
     assert inicio["respuesta"]["texto"] == ""
     assert inicio["respuesta"]["opciones"] == []
-    assert buzon.estado.remota_de(inicio["id"]) is not None
+
+
+def test_la_conversacion_se_crea_con_el_primer_mensaje_y_no_al_abrir() -> None:
+    cliente, buzon = _cliente(con_chatwoot=True)
+    id_ = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
+    assert buzon.estado.remota_de(id_) is None
+    ruta = f"/api/asistente/conversaciones/{id_}/mensajes"
+    cliente.post(ruta, json={"texto": "hola"})
+    primera = buzon.estado.remota_de(id_)
+    cliente.post(ruta, json={"texto": "sigo"})
+    assert primera is not None and buzon.estado.remota_de(id_) == primera
+
+
+def test_si_el_mensaje_no_llega_a_la_bandeja_el_visitante_ve_un_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cliente, buzon = _cliente(con_chatwoot=True)
+    id_ = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
+    monkeypatch.setattr(buzon, "enviar_mensaje", lambda *_a, **_k: False)
+    resp = cliente.post(f"/api/asistente/conversaciones/{id_}/mensajes", json={"texto": "hola"})
+    assert (resp.status_code, resp.json()) == (502, {"ok": False})
 
 
 def test_con_chatwoot_el_mensaje_va_solo_como_incoming_sin_respuesta_local() -> None:
