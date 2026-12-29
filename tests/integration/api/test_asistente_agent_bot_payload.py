@@ -13,8 +13,8 @@ from typing import Any
 
 from src.adapters.asistente.controllers.estados_bot import EstadosBotMemoriaController
 from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
-from src.domain.asistente.value_objects import Respuesta
-from src.infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp, procesar_evento
+from src.domain.asistente.value_objects import PoliticaWhatsApp, Respuesta
+from src.infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
 
 
 class _Turno:

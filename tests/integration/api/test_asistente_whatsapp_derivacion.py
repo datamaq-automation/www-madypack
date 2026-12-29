@@ -7,15 +7,14 @@ from __future__ import annotations
 from typing import Any
 
 from src.adapters.asistente.controllers.estados_bot import (
-    EstadoBotController,
-    EstadosBotController,
     EstadosBotMemoriaController,
 )
 from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
-from src.domain.asistente.value_objects import Respuesta
+from src.application.asistente.use_cases.agent_bot import ETIQUETA_WHATSAPP
+from src.domain.asistente.entities import EstadoBot
+from src.domain.asistente.ports import EstadosBotRepository
+from src.domain.asistente.value_objects import PoliticaWhatsApp, Respuesta
 from src.infrastructure.fastapi.routers.asistente.agent_bot import (
-    ETIQUETA_WHATSAPP,
-    PoliticaWhatsApp,
     procesar_evento,
 )
 
@@ -89,7 +88,7 @@ def _atender(
     motor: Any,
     buzon: BuzonChatwootMemoriaGateway,
     responder: _Responder,
-    estados: EstadosBotController,
+    estados: EstadosBotRepository,
     texto: str = "hola",
 ) -> bool:
     return procesar_evento(
@@ -252,7 +251,7 @@ def test_si_no_se_pueden_leer_las_etiquetas_no_contesta_y_reintenta() -> None:
     assert _atender(motor, buzon, responder, estados) is True
 
 
-def _estado(estados: EstadosBotController, remota_id: str) -> EstadoBotController:
+def _estado(estados: EstadosBotRepository, remota_id: str) -> EstadoBot:
     estado = estados.obtener(remota_id)
     assert estado is not None
     return estado

@@ -37,10 +37,14 @@ from src.application.asistente.use_cases.conversar import Conversar, Turno
 from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
 from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
 from src.domain.asistente.ports import CanalChatwootGateway, ResponderAgentBotGateway
-from src.domain.asistente.value_objects import ConfigFlexografia, Respuesta, SenalAudio
+from src.domain.asistente.value_objects import (
+    ConfigFlexografia,
+    PoliticaWhatsApp,
+    Respuesta,
+    SenalAudio,
+)
 from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_CALCULO, TrabajosEnHilos
 from src.infrastructure.fastapi.routers.asistente.agent_bot import (
-    PoliticaWhatsApp,
     registrar_agent_bot_si_hay,
 )
 from src.infrastructure.fastapi.routers.asistente.chatwoot_rutas import (

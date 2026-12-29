@@ -33,6 +33,14 @@ class RegistrarLeadResponse:
     resumen_pedido: str = ""
 
 
+@dataclass(frozen=True, slots=True)
+class DecisionBotResponse:
+    """Qué hizo el Agent Bot con un mensaje y por qué. El motivo va al log y a los contadores."""
+
+    respondio: bool
+    motivo: str
+
+
 Turno = TurnoResponse
 ResultadoCotizacionExterna = CotizacionExternaResponse
 ResultadoLead = RegistrarLeadResponse

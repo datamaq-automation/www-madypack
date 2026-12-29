@@ -38,6 +38,8 @@ La raíz de composición es `src/infrastructure/composicion/` ([composicion.md](
 | Un contexto de negocio no importa a otro, en ninguna capa. Los contextos salen de las carpetas | `test_reglas_lote1.py` |
 | Todos pueden importar el núcleo compartido; el núcleo no importa a ninguno | `test_reglas_lote1.py` |
 | El dominio no usa red, bases de datos ni procesos; `application/` no usa red ni bases de datos | `test_reglas_lote1.py` |
+| `application/` no define puertos ni lee la fecha del sistema | `test_reglas_application.py` |
+| `application/` no espera ni mide el tiempo por su cuenta, salvo dos archivos declarados (sección 6) | `test_reglas_application.py` |
 | `infrastructure/` no cruza contextos en un mismo módulo, salvo `composicion/` y `cli/` | `test_reglas_lote1.py` |
 | Nada importa la composición de forma estática: se carga por nombre al arrancar | `test_dependencias.py`, en parte: no revisa `infrastructure/` (sección 6) |
 
@@ -130,22 +132,22 @@ Ninguno rompe los límites de la sección 1 que hoy cuida una prueba.
 2. `src/infrastructure/settings/config.py` guarda `alicuota_iva`, un valor de **precios**.
 3. `src/adapters/costeo/gateways/parametros_yaml.py` lee un solo archivo con los parámetros de **costeo** y de **precios**.
 4. `src/application/costeo/mappers/combinacion.py` tiene `_ANCHO_REAL_MM`, la tabla de anchos: es dato del **catálogo**.
-5. `src/infrastructure/fastapi/routers/asistente/agent_bot.py` decide cuándo el bot deriva, calla o reabre: es de
-   **asistente**, no de una ruta web.
 
 **Ya resuelto:** el mínimo del pedido y los textos anteriores de las medidas salieron del código y están en
-`data/catalogo.yaml`. Qué precio se publica se decide en `src/adapters/cotizaciones/presenters/presentacion.py`.
+`data/catalogo.yaml`. Qué precio se publica se decide en `src/adapters/cotizaciones/presenters/presentacion.py`. Cuándo el bot del
+chat deriva, calla o reabre se decide en `src/application/asistente/use_cases/agent_bot.py`; la ruta web solo lee el evento.
 
 ## 6. Reglas acordadas que el código todavía no cumple o ninguna prueba cuida
 
 1. **Tiempo y espera por un puerto.** `src/application/cotizaciones/use_cases/envio_mails.py` usa `time.sleep` entre
    reintentos, y ese archivo y `registrar_cotizacion.py` miden duraciones con `time.perf_counter`. La fecha sí entra
-   por `RelojGateway`. Ninguna prueba lo cuida. Tampoco se cumple que las conexiones se armen en un solo módulo: las
+   por `RelojGateway`. `test_reglas_application.py` declara esos dos archivos como desvíos y no deja sumar otros. No
+   cuida el logging. Tampoco se cumple que las conexiones se armen en un solo módulo: las
    abren los repositorios de `src/infrastructure/` y los comandos.
-2. **Puertos solo en el dominio.** Se cumple a medias: no hay ninguno en `src/application/`, pero hay seis `Protocol`
+2. **Puertos solo en el dominio.** Se cumple a medias: no hay ninguno en `src/application/`, pero hay cuatro `Protocol`
    fuera del dominio. El más claro es `AlmacenDatosBotController`, en
-   `src/adapters/asistente/controllers/estados_bot.py`. Los demás están en `metricas.py`, el mismo `estados_bot.py`,
-   `presentacion.py`, `agent_bot.py` y `cotizador_asistente.py`. Ninguna prueba lo cuida.
+   `src/adapters/asistente/controllers/estados_bot.py`. Los demás están en `metricas.py`,
+   `presentacion.py` y `cotizador_asistente.py`. `test_reglas_application.py` cuida solo `src/application/`.
 3. **Solo la composición importa costeo y precios a la vez.** Dos comandos también lo hacen: `lista_intercambio.py` y
    `registrar_valor_lista.py`, en `src/infrastructure/cli/`. La prueba de `test_dependencias.py` sobre esta regla busca el
    paquete `presupuestador`, que ya no existe, así que no detecta nada. Lo decide el dueño.
