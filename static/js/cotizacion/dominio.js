@@ -2,10 +2,18 @@
 /* Reglas del pedido de cotización. Funciones puras: sin DOM, sin red, sin medición. El mínimo del pedido llega por parámetro (limites.js).
  * Las usa el formulario (index.html hoy; formulario.js en la migración). */
 
-/* Cantidades: una por línea, como texto (así llega del campo). Las vacías o no numéricas no suman. */
+/* Unidades de una cantidad escrita: "1500" o con punto de miles, "1.500". Devuelve null si no es un entero o si
+ * es ambigua ("1.5", "1,500"): no se adivina. El campo es de texto porque con type="number" el navegador
+ * interpreta el punto y descarta la coma antes de que se pueda leer (#524). */
+export function unidadesDe(texto) {
+  const t = String(texto ?? '').trim();
+  if (!/^(\d+|[1-9]\d{0,2}(\.\d{3})+)$/.test(t)) return null;
+  return Number(t.replaceAll('.', ''));
+}
+
+/* Cantidades: una por línea, como texto (así llega del campo). Las vacías o no válidas no suman. */
 function entero(valor) {
-  const n = parseInt(valor, 10);
-  return n > 0 ? n : 0;
+  return unidadesDe(valor) ?? 0;
 }
 
 export function totalUnidades(cantidades) {

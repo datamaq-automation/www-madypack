@@ -17,7 +17,7 @@ function fieldError(input) {
   return 'Revisá este campo.';
 }
 const MIN_TOTAL = 1000;
-const nombres = ['nombre', 'email', 'celular', 'empresa', 'lineas[0][cantidad]', 'bolsas[2][cantidad]', 'otro'];
+const nombres = ['nombre', 'email', 'celular', 'empresa', 'otro'];
 const valores = ['', '  ', 'x', '1234567', '12345678', '+54 9 11 1234-5678'];
 const banderas = ['valid', 'valueMissing', 'typeMismatch', 'rangeUnderflow', 'stepMismatch', 'badInput', 'patternMismatch'];
 let n = 0; const fallas = [];
