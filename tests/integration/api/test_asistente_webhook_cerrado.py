@@ -8,6 +8,7 @@ Con el secreto, solo entra quien conoce el token de la URL: token malo da 401; s
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -89,3 +90,30 @@ def test_con_secreto_el_token_malo_da_401_y_el_bueno_pasa() -> None:
     assert cliente.post(f"{RUTA}/token-incorrecto", content=cuerpo).status_code == 401
     bueno = cliente.post(f"{RUTA}/token-de-prueba-largo-0123456789", content=cuerpo)
     assert bueno.status_code == 200
+
+
+_DEL_EQUIPO = {
+    "event": "message_created",
+    "message_type": "outgoing",
+    "content": "hola",
+    "sender": {"type": "user"},
+    "conversation": {"id": 1},
+}
+
+
+@pytest.mark.parametrize(
+    "evento",
+    [
+        {**_DEL_EQUIPO, "conversation": "cw-1"},
+        {**_DEL_EQUIPO, "conversation": ["cw-1"]},
+        {**_DEL_EQUIPO, "sender": "ana"},
+        [1, 2],
+        "texto",
+        None,
+    ],
+)
+def test_un_evento_con_formato_inesperado_se_ignora(evento: object) -> None:
+    respuesta = _cliente("secreto-de-prueba", True).post(
+        f"{RUTA}/secreto-de-prueba", content=json.dumps(evento).encode()
+    )
+    assert (respuesta.status_code, respuesta.json()) == (200, {"ok": True, "registrado": False})
