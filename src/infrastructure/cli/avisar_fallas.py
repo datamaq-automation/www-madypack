@@ -22,6 +22,7 @@ from src.adapters.avisos.gateways.red import (
     SitiosHttpGateway,
     TelegramMensajeroGateway,
 )
+from src.adapters.avisos.gateways.tareas import TareasSystemdGateway
 from src.application.avisos.use_cases.avisar_fallas import AvisarFallasUseCase
 from src.domain.avisos.exceptions import ErrorDeAviso
 from src.domain.avisos.value_objects import Chequeo, Tipo
@@ -42,6 +43,7 @@ CHEQUEOS: Final = (
     Chequeo("Copia externa (R2)", Tipo.RESPALDO_R2, "/var/lib/respaldo-r2/estado.json"),
     Chequeo("Acceso al servidor", Tipo.SSH, "/var/lib/ssh-acceso-chequeo/estado.json"),
     Chequeo("Certificados", Tipo.CERTIFICADOS, "/var/lib/cert-origen/estado.json"),
+    Chequeo("Borrado de datos vencidos", Tipo.TAREA, "madypack-retencion"),
     # Los servicios se miran por dentro y las portadas por fuera (Cloudflare y Apache incluidos).
     Chequeo("Servicio de Madypack", Tipo.SITIO, "http://127.0.0.1:8001/api/health"),
     Chequeo("Servicio de Madygraf", Tipo.SITIO, "http://127.0.0.1:8010/salud"),
@@ -81,6 +83,7 @@ def _correr(modo: str) -> str:
         mensajero,
         MonitorLatidoGateway(valores.get("AVISO_PING_URL", "")),
         MarcasJsonGateway(Path(valores.get("AVISO_CARPETA", "")) / "marcas.json"),
+        TareasSystemdGateway(),
     )
     ahora = RelojSistema().ahora()
     textos = caso.simular(ahora) if modo == "simular" else caso.execute(ahora)

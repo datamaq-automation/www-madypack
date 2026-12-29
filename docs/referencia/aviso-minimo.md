@@ -12,11 +12,18 @@ base de datos y no manda datos de visitantes ni IP. Código: `src/*/avisos/` y `
 | Copia externa (R2) | `/var/lib/respaldo-r2/estado.json` | `estado` distinto de `ok`, o `fin` de más de 26 h |
 | Acceso al servidor | `/var/lib/ssh-acceso-chequeo/estado.json` | `estado` es `alerta`, o más de 2 h sin actualizarse |
 | Certificados | `/var/lib/cert-origen/estado.json` | menos de 14 días (30 si `renovacion` es `manual`), o más de 36 h sin actualizarse, o falta un dominio de `AVISO_DOMINIOS` |
+| Borrado de datos vencidos | `systemctl show` de `madypack-retencion` (servicio y timer), solo lectura | dos corridas seguidas con el timer apagado, la última corrida mal, el dato ilegible o demasiado tiempo sin correr: 26 h, o 32 días si está en `--simular` |
 | Servicios y portadas | GET a los tres servicios locales, a las dos portadas y al chat | dos corridas seguidas sin un 200 |
 
 Un estado que falta, no se puede leer o tiene otro formato **es una falla**. El acceso SSH usa el criterio del chequeo
 existente: un ingreso normal no se avisa. Con una alerta abierta, avisa de nuevo si aparece otra o entra otro ingreso
 desconocido; no avisa si una vence.
+
+**Borrado de datos vencidos.** El plazo sale del modo de la unidad: al pasar de la simulación mensual al borrado diario, o al
+volver, cambia solo. Después de un reinicio usa el último disparo del timer, que systemd conserva si el timer es
+`Persistent=true`. Donde no están ni el servicio ni el timer (staging, una PC) no hay nada que vigilar y no avisa;
+`--simular` lo muestra con `⚪`. Por eso, si alguien desinstala las dos unidades, tampoco avisa. El resultado de la última
+corrida se pierde al reiniciar: una falla ya avisada figura como normalizada hasta la corrida siguiente.
 
 ## Cuándo manda
 
@@ -55,7 +62,8 @@ systemd-run --pipe --wait -p User=mady-hub -p Group=mady-hub \
   /opt/apache/madypack/venv/bin/python -m src.infrastructure.cli.avisar_fallas --probar
 ```
 
-- `--simular` imprime una línea `✅ <chequeo>: bien` por chequeo, o `🔴 <chequeo>: <detalle>.` y debajo `Qué hacer: …`.
+- `--simular` imprime una línea `✅ <chequeo>: bien` por chequeo, o `🔴 <chequeo>: <detalle>.` y debajo `Qué hacer: …`,
+  o `⚪ <chequeo>: no está instalada en este equipo`.
   Sale con 0 aunque haya fallas.
 - `--probar` imprime `mensaje de prueba enviado`.
 - Salida: 0 terminó, 1 no pudo avisar, 2 falta configuración.
@@ -88,4 +96,6 @@ Rollback: `systemctl disable --now madypack-aviso.timer` y pausar el monitor de 
   nombra la documentación del parte diario, por si están.
 - El formato de `cert-origen/estado.json` (sale de la documentación de `parte-diario`) y el de `fin` en el estado de R2:
   tiene que traer zona horaria. Si no coinciden, avisa «el dato no se entiende».
+- Que la cuenta `mady-hub` pueda leer `systemctl show` desde la unidad. Es una consulta sin privilegios; si no puede, avisa
+  «no se sabe cómo está» sin afectar a los demás chequeos.
 - Que las dos portadas públicas den 200 desde el propio servidor.
