@@ -230,6 +230,21 @@ EstadoComercial = Literal["nueva", "contactada", "cotizada", "ganada", "perdida"
 CanalEntrada = Literal["formulario", "correo", "asistente", "anuncio", "otro"]
 CANAL_FORMULARIO: CanalEntrada = "formulario"
 CANAL_DESCONOCIDO: CanalEntrada = "otro"
+CorreoAlCliente = Literal["confirmacion", "whatsapp", "ninguno"]
+
+
+def correo_al_cliente(canal: CanalEntrada) -> CorreoAlCliente:
+    """Qué correo le corresponde a la persona, si está habilitado. Ninguno a quien escribió desde un
+    anuncio (no dejó sus datos en el sitio) ni a un canal que esta versión no conoce."""
+    if canal == "correo":
+        return "whatsapp"
+    return "confirmacion" if canal in ("formulario", "asistente") else "ninguno"
+
+
+def es_consulta(canal: CanalEntrada, bolsas: int) -> bool:
+    """Si es una consulta sin pedido, que no lleva precio ni detalle de bolsas. Un canal desconocido
+    se decide por lo que trae."""
+    return canal in ("correo", "anuncio") or (canal == CANAL_DESCONOCIDO and bolsas == 0)
 
 
 @dataclass(frozen=True, slots=True)

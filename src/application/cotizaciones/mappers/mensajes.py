@@ -9,7 +9,13 @@ from typing import Any
 from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
-from src.domain.cotizaciones.entities import Atribucion, Mensaje, Registro
+from src.domain.cotizaciones.entities import (
+    Atribucion,
+    Mensaje,
+    Registro,
+    correo_al_cliente,
+    es_consulta,
+)
 from src.domain.cotizaciones.services import canal_de
 from src.domain.cotizaciones.value_objects import FUENTES_DIRECTAS, Cotizacion
 
@@ -99,6 +105,15 @@ def _datos_contacto(cot: Cotizacion) -> list[tuple[str, str]]:
     ]
 
 
+def _numero_de(registro: Registro) -> str:
+    """El número de la consulta, para cruzar el correo interno con los demás avisos."""
+    return "" if registro.id is None else f" N.º {registro.id}"
+
+
+def _fila_numero(registro: Registro) -> list[tuple[str, str]]:
+    return [] if registro.id is None else [_fila("Número", str(registro.id))]
+
+
 def _filas_origen(atribucion: Atribucion) -> list[tuple[str, str]]:
     """Por dónde llegó la persona, solo para el correo interno. Nunca muestra el gclid.
 
@@ -149,12 +164,12 @@ def mensaje_madypack(
     renderizar: RenderizadorPlantilla | None = None,
 ) -> Mensaje:
     """Mail interno con todo el detalle, comentarios incluidos."""
-    canal = registro.canal_entrada
-    if canal in ("correo", "anuncio") or (canal == "otro" and not registro.cotizacion.bolsas):
+    if es_consulta(registro.canal_entrada, len(registro.cotizacion.bolsas)):
         return _mensaje_consulta(registro, destino, renderizar=renderizar)
     cot = registro.cotizacion
     fecha = registro.creada_en.astimezone(ZONA_LOCAL).strftime("%d/%m/%Y %H:%M")
     filas = [
+        *_fila_numero(registro),
         *_datos_contacto(cot),
         _fila("Comentarios", cot.comentarios),
         _fila("Acepta promociones", cot.acepta_promociones),
@@ -178,7 +193,8 @@ def mensaje_madypack(
     texto = f"Nueva solicitud de cotización ({fecha})\n\nPEDIDO\n{_pedido_texto(cot)}\n" + "".join(
         f"{etiqueta}: {valor}\n" for etiqueta, valor in filas
     )
-    asunto = f"Cotización web · {cot.nombre} · {_numero(cot.total)} u. · {_tipos(cot)}"
+    pedido = f"{_numero(cot.total)} u. · {_tipos(cot)}"
+    asunto = f"Cotización web{_numero_de(registro)} · {cot.nombre} · {pedido}"
     return Mensaje(
         destinatario=destino,
         asunto=asunto,
@@ -205,6 +221,7 @@ def _mensaje_consulta(
     )
     fecha = registro.creada_en.astimezone(ZONA_LOCAL).strftime("%d/%m/%Y %H:%M")
     filas = [
+        *_fila_numero(registro),
         *_datos_contacto(cot),
         _fila("Mensaje", cot.comentarios),
         _fila("Acepta promociones", cot.acepta_promociones),
@@ -229,7 +246,7 @@ def _mensaje_consulta(
     )
     return Mensaje(
         destinatario=destino,
-        asunto=f"{asunto} · {cot.nombre or 'sin nombre'}",
+        asunto=f"{asunto}{_numero_de(registro)} · {cot.nombre or 'sin nombre'}",
         texto=texto,
         html=html,
         responder_a=cot.email,
@@ -333,6 +350,6 @@ def mensaje_al_cliente(
 ) -> Mensaje:
     """El correo que corresponde al canal de entrada: «correo» (Escribinos) recibe el del WhatsApp;
     el formulario, la confirmación de cotización."""
-    if registro.canal_entrada == "correo":
+    if correo_al_cliente(registro.canal_entrada) == "whatsapp":
         return mensaje_whatsapp_consulta(registro, respuestas, renderizar=renderizar)
     return mensaje_confirmacion(registro, respuestas, renderizar=renderizar)

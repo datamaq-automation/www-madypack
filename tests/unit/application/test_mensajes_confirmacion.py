@@ -211,3 +211,13 @@ def test_el_correo_de_escribinos_no_cambia() -> None:
         "Nueva consulta (Escribinos)" in mensaje.html and "Enviada desde la web el" in mensaje.html
     )
     assert "Origen" not in mensaje.html
+
+
+@pytest.mark.parametrize("canal", ["formulario", "anuncio"])
+def test_el_correo_interno_lleva_el_numero_y_el_del_cliente_no(canal: CanalEntrada) -> None:
+    registro = replace(_consulta(canal) if canal == "anuncio" else _registro(), id=1234)
+    interno = mensaje_madypack(registro, "ventas@ejemplo.test", renderizar=renderizar)
+    assert " N.º 1234 · Ana Pérez" in interno.asunto
+    assert "Número: 1234" in interno.texto and "1234" in interno.html
+    cliente = mensaje_confirmacion(registro, "ventas@ejemplo.test", renderizar=renderizar)
+    assert "1234" not in cliente.asunto + cliente.texto + cliente.html

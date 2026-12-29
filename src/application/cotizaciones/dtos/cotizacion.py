@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from src.domain.cotizaciones.entities import CanalEntrada, EstadoComercial
+from src.domain.cotizaciones.entities import CanalEntrada, EstadoComercial, correo_al_cliente
 from src.domain.cotizaciones.services import ModoCta
 from src.domain.cotizaciones.value_objects import DesgloseIva
 
@@ -23,8 +23,6 @@ CANALES_ENTRADA: tuple[CanalEntrada, ...] = (
     "anuncio",
     "otro",
 )
-# No hay correo para el cliente: «anuncio» no dejó sus datos en el sitio y «otro» no se conoce.
-CANALES_SIN_CORREO_AL_CLIENTE: tuple[CanalEntrada, ...] = ("anuncio", "otro")
 ESTADOS_COMERCIALES: tuple[EstadoComercial, ...] = (
     "nueva",
     "contactada",
@@ -71,9 +69,13 @@ class PoliticaRequest:
     entrega_whatsapp_por_correo: bool = False
     modo_cta: ModoCta = ModoCta.DIRECTO
 
-    def confirma_al_cliente(self, consulta: bool) -> bool:
-        """Si se le manda correo al cliente: WhatsApp a «Escribinos» o confirmación."""
-        return self.entrega_whatsapp_por_correo if consulta else self.mail_confirmacion
+    def confirma_al_cliente(self, canal: CanalEntrada) -> bool:
+        """Si el correo que le corresponde a la persona, según el canal, está habilitado."""
+        habilitados = {
+            "whatsapp": self.entrega_whatsapp_por_correo,
+            "confirmacion": self.mail_confirmacion,
+        }
+        return habilitados.get(correo_al_cliente(canal), False)
 
 
 @dataclass(frozen=True, slots=True)
