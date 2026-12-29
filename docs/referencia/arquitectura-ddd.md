@@ -3,7 +3,7 @@
 Glosario de costo, margen y precio: [costo-completo.md](costo-completo.md) (las definiciones viven allá).
 Capas, carpetas y nombres de archivo: [estructura-objetivo.md](estructura-objetivo.md). Este documento no los repite.
 
-Estado: **vigente**, revisado contra el código el 28/12/2026. Nació como propuesta el 29/11/2026. Cada parte dice si
+Estado: **vigente**, revisado contra el código el 29/12/2026. Nació como propuesta el 29/11/2026. Cada parte dice si
 rige hoy, si está pendiente o si es histórica. No contiene valores reales: ni costos, ni márgenes, ni precios.
 
 ## 1. Mapa de contextos (rige hoy)
@@ -43,6 +43,20 @@ La raíz de composición es `src/infrastructure/composicion/` ([composicion.md](
 
 Las pruebas están en `tests/unit/arquitectura/`. De esos límites sale lo demás: **cotizaciones** recibe un precio por un
 puerto, nunca un costo; **costeo** devuelve costos y no conoce el margen, que es de **precios**.
+
+### Trabajo lento del asistente (rige hoy)
+
+Las rutas `async` del chat no llaman directo a algo lento, porque frenarían todo el proceso. Lo pasan a un hilo con
+`TrabajosEnHilos`, de `src/infrastructure/fastapi/dependencies/trabajos.py`:
+
+| Ruta | Trabajos a la vez | Orden |
+|---|---|---|
+| Eventos del bot de Chatwoot (`agent_bot.py`) | 8: casi todo el tiempo esperan la red | De a uno por conversación |
+| Audio (`api.py`) | 2: usa procesador | De a uno por conversación |
+| Vista previa del logo (`vista_previa_logo.py`) | 2: usa procesador | Sin orden |
+
+El tope y el orden valen dentro de cada proceso: con varios, cada uno ordena solo lo que recibe. Los avisos al WebSocket
+del chat se pueden mandar desde cualquier hilo. Lo cuida `tests/integration/api/test_asistente_sin_bloquear.py`.
 
 ## 2. Lenguaje ubicuo (español, el que usa el dueño)
 
@@ -107,7 +121,7 @@ Ninguno está implementado. Los archivos `events.py` de hoy tienen otra cosa: re
 los reserva para donde haya trazabilidad que pida ISO 9001 o un efecto en otro contexto: `ValorCambiado`,
 `ListaDePreciosVersionada` y `CotizacionRegistrada`.
 
-## 5. Qué mezcla contextos hoy (verificado el 28/12/2026)
+## 5. Qué mezcla contextos hoy (verificado el 29/12/2026)
 
 Ninguno rompe los límites de la sección 1 que hoy cuida una prueba.
 

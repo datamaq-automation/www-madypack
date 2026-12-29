@@ -8,7 +8,7 @@ Decisión del dueño (12/12/2026): `www-madypack` adopta la estructura de la pla
 (`datamaq-automation/spec/backend/srs-spec-backend-fastapi.md`, sección 4.3): cuatro capas bajo `src/`, con cada
 bounded context dentro de cada capa.
 
-Estado: **implementado**; revisado contra el código el 28/12/2026.
+Estado: **implementado**; revisado contra el código el 29/12/2026.
 
 ## Plantilla de 4 círculos (vigente desde 16/12/2026)
 
@@ -40,7 +40,7 @@ Fuente: el plan de reestructuración en 4 círculos, aprobado por el dueño, que
 5. Un contexto de negocio no importa a otro, salvo `compartido`.
 6. Los puertos no se definen en `application/`: viven en `domain/<c>/ports.py`.
 7. Tiempo, espera, logging y secretos entran por puertos inyectados (`Reloj`, `Espera`, `GeneradorDeIds`). Las
-   conexiones se arman solo en `infrastructure/fastapi/dependencies.py`. **Hoy se cumple en parte y ninguna prueba lo
+   conexiones se arman solo en `infrastructure/fastapi/dependencies/`. **Hoy se cumple en parte y ninguna prueba lo
    cuida:** la fecha entra por `RelojGateway`; la espera, los cronómetros y el logging no. Las conexiones se abren en los
    repositorios de `infrastructure/` y en los comandos de `cli/`. Detalle: arquitectura-ddd.md, sección 6.
 
