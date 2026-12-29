@@ -5,12 +5,14 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import timedelta
 
+import pytest
 from src.application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientesUseCase
 from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
     RegistrarCotizacionUseCase,
 )
+from src.domain.cotizaciones.entities import CanalEntrada
 
 from tests.unit.application.fakes import (
     CorreoEnMemoria,
@@ -179,3 +181,15 @@ def test_reenviar_no_manda_confirmaciones_sobre_el_tope() -> None:
     _reenviador(repo, correo, reloj).execute(confirmar=True)
     confirmaciones = [m for m in correo.enviados if "Recibimos" in m.asunto]
     assert len(confirmaciones) == 0
+
+
+@pytest.mark.parametrize("canal", ["anuncio", "otro"])
+def test_reenvia_a_ventas_pero_no_le_escribe_al_cliente(canal: CanalEntrada) -> None:
+    """Un anuncio o un canal que esta versión no conoce: no hay un correo al cliente para ellos."""
+    repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
+    _pendiente(repo, reloj, "a@ejemplo.test")
+    clave, registro = next(iter(repo.registros.items()))
+    repo.registros[clave] = replace(registro, canal_entrada=canal)
+    resumen = _reenviador(repo, correo, reloj).execute(confirmar=True)
+    assert (resumen.enviados, resumen.fallidos, resumen.omitidos) == (1, 0, 1)
+    assert [m.destinatario for m in correo.enviados] == ["destino@ejemplo.test"]

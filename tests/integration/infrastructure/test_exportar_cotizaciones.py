@@ -89,7 +89,7 @@ def test_escribe_un_archivo_por_fecha_con_el_conteo(base: Path, tmp_path: Path) 
     ruta, datos = exportar(base, tmp_path / "salida", DIA)
     assert ruta == tmp_path / "salida" / "2026-10-22.json"
     assert _como_v6(datos) == {
-        "version": 9,
+        "version": 10,
         "fecha": "2026-10-22",
         "valor_estimado_total": 155000,
         "cotizaciones_sin_valor": 1,
@@ -156,7 +156,7 @@ def test_dia_sin_cotizaciones_da_estructura_vacia(base: Path, tmp_path: Path) ->
     ruta, datos = exportar(base, tmp_path / "salida", date(2026, 1, 1))
     assert ruta.name == "2026-01-01.json"
     assert _como_v6(datos) == {
-        "version": 9,
+        "version": 10,
         "valor_estimado_total": 0,
         "cotizaciones_sin_valor": 0,
         "rechazos_robots": {
@@ -438,7 +438,13 @@ def test_v8_lee_el_canal_de_entrada_y_los_clics_del_dia(base: Path, tmp_path: Pa
     repo.contar_clic_whatsapp("directo", momento)
     repo.contar_clic_whatsapp("meta", datetime(2026, 10, 23, 12, 0, tzinfo=UTC))  # otro día
     _, datos = exportar(base, tmp_path / "salida", DIA)
-    assert datos["por_canal_entrada"] == {"formulario": 3, "correo": 1, "asistente": 0}
+    assert datos["por_canal_entrada"] == {
+        "formulario": 3,
+        "correo": 1,
+        "asistente": 0,
+        "anuncio": 0,
+        "otro": 0,
+    }
     clics = cast(dict[str, int], datos["clics_whatsapp"])
     assert clics["directo"] == 2 and clics["meta"] == 0
 
@@ -450,7 +456,13 @@ def test_v8_con_una_base_anterior_sin_columna_ni_tabla(base: Path, tmp_path: Pat
     con.commit()
     con.close()
     _, datos = exportar(base, tmp_path / "salida", DIA)
-    assert datos["por_canal_entrada"] == {"formulario": 3, "correo": 0, "asistente": 0}
+    assert datos["por_canal_entrada"] == {
+        "formulario": 3,
+        "correo": 0,
+        "asistente": 0,
+        "anuncio": 0,
+        "otro": 0,
+    }
     assert set(cast(dict[str, int], datos["clics_whatsapp"]).values()) == {0}
 
 

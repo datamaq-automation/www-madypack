@@ -41,7 +41,8 @@ class CorreoSmtpGateway:
         cabecera["Subject"] = mensaje.asunto
         cabecera["From"] = f"MadyPack <{self._remitente}>"
         cabecera["To"] = mensaje.destinatario
-        cabecera["Reply-To"] = mensaje.responder_a
+        if mensaje.responder_a:  # una consulta puede venir sin e-mail
+            cabecera["Reply-To"] = mensaje.responder_a
         cabecera.set_content(mensaje.texto)
         cabecera.add_alternative(mensaje.html, subtype="html")
         try:

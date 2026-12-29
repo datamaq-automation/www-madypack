@@ -16,7 +16,15 @@ from src.domain.cotizaciones.entities import CanalEntrada, EstadoComercial
 from src.domain.cotizaciones.services import ModoCta
 from src.domain.cotizaciones.value_objects import DesgloseIva
 
-CANALES_ENTRADA: tuple[CanalEntrada, ...] = ("formulario", "correo", "asistente")
+CANALES_ENTRADA: tuple[CanalEntrada, ...] = (
+    "formulario",
+    "correo",
+    "asistente",
+    "anuncio",
+    "otro",
+)
+# No hay correo para el cliente: «anuncio» no dejó sus datos en el sitio y «otro» no se conoce.
+CANALES_SIN_CORREO_AL_CLIENTE: tuple[CanalEntrada, ...] = ("anuncio", "otro")
 ESTADOS_COMERCIALES: tuple[EstadoComercial, ...] = (
     "nueva",
     "contactada",

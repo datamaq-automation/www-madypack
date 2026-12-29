@@ -23,6 +23,21 @@ ETIQUETAS_ORIGEN = {
     "otro": "Otro",
 }
 
+# Título, cómo llegó y asunto del mail interno de una consulta sin pedido, por canal de entrada.
+TEXTOS_CONSULTA = {
+    "correo": (
+        "Nueva consulta (Escribinos)",
+        "Enviada desde la web",
+        "Consulta web (Escribinos)",
+    ),
+    "anuncio": (
+        "Nueva consulta de un anuncio",
+        "Recibida del formulario de un anuncio de Google",
+        "Consulta de anuncio",
+    ),
+}
+_CONSULTA_OTRA = ("Nueva consulta", "Recibida", "Consulta")
+
 RenderizadorPlantilla = Callable[[str, Mapping[str, Any]], str]
 
 ZONA_LOCAL = ZoneInfo("America/Argentina/Buenos_Aires")
@@ -134,7 +149,8 @@ def mensaje_madypack(
     renderizar: RenderizadorPlantilla | None = None,
 ) -> Mensaje:
     """Mail interno con todo el detalle, comentarios incluidos."""
-    if registro.canal_entrada == "correo":
+    canal = registro.canal_entrada
+    if canal in ("correo", "anuncio") or (canal == "otro" and not registro.cotizacion.bolsas):
         return _mensaje_consulta(registro, destino, renderizar=renderizar)
     cot = registro.cotizacion
     fecha = registro.creada_en.astimezone(ZONA_LOCAL).strftime("%d/%m/%Y %H:%M")
@@ -178,25 +194,42 @@ def _mensaje_consulta(
     *,
     renderizar: RenderizadorPlantilla | None = None,
 ) -> Mensaje:
-    """Mail interno de «Escribinos» (SPEC 20): datos de contacto y el mensaje, sin pedido."""
+    """Mail interno de una consulta sin pedido («Escribinos», SPEC 20, o un anuncio): datos de
+    contacto y el mensaje."""
     cot = registro.cotizacion
+    titulo, enviada, asunto = TEXTOS_CONSULTA.get(registro.canal_entrada, _CONSULTA_OTRA)
+    respuesta = (
+        "Respondé este mail para contestarle al cliente."
+        if cot.email
+        else "No dejó e-mail: este correo no se puede responder. Usá el celular."
+    )
     fecha = registro.creada_en.astimezone(ZONA_LOCAL).strftime("%d/%m/%Y %H:%M")
     filas = [
         *_datos_contacto(cot),
         _fila("Mensaje", cot.comentarios),
         _fila("Acepta promociones", cot.acepta_promociones),
+        *(_filas_origen(registro.atribucion) if registro.canal_entrada == "anuncio" else ()),
     ]
     html = (
-        renderizar("correos/internal-inquiry.html.j2", {"fecha": fecha, "filas": filas})
+        renderizar(
+            "correos/internal-inquiry.html.j2",
+            {
+                "titulo": titulo,
+                "enviada": enviada,
+                "fecha": fecha,
+                "filas": filas,
+                "respuesta": respuesta,
+            },
+        )
         if renderizar is not None
         else ""
     )
-    texto = f"Nueva consulta (Escribinos) ({fecha})\n\n" + "".join(
+    texto = f"{titulo} ({fecha})\n\n" + "".join(
         f"{etiqueta}: {valor}\n" for etiqueta, valor in filas
     )
     return Mensaje(
         destinatario=destino,
-        asunto=f"Consulta web (Escribinos) · {cot.nombre}",
+        asunto=f"{asunto} · {cot.nombre or 'sin nombre'}",
         texto=texto,
         html=html,
         responder_a=cot.email,

@@ -9,6 +9,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
+from src.domain.cotizaciones.entities import CANAL_DESCONOCIDO
 from src.domain.cotizaciones.value_objects import (
     _FECHA,
     BASE_PUBLICA,
@@ -86,9 +87,8 @@ def _por_canal_entrada(total: int, canales: Iterable[str] | None) -> dict[str, i
         conteo["formulario"] = total
         return conteo
     for canal in canales:
-        if canal not in conteo:
-            raise ValueError(f"canal de entrada desconocido: {canal!r}")
-        conteo[canal] += 1
+        # Uno desconocido cuenta como «otro»: no puede dejar al día sin export.
+        conteo[canal if canal in conteo else CANAL_DESCONOCIDO] += 1
     if sum(conteo.values()) != total:
         raise ValueError("el conteo por canal de entrada no coincide con el total")
     return conteo
@@ -177,6 +177,7 @@ def construir_export(
 
     v9 (solo aditiva): `tipos_de_bolsa` trae una línea por tipo de bolsa pedido ese día (canal de
     atribución, papel, manija, medida y unidades). Sin él, `por_canal_tipo_bolsa` va en cero.
+    v10 (solo aditiva): `por_canal_entrada` suma `anuncio` y `otro` (un canal desconocido).
     Solo conteos: ni cotización, ni cliente, ni contenido."""
     por_estado, por_canal, valor_total, sin_valor = _contar_filas(filas)
     rechazados = _rechazos_validados(rechazos)

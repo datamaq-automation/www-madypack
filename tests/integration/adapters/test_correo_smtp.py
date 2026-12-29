@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import smtplib
+from dataclasses import replace
 from email.header import decode_header, make_header
 from email.message import EmailMessage
 from typing import Any
@@ -129,3 +130,9 @@ def test_asunto_con_acentos_se_codifica() -> None:
     _correo(conexion).enviar(_mensaje())
     cabecera = conexion.enviados[0]["Subject"]
     assert str(make_header(decode_header(str(cabecera)))) == "Cotización web · Ana Ficticia"
+
+
+def test_sin_direccion_de_respuesta_no_lleva_la_cabecera() -> None:
+    conexion = ConexionFalsa([])
+    _correo(conexion).enviar(replace(_mensaje(), responder_a=""))
+    assert "Reply-To" not in conexion.enviados[0]

@@ -11,6 +11,9 @@ import logging
 from collections.abc import Callable
 from datetime import timedelta
 
+from src.application.cotizaciones.dtos.cotizacion import (
+    CANALES_SIN_CORREO_AL_CLIENTE,
+)
 from src.application.cotizaciones.dtos.cotizacion import Resumen as Resumen
 from src.application.cotizaciones.mappers.confirmacion import confirmacion_permitida
 from src.application.cotizaciones.mappers.mensajes import (
@@ -95,6 +98,8 @@ class ReenviarPendientesUseCase:
         """Correo al cliente según el canal: WhatsApp (Escribinos) o confirmación del formulario."""
         if registro.canal_entrada == "correo":
             return self._entrega_whatsapp
+        if registro.canal_entrada in CANALES_SIN_CORREO_AL_CLIENTE:
+            return False
         return self._mail_confirmacion
 
     def _pausar_si_corresponde(self, primera: bool) -> bool:

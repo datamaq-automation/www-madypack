@@ -225,8 +225,11 @@ TipoEnvio = Literal["mail", "confirmacion"]
 EstadoComercial = Literal["nueva", "contactada", "cotizada", "ganada", "perdida"]
 # Por dónde entró la consulta (SPEC 20). Es otro eje que `canal_de` (atribución: google_ads, meta…).
 # Las filas anteriores a la columna son del formulario, el único canal que existía.
-CanalEntrada = Literal["formulario", "correo", "asistente"]
+# «anuncio» es el formulario de un anuncio de Google. «otro» es solo de lectura: un canal que esta
+# versión no conoce (por ejemplo, tras volver a una versión anterior).
+CanalEntrada = Literal["formulario", "correo", "asistente", "anuncio", "otro"]
 CANAL_FORMULARIO: CanalEntrada = "formulario"
+CANAL_DESCONOCIDO: CanalEntrada = "otro"
 
 
 @dataclass(frozen=True, slots=True)

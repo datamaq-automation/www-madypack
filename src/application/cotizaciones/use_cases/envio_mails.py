@@ -14,6 +14,7 @@ from dataclasses import replace
 from datetime import timedelta
 from typing import TYPE_CHECKING, Literal
 
+from src.application.cotizaciones.dtos.cotizacion import CANALES_SIN_CORREO_AL_CLIENTE
 from src.application.cotizaciones.mappers.confirmacion import (
     confirmacion_permitida,
 )
@@ -124,6 +125,8 @@ class EnviadorDeMailsUseCase:
     def _enviar_confirmacion(self, registro: Registro) -> None:
         assert registro.id is not None
         if registro.estado_confirmacion in ("enviada", "no_aplica"):
+            return
+        if registro.canal_entrada in CANALES_SIN_CORREO_AL_CLIENTE:
             return
         # Con MAIL_CONFIRMACION=false no se envía nada, tampoco en una repetición cuya fila ya
         # estaba en "pendiente" (creada antes del cambio de la variable).
