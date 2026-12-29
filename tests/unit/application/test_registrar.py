@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from src.application.cotizaciones.use_cases.registrar_cotizacion import (
@@ -286,6 +286,46 @@ def test_contenido_igual_fuera_de_la_ventana_crea_otra_cotizacion() -> None:
     reloj.avanzar(601)
     caso.execute(_entrada())
     assert len(repo.registros) == 2
+
+
+def test_el_mismo_pedido_no_se_duplica_al_cambiar_el_tramo() -> None:
+    reloj = RelojFijo(datetime(2026, 1, 1, 11, 59, 59, tzinfo=UTC))
+    caso, repo, correo, _ = _caso(reloj=reloj)
+    primera = caso.execute(_entrada())
+    reloj.avanzar(1)  # 12:00:00: empieza otro tramo de 10 minutos
+    assert caso.execute(_entrada()).id == primera.id
+    assert len(repo.registros) == 1
+    assert correo is not None and len(correo.enviados) == 2
+
+
+def test_tampoco_se_duplica_si_se_guarda_primero_el_envio_mas_nuevo() -> None:
+    reloj = RelojFijo(datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC))
+    caso, repo, _, _ = _caso(reloj=reloj)
+    primera = caso.execute(_entrada())
+    reloj.avanzar(-1)  # otro proceso, que tomó la hora un segundo antes
+    assert caso.execute(_entrada()).id == primera.id
+    assert len(repo.registros) == 1
+
+
+@pytest.mark.parametrize(("segundos", "cotizaciones"), [(599, 1), (600, 2), (1100, 2)])
+def test_la_ventana_se_cuenta_desde_el_pedido_guardado(segundos: int, cotizaciones: int) -> None:
+    # A los 1100 s sigue siendo el tramo siguiente, pero ya pasaron más de 10 minutos.
+    caso, repo, _, reloj = _caso(reloj=RelojFijo(datetime(2026, 1, 1, 12, 1, 0, tzinfo=UTC)))
+    caso.execute(_entrada())
+    reloj.avanzar(segundos)
+    caso.execute(_entrada())
+    assert len(repo.registros) == cotizaciones
+
+
+def test_dos_pedidos_distintos_de_la_misma_persona_se_guardan_los_dos() -> None:
+    reloj = RelojFijo(datetime(2026, 1, 1, 11, 59, 59, tzinfo=UTC))
+    caso, repo, correo, _ = _caso(reloj=reloj)
+    caso.execute(_entrada())
+    reloj.avanzar(1)
+    otro = {**DATOS, "bolsas[0][cantidad]": "3000"}
+    caso.execute(Entrada(datos=otro, ip="203.0.113.7", tiempo_relleno_ms=5000))
+    assert len(repo.registros) == 2
+    assert correo is not None and len(correo.enviados) == 4
 
 
 def test_falla_la_confirmacion_no_cambia_la_respuesta() -> None:

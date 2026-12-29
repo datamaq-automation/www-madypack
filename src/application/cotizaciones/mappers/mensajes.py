@@ -9,8 +9,19 @@ from typing import Any
 from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
-from src.domain.cotizaciones.entities import Mensaje, Registro
-from src.domain.cotizaciones.value_objects import Cotizacion
+from src.domain.cotizaciones.entities import Atribucion, Mensaje, Registro
+from src.domain.cotizaciones.services import canal_de
+from src.domain.cotizaciones.value_objects import FUENTES_DIRECTAS, Cotizacion
+
+# Cómo se nombra cada canal de `canal_de` en el correo interno.
+ETIQUETAS_ORIGEN = {
+    "google_ads": "Google Ads",
+    "meta": "Meta",
+    "organico": "Google o Bing (orgánico)",
+    "directo": "Directo",
+    "ia": "Asistente de IA",
+    "otro": "Otro",
+}
 
 RenderizadorPlantilla = Callable[[str, Mapping[str, Any]], str]
 
@@ -73,6 +84,18 @@ def _datos_contacto(cot: Cotizacion) -> list[tuple[str, str]]:
     ]
 
 
+def _filas_origen(atribucion: Atribucion) -> list[tuple[str, str]]:
+    """Por dónde llegó la persona, solo para el correo interno. Nunca muestra el gclid.
+
+    Sin ningún dato (un envío sin JavaScript, por ejemplo) la fuente se guarda como «directo»; el
+    formulario manda siempre la página de entrada, así que si tampoco está, el origen no se sabe."""
+    a = atribucion
+    if a.fuente in FUENTES_DIRECTAS and not (a.medio or a.campana or a.pagina_entrada or a.gclid):
+        return [_fila("Origen", "sin dato")]
+    filas = [_fila("Origen", ETIQUETAS_ORIGEN[canal_de(a.fuente, a.medio, a.gclid)])]
+    return [*filas, _fila("Campaña", a.campana)] if a.campana else filas
+
+
 def _bolsas_para_plantilla(cot: Cotizacion) -> list[dict[str, str]]:
     return [
         {
@@ -119,6 +142,7 @@ def mensaje_madypack(
         *_datos_contacto(cot),
         _fila("Comentarios", cot.comentarios),
         _fila("Acepta promociones", cot.acepta_promociones),
+        *_filas_origen(registro.atribucion),
     ]
     html = (
         renderizar(
