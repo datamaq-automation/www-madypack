@@ -64,13 +64,14 @@ class CorreoSmtpGateway:
             raise ErrorDeEnvio("DestinatarioInvalido")
         try:
             correo = EmailMessage()
-            correo["Subject"] = " ".join(mensaje.asunto.split())
+            correo["Subject"] = _texto_de_cabecera(mensaje.asunto)
             correo["From"] = f"MadyPack <{self._remitente}>"
             correo["To"] = mensaje.destinatario
             if mensaje.responder_a:
                 correo["Reply-To"] = mensaje.responder_a
             correo.set_content(mensaje.texto)
             correo.add_alternative(mensaje.html, subtype="html")
+            correo.as_bytes()  # un error al codificar aparece acá, antes de conectarse
         except Exception as exc:  # la librería lanza de varios tipos según el dato
             raise ErrorDeEnvio(type(exc).__name__) from None
         return correo
@@ -78,6 +79,11 @@ class CorreoSmtpGateway:
 
 _DIRECCION = re.compile(r"[^\s<>\"',;:()]+@[^\s<>\"',;:()]+")
 _LARGO_MAXIMO_DETALLE = 200
+
+
+def _texto_de_cabecera(texto: str) -> str:
+    """En un renglón y literal: lo que se escribió no se interpreta como texto codificado."""
+    return re.sub(r"=(?=\?)", "= ", " ".join(texto.split()))
 
 
 def _sin_direcciones(texto: bytes | str) -> str:

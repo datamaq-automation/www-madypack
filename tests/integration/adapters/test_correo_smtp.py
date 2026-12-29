@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import smtplib
 from dataclasses import replace
+from email import message_from_bytes
 from email.header import decode_header, make_header
 from email.message import EmailMessage
+from email.policy import default
 from typing import Any
 
 import pytest
@@ -155,6 +157,14 @@ def test_el_asunto_va_en_un_renglon() -> None:
     conexion = ConexionFalsa([])
     _correo(conexion).enviar(replace(_mensaje(), asunto="Cotización\nweb"))
     assert conexion.enviados[0]["Subject"] == "Cotización web"
+
+
+@pytest.mark.parametrize("texto", ["=?utf-8?b?/w==?=", "=?utf-8?q?hola?=", "a==?b"])
+def test_el_asunto_sale_literal(texto: str) -> None:
+    conexion = ConexionFalsa([])
+    _correo(conexion).enviar(replace(_mensaje(), asunto=f"Cotización web · {texto}"))
+    recibido = message_from_bytes(conexion.enviados[0].as_bytes(), policy=default)
+    assert recibido["Subject"] == f"Cotización web · {texto}".replace("=?", "= ?")
 
 
 def test_un_dato_que_no_entra_en_la_cabecera_es_un_error_de_envio() -> None:
