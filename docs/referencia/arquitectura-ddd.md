@@ -22,8 +22,14 @@ que necesite.
 | **remuneraciones** | Cuánto cuesta un puesto por categoría y con qué política salarial | Solo `domain` | No: solo lo usan sus pruebas |
 | **presupuestos** | Dinero con o sin IVA, estados y vigencia de un presupuesto | Solo `domain` | No: solo lo usan sus pruebas |
 
-La integración con Xubio no es un contexto propio: sus adaptadores están repartidos en `cotizaciones`, `costeo` y
-`precios`. La raíz de composición es `src/infrastructure/composicion/` ([composicion.md](composicion.md)).
+El dueño aprobó este mapa el 29/11/2026. Incluye dos contextos que hoy no tienen carpeta propia:
+
+| Contexto aprobado | Responsabilidad | Dónde está hoy |
+|---|---|---|
+| **Referencias de mercado** | Banda de precios de competidores directos, solo como referencia | Dentro de `precios`: `src/adapters/precios/gateways/referencias.py` y `src/domain/precios/entities.py` |
+| **Integración Xubio** | Traducir la API de Xubio al lenguaje de Precios y de Costeo | Repartida: adaptadores en `cotizaciones`, `costeo` y `precios` |
+
+La raíz de composición es `src/infrastructure/composicion/` ([composicion.md](composicion.md)).
 
 ### Límites entre contextos
 
@@ -33,7 +39,7 @@ La integración con Xubio no es un contexto propio: sus adaptadores están repar
 | Todos pueden importar el núcleo compartido; el núcleo no importa a ninguno | `test_reglas_lote1.py` |
 | El dominio no usa red, bases de datos ni procesos; `application/` no usa red ni bases de datos | `test_reglas_lote1.py` |
 | `infrastructure/` no cruza contextos en un mismo módulo, salvo `composicion/` y `cli/` | `test_reglas_lote1.py` |
-| Nada carga la composición de forma estática, salvo `infrastructure/` | `test_dependencias.py` |
+| Nada importa la composición de forma estática: se carga por nombre al arrancar | `test_dependencias.py`, en parte: no revisa `infrastructure/` (sección 6) |
 
 Las pruebas están en `tests/unit/arquitectura/`. De esos límites sale lo demás: **cotizaciones** recibe un precio por un
 puerto, nunca un costo; **costeo** devuelve costos y no conoce el margen, que es de **precios**.
@@ -62,8 +68,8 @@ puerto, nunca un costo; **costeo** devuelve costos y no conoce el margen, que es
 ## 3. Agregados, entidades y objetos de valor por contexto
 
 Es el modelo del 29/11/2026. Lo que todavía no existe con ese nombre en `src/`: `TablaDeAnchoReal`, `SistemaDeCosto`,
-`ParametrosDeCosto`, `ListaDePrecios`, `PedidoMinimo`, `Consentimiento` y `ObservacionDeCompetidor`. Papel, manija y logo son texto
-validado por `Catalogo`, no clases. El puerto de salarios se llama `SalariosRepository`.
+`ParametrosDeCosto`, `ListaDePrecios`, `PedidoMinimo`, `Margen`, `Consentimiento` y `ObservacionDeCompetidor`. Papel,
+manija y logo son texto validado por `Catalogo`, no clases. El puerto de salarios se llama `SalariosRepository`.
 
 **Compartido (catálogo).** Objetos de valor: `Medida`, `Papel`, `Manija`, `Logo`, `Combinacion`, `Cantidad`, `FormatoBolsa`.
 Entidad de referencia: `TablaDeAnchoReal` (medida → mm), hoy en código; después, en MySQL.
@@ -103,7 +109,7 @@ los reserva para donde haya trazabilidad que pida ISO 9001 o un efecto en otro c
 
 ## 5. Qué mezcla contextos hoy (verificado el 28/12/2026)
 
-Ninguno rompe los límites de la sección 1.
+Ninguno rompe los límites de la sección 1 que hoy cuida una prueba.
 
 1. `src/adapters/cotizaciones/gateways/precios/` tiene el adaptador de Xubio y la correspondencia por código, que son de
    **precios**.
@@ -122,10 +128,16 @@ Ninguno rompe los límites de la sección 1.
    reintentos, y ese archivo y `registrar_cotizacion.py` miden duraciones con `time.perf_counter`. La fecha sí entra
    por `RelojGateway`. Ninguna prueba lo cuida. Tampoco se cumple que las conexiones se armen en un solo módulo: las
    abren los repositorios de `src/infrastructure/` y los comandos.
-2. **Puertos solo en el dominio.** Hoy se cumple, pero ninguna prueba lo cuida.
+2. **Puertos solo en el dominio.** Se cumple a medias: no hay ninguno en `src/application/`, pero hay seis `Protocol`
+   fuera del dominio. El más claro es `AlmacenDatosBotController`, en
+   `src/adapters/asistente/controllers/estados_bot.py`. Los demás están en `metricas.py`, el mismo `estados_bot.py`,
+   `presentacion.py`, `agent_bot.py` y `cotizador_asistente.py`. Ninguna prueba lo cuida.
 3. **Solo la composición importa costeo y precios a la vez.** Dos comandos también lo hacen: `lista_intercambio.py` y
    `registrar_valor_lista.py`, en `src/infrastructure/cli/`. La prueba de `test_dependencias.py` sobre esta regla busca el
-   paquete `presupuestador`, que ya no existe, así que no detecta nada.
+   paquete `presupuestador`, que ya no existe, así que no detecta nada. Lo decide el dueño.
+4. **Nadie importa la composición de forma estática.** `src/infrastructure/cli/lista_intercambio.py` importa dos módulos
+   de `src/infrastructure/composicion/`. La prueba no lo marca porque permite toda la capa `infrastructure/`. Lo decide
+   el dueño, junto con el punto 3.
 
 ## 7. Dónde viven los valores
 
@@ -141,6 +153,7 @@ Ninguno rompe los límites de la sección 1.
 
 - Qué hacer con **presupuestos** y **remuneraciones**, que hoy no usa el servicio (#79).
 - Destino de los datos de planillas (recomendado: MySQL de www-madypack, por importación puntual).
+- Si los comandos de `src/infrastructure/cli/` pueden importar costeo y precios a la vez, y la composición (sección 6).
 - Dónde queda cada valor cuando se recupere el acceso a Xubio (#74 y #79).
 
 ## 9. Motor de costos y precios (decisión del dueño, rige hoy)

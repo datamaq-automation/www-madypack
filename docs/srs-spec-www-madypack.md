@@ -114,7 +114,7 @@ Las decisiones de negocio y del dueño viven en `docs/referencia/uso-de-xubio-en
 * **Testing & Calidad:** Pytest (`pytest-xdist`, `pytest-cov`, `httpx`), Ruff (`E, F, I, B, UP, SIM, RUF`), Mypy (`strict = true`), Shellcheck.
 
 ### 4.2. Estructura de Directorios (4 Círculos)
-El árbol completo y las decisiones de mapeo se documentan en `docs/referencia/estructura-objetivo.md` y se verifican en `tests/unit/arquitectura/test_estructura.py` y `tests/test_architecture.py`:
+El árbol completo y las decisiones de la mudanza que siguen explicando el código se documentan en `docs/referencia/estructura-objetivo.md`; el árbol se verifica en `tests/unit/arquitectura/test_estructura.py` y `tests/test_architecture.py`:
 
 * **Círculo 1 — `src/domain/`:** Contextos `compartido` (núcleo compartido), `asistente` (incluye `services/`), `costeo`, `cotizaciones`, `precios`, `presupuestos`, `remuneraciones`. Contienen `entities.py`, `value_objects.py`, `services.py`/`services/`, `ports.py`, `events.py`, `exceptions.py`.
 * **Círculo 2 — `src/application/`:** Contextos `asistente`, `costeo`, `cotizaciones`, `precios`, con `use_cases/`, `dtos/` y `mappers/`.
