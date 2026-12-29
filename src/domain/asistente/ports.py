@@ -57,12 +57,14 @@ class CanalChatwootGateway(Protocol):
         """Crea contacto anónimo y conversación en Chatwoot; devuelve el id remoto."""
         ...
 
-    def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> None:
-        """Registra un mensaje del visitante o del bot en la conversación de Chatwoot."""
+    def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> bool:
+        """Registra un mensaje del visitante o del bot en la conversación de Chatwoot, y la crea
+        si es el primero. False si no se pudo entregar."""
         ...
 
-    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
-        """Adjunta un clip WAV en la conversación de Chatwoot para escucha del asesor."""
+    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> bool:
+        """Adjunta un clip WAV en la conversación de Chatwoot para escucha del asesor; la crea si
+        hace falta. False si no se pudo entregar."""
         ...
 
     def actualizar_contacto(
