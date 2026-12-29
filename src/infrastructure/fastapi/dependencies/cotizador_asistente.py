@@ -17,6 +17,7 @@ from typing import Protocol
 from src.domain.compartido.value_objects import Cantidad, Catalogo
 from src.domain.cotizaciones.ports import FuentePreciosGateway
 from src.domain.cotizaciones.services import es_precio_utilizable, redondear_a_centena
+from src.infrastructure.fastapi.dependencies.medicion_turno import medir
 
 log = logging.getLogger("asistente")
 
@@ -51,7 +52,9 @@ class CotizadorConFuentePrecios:
                 logo=str(slots.logo),
             )
             cantidad = Cantidad(int(slots.cantidad or 0))
-            unitario = self._precios.precio_unitario(combinacion, cantidad)
+            unitario = medir(
+                "precios", lambda: self._precios.precio_unitario(combinacion, cantidad)
+            )
         except Exception:
             log.exception("el asistente no pudo calcular el precio")
             return None

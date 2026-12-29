@@ -287,6 +287,17 @@ recibidos, respondidos, errores de Chatwoot y eventos ignorados por motivo. No t
 - **Reinicio:** los contadores se conservan, porque están en la base. El detalle por línea (decisión y motivo) está en el log, con el id de
   conversación de Chatwoot.
 
+### Duración de cada turno
+Cada mensaje del visitante deja una línea `agent bot: turno …` en el registro del servicio (`medicion_turno.py`):
+- `total_ms`: desde que llegó el evento, ya con la firma verificada, hasta la respuesta.
+- `espera_ms`: lo que esperó al mensaje anterior de la conversación, en su proceso y en los demás, y el cupo de hilos.
+- `chatwoot_ms` y `precios_ms`: lo que tardaron esas llamadas, con su cantidad en `chatwoot_llamadas` y
+  `precios_llamadas`. Lo que falta hasta el total es el motor y la base.
+- `bien=no`: hubo un error, Chatwoot no confirmó la respuesta o se pidió el reenvío. `motivo` dice cuál.
+- `lento=si`: pasó los 5 s en los que Chatwoot corta. Para encontrarlos: `grep 'agent bot: turno.*lento=si'`.
+
+Cada reenvío deja su propia línea. No lleva texto, datos del visitante ni número de conversación.
+
 ## Errores técnicos del widget
 
 El widget reporta a `POST /api/asistente/errores` tres tipos de error técnico: `envio_fallido`, `websocket_caido` y
