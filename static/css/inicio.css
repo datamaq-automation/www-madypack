@@ -172,6 +172,7 @@ button, input, select, textarea { font: inherit; }
 .mp-hero__actions { display: flex; gap: 12px; padding-top: 24px; align-items: flex-start; }
 .mp-hero__actions .mp-btn--primary { height: 41px; }
 .mp-hero__media { aspect-ratio: 532 / 369; }
+.mp-hero__media picture { display: contents; }   /* en celular, <source> elige la foto de 768 px */
 .mp-hero__media img { width: 100%; height: 100%; object-fit: contain; }
 
 /* =========================================================================

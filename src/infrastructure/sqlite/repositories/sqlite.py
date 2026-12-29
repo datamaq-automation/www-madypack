@@ -7,7 +7,7 @@ from __future__ import annotations
 import sqlite3
 import time
 from contextlib import closing
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Final, Literal
 
@@ -87,6 +87,56 @@ _COLUMNAS: Final = (
     "fuente, medio, campana, pagina_entrada, gclid, valor_estimado, "
     "estado_comercial, primera_respuesta_en, version_precios, canal_entrada"
 )
+_SELECT_POR_CLAVE: Final = f"SELECT {_COLUMNAS} FROM cotizaciones WHERE clave = ?"
+_INSERTAR: Final = (
+    "INSERT INTO cotizaciones (clave, creada_en, nombre, empresa, email, celular, "
+    "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
+    "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
+    "ip_hash, origen, bolsas, fuente, medio, campana, pagina_entrada, gclid, "
+    "valor_estimado, retencion_hasta, ip_hash_hasta, version_precios, canal_entrada) "
+    "VALUES (" + ", ".join(["?"] * 30) + ") "
+    "ON CONFLICT (clave) DO NOTHING"
+)
+
+
+def _valores(registro: Registro, plazo_meses: int) -> tuple[object, ...]:
+    """Los valores de `_INSERTAR`, en el mismo orden que sus columnas."""
+    c = registro.cotizacion
+    vence_datos, vence_ip = vencimientos(registro.creada_en, plazo_meses)
+    return (
+        registro.clave,
+        _iso(registro.creada_en),
+        c.nombre,
+        c.empresa,
+        c.email,
+        c.celular,
+        # Las columnas de una sola bolsa quedan por las filas anteriores al pedido
+        # con varias líneas: `cantidad` guarda el total y el detalle va en `bolsas`.
+        c.total,
+        "",
+        "",
+        "",
+        "",
+        c.comentarios,
+        int(c.acepta_promociones),
+        _iso(registro.consentimiento_at),
+        registro.consentimiento_version,
+        registro.estado_mail,
+        registro.estado_confirmacion,
+        registro.ip_hash,
+        registro.origen,
+        _bolsas_a_json(c.bolsas),
+        registro.atribucion.fuente,
+        registro.atribucion.medio,
+        registro.atribucion.campana,
+        registro.atribucion.pagina_entrada,
+        registro.atribucion.gclid,
+        None if registro.valor_estimado is None else str(registro.valor_estimado),
+        _iso_fijo(vence_datos),
+        _iso_fijo(vence_ip),
+        registro.version_precios,
+        registro.canal_entrada,
+    )
 
 
 _INTENTOS_INICIALIZACION: Final = 15
@@ -133,64 +183,31 @@ class RepositorioSQLite:
         return con
 
     @_con_reintento_si_bloqueada
-    def guardar_si_nueva(self, registro: Registro) -> tuple[Registro, bool]:
-        c = registro.cotizacion
-        vence_datos, vence_ip = vencimientos(registro.creada_en, self._plazo_meses)
-        with closing(self._conectar()) as con, con:
-            cursor = con.execute(
-                "INSERT INTO cotizaciones (clave, creada_en, nombre, empresa, email, celular, "
-                "cantidad, tamano, manija, papel, logo, comentarios, acepta_promociones, "
-                "consentimiento_at, consentimiento_version, estado_mail, estado_confirmacion, "
-                "ip_hash, origen, bolsas, fuente, medio, campana, pagina_entrada, gclid, "
-                "valor_estimado, retencion_hasta, ip_hash_hasta, version_precios, canal_entrada) "
-                "VALUES (" + ", ".join(["?"] * 30) + ") "
-                "ON CONFLICT (clave) DO NOTHING",
-                (
-                    registro.clave,
-                    _iso(registro.creada_en),
-                    c.nombre,
-                    c.empresa,
-                    c.email,
-                    c.celular,
-                    # Las columnas de una sola bolsa quedan por las filas anteriores al pedido
-                    # con varias líneas: `cantidad` guarda el total y el detalle va en `bolsas`.
-                    c.total,
-                    "",
-                    "",
-                    "",
-                    "",
-                    c.comentarios,
-                    int(c.acepta_promociones),
-                    _iso(registro.consentimiento_at),
-                    registro.consentimiento_version,
-                    registro.estado_mail,
-                    registro.estado_confirmacion,
-                    registro.ip_hash,
-                    registro.origen,
-                    _bolsas_a_json(c.bolsas),
-                    registro.atribucion.fuente,
-                    registro.atribucion.medio,
-                    registro.atribucion.campana,
-                    registro.atribucion.pagina_entrada,
-                    registro.atribucion.gclid,
-                    None if registro.valor_estimado is None else str(registro.valor_estimado),
-                    _iso_fijo(vence_datos),
-                    _iso_fijo(vence_ip),
-                    registro.version_precios,
-                    registro.canal_entrada,
-                ),
-            )
+    def guardar_si_nueva(
+        self,
+        registro: Registro,
+        *,
+        claves_vecinas: tuple[str, ...] = (),
+        ventana: timedelta = timedelta(0),
+    ) -> tuple[Registro, bool]:
+        """BEGIN IMMEDIATE toma el bloqueo de escritura antes de buscar: dos procesos con el mismo
+        pedido, a cada lado de un cambio de tramo, no pueden guardarlo los dos."""
+        with closing(self._conectar(aislado=True)) as con, con:
+            con.execute("BEGIN IMMEDIATE")
+            for clave in claves_vecinas:
+                fila = con.execute(_SELECT_POR_CLAVE, (clave,)).fetchone()
+                if fila is not None:
+                    vecina = _a_registro(fila)
+                    if abs(registro.creada_en - vecina.creada_en) < ventana:
+                        return vecina, False
+            cursor = con.execute(_INSERTAR, _valores(registro, self._plazo_meses))
             insertada = cursor.rowcount == 1
-            fila = con.execute(
-                f"SELECT {_COLUMNAS} FROM cotizaciones WHERE clave = ?", (registro.clave,)
-            ).fetchone()
+            fila = con.execute(_SELECT_POR_CLAVE, (registro.clave,)).fetchone()
         return _a_registro(fila), insertada
 
     def obtener_por_clave(self, clave: str) -> Registro | None:
         with closing(self._conectar()) as con:
-            fila = con.execute(
-                f"SELECT {_COLUMNAS} FROM cotizaciones WHERE clave = ?", (clave,)
-            ).fetchone()
+            fila = con.execute(_SELECT_POR_CLAVE, (clave,)).fetchone()
         return None if fila is None else _a_registro(fila)
 
     @_con_reintento_si_bloqueada

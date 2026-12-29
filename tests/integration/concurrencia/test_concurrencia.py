@@ -5,12 +5,16 @@
 - Reenvío: varias ejecuciones simultáneas de reenviar-pendientes sobre las mismas cotizaciones.
   Cada mail sale una sola vez.
 - Peticiones: varias peticiones con el mismo contenido a la vez. Un solo juego de mails.
+- Cambio de tramo: dos procesos reales guardan el mismo pedido, uno a cada lado. Una sola fila.
 """
 
 from __future__ import annotations
 
+import multiprocessing
 import threading
 import time
+from datetime import UTC, datetime, timedelta
+from multiprocessing.synchronize import Barrier as BarreraDeProcesos
 from pathlib import Path
 
 from src.application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientesUseCase
@@ -148,6 +152,40 @@ def test_peticiones_con_el_mismo_contenido_envian_una_vez(tmp_path: Path) -> Non
     assert len(correo.enviados) == 2, f"envíos: {len(correo.enviados)}"  # MadyPack + confirmación
     with _conectar(ruta) as filas:
         assert filas == 1
+
+
+RONDAS = 15
+
+
+def _guardar_en_otro_proceso(ruta: Path, hora: datetime, barrera: BarreraDeProcesos) -> None:
+    """Cada ronda es un pedido distinto; los dos procesos lo mandan a la vez."""
+    reloj = RelojFijo(hora)
+    caso = RegistrarCotizacionUseCase(
+        RepositorioSQLite(ruta), None, reloj, hash_ip_de_prueba, _politica(False), catalogo=CATALOGO
+    )
+    for ronda in range(RONDAS):
+        entrada = Entrada(_datos(f"ronda{ronda}@ejemplo.test"), "203.0.113.9", 5000)
+        barrera.wait(timeout=30)
+        assert caso.execute(entrada).codigo == 200
+
+
+def test_dos_procesos_no_duplican_el_pedido_en_el_cambio_de_tramo(tmp_path: Path) -> None:
+    ruta = tmp_path / "madypack.db"
+    RepositorioSQLite(ruta)
+    contexto = multiprocessing.get_context("spawn")
+    barrera = contexto.Barrier(2)
+    cambio = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)  # empieza un tramo de 10 minutos
+    procesos = [
+        contexto.Process(target=_guardar_en_otro_proceso, args=(ruta, hora, barrera))
+        for hora in (cambio - timedelta(seconds=1), cambio)
+    ]
+    for proceso in procesos:
+        proceso.start()
+    for proceso in procesos:
+        proceso.join(timeout=60)
+    assert [proceso.exitcode for proceso in procesos] == [0, 0]
+    with _conectar(ruta) as filas:
+        assert filas == RONDAS
 
 
 def _conectar(ruta: Path):  # type: ignore[no-untyped-def]
