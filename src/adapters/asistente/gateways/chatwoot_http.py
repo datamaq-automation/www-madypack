@@ -46,6 +46,13 @@ def verificar_token_webhook(token: str, secreto: str) -> bool:
 TOLERANCIA_FIRMA_SEG = 300
 
 
+def evento_legible(evento: object) -> bool:
+    """El evento es un objeto, y también `conversation` y `sender` si vienen."""
+    return isinstance(evento, dict) and all(
+        isinstance(evento.get(campo) or {}, dict) for campo in ("conversation", "sender")
+    )
+
+
 def verificar_firma_agent_bot(
     cuerpo: bytes,
     timestamp: str,

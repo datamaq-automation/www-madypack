@@ -14,7 +14,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
-from src.adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
+from src.adapters.asistente.gateways.chatwoot_http import evento_legible, verificar_token_webhook
 from src.domain.asistente.ports import CanalChatwootGateway
 
 log = logging.getLogger("asistente.api")
@@ -135,6 +135,9 @@ def registrar_webhook_chatwoot(
 
 def _extraer_mensaje_operador(cuerpo: bytes) -> tuple[str, str, str] | None:
     evento = json.loads(cuerpo.decode("utf-8"))
+    if not evento_legible(evento):
+        log.warning("asistente webhook bandeja: evento con formato inesperado, se ignora")
+        return None
     remota_id = str((evento.get("conversation") or {}).get("id", ""))
     contenido = str(evento.get("content") or "").strip()
     remitente = str((evento.get("sender") or {}).get("type", ""))
@@ -156,7 +159,7 @@ def _procesar_webhook_chatwoot(
         return JSONResponse({"ok": True, "registrado": False})
     try:
         datos = _extraer_mensaje_operador(cuerpo)
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except (ValueError, RecursionError):
         return JSONResponse({"ok": False}, status_code=400)
     if datos is None:
         log.info("asistente webhook bandeja sin mensaje de operador conversacion=-")
