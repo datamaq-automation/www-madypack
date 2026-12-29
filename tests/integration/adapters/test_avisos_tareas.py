@@ -66,7 +66,8 @@ def _leer(tmp_path: Path, servicio: dict[str, str], timer: dict[str, str]) -> Es
         ({}, {"ActiveState": "inactive"}, EstadoTarea(encendida=False)),
         (AUSENTE, AUSENTE, EstadoTarea(instalada=False)),
         ({}, AUSENTE, EstadoTarea(encendida=False)),
-        # Lo que no se entiende no cuenta como bien.
+        # Lo que no se entiende no cuenta como bien. Un timer sin su servicio, tampoco.
+        ({**AUSENTE, "ExecStart": ""}, {}, None),
         ({"ExecStart": ""}, {}, None),
         ({"ExecStart": COMANDO + ENSAYO}, {}, None),
         ({"ExecMainExitTimestamp": "mar 29 dic 2026"}, {}, None),

@@ -88,3 +88,8 @@ def test_una_lista_de_dominios_sin_nombres_es_como_si_faltara(
     monkeypatch.setenv("AVISO_DOMINIOS", " , ")
     assert avisar_fallas.main([]) == 2
     assert capsys.readouterr().err.strip().endswith("falta configurar AVISO_DOMINIOS")
+
+
+def test_el_borrado_de_datos_vencidos_esta_entre_los_chequeos() -> None:
+    tareas = [c.origen for c in avisar_fallas.CHEQUEOS if c.tipo is Tipo.TAREA]
+    assert tareas == ["madypack-retencion"]
