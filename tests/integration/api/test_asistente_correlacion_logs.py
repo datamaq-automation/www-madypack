@@ -74,10 +74,10 @@ def test_inicio_y_mensaje_del_widget_quedan_correlacionados_sin_texto(
 ) -> None:
     cliente, buzon = cliente_y_buzon
     sesion_id = cliente.post("/api/asistente/conversaciones", json={"token": ""}).json()["id"]
-    remota_id = str(buzon.estado.remota_de(sesion_id))
     cliente.post(
         f"/api/asistente/conversaciones/{sesion_id}/mensajes", json={"texto": TEXTO_VISITANTE}
     )
+    remota_id = str(buzon.estado.remota_de(sesion_id))
 
     texto = caplog.text
     assert f"sesion={sesion_id[:8]} conversacion={remota_id}" in texto
@@ -90,7 +90,7 @@ def test_webhook_de_bandeja_registra_conversacion_y_sesion_sin_texto(
 ) -> None:
     cliente, buzon = cliente_y_buzon
     sesion_id = cliente.post("/api/asistente/conversaciones", json={"token": ""}).json()["id"]
-    remota_id = str(buzon.estado.remota_de(sesion_id))
+    remota_id = str(buzon.iniciar_conversacion(sesion_id))
     cuerpo = json.dumps(
         {
             "event": "message_created",

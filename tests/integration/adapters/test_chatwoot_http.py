@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import urllib.request
 
+import pytest
 from src.adapters.asistente.gateways.chatwoot_http import (
     USER_AGENT,
     ChatwootHttpGateway,
@@ -94,3 +95,37 @@ def test_requests_del_adaptador_mandan_user_agent_propio() -> None:
         assert h["user-agent"] == USER_AGENT
         assert not h["user-agent"].startswith("Python-urllib")
         assert h["accept"] == "application/json"
+
+
+@pytest.mark.parametrize(
+    ("fallan", "entregado"), [(set(), True), ({"contacts"}, True), ({"messages"}, True)]
+)
+def test_un_fallo_aislado_se_reintenta_y_el_mensaje_llega(
+    fallan: set[str], entregado: bool
+) -> None:
+    adaptador, llamadas = _con_fallos(dict.fromkeys(fallan, 1))
+    assert adaptador.enviar_mensaje("s1", "Hola") is entregado
+    assert llamadas[-1] == "messages"
+
+
+@pytest.mark.parametrize("paso", ["contacts", "conversations", "messages"])
+def test_si_chatwoot_sigue_fallando_el_envio_devuelve_falso(paso: str) -> None:
+    adaptador, _ = _con_fallos({paso: 99})
+    assert adaptador.enviar_mensaje("s1", "Hola") is False
+    assert adaptador.enviar_audio("s1", b"RIFFfake") is False
+
+
+def _con_fallos(fallos: dict[str, int]) -> tuple[ChatwootHttpGateway, list[str]]:
+    """Las primeras `fallos[paso]` llamadas a ese paso lanzan OSError."""
+    llamadas: list[str] = []
+
+    def transporte(req: urllib.request.Request, _timeout: float) -> tuple[int, bytes]:
+        paso = req.full_url.rsplit("/", 1)[-1]
+        llamadas.append(paso)
+        if fallos.get(paso, 0) > 0:
+            fallos[paso] -= 1
+            raise OSError("sin red")
+        return 200, json.dumps({"source_id": "src-1", "id": 5}).encode("utf-8")
+
+    adaptador = ChatwootHttpGateway("https://chat.ejemplo.test", "i1", transporte=transporte)
+    return adaptador, llamadas

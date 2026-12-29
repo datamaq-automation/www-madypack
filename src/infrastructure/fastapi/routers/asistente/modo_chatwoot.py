@@ -13,13 +13,6 @@ from src.domain.asistente.ports import CanalChatwootGateway
 log = logging.getLogger("asistente")
 
 
-def inicio_chatwoot(chatwoot: CanalChatwootGateway, id_: str) -> JSONResponse:
-    """Modo Chatwoot: el sitio no responde por su cuenta; atiende un operador."""
-    remota = chatwoot.iniciar_conversacion(id_)
-    log.info("asistente chatwoot inicio sesion=%s conversacion=%s", id_[:8], remota or "-")
-    return respuesta_sin_bot(id_)
-
-
 def mensaje_chatwoot(
     conversar: Conversar, chatwoot: CanalChatwootGateway, id_: str, texto: str
 ) -> JSONResponse:
@@ -27,19 +20,27 @@ def mensaje_chatwoot(
     if conversar.estado_actual(id_) is None:
         log.warning("asistente sesion no encontrada sesion=%s", id_[:8])
         return JSONResponse({"ok": False}, status_code=404)
-    chatwoot.enviar_mensaje(id_, texto, tipo="incoming")
+    if not chatwoot.enviar_mensaje(id_, texto, tipo="incoming"):
+        return sin_entrega(id_)
     remota = chatwoot.estado.remota_de(id_) or "-"
     log.info("asistente chatwoot mensaje sesion=%s conversacion=%s", id_[:8], remota)
     return respuesta_sin_bot(id_)
 
 
-def respuesta_sin_bot(id_: str) -> JSONResponse:
-    """Modo Chatwoot: sin texto ni opciones del bot. El operador responde por polling o WS."""
+def sin_entrega(id_: str) -> JSONResponse:
+    """El mensaje no llegó a la bandeja: el widget muestra el error y el visitante puede repetir."""
+    log.warning("asistente chatwoot sin entrega sesion=%s", id_[:8])
+    return JSONResponse({"ok": False}, status_code=502)
+
+
+def respuesta_sin_bot(id_: str, texto: str = "") -> JSONResponse:
+    """Modo Chatwoot: el operador responde por polling o WS. Sin opciones del bot, y sin texto salvo
+    la bienvenida al abrir: se ve en el widget y no se manda a la bandeja."""
     return JSONResponse(
         {
             "ok": True,
             "id": id_,
             "estado": "chatwoot",
-            "respuesta": {"clave": "", "opciones": [], "dato": None, "texto": ""},
+            "respuesta": {"clave": "", "opciones": [], "dato": None, "texto": texto},
         }
     )
