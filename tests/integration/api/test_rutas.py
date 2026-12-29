@@ -255,6 +255,7 @@ def test_fallo_del_mail_responde_200_y_el_reintento_envia_sin_duplicar(tmp_path:
     ajustes = _ajustes(
         tmp_path,
         mail_habilitado=True,
+        mail_confirmacion=True,
         smtp_host="smtp.ejemplo.test",
         mail_remitente="web@ejemplo.test",
         mail_destino="contacto@ejemplo.test",
@@ -292,6 +293,7 @@ def test_la_respuesta_no_espera_al_smtp(tmp_path: Path) -> None:
     ajustes = _ajustes(
         tmp_path,
         mail_habilitado=True,
+        mail_confirmacion=True,
         smtp_host="smtp.ejemplo.test",
         mail_remitente="web@ejemplo.test",
         mail_destino="contacto@ejemplo.test",
@@ -599,6 +601,7 @@ def test_al_apagar_la_app_se_espera_el_envio_en_curso(tmp_path: Path) -> None:
     ajustes = _ajustes(
         tmp_path,
         mail_habilitado=True,
+        mail_confirmacion=True,
         smtp_host="smtp.ejemplo.test",
         mail_remitente="web@ejemplo.test",
         mail_destino="contacto@ejemplo.test",

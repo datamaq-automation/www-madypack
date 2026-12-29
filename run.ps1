@@ -109,9 +109,9 @@ $env:PYTHONPATH = $Raiz
 # Subcomandos de mantenimiento: mismos argumentos que en run.sh.
 if ($Comando -in @('reenviar-pendientes', 'probar-correo', 'respaldar-base')) {
     $modulo = switch ($Comando) {
-        'reenviar-pendientes' { 'infrastructure.operacion.reenviar_pendientes' }
-        'probar-correo'       { 'infrastructure.operacion.probar_correo' }
-        'respaldar-base'      { 'infrastructure.operacion.respaldar_base' }
+        'reenviar-pendientes' { 'src.infrastructure.cli.reenviar_pendientes' }
+        'probar-correo'       { 'src.infrastructure.cli.probar_correo' }
+        'respaldar-base'      { 'src.infrastructure.cli.respaldar_base' }
     }
     $argumentos = @('-m', $modulo)
     switch ($Comando) {

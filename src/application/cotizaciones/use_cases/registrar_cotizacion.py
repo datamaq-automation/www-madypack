@@ -44,7 +44,7 @@ from src.application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUs
 from src.application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from src.domain.compartido.ports import RelojGateway
 from src.domain.compartido.value_objects import Catalogo
-from src.domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
+from src.domain.cotizaciones.entities import CANAL_FORMULARIO, CanalEntrada, Registro, es_consulta
 from src.domain.cotizaciones.exceptions import ErroresDeValidacion
 from src.domain.cotizaciones.ports import (
     CorreoGateway,
@@ -75,6 +75,13 @@ def _segundos_hasta_liberar(primera_marca: int | None, ahora: datetime) -> int:
         return int(VENTANA_LIMITE.total_seconds())
     restantes = primera_marca + VENTANA_LIMITE.total_seconds() - ahora.timestamp()
     return max(1, math.ceil(restantes))
+
+
+def _huella(contenido: Mapping[str, object], tramo: int) -> str:
+    payload = json.dumps(
+        {"contenido": contenido, "bucket": tramo}, sort_keys=True, ensure_ascii=False
+    )
+    return "fp:" + hashlib.sha256(payload.encode()).hexdigest()
 
 
 def _validar(entrada: Entrada, politica: Politica, catalogo: Catalogo) -> Cotizacion:
@@ -128,7 +135,6 @@ class RegistrarCotizacionUseCase:
             rechazo = self._chequeo_de_limite(entrada, ahora, ip_hash)
         if rechazo is not None:
             return rechazo
-        consulta = entrada.canal_entrada == "correo"
         t0 = time.perf_counter()
         try:
             cotizacion = _validar(entrada, p, self._catalogo)
@@ -143,16 +149,17 @@ class RegistrarCotizacionUseCase:
         if rechazo is not None:
             return rechazo
         t0 = time.perf_counter()
-        valor, version = (None, "") if consulta else self._estimar(cotizacion)
+        valor, version = self._valor(entrada.canal_entrada, cotizacion)
         estimacion_ms = (time.perf_counter() - t0) * 1000
         # A una consulta no se le envía la confirmación de cotización: solo, con ES_WHATSAPP=false y
         # el dueño lo habilitaron, el correo con el WhatsApp (texto público: apagado por defecto).
-        confirma = p.confirma_al_cliente(consulta)
+        confirma = p.confirma_al_cliente(entrada.canal_entrada)
+        clave, vecinas = self._claves(entrada, cotizacion.contenido(), ahora)
         nuevo = Registro(
             cotizacion=cotizacion,
             valor_estimado=valor,
             version_precios=version,
-            clave=self._clave(entrada, cotizacion.contenido(), ahora),
+            clave=clave,
             creada_en=ahora,
             consentimiento_at=ahora,
             consentimiento_version=p.consentimiento_version,
@@ -163,7 +170,7 @@ class RegistrarCotizacionUseCase:
             canal_entrada=entrada.canal_entrada,
         )
         t0 = time.perf_counter()
-        resultado = self._guardar_y_enviar(nuevo)
+        resultado = self._guardar_y_enviar(nuevo, vecinas)
         guardado_ms = (time.perf_counter() - t0) * 1000
         total_ms = (time.perf_counter() - inicio_total) * 1000
         log.info(
@@ -178,8 +185,12 @@ class RegistrarCotizacionUseCase:
         )
         return resultado
 
-    def _guardar_y_enviar(self, nuevo: Registro) -> CotizacionResponse:
-        registro, creada = self._repo.guardar_si_nueva(nuevo)
+    def _guardar_y_enviar(self, nuevo: Registro, vecinas: tuple[str, ...]) -> CotizacionResponse:
+        registro, creada = self._repo.guardar_si_nueva(
+            nuevo,
+            claves_vecinas=vecinas,
+            ventana=timedelta(seconds=self._politica.ventana_idempotencia_seg),
+        )
         if not creada:
             log.info("cotización repetida id=%s, no se duplica", registro.id)
         # La respuesta no espera al SMTP (#179): la cotización ya está guardada y el envío queda
@@ -285,6 +296,11 @@ class RegistrarCotizacionUseCase:
             log.warning("no se pudo contar el intento rechazado: %s", type(exc).__name__)
         return CotizacionResponse.silencioso()
 
+    def _valor(self, canal: CanalEntrada, cotizacion: Cotizacion) -> tuple[Decimal | None, str]:
+        if es_consulta(canal, len(cotizacion.bolsas)):
+            return None, ""
+        return self._estimar(cotizacion)
+
     def _estimar(self, cotizacion: Cotizacion) -> tuple[Decimal | None, str]:
         """Valor estimado del pedido (SPEC 09) y la versión de precios con que se calculó.
         Es un extra: si la estimación falla, la cotización se guarda igual, sin valor, y el envío
@@ -308,13 +324,19 @@ class RegistrarCotizacionUseCase:
             return None, ""
         return valor.monto, valor.version
 
-    def _clave(self, entrada: Entrada, contenido: Mapping[str, object], ahora: datetime) -> str:
-        """Clave del Idempotency-Key si vino; si no, huella del contenido dentro de una
-        ventana de tiempo (un mismo formulario reenviado en esa ventana no se duplica)."""
+    def _claves(
+        self, entrada: Entrada, contenido: Mapping[str, object], ahora: datetime
+    ) -> tuple[str, tuple[str, ...]]:
+        """(clave, claves vecinas). La clave es el Idempotency-Key si vino; si no, la huella del
+        contenido en su tramo de tiempo: un mismo formulario reenviado en la ventana no se duplica.
+
+        Los tramos son fijos del reloj, así que dos envíos seguidos pueden caer en tramos distintos:
+        también se comparan el anterior y el siguiente (otro proceso pudo guardar primero el envío
+        más nuevo). El repositorio descarta los que estén a una ventana o más."""
         if entrada.clave_idempotencia:
-            return "cli:" + entrada.clave_idempotencia
-        bucket = int(ahora.timestamp()) // self._politica.ventana_idempotencia_seg
-        payload = json.dumps(
-            {"contenido": contenido, "bucket": bucket}, sort_keys=True, ensure_ascii=False
+            return "cli:" + entrada.clave_idempotencia, ()
+        tramo = int(ahora.timestamp()) // self._politica.ventana_idempotencia_seg
+        return _huella(contenido, tramo), (
+            _huella(contenido, tramo - 1),
+            _huella(contenido, tramo + 1),
         )
-        return "fp:" + hashlib.sha256(payload.encode()).hexdigest()

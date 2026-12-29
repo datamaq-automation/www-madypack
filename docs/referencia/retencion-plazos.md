@@ -12,7 +12,8 @@ nombradas en `tests/unit/test_plazos_politica.py`. Trabajo de referencia: #11 y 
 | Hash de IP (`ip_hash`) | 90 días desde la creación (`ip_hash_hasta`) | La columna se vacía. |
 | Intentos de límite por IP (tabla `intentos`) | 90 días | Se borran. |
 | Exportes diarios (`AAAA-MM-DD.json`) | sin plazo (decisión del dueño, 07/12/2026) | No se borran: solo tienen conteos, sin datos personales. `--exportes` se acepta por compatibilidad y no borra nada. |
-| Respaldos de la base (`madypack-*.db`) | las últimas 14 copias diarias (`--conservar 14` en `deploy/madypack-respaldo.service`) | El respaldo diario borra las más viejas; la retención además borra las de más de 12 meses. Un respaldo puede contener datos ya vencidos hasta que él mismo venza. |
+| Respaldos de la base en el servidor (`madypack-*.db`) | las últimas 14 copias diarias (`--conservar 14` en `deploy/madypack-respaldo.service`) | El respaldo diario borra las más viejas; la retención además borra las de más de 12 meses. Un respaldo puede contener datos ya vencidos hasta que él mismo venza. |
+| Copias cifradas en Cloudflare R2 (`madypack-*.db.age`) | unos 35 días (dueño, 29/12/2026; subida activa desde el 11/12/2026) | Las borra solo Cloudflare, con una regla del depósito. Los primeros 30 días están bloqueadas: nadie las puede borrar ni cambiar. Pueden contener datos ya vencidos o suprimidos hasta que vencen. |
 
 Alternativa descartada: **anonimizar** (vaciar los datos personales y conservar la fila con fecha, estado, origen y valor, como
 hizo el código entre el 23/11 y este cambio). Ventaja: los conteos históricos no cambian. Desventaja: la política pública
@@ -41,7 +42,7 @@ Todo paso que toca el servidor lleva OK previo del dueño y `curl -4` a `https:/
 2. **Simulación**: unidad y timer de `deploy/retencion-diaria.service.ejemplo` y `.timer.ejemplo`, en modo `--simular`, con `User=madypack`, `EnvironmentFile=/etc/madypack/produccion.env`, rutas explícitas y horario 04:15 ART. Verificar: `Result=success` y `cotizaciones se borrarían: N`.
 3. **Borrado real**: quitar `--simular` del servicio, con OK del dueño.
 - **Rollback**: `systemctl disable --now madypack-retencion.timer`, borrar las unidades, `daemon-reload`. Volver a simulación: restituir `--simular`.
-- **Recuperar datos borrados por error**: no hay forma desde la base. Solo desde un respaldo previo, deteniendo `madypack.service`, y decidido caso por caso (contradice la política).
+- **Recuperar datos borrados por error**: no hay forma desde la base. Solo desde un respaldo previo, deteniendo `madypack.service`, y decidido caso por caso (contradice la política). Al restaurar, volver a eliminar lo ya suprimido: `docs/guias/supresion-a-pedido.md`, «Si se restaura una copia».
 
 ## Retención en el release
 
@@ -101,3 +102,4 @@ quedó fuera del repo, en la carpeta de trabajo de la sesión.
 ## Asistente e intentos (06/12/2026)
 - **Conversaciones del asistente y mensajes no entendidos:** 12 meses desde la creación (decisión del dueño, 06/12/2026). El plazo es propio (`PLAZO_ASISTENTE_MESES` en `src/domain/cotizaciones/value_objects.py`) y no depende de `RETENCION_COTIZACIONES_MESES`. Cada fila lleva `retencion_hasta`; el job diario de purga las **borra** al vencer (desde `4e56f79`, en `develop`; el release `1ea63fe` de producción todavía no la trae, pero el asistente está apagado allá).
 - **Tabla `intentos`:** solo `ip_hash` (HMAC-SHA256 de la IP, con clave, más un sufijo `|asistente` para el contador del asistente) y `marca`; **nunca la IP en claro** (test en `tests/integration/infrastructure/test_plazos_retencion.py`). Se vacía con el plazo de 90 días en la purga y, además, cada escritura borra lo anterior a la ventana de una hora.
+- **Estado del bot del chat e ids de los mensajes que atendió:** 7 días (`DIAS_ESTADO_BOT`). Tablas `asistente_bot_estados`, `asistente_bot_mensajes` y `asistente_bot_turnos` (quién atiende cada conversación; la fila se borra al terminar). De cada mensaje se guarda el id de Chatwoot y el de su conversación, **nunca el contenido**; sirven para no contestar dos veces el mismo mensaje. Los borran la purga diaria y la supresión a pedido.

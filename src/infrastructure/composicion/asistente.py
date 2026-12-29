@@ -46,7 +46,7 @@ from src.domain.asistente.ports import (
 )
 from src.domain.asistente.services.hmm import ClasificadorHMM
 from src.domain.asistente.services.ngrams import ClasificadorNGrams
-from src.domain.asistente.value_objects import ConfigFlexografia
+from src.domain.asistente.value_objects import ConfigFlexografia, PoliticaWhatsApp
 from src.domain.compartido.ports import RelojGateway
 from src.domain.compartido.value_objects import Catalogo
 from src.domain.cotizaciones.entities import Registro
@@ -59,7 +59,6 @@ from src.domain.cotizaciones.services import clave_de_limite, sumar_meses
 from src.domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from src.infrastructure.fastapi.dependencies.cotizador_asistente import CotizadorConFuentePrecios
 from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig, ip_del_cliente
-from src.infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp
 from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from src.infrastructure.settings.config import Ajustes
 from src.infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
@@ -68,6 +67,7 @@ from src.infrastructure.sqlite.repositories.chatwoot import (
     ContadoresSQLite,
     EstadoChatwootSQLite,
 )
+from src.infrastructure.sqlite.repositories.turnos_bot import TurnosBotSQLite
 
 log = logging.getLogger("asistente")
 CLAVE_ASISTENTE = "|asistente"
@@ -185,10 +185,11 @@ def _registrar_lead(
 
 
 def _estado_compartido_bot(ruta: Path) -> EstadoCompartidoBotController:
-    """Estado del Agent Bot y contadores en la base SQLite, compartidos entre procesos (T9a)."""
+    """Estado, contadores y turnos del Agent Bot en SQLite, compartidos entre procesos (T9a)."""
     return EstadoCompartidoBotController(
         EstadosBotSobreAlmacenController(AlmacenEstadosBotSQLite(ruta)),
         ContadoresController(ContadoresSQLite(ruta)),
+        TurnosBotSQLite(ruta),
     )
 
 

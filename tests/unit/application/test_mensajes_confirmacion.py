@@ -6,14 +6,17 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from html import escape
 
+import pytest
 from src.application.cotizaciones.mappers.mensajes import (
+    ETIQUETAS_ORIGEN,
     WHATSAPP_MENSAJE,
     mensaje_confirmacion,
     mensaje_madypack,
     url_whatsapp,
 )
-from src.domain.cotizaciones.entities import Registro
-from src.domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
+from src.domain.cotizaciones.entities import Atribucion, CanalEntrada, Registro
+from src.domain.cotizaciones.services import atribucion_desde
+from src.domain.cotizaciones.value_objects import CANALES, Cotizacion, LineaBolsa
 from src.infrastructure.plantillas.entorno import renderizar
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
@@ -116,3 +119,115 @@ def test_confirmacion_detalla_el_pedido_sin_comentarios_y_responde_a_contacto() 
     assert "comentario-privado" not in mensaje.texto
     assert "comentario-privado" not in mensaje.html
     assert mensaje.responder_a == "contacto@madypack.com.ar"
+
+
+def _con_origen(**datos: str) -> Registro:
+    return replace(_registro(), atribucion=atribucion_desde(datos))
+
+
+@pytest.mark.parametrize(
+    ("datos", "origen"),
+    [
+        ({"gclid": "Clic-123", "referrer": "www.google.com"}, "Google Ads"),
+        ({"utm_source": "instagram", "utm_medium": "paid_social"}, "Meta"),
+        ({"referrer": "www.google.com"}, "Google o Bing (orgánico)"),
+        ({"referrer": "www.bing.com"}, "Google o Bing (orgánico)"),
+        ({"pagina_entrada": "/"}, "Directo"),
+        ({"referrer": "chatgpt.com"}, "Asistente de IA"),
+        ({"referrer": "blog.ejemplo.test"}, "Otro"),
+        ({}, "sin dato"),
+    ],
+)
+def test_el_correo_interno_muestra_el_origen(datos: dict[str, str], origen: str) -> None:
+    mensaje = mensaje_madypack(_con_origen(**datos), "destino@ejemplo.test", renderizar=renderizar)
+    assert f"\nOrigen: {origen}\n" in mensaje.texto
+    assert f">{origen}</td>" in mensaje.html
+    assert "Campaña" not in mensaje.texto + mensaje.html
+
+
+def test_una_cotizacion_guardada_sin_atribucion_dice_sin_dato() -> None:
+    mensaje = mensaje_madypack(
+        replace(_registro(), atribucion=Atribucion()), "destino@ejemplo.test"
+    )
+    assert "\nOrigen: sin dato\n" in mensaje.texto
+
+
+def test_cada_canal_tiene_su_etiqueta() -> None:
+    assert set(ETIQUETAS_ORIGEN) == set(CANALES)
+
+
+def test_la_campana_se_muestra_escapada_y_el_gclid_nunca() -> None:
+    registro = _con_origen(gclid="Clic-123", utm_campaign="bolsas <b>kraft</b>\nX: 1")
+    mensaje = mensaje_madypack(registro, "destino@ejemplo.test", renderizar=renderizar)
+    assert "\nCampaña: bolsas <b>kraft</b>X: 1\n" in mensaje.texto
+    assert "bolsas &lt;b&gt;kraft&lt;/b&gt;" in mensaje.html
+    assert "Clic-123" not in mensaje.asunto + mensaje.texto + mensaje.html
+
+
+def test_la_confirmacion_al_visitante_no_lleva_el_origen() -> None:
+    registro = _con_origen(gclid="Clic-123", utm_campaign="campania-interna")
+    mensaje = mensaje_confirmacion(registro, "respuestas@ejemplo.test", renderizar=renderizar)
+    for dato in ("Origen", "Google Ads", "campania-interna", "Clic-123"):
+        assert dato not in mensaje.asunto + mensaje.texto + mensaje.html
+
+
+def _consulta(canal: CanalEntrada, email: str = "ana@ejemplo.test") -> Registro:
+    """Consulta sin pedido, como las de «Escribinos» o las de un anuncio."""
+    r = _registro()
+    cot = replace(r.cotizacion, bolsas=(), email=email, comentarios="Necesito bolsas")
+    return replace(r, cotizacion=cot, canal_entrada=canal, atribucion=Atribucion(gclid="abc"))
+
+
+def test_el_correo_de_un_anuncio_dice_de_donde_llego() -> None:
+    mensaje = mensaje_madypack(_consulta("anuncio"), "ventas@ejemplo.test", renderizar=renderizar)
+    assert mensaje.asunto == "Consulta de anuncio · Ana Pérez"
+    assert mensaje.responder_a == "ana@ejemplo.test"
+    for cuerpo in (mensaje.texto, mensaje.html):
+        assert "Nueva consulta de un anuncio" in cuerpo
+        assert "Google Ads" in cuerpo and "Necesito bolsas" in cuerpo
+        assert "Escribinos" not in cuerpo and "abc" not in cuerpo  # el gclid no se muestra
+    assert "Respondé este mail" in mensaje.html
+
+
+@pytest.mark.parametrize("email", ["", "ana arroba ejemplo"])
+def test_sin_un_email_valido_el_correo_avisa_que_no_se_puede_responder(email: str) -> None:
+    mensaje = mensaje_madypack(
+        _consulta("anuncio", email=email), "v@ejemplo.test", renderizar=renderizar
+    )
+    assert mensaje.responder_a == ""
+    assert "No dejó un e-mail válido" in mensaje.html and "Respondé este mail" not in mensaje.html
+
+
+@pytest.mark.parametrize(
+    ("celular", "aviso"), [("11 5555-0123", "Usá el celular."), ("", "Tampoco dejó un celular.")]
+)
+def test_sin_email_solo_manda_al_celular_si_lo_dejo(celular: str, aviso: str) -> None:
+    consulta = _consulta("anuncio", email="")
+    consulta = replace(consulta, cotizacion=replace(consulta.cotizacion, celular=celular))
+    assert aviso in mensaje_madypack(consulta, "v@ejemplo.test", renderizar=renderizar).html
+
+
+def test_un_canal_desconocido_igual_llega_a_ventas_con_lo_que_trae() -> None:
+    sin_pedido = mensaje_madypack(_consulta("otro"), "v@ejemplo.test", renderizar=renderizar)
+    assert sin_pedido.asunto == "Consulta · Ana Pérez" and "Necesito bolsas" in sin_pedido.texto
+    con_pedido = mensaje_madypack(replace(_registro(), canal_entrada="otro"), "v@ejemplo.test")
+    assert con_pedido.asunto.startswith("Cotización web") and "Kraft marrón" in con_pedido.texto
+
+
+def test_el_correo_de_escribinos_no_cambia() -> None:
+    mensaje = mensaje_madypack(_consulta("correo"), "v@ejemplo.test", renderizar=renderizar)
+    assert mensaje.asunto == "Consulta web (Escribinos) · Ana Pérez"
+    assert (
+        "Nueva consulta (Escribinos)" in mensaje.html and "Enviada desde la web el" in mensaje.html
+    )
+    assert "Origen" not in mensaje.html
+
+
+@pytest.mark.parametrize("canal", ["formulario", "anuncio"])
+def test_el_correo_interno_lleva_el_numero_y_el_del_cliente_no(canal: CanalEntrada) -> None:
+    registro = replace(_consulta(canal) if canal == "anuncio" else _registro(), id=1234)
+    interno = mensaje_madypack(registro, "ventas@ejemplo.test", renderizar=renderizar)
+    assert " N.º 1234 · Ana Pérez" in interno.asunto
+    assert "Número: 1234" in interno.texto and "1234" in interno.html
+    cliente = mensaje_confirmacion(registro, "ventas@ejemplo.test", renderizar=renderizar)
+    assert "1234" not in cliente.asunto + cliente.texto + cliente.html

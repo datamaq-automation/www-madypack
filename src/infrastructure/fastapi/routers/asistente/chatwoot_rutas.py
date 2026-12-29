@@ -9,11 +9,12 @@ import asyncio
 import contextlib
 import json
 import logging
+import threading
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
-from src.adapters.asistente.gateways.chatwoot_http import verificar_token_webhook
+from src.adapters.asistente.gateways.chatwoot_http import evento_legible, verificar_token_webhook
 from src.domain.asistente.ports import CanalChatwootGateway
 
 log = logging.getLogger("asistente.api")
@@ -36,27 +37,36 @@ async def _enviar_nuevos(
 
 
 class NotificadorWs:
-    """Cola en memoria por sesión para empujar mensajes de operador vía WebSocket."""
+    """Cola en memoria por sesión para empujar mensajes de operador vía WebSocket.
+
+    `notificar` se puede llamar desde cualquier hilo: asyncio.Queue no lo admite, así que cada aviso
+    entra a la cola en el bucle de eventos del WebSocket que la espera."""
 
     def __init__(self) -> None:
-        self._colas: dict[str, set[asyncio.Queue[dict[str, str]]]] = {}
+        self._colas: dict[str, dict[asyncio.Queue[dict[str, str]], asyncio.AbstractEventLoop]] = {}
+        self._cerrojo = threading.Lock()
 
     def suscribir(self, sesion_id: str) -> asyncio.Queue[dict[str, str]]:
         cola: asyncio.Queue[dict[str, str]] = asyncio.Queue()
-        self._colas.setdefault(sesion_id, set()).add(cola)
+        bucle = asyncio.get_running_loop()
+        with self._cerrojo:
+            self._colas.setdefault(sesion_id, {})[cola] = bucle
         return cola
 
     def desuscribir(self, sesion_id: str, cola: asyncio.Queue[dict[str, str]]) -> None:
-        colas = self._colas.get(sesion_id)
-        if colas is None:
-            return
-        colas.discard(cola)
-        if not colas:
-            self._colas.pop(sesion_id, None)
+        with self._cerrojo:
+            colas = self._colas.get(sesion_id, {})
+            colas.pop(cola, None)
+            if not colas:
+                self._colas.pop(sesion_id, None)
 
     def notificar(self, sesion_id: str, payload: dict[str, str]) -> None:
-        for cola in self._colas.get(sesion_id, ()):
-            cola.put_nowait(payload)
+        with self._cerrojo:
+            destinos = list(self._colas.get(sesion_id, {}).items())
+        for cola, bucle in destinos:
+            # Bucle ya cerrado: el WebSocket no está; el mensaje queda en la base.
+            with contextlib.suppress(RuntimeError):
+                bucle.call_soon_threadsafe(cola.put_nowait, payload)
 
 
 def registrar_rutas_chatwoot(
@@ -125,6 +135,9 @@ def registrar_webhook_chatwoot(
 
 def _extraer_mensaje_operador(cuerpo: bytes) -> tuple[str, str, str] | None:
     evento = json.loads(cuerpo.decode("utf-8"))
+    if not evento_legible(evento):
+        log.warning("asistente webhook bandeja: evento con formato inesperado, se ignora")
+        return None
     remota_id = str((evento.get("conversation") or {}).get("id", ""))
     contenido = str(evento.get("content") or "").strip()
     remitente = str((evento.get("sender") or {}).get("type", ""))
@@ -146,7 +159,7 @@ def _procesar_webhook_chatwoot(
         return JSONResponse({"ok": True, "registrado": False})
     try:
         datos = _extraer_mensaje_operador(cuerpo)
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except (ValueError, RecursionError):
         return JSONResponse({"ok": False}, status_code=400)
     if datos is None:
         log.info("asistente webhook bandeja sin mensaje de operador conversacion=-")

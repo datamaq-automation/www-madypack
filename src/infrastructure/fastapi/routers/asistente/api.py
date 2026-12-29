@@ -20,6 +20,7 @@ import time
 import unicodedata
 import wave
 from collections.abc import Callable, Mapping
+from functools import partial
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Request
@@ -28,6 +29,7 @@ from pydantic import BaseModel, Field, field_validator
 from src.adapters.asistente.controllers.estados_bot import (
     EstadoCompartidoBotController,
     EstadosBotMemoriaController,
+    TurnosBotMemoriaController,
 )
 from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT
 from src.application.asistente.dtos.audio import ClasificarAudioRequest
@@ -36,9 +38,14 @@ from src.application.asistente.use_cases.conversar import Conversar, Turno
 from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
 from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
 from src.domain.asistente.ports import CanalChatwootGateway, ResponderAgentBotGateway
-from src.domain.asistente.value_objects import ConfigFlexografia, Respuesta, SenalAudio
-from src.infrastructure.fastapi.routers.asistente.agent_bot import (
+from src.domain.asistente.value_objects import (
+    ConfigFlexografia,
     PoliticaWhatsApp,
+    Respuesta,
+    SenalAudio,
+)
+from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_CALCULO, TrabajosEnHilos
+from src.infrastructure.fastapi.routers.asistente.agent_bot import (
     registrar_agent_bot_si_hay,
 )
 from src.infrastructure.fastapi.routers.asistente.chatwoot_rutas import (
@@ -225,7 +232,7 @@ def _registrar_bot_y_metricas(
 ) -> None:
     """Agent Bot y métricas sobre el estado compartido (en memoria si no se pasa)."""
     bot = compartido or EstadoCompartidoBotController(
-        EstadosBotMemoriaController(), CONTADORES_AGENT_BOT
+        EstadosBotMemoriaController(), CONTADORES_AGENT_BOT, TurnosBotMemoriaController()
     )
     registrar_metricas(router, metricas_token, bot.contadores)
     registrar_agent_bot_si_hay(
@@ -331,7 +338,10 @@ def _registrar_ruta_audio(
     modelo_audio: object | None,
     umbral_audio: float,
 ) -> None:
+    hilos = TrabajosEnHilos(MAXIMO_CALCULO)
+
     @router.post("/conversaciones/{id_}/audio")
     async def audio(id_: str, request: Request) -> JSONResponse:
         crudo = await request.body()
-        return _procesar_audio(id_, crudo, conversar, textos, chatwoot, modelo_audio, umbral_audio)
+        argumentos = (id_, crudo, conversar, textos, chatwoot, modelo_audio, umbral_audio)
+        return await hilos.ejecutar(partial(_procesar_audio, *argumentos), id_)

@@ -129,12 +129,34 @@ no es un bloqueo ni un problema de seguridad en modo Report-Only.
 Cadena: sin cambios por ahora. Al pasar a modo bloqueo, la línea `script-src` lleva el hash del importmap del release
 que se instale (opción A), más los dos hashes ya listados.
 
-## Hash del importmap por release (implementado, 29/11/2026)
+## La política viaja con cada versión (#50, 29/12/2026)
 
-`deploy/instalar.sh` calcula, después de todos los reemplazos de HTML, el hash `sha256-…` del importmap de cada página
-que lo tenga (`src.infrastructure.cli.csp_importmap`) y lo deja en `csp-importmap.txt` dentro del release.
-La consola del despliegue lo imprime. **DevOps** lo agrega a `script-src` de la cabecera CSP: el cambio de la
-cabecera en el vhost es de servidor y lo aplica el dueño con OK, no el instalador.
+`scripts/preparar-release.sh` calcula, después de todos los reemplazos de HTML, el hash de cada script en línea
+(`src.infrastructure.cli.csp_importmap`, en `csp-importmap.txt`) y arma `csp-politica.txt`: la política de
+`deploy/csp-report-only.tmpl` con esos hashes. Los dos archivos quedan en la raíz de la versión, fuera de `public/`.
 
-Riesgo para el release: el instalador cambia la cabecera solo si DevOps la actualiza con el hash nuevo; hasta
-entonces, el importmap sigue como violación de Report-Only. Se verifica con la medición en vivo de la sección anterior.
+El vhost (`deploy/vhost-produccion.conf.ejemplo`) la lee en cada pedido por el enlace `current/`:
+
+- La cabecera cambia en el mismo momento que la página. Vale también para la vuelta atrás automática y para `--revertir`, y
+  no hay que recargar Apache.
+- Si el archivo falta (versiones anteriores a este cambio), está vacío o no es un único renglón limpio, sale una política de
+  respaldo, siempre de solo informe: no bloquea los scripts de una versión vieja.
+- Excepción: si el archivo existe pero Apache no lo puede leer, la cabecera sale vacía y queda el error AH02557 en el registro.
+  El instalador lo deja en 644, y `--csp-obligatoria` detecta la cabecera vacía.
+- `preparar-release.sh` valida el archivo y corta antes de activar. No se edita a mano en el servidor.
+
+Lo prueba `tests/deploy/test_csp_politica.py`, con un Apache real si está instalado. En el servidor todavía no se aplicó:
+es un cambio de vhost y lo decide el dueño.
+
+**Antes de pasar a obligatoria:**
+
+1. La versión activa, y la anterior a la que se volvería, traen `csp-politica.txt`.
+2. El vhost lee ese archivo en solo informe, y `scripts/verificar-sitio.sh` da `ok` en «CSP y scripts en línea» después de una
+   versión nueva.
+3. En el servidor, la cabecera es igual a `current/csp-politica.txt` (desde afuera solo se comparan los hashes con la portada), y
+   el archivo es legible para Apache y no lo puede escribir el usuario del servicio.
+4. Los informes del navegador salen limpios con la medición activa.
+5. `MADY_CSP_CONF` no está definida en `instalar.env`.
+6. Recién ahí, en la línea del archivo (no en la de respaldo) se cambia el nombre de la cabecera a
+   `Content-Security-Policy`, y la verificación posterior del workflow suma `--csp-obligatoria`. Vuelta atrás: el nombre
+   anterior y recargar.

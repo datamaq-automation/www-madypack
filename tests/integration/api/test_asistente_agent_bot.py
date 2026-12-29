@@ -10,7 +10,9 @@ import json
 import time
 from datetime import UTC, datetime
 from decimal import Decimal
+from unittest.mock import Mock
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemoriaGateway
@@ -18,6 +20,7 @@ from src.adapters.asistente.gateways.faq_yaml import cargar_textos
 from src.application.asistente.use_cases.conversar import Conversar
 from src.domain.asistente.entities import Conversacion
 from src.domain.asistente.value_objects import Slots
+from src.infrastructure.fastapi.routers.asistente import agent_bot
 from src.infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
 from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 
@@ -143,6 +146,44 @@ def test_firma_mala_vencida_o_ausente_responde_401() -> None:
     assert responder.enviados == []
 
 
+@pytest.mark.parametrize(
+    "evento",
+    [
+        _evento("cw-1", conversation="cw-1"),
+        _evento("cw-1", conversation=["cw-1"]),
+        _evento("cw-1", sender="ana"),
+        _evento("cw-1", message_type="outgoing", sender=["user"]),
+        [1, 2],
+        "texto",
+        None,
+    ],
+)
+def test_un_evento_firmado_con_formato_inesperado_se_ignora(evento: object) -> None:
+    responder = _Responder()
+    cliente, _ = _cliente(responder)
+    cuerpo = json.dumps(evento).encode()
+    ts = str(int(time.time()))
+    cabeceras = {"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": _firmar(cuerpo, ts)}
+    resp = cliente.post("/api/asistente/agent-bot", content=cuerpo, headers=cabeceras)
+    assert (resp.status_code, resp.json()) == (200, {"ok": True, "respondio": False})
+    assert responder.enviados == []
+
+
+@pytest.mark.parametrize("error", [ValueError, RecursionError])
+def test_un_evento_firmado_que_no_se_puede_leer_se_rechaza(
+    monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    responder = _Responder()
+    cliente, _ = _cliente(responder)
+    ts = str(int(time.time()))
+    cabeceras = {"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": _firmar(b"{}", ts)}
+    monkeypatch.setattr(f"{agent_bot.__name__}.json.loads", Mock(side_effect=error))
+    resp = cliente.post("/api/asistente/agent-bot", content=b"{}", headers=cabeceras)
+    monkeypatch.undo()
+    assert (resp.status_code, resp.json()) == (400, {"ok": False})
+    assert responder.enviados == []
+
+
 def test_sin_secreto_el_endpoint_no_se_monta() -> None:
     app = FastAPI()
     app.include_router(
@@ -171,7 +212,7 @@ def test_outgoing_y_mensajes_del_bot_se_ignoran() -> None:
     for evento in casos:
         assert not procesar_evento(
             evento, _conversar(), buzon, responder, cargar_textos(), _Notificador()
-        )
+        ).respondio
     assert responder.enviados == []
 
 
@@ -190,5 +231,5 @@ def test_conversacion_derivada_no_recibe_respuesta_del_bot() -> None:
         responder,
         cargar_textos(),
         _Notificador(),
-    )
+    ).respondio
     assert responder.enviados == []

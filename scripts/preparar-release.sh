@@ -5,7 +5,7 @@
 #   - resuelve bloques mp-cta, __VERSION__ y consola de despliegue en HTML;
 #   - genera indexación (robots.txt, sitemap.xml, noindex) vía CLI;
 #   - inyecta parámetros públicos en medicion-config.js y formulario-config.js;
-#   - versiona por contenido y calcula csp-importmap.txt.
+#   - versiona por contenido, calcula csp-importmap.txt y arma csp-politica.txt (CSP de esta versión).
 set -euo pipefail
 
 die() { echo "preparar-release: $*" >&2; exit 1; }
@@ -127,3 +127,23 @@ csp_salida="$tmp/csp-importmap.txt"
 rm -f -- "$csp_salida"
 PYTHONPATH="$tmp" "$MADY_PYTHON" -m src.infrastructure.cli.csp_importmap "$tmp/public" "$csp_salida" \
   || die "no se pudo calcular el hash CSP del importmap"
+
+# csp-politica.txt: la política CSP de esta versión, con los hashes de sus scripts en línea. Apache la lee por el enlace
+# current/ en cada pedido (deploy/vhost-produccion.conf.ejemplo): cambia junto con la página, también con --revertir.
+# Va en un solo renglón, sin salto de línea final: no sirve como cabecera de otra forma. Ante cualquier duda sobre el
+# contenido se corta acá, antes de activar la versión.
+csp_plantilla="$tmp/deploy/csp-report-only.tmpl"
+csp_politica="$tmp/csp-politica.txt"
+rm -f -- "$csp_politica"
+[ -f "$csp_plantilla" ] || die "falta deploy/csp-report-only.tmpl en el paquete"
+hashes_csp=""
+if [ -f "$csp_salida" ]; then
+  hashes_csp="$(cut -f2 "$csp_salida" | sort -u | sed "s/.*/'&'/" | paste -sd' ' -)"
+fi
+politica="$(sed -n 's/^Header always set Content-Security-Policy-Report-Only "\(.*\)"$/\1/p' "$csp_plantilla")"
+politica="${politica/__HASHES_IMPORTMAP__/"$hashes_csp"}"
+[[ "$politica" == *"script-src 'self' "* && "$politica" != *__* ]] \
+  || die "la plantilla de la CSP no tiene la forma esperada"
+LC_ALL=C
+[[ "$politica" =~ ^[\ -~]+$ && "$politica" != *[\"\\]* ]] || die "la política CSP tiene caracteres no permitidos"
+printf '%s' "$politica" > "$csp_politica" || die "no se pudo escribir $csp_politica"

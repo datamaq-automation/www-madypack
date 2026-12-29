@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from enum import Enum
 from typing import Final
 
 from src.domain.compartido.value_objects import Catalogo
@@ -379,3 +380,17 @@ class MensajeOperador:
     id: str
     conversacion_id: str
     contenido: str
+
+
+@dataclass(frozen=True)
+class PoliticaWhatsApp:
+    """Qué motivos dan el enlace de WhatsApp de ventas, y cómo se arma el enlace (ref → URL)."""
+
+    motivos: frozenset[str]
+    enlace: Callable[[str, str], str]
+
+
+class TomaDeTurno(Enum):
+    TOMADO = "tomado"
+    OCUPADO = "ocupado"
+    ATENDIDO = "atendido"

@@ -92,7 +92,8 @@ anuncios (`?gclid=`, `?utm_*`) quede antes del ancla, que `www` redirija al domi
 conexión que tarda en abrirse se reintenta; si una falla aparece una sola vez y desaparece al repetir, es la red, no el sitio.
 
 También compara los scripts en línea de la portada con la CSP (#50). Si falta un hash y la cabecera es de solo informe, sale
-como `info` y no cambia el resultado; si es obligatoria, es una falla.
+como `info` y no cambia el resultado; si es obligatoria, es una falla. Con `--linea-base`, que usan los despliegues antes de
+enviar, esa falla también sale como `info`: así no frena la versión que la corrige.
 
 **Rollback.** El WordPress ya se retiró (su respaldo está en `/root/backup-madypack-wp-20261105/`, en el mismo disco del
 servidor), así que restaurar el vhost del corte (`madypack.com.ar.conf.bak-corte-20261105_1158`) ya **no** devuelve el sitio
@@ -154,7 +155,7 @@ se verificó en este repo qué hace el panel de hosting al regenerar el vhost: e
 ## Respaldo y restauración de la base (producción)
 **Estado: PROPUESTA, sin aplicar en el servidor.** El 05/11/2026 DevOps confirmó que no hay ningún respaldo programado de
 `/var/lib/madypack/madypack.db` (24 KB; disco al 81 %, 7,5 GB libres). Esta sección es lo que hay que instalar, con el OK del
-dueño, y el procedimiento para volver atrás si la base se daña. La copia fuera del servidor ya está decidida (ver "Copia fuera del servidor"); también falta aplicarla.
+dueño, y el procedimiento para volver atrás si la base se daña. La copia fuera del servidor está activa en Cloudflare R2 desde el 11/12/2026 (ver "Copia fuera del servidor").
 
 **Respaldo manual antes de un despliegue a producción.** Se hace con la unidad, no llamando a `respaldar_base` a mano: sin `SECRETO_IP` falla, y el comando por defecto apunta a otra base.
 ```bash
@@ -178,7 +179,8 @@ Si la unidad no está instalada, no se corre a mano: se instala primero con el O
 - **Modo `--solo-cifrado` (decisión del dueño D9, 06/12/2026; opt-in, la unidad actual no lo usa).** Con `--cifrar-para ARCHIVO --solo-cifrado` el respaldo local queda **solo cifrado**: se respalda y se verifica (`integrity_check`) en una carpeta temporal privada, se cifra a `madypack-….db.age` (más su `.sha256`) en `--destino` (y también en `--destino-cifrado`, si se pasa) y lo que estaba en claro se borra: en `--destino` no queda ningún `.db`. `--conservar N` poda las `.age`. El programa imprime el SHA-256 del respaldo **en claro** para comprobar una restauración (`age -d -i CLAVE_PRIVADA madypack-….db.age | sha256sum` tiene que dar el mismo). Si el cifrado falla sale con 1 y no deja ningún respaldo en claro. Los `.db` en claro que ya hubiera en `--destino` no se tocan: retirarlos es un paso aparte del plan de DevOps, con OK del dueño. Para activarlo, cambiar el `ExecStart` de la unidad a `--destino /var/lib/madypack/respaldos --conservar 14 --cifrar-para /etc/madypack/respaldo-age.pub --solo-cifrado` (más `--destino-cifrado /var/lib/madypack-cifrados` si se sigue sacando la copia). `estado_respaldo` (el parte de estado) y `parte-diario` no dependen del `.db` en claro: el primero escribe solo la hora en `ultimo-respaldo.json` y el segundo solo lee ese archivo. **Restaurar** parte del `.age`: `verificar_respaldo RESPALDO.db.age --identidad CLAVE_PRIVADA` (descifra y restaura en una carpeta temporal; ver `docs/guias/verificacion-restauracion.md`).
 - **Los respaldos tienen datos personales.** Quedan 600, en una carpeta 700 del usuario `madypack`; 14 días es más corto que
   cualquier plazo de retención que se elija en el Issue #11. Si cambia ese plazo, el de los respaldos nunca debe superarlo.
-  Si alguien pide la baja de sus datos, desaparecen de los respaldos a más tardar a los 14 días.
+  Si alguien pide la baja de sus datos, desaparecen de las copias de este servidor a más tardar a los 14 días y de las de
+  Cloudflare R2 a los 35, aproximadamente (ver "Copia fuera del servidor").
 
 **Instalar (DevOps, con OK del dueño).** Las unidades salen del release actual, que ya trae `deploy/`. Antes de la corrida de prueba, una sola vez, los requisitos de la copia cifrada (el dueño entrega la clave **pública** `age1…`; la privada no se pide ni se guarda en el servidor):
 ```bash
@@ -201,14 +203,13 @@ systemctl list-timers madypack-respaldo.timer        # muestra la próxima corri
 Si la corrida de prueba falla, no se activa el timer. Para sacarlo: `systemctl disable --now madypack-respaldo.timer` (los
 respaldos ya hechos quedan). Un respaldo que falla no avisa a nadie todavía: se ve con
 `systemctl status madypack-respaldo.service` o `journalctl -u madypack-respaldo.service`. 
-**Copia fuera del servidor (decisión del dueño, 05/11/2026; falta aplicar).** El servidor de Datamaq (`vps-datamaq`, mismo proveedor que este) **descarga** cada día las copias cifradas; producción no sube nada a ningún lado.
-- **Se cifra acá, no allá.** La llave de descarga solo ve archivos `.age`: si alguien compromete `vps-datamaq`, no se lleva datos legibles. Con descarga en claro sí se los llevaría.
-- **La clave privada de age** está solo en la PC del dueño (y en su gestor de contraseñas). Si se pierde, las copias cifradas son ilegibles; los respaldos sin cifrar de este servidor siguen sirviendo.
-- **Acceso de descarga (DevOps propone el mecanismo exacto y el dueño lo aprueba: toca accesos).** Usuario dedicado `respaldo-lector`, sin acceso a `/var/lib/madypack/`, con una llave SSH restringida que solo puede leer `/var/lib/madypack-cifrados`. Ejemplo de línea de `authorized_keys` (la ruta de `rrsync` cambia según la versión de rsync):
-  `restrict,from="<IP de vps-datamaq>",command="rrsync -ro /var/lib/madypack-cifrados" ssh-ed25519 AAAA… bkp-madypack@vps-datamaq`.
-  La llave privada nace en `vps-datamaq` y no sale de ahí.
-- **En `vps-datamaq`:** un timer diario (04:30, después del respaldo de las 03:30) que trae los `.age`, con permisos 600, y deja 14. La retención de 12 meses (Issue #11) no se alarga: nada se guarda más de 14 días.
-- **Qué cubre y qué no.** Cubre falla de disco o compromiso de uno de los dos servidores, y borrados por error. No cubre un problema de la cuenta o del proveedor, porque ambos servidores son del mismo proveedor.
+
+**Copia fuera del servidor (Cloudflare R2; decisión del dueño, 05/12/2026, activa desde el 11/12/2026).** Cada día se suben a R2 las copias ya cifradas. Reemplaza el plan del 05/11/2026, en el que otro servidor las descargaba. Detalle en [Tareas programadas](tareas-programadas.md), «Copia en Cloudflare R2».
+- **Se cifra antes de salir del servidor.** Cloudflare guarda archivos `.age` y no tiene la clave para leerlos.
+- **La clave privada de age** no está en el servidor ni en Cloudflare: la tiene el dueño. Si se pierde, las copias cifradas son ilegibles; los respaldos sin cifrar de este servidor siguen sirviendo.
+- **Plazos (dueño, 29/12/2026):** cada copia queda bloqueada 30 días (nadie la puede borrar ni cambiar) y se borra sola a los 35, aproximadamente. Es menos que los 12 meses de retención de las cotizaciones (Issue #11).
+- **Qué cubre.** Falla de disco, compromiso del servidor, borrados por error y problemas con el proveedor del servidor, porque R2 es de otro proveedor.
+- El grupo `respaldo-lector` de los comandos de arriba viene del plan anterior.
 
 El aviso por Telegram vive ahora en el repo mady-hub.
 
@@ -226,14 +227,15 @@ B=/var/lib/madypack/madypack.db; T=$(date +%Y%m%d-%H%M%S)
 for s in "" -wal -shm; do [ -e "$B$s" ] && mv "$B$s" "$B.roto-$T$s"; done
 # 3. Poner el respaldo como base, del usuario madypack y 600.
 install -o madypack -g madypack -m 600 "$R" "$B"
-# 4. Arrancar y comprobar: /api/health 200, y la misma cantidad de cotizaciones que en el paso 1.
+#    Antes de arrancar, volver a eliminar lo ya suprimido: docs/guias/supresion-a-pedido.md, «Si se restaura una copia».
+# 4. Arrancar y comprobar: /api/health 200, y la misma cantidad de cotizaciones que en el paso 1 (menos las vueltas a eliminar).
 systemctl start madypack.service
 curl -s http://127.0.0.1:8001/api/health
 ```
 Después hay que revisar si quedaron mails pendientes: el comando `src.infrastructure.cli.reenviar_pendientes` sin `--confirmar`
 solo simula y cuenta; necesita el mismo entorno que el servicio (`/etc/madypack/produccion.env`, root:root 0600). Con ese archivo en 0600 se corre con `systemd-run --quiet --pipe --wait --collect -p User=madypack -p Group=madypack -p EnvironmentFile=/etc/madypack/produccion.env /opt/apache/madypack/venv/bin/python -m …` (igual que la prueba en seco del export; confirmado por DevOps). No cargar el archivo con `. archivo` en un shell: lo ejecuta como código. La base apartada (`madypack.db.roto-…`) tiene datos personales: se borra cuando el dueño lo decida, no antes.
 
-**Si se perdieron la base y los respaldos de este servidor y solo queda la copia cifrada** (la de `vps-datamaq`): en la PC del dueño se descifra con la clave privada, se verifica con el mismo comando del paso 1 y se copia al servidor como `$R`; después se sigue desde el paso 2. Descifrado probado en local (cifra, descifra y la base queda íntegra); no se probó en el servidor.
+**Si se perdieron la base y los respaldos de este servidor y solo queda la copia cifrada** (la de Cloudflare R2): se descarga, en la PC del dueño se descifra con la clave privada, se verifica con el mismo comando del paso 1 y se copia al servidor como `$R`; después se sigue desde el paso 2. Descifrado probado en local (cifra, descifra y la base queda íntegra); no se probó en el servidor.
 ```bash
 age -d -i ~/.config/madypack/respaldo-age.txt -o madypack-AAAAMMDD-HHMMSS.db madypack-AAAAMMDD-HHMMSS.db.age
 ```

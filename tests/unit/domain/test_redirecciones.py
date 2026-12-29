@@ -87,6 +87,11 @@ def test_paginas_que_el_front_ya_no_tiene_redirigen_a_la_portada() -> None:
     assert destinos["/site/quienes-somos/"] == "/"
 
 
+def test_la_pagina_vieja_de_confeccion_lleva_al_catalogo() -> None:
+    destinos = {r.origen: r.destino for r in REDIRECCIONES_301}
+    assert destinos["/productos/servicio-de-confeccion-de-bolsas-de-papel/"] == "/#catalogo"
+
+
 @pytest.mark.parametrize("redireccion", REDIRECCIONES_301, ids=lambda r: r.origen)
 def test_301_apunta_a_un_destino_que_existe(redireccion: Redireccion) -> None:
     assert redireccion.codigo == 301

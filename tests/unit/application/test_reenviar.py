@@ -12,7 +12,7 @@ from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Politica,
     RegistrarCotizacionUseCase,
 )
-from src.domain.cotizaciones.entities import Mensaje, Registro
+from src.domain.cotizaciones.entities import CanalEntrada, Mensaje, Registro
 
 from tests.unit.application.fakes import (
     CorreoEnMemoria,
@@ -239,3 +239,15 @@ def test_una_fila_que_no_se_puede_leer_no_frena_a_las_demas(
     monkeypatch.setattr(repo, "obtener", obtener)
     resumen = _reenviador(repo, correo, reloj).execute(confirmar=True)
     assert (resumen.enviados, resumen.fallidos) == (2, 1)
+
+
+@pytest.mark.parametrize("canal", ["anuncio", "otro"])
+def test_reenvia_a_ventas_pero_no_le_escribe_al_cliente(canal: CanalEntrada) -> None:
+    """Un anuncio o un canal que esta versión no conoce: no hay un correo al cliente para ellos."""
+    repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
+    _pendiente(repo, reloj, "a@ejemplo.test")
+    clave, registro = next(iter(repo.registros.items()))
+    repo.registros[clave] = replace(registro, canal_entrada=canal)
+    resumen = _reenviador(repo, correo, reloj).execute(confirmar=True)
+    assert (resumen.enviados, resumen.fallidos, resumen.omitidos) == (1, 0, 1)
+    assert [m.destinatario for m in correo.enviados] == ["destino@ejemplo.test"]

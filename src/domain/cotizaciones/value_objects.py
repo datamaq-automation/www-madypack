@@ -144,11 +144,18 @@ LARGO_TIPO_BOLSA = 120
 LARGO_CANTIDAD_APROX = 40
 
 
-VERSION_ESQUEMA: Final = 9
+VERSION_ESQUEMA: Final = 10
 
-# Canal de entrada (v8, SPEC 20). Mismos valores que `application.modelos.CANALES_ENTRADA`; se
+# Canal de entrada (v8, SPEC 20; `anuncio` y `otro` desde v10). Mismos valores que los de
+# `application/cotizaciones/dtos/cotizacion.py`; se
 # repiten acá porque `domain/` no importa de `application/`. Siempre aparecen, aunque valgan 0.
-CANALES_ENTRADA: Final[tuple[str, ...]] = ("formulario", "correo", "asistente")
+CANALES_ENTRADA: Final[tuple[str, ...]] = (
+    "formulario",
+    "correo",
+    "asistente",
+    "anuncio",
+    "otro",
+)
 
 # Seguimiento comercial (v7, ISO 9001). Mismos estados que `application.modelos`; se repiten acá
 # porque `domain/` no importa de `application/`. Siempre aparecen en el archivo, aunque valgan 0.
@@ -298,7 +305,7 @@ REDIRECCIONES_301: Final[tuple[Redireccion, ...]] = (
     Redireccion("/cotizacion/", "/#cotizar"),
     Redireccion("/politica-de-privacidad/", "/politica-de-privacidad.html"),
     Redireccion("/productos/", "/#catalogo"),
-    Redireccion("/productos/servicio-de-confeccion-de-bolsas-de-papel/", "/#cotizar"),
+    Redireccion("/productos/servicio-de-confeccion-de-bolsas-de-papel/", "/#catalogo"),
     *(Redireccion(origen, "/#catalogo") for origen in _PRODUCTOS_CATALOGO),
 )
 

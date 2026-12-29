@@ -6,7 +6,13 @@ import { esClaveTurnstileValida } from './validacion.js';
 /* Cuánto esperar al widget antes de darlo por caído (script bloqueado o red lenta). */
 const TIEMPO_MAXIMO_MS = 8000;
 
+/* A qué distancia del formulario se pide el script: una pantalla antes de que se vea. */
+const MARGEN = '100% 0px';
+
 /*
+ * El script pesa 1,5 MB: se pide una sola vez, cuando la persona se acerca al formulario, entra con el
+ * teclado, envía o abre el chat (que usa `mpPedirTurnstile`). Sin IntersectionObserver, al abrir la página.
+ *
  * Estados: 'cargando' (el script todavía no respondió), 'pendiente' (el widget está, sin resolver),
  * 'resuelto' (hay token) y 'fallo' (script bloqueado, error del widget o sin respuesta a tiempo).
  * Con 'fallo' el envío sigue sin token: decide el servidor (ver _verificar_humano).
@@ -14,6 +20,7 @@ const TIEMPO_MAXIMO_MS = 8000;
 export function iniciarVerificacion({
   doc = document,
   win = window,
+  form = null,
   alCompletar,
   tiempoMaximoMs = TIEMPO_MAXIMO_MS,
 }) {
@@ -24,6 +31,7 @@ export function iniciarVerificacion({
   if (!caja) return null;
   let widget = null;
   let fallo = false;
+  let pedido = false;
   caja.hidden = false;
 
   win.mpTurnstileListo = () => {
@@ -46,23 +54,44 @@ export function iniciarVerificacion({
     }
   };
 
-  const script = doc.createElement('script');
-  script.src =
-    'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=mpTurnstileListo&render=explicit';
-  script.async = true;
-  script.onerror = () => {
-    fallo = true;
+  const pedir = () => {
+    if (pedido) return;
+    pedido = true;
+    const script = doc.createElement('script');
+    script.src =
+      'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=mpTurnstileListo&render=explicit';
+    script.async = true;
+    script.onerror = () => {
+      fallo = true;
+    };
+    doc.head.appendChild(script);
+    win.setTimeout(() => {
+      if (widget === null) fallo = true;
+    }, tiempoMaximoMs);
   };
-  doc.head.appendChild(script);
-  win.setTimeout(() => {
-    if (widget === null) fallo = true;
-  }, tiempoMaximoMs);
+  win.mpPedirTurnstile = pedir;
+
+  if (form && win.IntersectionObserver) {
+    const observador = new win.IntersectionObserver(
+      (entradas) => {
+        if (!entradas.some((e) => e.isIntersecting)) return;
+        observador.disconnect();
+        pedir();
+      },
+      { rootMargin: MARGEN },
+    );
+    observador.observe(form);
+    form.addEventListener('focusin', pedir, { once: true });
+  } else {
+    pedir();
+  }
 
   const lista = () => widget !== null && Boolean(win.turnstile && win.turnstile.getResponse(widget));
 
   return {
     lista,
     estado: () => {
+      pedir();
       if (fallo) return 'fallo';
       if (widget === null) return 'cargando';
       return lista() ? 'resuelto' : 'pendiente';

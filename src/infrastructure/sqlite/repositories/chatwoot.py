@@ -4,15 +4,18 @@
 
 Tablas nuevas y aditivas: `asistente_chatwoot_vinculos` (sesión ↔ conversación ↔ contacto),
 `asistente_chatwoot_entrantes` (mensajes de operador pendientes para el widget, con dedupe por
-`mensaje_id`), `asistente_bot_estados` (estado del Agent Bot por conversación) y
-`asistente_contadores` (cuentas del Agent Bot, sumadas entre procesos). Revertir es DROP TABLE de
-las cuatro.
+`mensaje_id`), `asistente_bot_estados` (estado del Agent Bot por conversación),
+`asistente_bot_mensajes` (ids de los mensajes que atiende o atendió el bot, sin contenido; la usa
+`turnos_bot.py`), `asistente_bot_turnos` (quién está atendiendo cada conversación; también de
+`turnos_bot.py`) y `asistente_contadores` (cuentas del Agent Bot, sumadas entre procesos). Revertir
+es DROP TABLE de las seis.
 
 Dos workers escriben la misma base: la base va en WAL (lectores y escritor no se bloquean) y cada
 conexión espera hasta `_ESPERA_SEG` antes de fallar por bloqueo.
 
-Retención (SPEC 14): cada fila tiene `actualizado_en`. El estado del bot vence a los 7 días; los ids
-y los mensajes pendientes, al plazo de datos (12 meses). Una fila sin fecha se borra.
+Retención (SPEC 14): cada fila tiene `actualizado_en`. El estado del bot y los ids de los
+mensajes que atendió vencen a los 7 días; los vínculos y los mensajes pendientes, al plazo de datos
+(12 meses). Una fila sin fecha se borra.
 """
 
 from __future__ import annotations
@@ -32,8 +35,12 @@ from src.infrastructure.sqlite.models.utiles import _modo_privado
 _ESPERA_SEG: Final = 10
 DIAS_ESTADO_BOT: Final = 7
 TABLA_ESTADO: Final = "asistente_bot_estados"
+TABLA_MENSAJES_BOT: Final = "asistente_bot_mensajes"
+TABLA_TURNOS_BOT: Final = "asistente_bot_turnos"
 TABLA_VINCULOS: Final = "asistente_chatwoot_vinculos"
 TABLAS_DATOS: Final = (TABLA_VINCULOS, "asistente_chatwoot_entrantes")
+# Las que van por conversación y vencen a los `DIAS_ESTADO_BOT`.
+TABLAS_BOT: Final = (TABLA_ESTADO, TABLA_MENSAJES_BOT, TABLA_TURNOS_BOT)
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS asistente_chatwoot_vinculos (
@@ -55,6 +62,19 @@ CREATE TABLE IF NOT EXISTS asistente_bot_estados (
     remota_id      TEXT PRIMARY KEY,
     datos          TEXT NOT NULL,
     actualizado_en TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS asistente_bot_mensajes (
+    mensaje_id     TEXT PRIMARY KEY,
+    remota_id      TEXT NOT NULL,
+    dueno          TEXT NOT NULL,
+    terminado      INTEGER NOT NULL DEFAULT 0,
+    actualizado_en TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS asistente_bot_mensajes_remota ON asistente_bot_mensajes (remota_id);
+CREATE TABLE IF NOT EXISTS asistente_bot_turnos (
+    remota_id      TEXT PRIMARY KEY,
+    dueno          TEXT NOT NULL,
+    actualizado_en TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS asistente_contadores (
     clave TEXT PRIMARY KEY,
@@ -187,10 +207,24 @@ class AlmacenEstadosBotSQLite:
         with closing(_conectar(self._ruta)) as con, con:
             con.execute(
                 "INSERT INTO asistente_bot_estados (remota_id, datos, actualizado_en) "
-                "VALUES (?, ?, ?) ON CONFLICT(remota_id) DO UPDATE SET "
-                "datos = excluded.datos, actualizado_en = excluded.actualizado_en",
+                "VALUES (?, ?, ?) ON CONFLICT(remota_id) DO UPDATE SET datos = "
+                "CASE WHEN json_extract(asistente_bot_estados.datos, '$.silenciada') "
+                "THEN json_set(excluded.datos, '$.silenciada', json('true')) "
+                "ELSE excluded.datos END, actualizado_en = excluded.actualizado_en",
                 (remota_id, json.dumps(datos, ensure_ascii=False, sort_keys=True), _ahora()),
             )
+
+    def silenciar(self, remota_id: str, inicial: dict[str, Any]) -> bool:
+        with closing(_conectar(self._ruta)) as con, con:
+            cursor = con.execute(
+                "INSERT INTO asistente_bot_estados (remota_id, datos, actualizado_en) "
+                "VALUES (?, ?, ?) ON CONFLICT(remota_id) DO UPDATE SET "
+                "datos = json_set(asistente_bot_estados.datos, '$.silenciada', json('true')), "
+                "actualizado_en = excluded.actualizado_en "
+                "WHERE NOT coalesce(json_extract(asistente_bot_estados.datos, '$.silenciada'), 0)",
+                (remota_id, json.dumps(inicial, ensure_ascii=False, sort_keys=True), _ahora()),
+            )
+            return cursor.rowcount == 1
 
 
 class ContadoresSQLite:
@@ -218,7 +252,8 @@ def suprimir_conversaciones(
     con: sqlite3.Connection, claves: Iterable[str], *, simular: bool
 ) -> tuple[int, list[str]]:
     """Borra (o cuenta, si `simular`) lo guardado de esas conversaciones: asistente, vínculo,
-    mensajes de operador y estado del bot. Cada clave es un id de sesión o de Chatwoot.
+    mensajes de operador, estado del bot e ids que atendió. Cada clave es un id de sesión o
+    de Chatwoot.
 
     Devuelve cuántas filas y los ids de Chatwoot hallados: allá hay que borrar aparte. No abre ni
     confirma la transacción: la maneja quien llama. Una tabla que no existe no cuenta.
@@ -231,7 +266,7 @@ def suprimir_conversaciones(
     objetivos = (
         ("asistente_conversaciones", "id", sesiones),
         *((tabla, "sesion_id", sesiones) for tabla in TABLAS_DATOS),
-        (TABLA_ESTADO, "remota_id", buscadas | halladas),
+        *((t, "remota_id", buscadas | halladas) for t in TABLAS_BOT),
     )
     total = sum(
         _suprimir_filas(con, tabla, columna, ids, simular)
@@ -269,7 +304,10 @@ def purgar_estado_chatwoot(
     if not ruta.exists():
         return 0
     corte_estado = (ahora - timedelta(days=DIAS_ESTADO_BOT)).isoformat()
-    vencidas = [(TABLA_ESTADO, corte_estado), *((t, corte_datos.isoformat()) for t in TABLAS_DATOS)]
+    vencidas = [
+        *((t, corte_estado) for t in TABLAS_BOT),
+        *((t, corte_datos.isoformat()) for t in TABLAS_DATOS),
+    ]
     con = sqlite3.connect(ruta, timeout=_ESPERA_SEG)
     try:
         existentes = {fila[0] for fila in con.execute("SELECT name FROM sqlite_master")}
