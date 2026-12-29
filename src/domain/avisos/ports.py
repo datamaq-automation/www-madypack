@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from typing import Any, Protocol
 
-from src.domain.avisos.value_objects import Marca
+from src.domain.avisos.value_objects import EstadoTarea, Marca
 
 
 class EstadosGateway(Protocol):
@@ -18,6 +18,12 @@ class EstadosGateway(Protocol):
 
     def ultima_copia(self, patron: str) -> datetime | None:
         """Fecha de la copia cifrada más nueva, o None si no hay o no se puede leer."""
+        ...
+
+
+class TareasGateway(Protocol):
+    def tarea(self, nombre: str) -> EstadoTarea | None:
+        """Cómo está la tarea programada, o None si no se pudo saber."""
         ...
 
 
