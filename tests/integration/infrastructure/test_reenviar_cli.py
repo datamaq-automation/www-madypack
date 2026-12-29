@@ -28,6 +28,7 @@ def _ajustes(tmp_path: Path, habilitado: bool) -> Ajustes:
         "entorno": "dev",
         "ruta_base_datos": tmp_path / "t.db",
         "mail_habilitado": habilitado,
+        "mail_confirmacion": True,
     }
     if habilitado:
         cambios |= {

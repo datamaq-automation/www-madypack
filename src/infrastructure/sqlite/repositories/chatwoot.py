@@ -6,8 +6,9 @@ Tablas nuevas y aditivas: `asistente_chatwoot_vinculos` (sesión ↔ conversaci�
 `asistente_chatwoot_entrantes` (mensajes de operador pendientes para el widget, con dedupe por
 `mensaje_id`), `asistente_bot_estados` (estado del Agent Bot por conversación),
 `asistente_bot_mensajes` (ids de los mensajes que atiende o atendió el bot, sin contenido; la usa
+`turnos_bot.py`), `asistente_bot_turnos` (quién está atendiendo cada conversación; también de
 `turnos_bot.py`) y `asistente_contadores` (cuentas del Agent Bot, sumadas entre procesos). Revertir
-es DROP TABLE de las cinco.
+es DROP TABLE de las seis.
 
 Dos workers escriben la misma base: la base va en WAL (lectores y escritor no se bloquean) y cada
 conexión espera hasta `_ESPERA_SEG` antes de fallar por bloqueo.
@@ -35,8 +36,11 @@ _ESPERA_SEG: Final = 10
 DIAS_ESTADO_BOT: Final = 7
 TABLA_ESTADO: Final = "asistente_bot_estados"
 TABLA_MENSAJES_BOT: Final = "asistente_bot_mensajes"
+TABLA_TURNOS_BOT: Final = "asistente_bot_turnos"
 TABLA_VINCULOS: Final = "asistente_chatwoot_vinculos"
 TABLAS_DATOS: Final = (TABLA_VINCULOS, "asistente_chatwoot_entrantes")
+# Las que van por conversación y vencen a los `DIAS_ESTADO_BOT`.
+TABLAS_BOT: Final = (TABLA_ESTADO, TABLA_MENSAJES_BOT, TABLA_TURNOS_BOT)
 
 _ESQUEMA: Final = """
 CREATE TABLE IF NOT EXISTS asistente_chatwoot_vinculos (
@@ -67,6 +71,11 @@ CREATE TABLE IF NOT EXISTS asistente_bot_mensajes (
     actualizado_en TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS asistente_bot_mensajes_remota ON asistente_bot_mensajes (remota_id);
+CREATE TABLE IF NOT EXISTS asistente_bot_turnos (
+    remota_id      TEXT PRIMARY KEY,
+    dueno          TEXT NOT NULL,
+    actualizado_en TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS asistente_contadores (
     clave TEXT PRIMARY KEY,
     valor INTEGER NOT NULL
@@ -257,7 +266,7 @@ def suprimir_conversaciones(
     objetivos = (
         ("asistente_conversaciones", "id", sesiones),
         *((tabla, "sesion_id", sesiones) for tabla in TABLAS_DATOS),
-        *((t, "remota_id", buscadas | halladas) for t in (TABLA_ESTADO, TABLA_MENSAJES_BOT)),
+        *((t, "remota_id", buscadas | halladas) for t in TABLAS_BOT),
     )
     total = sum(
         _suprimir_filas(con, tabla, columna, ids, simular)
@@ -296,8 +305,7 @@ def purgar_estado_chatwoot(
         return 0
     corte_estado = (ahora - timedelta(days=DIAS_ESTADO_BOT)).isoformat()
     vencidas = [
-        (TABLA_ESTADO, corte_estado),
-        (TABLA_MENSAJES_BOT, corte_estado),
+        *((t, corte_estado) for t in TABLAS_BOT),
         *((t, corte_datos.isoformat()) for t in TABLAS_DATOS),
     ]
     con = sqlite3.connect(ruta, timeout=_ESPERA_SEG)

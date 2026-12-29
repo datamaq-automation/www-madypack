@@ -10,6 +10,7 @@ import json
 import time
 from datetime import UTC, datetime
 from decimal import Decimal
+from unittest.mock import Mock
 
 import pytest
 from fastapi import FastAPI
@@ -19,6 +20,7 @@ from src.adapters.asistente.gateways.faq_yaml import cargar_textos
 from src.application.asistente.use_cases.conversar import Conversar
 from src.domain.asistente.entities import Conversacion
 from src.domain.asistente.value_objects import Slots
+from src.infrastructure.fastapi.routers.asistente import agent_bot
 from src.infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
 from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 
@@ -164,6 +166,21 @@ def test_un_evento_firmado_con_formato_inesperado_se_ignora(evento: object) -> N
     cabeceras = {"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": _firmar(cuerpo, ts)}
     resp = cliente.post("/api/asistente/agent-bot", content=cuerpo, headers=cabeceras)
     assert (resp.status_code, resp.json()) == (200, {"ok": True, "respondio": False})
+    assert responder.enviados == []
+
+
+@pytest.mark.parametrize("error", [ValueError, RecursionError])
+def test_un_evento_firmado_que_no_se_puede_leer_se_rechaza(
+    monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    responder = _Responder()
+    cliente, _ = _cliente(responder)
+    ts = str(int(time.time()))
+    cabeceras = {"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": _firmar(b"{}", ts)}
+    monkeypatch.setattr(f"{agent_bot.__name__}.json.loads", Mock(side_effect=error))
+    resp = cliente.post("/api/asistente/agent-bot", content=b"{}", headers=cabeceras)
+    monkeypatch.undo()
+    assert (resp.status_code, resp.json()) == (400, {"ok": False})
     assert responder.enviados == []
 
 
