@@ -62,6 +62,24 @@ def test_mail_habilitado_exige_smtp_completo(monkeypatch: pytest.MonkeyPatch) ->
         _ajustes(monkeypatch, ENTORNO="dev", MAIL_HABILITADO="true")
 
 
+@pytest.mark.parametrize(
+    "destino", ["a@ejemplo.test,b@ejemplo.test", "Ventas <a@ejemplo.test>", "sin-arroba"]
+)
+def test_mail_habilitado_exige_un_solo_destino(
+    monkeypatch: pytest.MonkeyPatch, destino: str
+) -> None:
+    correo = {
+        "ENTORNO": "dev",
+        "SMTP_HOST": "smtp.ejemplo.test",
+        "MAIL_REMITENTE": "web@ejemplo.test",
+    }
+    with pytest.raises(ValueError, match="MAIL_DESTINO") as info:
+        _ajustes(monkeypatch, MAIL_HABILITADO="true", MAIL_DESTINO=destino, **correo)
+    assert destino not in str(info.value)
+    _ajustes(monkeypatch, MAIL_HABILITADO="false", MAIL_DESTINO=destino, **correo)
+    _ajustes(monkeypatch, MAIL_HABILITADO="true", MAIL_DESTINO="a@ejemplo.test", **correo)
+
+
 def test_mail_deshabilitado_por_defecto(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _ajustes(monkeypatch, ENTORNO="dev").mail_habilitado is False
 

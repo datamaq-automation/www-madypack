@@ -70,8 +70,8 @@ def procesar_evento(
     estados: EstadosBotRepository | None = None,
     *,
     contadores: ContadoresController | None = None,
-) -> bool:
-    """Atiende un evento. Devuelve True si el bot respondió y registra el motivo de la decisión."""
+) -> DecisionBotResponse:
+    """Atiende un evento. Devuelve si el bot respondió y por qué, y registra la decisión."""
     estados = estados if estados is not None else EstadosBotMemoriaController()
     silenciar = SilenciarBotUseCase(responder, estados)
     atender = ResponderVisitanteUseCase(
@@ -79,7 +79,7 @@ def procesar_evento(
     )
     decision = _decidir(evento, silenciar, atender)
     registrar_decision(evento, decision, contadores)
-    return decision.respondio
+    return decision
 
 
 def _decidir(
@@ -155,8 +155,10 @@ def registrar_ruta_agent_bot(
             return JSONResponse({"ok": False}, status_code=400)
         argumentos = (conversar, chatwoot, responder, textos, notificador, politica, estados_bot)
         trabajo = partial(procesar_evento, evento, *argumentos, contadores=contadores)
-        respondio = await hilos.ejecutar(trabajo, _conversacion(evento))
-        return JSONResponse({"ok": True, "respondio": respondio})
+        # El aviso de que escribió una persona no hace fila: calla al bot aunque esté contestando.
+        fila = "" if _es_saliente_humano(evento) else _conversacion(evento)
+        decision = await hilos.ejecutar(trabajo, fila)
+        return JSONResponse({"ok": True, "respondio": decision.respondio})
 
 
 def registrar_agent_bot_si_hay(

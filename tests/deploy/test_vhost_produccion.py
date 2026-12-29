@@ -136,10 +136,12 @@ def test_las_cabeceras_de_seguridad_son_las_de_staging_menos_noindex() -> None:
 
 def test_la_csp_va_solo_en_modo_report_only_y_sin_bloquear() -> None:
     csp = [x for x in _efectivas(VHOST) if "Content-Security-Policy" in x]
-    assert len(csp) == 1
-    assert "Content-Security-Policy-Report-Only" in csp[0]
-    for directiva in ("object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'"):
-        assert directiva in csp[0]
+    assert len(csp) == 2
+    assert all("always set Content-Security-Policy-Report-Only " in x for x in csp)
+    # La primera es la de respaldo: sirve para cualquier versión.
+    assert "'unsafe-inline'" in csp[0] and "sha256-" not in csp[0]
+    # La política la trae la versión activa: así cambia junto con la página y con --revertir (#50).
+    assert '"expr=%{file:/opt/apache/madypack/current/csp-politica.txt}"' in csp[1]
 
 
 def test_la_cache_es_la_misma_que_en_staging() -> None:

@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
+from src.infrastructure.cli.csp_importmap import hashes_del_html
 
 from tests.deploy.venv_doble import prepopular_venv
 
@@ -130,6 +131,7 @@ _CODIGO_GENERADOR = (
     "src/infrastructure/cli/indexacion.py",
     "src/infrastructure/cli/csp_importmap.py",
     "scripts/preparar-release.sh",
+    "deploy/csp-report-only.tmpl",
 )
 
 
@@ -563,17 +565,30 @@ def _revertir(
     )
 
 
+def _politica(e: Entorno) -> str:
+    """CSP de la versión activa: trae los hashes de su portada y solo la puede escribir su dueño."""
+    activa = e.raiz / "current"
+    archivo = activa / "csp-politica.txt"
+    assert archivo.stat().st_mode & 0o777 == 0o644
+    politica = archivo.read_text(encoding="utf-8")
+    hashes = hashes_del_html((activa / "public/index.html").read_text(encoding="utf-8"))
+    assert hashes and all(f"'{h}'" in politica for h in hashes)
+    return politica
+
+
 def test_revertir_activa_un_release_presente(entorno: Entorno, systemctl: Path) -> None:
     _paquete(entorno, A)
     assert _instalar(entorno, A, systemctl).returncode == 0
     _paquete(entorno, B)
     assert _instalar(entorno, B, systemctl).returncode == 0
     assert _activo(entorno) == B
+    politica_b = _politica(entorno)
     resultado = _revertir(entorno, A, systemctl)
     assert resultado.returncode == 0, resultado.stderr
     assert "reversión a" in resultado.stdout
     assert _activo(entorno) == A
     assert entorno.servido.read_text() == A
+    assert _politica(entorno) != politica_b  # la CSP vuelve con la página (#50)
     # No toca el paquete ni descarga nada: solo cambia el enlace y reinicia.
     assert (entorno.raiz / "releases" / B).is_dir()
 

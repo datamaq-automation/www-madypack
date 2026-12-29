@@ -166,11 +166,12 @@ jobs:
             exit 1
           fi
           scripts/verificar-instalador.sh --commit "$GITHUB_SHA" --sha256 "$PROD_INSTALADOR_SHA256"
-      # c. Línea base: el sitio tiene que estar sano antes de enviar. Solo lecturas GET.
+      # c. Línea base: el sitio tiene que estar sano antes de enviar. Solo lecturas GET. Con --linea-base, una CSP
+      # vieja se informa y no frena: la versión que se despliega es la que la corrige (#50).
       - name: Línea base de producción antes de desplegar
         run: |
           set -euo pipefail
-          scripts/verificar-sitio.sh https://madypack.com.ar --produccion
+          scripts/verificar-sitio.sh https://madypack.com.ar --produccion --linea-base
       # d. Llave y known_hosts en archivos 600 que se borran al final.
       - name: Preparar clave y known_hosts (archivos 600, se borran al final)
         env:

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Literal
 
 from src.application.cotizaciones.mappers.confirmacion import (
     confirmacion_permitida,
+    errores_de_un_correo,
 )
 from src.application.cotizaciones.mappers.mensajes import (
     RenderizadorPlantilla,
@@ -86,10 +87,11 @@ class EnviadorDeMailsUseCase:
             return "en_curso"
         t0 = time.perf_counter()
         try:
-            self._enviar_con_reintento(
-                self._correo,
-                mensaje_madypack(registro, self._politica.destino, renderizar=self._renderizar),
-            )
+            with errores_de_un_correo():
+                self._enviar_con_reintento(
+                    self._correo,
+                    mensaje_madypack(registro, self._politica.destino, renderizar=self._renderizar),
+                )
         except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "mail", exito=False)
             log.error(
@@ -139,9 +141,11 @@ class EnviadorDeMailsUseCase:
             return
         t0 = time.perf_counter()
         try:
-            self._correo.enviar(
-                mensaje_al_cliente(registro, self._politica.respuestas, renderizar=self._renderizar)
-            )
+            with errores_de_un_correo():
+                respuestas = self._politica.respuestas
+                self._correo.enviar(
+                    mensaje_al_cliente(registro, respuestas, renderizar=self._renderizar)
+                )
         except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "confirmacion", exito=False)
             log.error(
