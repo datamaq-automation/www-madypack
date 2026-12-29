@@ -6,12 +6,18 @@ import smtplib
 from dataclasses import replace
 from email.header import decode_header, make_header
 from email.message import EmailMessage
+from pathlib import Path
 from typing import Any
 
 import pytest
 from src.adapters.cotizaciones.gateways.correo.smtp import CorreoSmtpGateway
+from src.application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientesUseCase
 from src.domain.cotizaciones.entities import Mensaje
 from src.domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.infrastructure.cli.reloj import RelojSistema
+from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+
+from tests.integration.adapters.test_sqlite import _registro
 
 
 class ConexionFalsa:
@@ -136,3 +142,60 @@ def test_sin_direccion_de_respuesta_no_lleva_la_cabecera() -> None:
     conexion = ConexionFalsa([])
     _correo(conexion).enviar(replace(_mensaje(), responder_a=""))
     assert "Reply-To" not in conexion.enviados[0]
+
+
+def test_un_salto_de_linea_en_el_asunto_no_impide_enviar() -> None:
+    conexion = ConexionFalsa([])
+    _correo(conexion).enviar(replace(_mensaje(), asunto="Consulta · Ana\r\nPérez"))
+    assert conexion.enviados[0]["Subject"] == "Consulta · Ana Pérez"
+
+
+@pytest.mark.parametrize(
+    "direccion",
+    [
+        "no es un mail",
+        "ana@ejemplo",
+        "ana@ejemplo.test, luis@ejemplo.test",
+        "ana@ejemplo.test\nBcc: luis@ejemplo.test",
+        "Ana <ana@ejemplo.test>",
+        "añá@ejemplo.test",
+    ],
+)
+def test_con_un_email_que_no_sirve_sale_sin_responder_a(direccion: str) -> None:
+    conexion = ConexionFalsa([])
+    _correo(conexion).enviar(replace(_mensaje(), responder_a=direccion))
+    assert "Reply-To" not in conexion.enviados[0] and "Bcc" not in conexion.enviados[0]
+
+
+def test_un_dato_que_no_entra_en_un_correo_es_un_error_de_envio() -> None:
+    conexion = ConexionFalsa([])
+    with pytest.raises(ErrorDeEnvio) as info:
+        _correo(conexion).enviar(replace(_mensaje(), destinatario="ana@ejemplo.test\nX: 1"))
+    assert info.value.tipo == "ValueError"
+    assert conexion.enviados == []
+
+
+def test_una_consulta_con_datos_raros_no_frena_el_reenvio_de_las_demas(tmp_path: Path) -> None:
+    ruta = tmp_path / "madypack.db"
+    repo = RepositorioSQLite(ruta)
+    for clave, nombre, email in (
+        ("a", "Ana\nPérez", "dos@ejemplo.test, tres@ejemplo.test"),
+        ("b", "Luis", "luis@ejemplo.test"),
+    ):
+        base = _registro(clave)
+        cot = replace(base.cotizacion, nombre=nombre, email=email)
+        repo.guardar_si_nueva(replace(base, cotizacion=cot))
+    conexion = ConexionFalsa([])
+    resumen = ReenviarPendientesUseCase(
+        repo,
+        _correo(conexion),
+        RelojSistema(),
+        "destino@ejemplo.test",
+        "respuestas@ejemplo.test",
+        False,
+        50,
+        0.0,
+        lambda _s: None,
+    ).execute(confirmar=True)
+    assert (resumen.enviados, resumen.fallidos) == (2, 0)
+    assert [m["Reply-To"] for m in conexion.enviados] == [None, "luis@ejemplo.test"]

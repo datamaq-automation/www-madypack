@@ -37,15 +37,8 @@ class CorreoSmtpGateway:
         self._fabrica = fabrica
 
     def enviar(self, mensaje: Mensaje) -> None:
-        cabecera = EmailMessage()
-        cabecera["Subject"] = mensaje.asunto
-        cabecera["From"] = f"MadyPack <{self._remitente}>"
-        cabecera["To"] = mensaje.destinatario
-        if mensaje.responder_a:  # una consulta puede venir sin e-mail
-            cabecera["Reply-To"] = mensaje.responder_a
-        cabecera.set_content(mensaje.texto)
-        cabecera.add_alternative(mensaje.html, subtype="html")
         try:
+            cabecera = self._armar(mensaje)
             with self._fabrica(self._host, self._puerto, timeout=self._timeout) as conexion:
                 if self._starttls:
                     conexion.ehlo()
@@ -60,13 +53,29 @@ class CorreoSmtpGateway:
             raise ErrorDeEnvio(
                 type(exc).__name__, exc.smtp_code, _sin_direcciones(exc.smtp_error)
             ) from None
-        except (smtplib.SMTPException, OSError) as exc:
+        except (smtplib.SMTPException, OSError, ValueError) as exc:
+            # ValueError: un dato que no entra en un correo. Falla este, no todo el reenvío.
             # Solo el tipo: el mensaje original puede contener la dirección del destinatario.
             raise ErrorDeEnvio(type(exc).__name__) from None
+
+    def _armar(self, mensaje: Mensaje) -> EmailMessage:
+        correo = EmailMessage()
+        # En un solo renglón: con un salto de línea, la cabecera se rechaza y el correo no sale.
+        correo["Subject"] = " ".join(mensaje.asunto.split())
+        correo["From"] = f"MadyPack <{self._remitente}>"
+        correo["To"] = mensaje.destinatario
+        # Una consulta puede venir sin e-mail o con uno mal escrito: sale igual, sin «Responder a».
+        if _UNA_DIRECCION.fullmatch(mensaje.responder_a):
+            correo["Reply-To"] = mensaje.responder_a
+        correo.set_content(mensaje.texto)
+        correo.add_alternative(mensaje.html, subtype="html")
+        return correo
 
 
 _DIRECCION = re.compile(r"[^\s<>\"',;:()]+@[^\s<>\"',;:()]+")
 _LARGO_MAXIMO_DETALLE = 200
+# Una sola dirección, en ASCII: el resto no todos los servidores lo aceptan.
+_UNA_DIRECCION = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+", re.ASCII)
 
 
 def _sin_direcciones(texto: bytes | str) -> str:
