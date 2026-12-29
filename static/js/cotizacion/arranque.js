@@ -76,6 +76,7 @@ export function iniciarCotizacion(doc = document, win = window) {
   const verificacion = iniciarVerificacion({
     doc,
     win,
+    form,
     alCompletar: () => {
       if (/robot/.test(status.textContent)) vista.limpiarEstado();
     },
