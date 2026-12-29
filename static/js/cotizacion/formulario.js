@@ -35,8 +35,10 @@ export function mensajeDeCampo(campo) {
   return 'Revisá este campo.';
 }
 
+/* Entero no negativo con punto de miles, igual que toLocaleString('es-AR'). El primer uso de toLocaleString
+ * carga los datos del idioma y demoraba más de 100 ms la primera tecla en «cantidad» (#138). */
 export function formatearUnidades(n) {
-  return n.toLocaleString('es-AR');
+  return String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 }
 
 export function esTotalBajo(total, minimo) {
