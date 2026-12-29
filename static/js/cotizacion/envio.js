@@ -18,11 +18,12 @@ export function enviarCotizacion({
   started.value = String(Date.now() - startTime);
   vista.fijarEnviando(true);
 
-  /* El servidor recibe el número que muestra el total, sin el punto de miles. */
+  /* El servidor recibe las cifras escritas, sin el punto de miles. No se convierte a número: desde 22 cifras
+   * saldría «1e+22». */
   const cuerpo = new FormData(form);
   lineas.todas().forEach((l) => {
     const cantidad = lineas.cantidad(l);
-    cuerpo.set(cantidad.name, String(unidadesDe(cantidad.value) ?? cantidad.value));
+    if (unidadesDe(cantidad.value) !== null) cuerpo.set(cantidad.name, cantidad.value.trim().replaceAll('.', ''));
   });
 
   let codigoHttp = 0;
