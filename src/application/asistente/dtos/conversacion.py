@@ -39,6 +39,7 @@ class DecisionBotResponse:
 
     respondio: bool
     motivo: str
+    reintentar: bool = False  # no se atendió: conviene que Chatwoot lo reenvíe
 
 
 Turno = TurnoResponse
