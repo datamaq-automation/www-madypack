@@ -19,13 +19,20 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 
+import pytest
+
 SRC = Path(__file__).resolve().parents[3] / "src"
 
 
 def _imports(paquete: str) -> Iterator[tuple[str, str]]:
     """Pares (módulo que importa, módulo importado) de todo el paquete."""
-    for archivo in sorted(p for raiz in _rutas_del_paquete(paquete) for p in raiz.rglob("*.py")):
-        partes = list(archivo.relative_to(SRC).with_suffix("").parts)
+    yield from _imports_de(SRC, _rutas_del_paquete(paquete))
+
+
+def _imports_de(src: Path, carpetas: list[Path]) -> Iterator[tuple[str, str]]:
+    """`from a import b` da `a.b`: así `from src.domain import costeo` no se escapa."""
+    for archivo in sorted(p for carpeta in carpetas for p in carpeta.rglob("*.py")):
+        partes = list(archivo.relative_to(src).with_suffix("").parts)
         if partes[-1] == "__init__":
             partes.pop()
         origen = ".".join(partes)
@@ -35,7 +42,8 @@ def _imports(paquete: str) -> Iterator[tuple[str, str]]:
                 for alias in nodo.names:
                     yield origen, alias.name.removeprefix("src.")
             elif isinstance(nodo, ast.ImportFrom) and nodo.module and nodo.level == 0:
-                yield origen, nodo.module.removeprefix("src.")
+                for alias in nodo.names:
+                    yield origen, f"{nodo.module}.{alias.name}".removeprefix("src.")
 
 
 # Nombres en inglés (#375) equivalentes a los de la regla: se normalizan antes de comparar.
@@ -201,49 +209,135 @@ def test_la_regla_detecta_las_infracciones() -> None:
     assert infraccion("presupuestador.costeo.adapters.m", "fastapi") is None
 
 
-# Excepción explícita y acotada (decisión técnica, 23/11/2026; movida a infrastructure en #586,
-# fase 3): la raíz de composición es `infrastructure.composicion`, la única que importa
-# `presupuestador`. Nada importa la raíz de forma estática: se carga por nombre desde
-# PRECIOS_CONSTRUCTOR (infrastructure/fastapi/constructor_precios.py), validada al arrancar.
+# La raíz de composición (decisión técnica, 23/11/2026) es la única que arma costeo y precios. Nada
+# la importa de forma estática: se carga por nombre desde PRECIOS_CONSTRUCTOR
+# (infrastructure/fastapi/dependencies/constructor_precios.py), validada al arrancar.
 RAIZ_DE_COMPOSICION = "infrastructure.composicion"
+# Los contextos que antes formaban el paquete `presupuestador`. Se reconocen por su carpeta.
+CONTEXTOS_DE_COSTO = frozenset({*CONTEXTOS_PRESUPUESTADOR, "remuneraciones"})
+# La base de costeo: implementa sus puertos, así que conoce ese contexto y ningún otro.
+BASE_DE_COSTEO = "infrastructure.mysql"
+# Sin controlar en estas dos reglas: que los comandos importen costeo, precios y la composición está
+# pendiente del dueño (docs/referencia/arquitectura-ddd.md, sección 6).
+COMANDOS = "infrastructure.cli"
+
+
+def _esta_en(modulo: str, paquete: str) -> bool:
+    return modulo == paquete or modulo.startswith(paquete + ".")
 
 
 def _es_raiz(modulo: str) -> bool:
-    return modulo == RAIZ_DE_COMPOSICION or modulo.startswith(RAIZ_DE_COMPOSICION + ".")
+    return _esta_en(modulo, RAIZ_DE_COMPOSICION)
 
 
-def _origen_logico(origen: str) -> str:
-    return "raiz" if _es_raiz(origen) else origen.split(".")[0]
+def _contexto_de_costo(modulo: str) -> str | None:
+    """`costeo` para `domain.costeo.x`, `application.costeo.x` o `adapters.costeo.x`."""
+    capa, contexto, *_ = [*modulo.split("."), "", ""]
+    if capa in SINONIMOS_DE_CAPA and contexto in CONTEXTOS_DE_COSTO:
+        return contexto
+    return None
 
 
-def _paquetes_de_src() -> list[str]:
-    return sorted(p.name for p in SRC.iterdir() if p.is_dir() and not p.name.startswith(("_", ".")))
+def _imports_de_costo_indebidos(src: Path) -> list[str]:
+    indebidos: list[str] = []
+    for origen, destino in _imports_de(src, [src]):
+        contexto = _contexto_de_costo(destino)
+        if contexto is None or _es_raiz(origen) or _esta_en(origen, COMANDOS):
+            continue
+        propio = "costeo" if _esta_en(origen, BASE_DE_COSTEO) else _contexto_de_costo(origen)
+        if contexto != propio:
+            indebidos.append(f"{origen} importa {destino}")
+    return indebidos
+
+
+def _imports_estaticos_de_la_composicion(src: Path) -> list[str]:
+    return [
+        f"{origen} importa {destino}"
+        for origen, destino in _imports_de(src, [src])
+        if _es_raiz(destino) and not _es_raiz(origen) and not _esta_en(origen, COMANDOS)
+    ]
 
 
 def test_cotizaciones_no_importa_estaticamente_ni_composicion_ni_presupuestador() -> None:
     prohibidos = [
         f"{origen} importa {destino}"
         for origen, destino in _imports("cotizaciones")
-        if _es_raiz(destino) or destino.split(".")[0] == "presupuestador"
+        if _es_raiz(destino) or _contexto_de_costo(destino) is not None
     ]
     assert prohibidos == []
 
 
-def test_solo_la_raiz_de_composicion_importa_presupuestador() -> None:
-    importadores = {
-        _origen_logico(origen)
-        for paquete in _paquetes_de_src()
-        for origen, destino in _imports(paquete)
-        if destino.split(".")[0] == "presupuestador"
-    }
-    assert importadores <= {"presupuestador", "raiz"}
+def test_solo_la_raiz_de_composicion_importa_costeo_y_precios() -> None:
+    assert _imports_de_costo_indebidos(SRC) == []
 
 
 def test_nada_importa_composicion_de_forma_estatica() -> None:
-    importadores = {
-        _origen_logico(origen)
-        for paquete in _paquetes_de_src()
-        for origen, destino in _imports(paquete)
-        if _es_raiz(destino)
-    }
-    assert importadores <= {"raiz", "infrastructure"}
+    assert _imports_estaticos_de_la_composicion(SRC) == []
+
+
+def test_las_reglas_de_composicion_miran_paquetes_que_existen() -> None:
+    # Si una carpeta cambia de nombre, las dos reglas de arriba pasarían siempre.
+    modulos = list(_imports_de(SRC, [SRC]))
+    assert {"costeo", "precios"} <= {_contexto_de_costo(destino) for _, destino in modulos}
+    for paquete in (RAIZ_DE_COMPOSICION, BASE_DE_COSTEO, COMANDOS):
+        assert any(_esta_en(origen, paquete) for origen, _ in modulos), paquete
+
+
+def _modulo_con(src: Path, ruta: str, linea: str) -> None:
+    archivo = src / ruta
+    archivo.parent.mkdir(parents=True, exist_ok=True)
+    archivo.write_text(linea + "\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("ruta", "linea"),
+    [
+        ("infrastructure/plantillas/sitio.py", "from src.domain.costeo import entities"),
+        ("infrastructure/plantillas/sitio.py", "from src.domain import costeo"),
+        ("infrastructure/plantillas/sitio.py", "import src.adapters.precios.gateways"),
+        ("infrastructure/fastapi/app.py", "from src.application.precios.dtos import x"),
+        ("infrastructure/mysql/repositories/x.py", "from src.domain.precios.events import x"),
+        ("infrastructure/composicion_vieja/x.py", "from src.domain.costeo import entities"),
+        ("application/cotizaciones/use_cases/x.py", "from src.domain.remuneraciones import x"),
+        ("domain/precios/services.py", "from src.domain.costeo.services import x"),
+        ("main.py", "from src.domain.presupuestos.value_objects import x"),
+    ],
+)
+def test_la_regla_detecta_un_import_indebido_de_costo(
+    tmp_path: Path, ruta: str, linea: str
+) -> None:
+    _modulo_con(tmp_path, ruta, linea)
+    assert len(_imports_de_costo_indebidos(tmp_path)) == 1
+
+
+@pytest.mark.parametrize(
+    ("ruta", "linea"),
+    [
+        ("infrastructure/composicion/precios.py", "from src.domain.costeo import entities"),
+        ("infrastructure/mysql/repositories/x.py", "from src.domain.costeo.ports import x"),
+        ("application/precios/use_cases/x.py", "from src.domain.precios.entities import x"),
+        ("infrastructure/plantillas/sitio.py", "from src.domain.cotizaciones import entities"),
+    ],
+)
+def test_la_regla_permite_lo_propio_y_la_composicion(tmp_path: Path, ruta: str, linea: str) -> None:
+    _modulo_con(tmp_path, ruta, linea)
+    assert _imports_de_costo_indebidos(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("ruta", "linea"),
+    [
+        (
+            "infrastructure/plantillas/sitio.py",
+            "from src.infrastructure.composicion import precios",
+        ),
+        ("infrastructure/fastapi/app.py", "from src.infrastructure import composicion"),
+        ("adapters/precios/gateways/x.py", "import src.infrastructure.composicion.precios"),
+        ("main.py", "from src.infrastructure.composicion.precios import construir"),
+    ],
+)
+def test_la_regla_detecta_un_import_estatico_de_la_composicion(
+    tmp_path: Path, ruta: str, linea: str
+) -> None:
+    _modulo_con(tmp_path, ruta, linea)
+    assert len(_imports_estaticos_de_la_composicion(tmp_path)) == 1
