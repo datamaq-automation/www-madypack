@@ -187,10 +187,24 @@ class AlmacenEstadosBotSQLite:
         with closing(_conectar(self._ruta)) as con, con:
             con.execute(
                 "INSERT INTO asistente_bot_estados (remota_id, datos, actualizado_en) "
-                "VALUES (?, ?, ?) ON CONFLICT(remota_id) DO UPDATE SET "
-                "datos = excluded.datos, actualizado_en = excluded.actualizado_en",
+                "VALUES (?, ?, ?) ON CONFLICT(remota_id) DO UPDATE SET datos = "
+                "CASE WHEN json_extract(asistente_bot_estados.datos, '$.silenciada') "
+                "THEN json_set(excluded.datos, '$.silenciada', json('true')) "
+                "ELSE excluded.datos END, actualizado_en = excluded.actualizado_en",
                 (remota_id, json.dumps(datos, ensure_ascii=False, sort_keys=True), _ahora()),
             )
+
+    def silenciar(self, remota_id: str, inicial: dict[str, Any]) -> bool:
+        with closing(_conectar(self._ruta)) as con, con:
+            cursor = con.execute(
+                "INSERT INTO asistente_bot_estados (remota_id, datos, actualizado_en) "
+                "VALUES (?, ?, ?) ON CONFLICT(remota_id) DO UPDATE SET "
+                "datos = json_set(asistente_bot_estados.datos, '$.silenciada', json('true')), "
+                "actualizado_en = excluded.actualizado_en "
+                "WHERE NOT coalesce(json_extract(asistente_bot_estados.datos, '$.silenciada'), 0)",
+                (remota_id, json.dumps(inicial, ensure_ascii=False, sort_keys=True), _ahora()),
+            )
+            return cursor.rowcount == 1
 
 
 class ContadoresSQLite:

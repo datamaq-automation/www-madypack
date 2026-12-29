@@ -53,7 +53,7 @@ Las rutas `async` del chat no llaman directo a algo lento, porque frenarían tod
 
 | Ruta | Trabajos a la vez | Orden |
 |---|---|---|
-| Eventos del bot de Chatwoot (`agent_bot.py`) | 8: casi todo el tiempo esperan la red | De a uno por conversación |
+| Eventos del bot de Chatwoot (`agent_bot.py`) | 8: casi todo el tiempo esperan la red | De a uno por conversación; el aviso de que escribió una persona no hace fila |
 | Audio (`api.py`) | 2: usa procesador | De a uno por conversación |
 | Vista previa del logo (`vista_previa_logo.py`) | 2: usa procesador | Sin orden |
 

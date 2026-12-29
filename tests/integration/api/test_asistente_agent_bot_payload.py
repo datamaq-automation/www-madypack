@@ -96,7 +96,7 @@ def _buzon_con_sesion() -> BuzonChatwootMemoriaGateway:
 def test_mensaje_real_del_visitante_recibe_respuesta_sin_politica() -> None:
     motor: Any = _Motor()
     responder: Any = _Responder()
-    respondio = procesar_evento(
+    decision = procesar_evento(
         _payload_webhook_real("quiero cotizar"),
         motor,
         _buzon_con_sesion(),
@@ -104,7 +104,7 @@ def test_mensaje_real_del_visitante_recibe_respuesta_sin_politica() -> None:
         {"estado_pedido": "Contame qué bolsas necesitás."},
         _Notificador(),
     )
-    assert respondio is True
+    assert decision.respondio is True
     assert responder.enviados == ["Contame qué bolsas necesitás."]
 
 
@@ -112,7 +112,7 @@ def test_mensaje_real_del_visitante_recibe_respuesta_con_politica() -> None:
     motor: Any = _Motor()
     responder: Any = _Responder()
     estados = EstadosBotMemoriaController()
-    respondio = procesar_evento(
+    decision = procesar_evento(
         _payload_webhook_real("quiero cotizar"),
         motor,
         _buzon_con_sesion(),
@@ -122,7 +122,7 @@ def test_mensaje_real_del_visitante_recibe_respuesta_con_politica() -> None:
         politica=PoliticaWhatsApp(motivos=frozenset(), enlace=lambda _r, _m: ""),
         estados=estados,
     )
-    assert respondio is True
+    assert decision.respondio is True
     assert responder.enviados == ["Contame qué bolsas necesitás."]
 
 
