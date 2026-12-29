@@ -9,6 +9,8 @@ import urllib.request
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from src.adapters.asistente.gateways.audio_wav import guardar_wav
@@ -116,6 +118,18 @@ def test_audio_en_modo_chatwoot_va_a_la_bandeja_sin_respuesta_del_bot(tmp_path: 
     assert resp.json()["respuesta"]["texto"] == ""
     assert resp.json()["respuesta"]["opciones"] == []
     assert len(buzon.audios) == 1 and buzon.audios[0][0] == id_
+
+
+def test_si_el_audio_no_llega_a_la_bandeja_el_visitante_ve_un_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cliente, buzon = _app_audio(tmp_path, con_chatwoot=True)
+    id_ = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
+    monkeypatch.setattr(buzon, "enviar_audio", lambda *_a, **_k: False)
+    resp = cliente.post(
+        f"/api/asistente/conversaciones/{id_}/audio", content=_wav_bytes(tmp_path, "a")
+    )
+    assert (resp.status_code, resp.json()) == (502, {"ok": False})
 
 
 def test_audio_baja_confianza_pide_confirmacion_sin_avanzar(tmp_path: Path) -> None:
