@@ -98,8 +98,11 @@ systemctl daemon-reload
 - [ ] Verificar después del próximo respaldo diario (03:30): `/var/lib/madypack-exportes/ultimo-respaldo.json` existe, con `respaldo_utc` reciente y permisos `-rw-r----- madypack madypack-exportes`.
 - [ ] Confirmar que `mady-hub` lo lee (y no lee otros archivos de la carpeta).
 
-### Copia en Cloudflare R2 (decisión del dueño, 05/12/2026; falta aplicar)
-La copia **ya cifrada con age** se sube a un bucket de R2 (`madypack-respaldos`, bloqueo de 14 días y ciclo de vida de 15 días, configurados en el panel de Cloudflare, no en el código). Procedimiento completo y pasos del dueño: `docs/procedimiento-respaldo-r2.md` (repo `mady`).
+### Copia en Cloudflare R2 (decisión del dueño, 05/12/2026; activa desde el 11/12/2026)
+La copia **ya cifrada con age** se sube a un bucket de R2 (`madypack-respaldos`, bloqueo de 30 días y borrado automático a los 35 (dueño, 29/12/2026), configurados en el panel de Cloudflare, no en el código). En el servidor siguen las últimas 14 copias diarias. Procedimiento completo y pasos del dueño: `docs/seguridad/procedimiento-respaldo-r2.md` (repo `mady`).
+
+**En el servidor la subida la hace otra tarea, `respaldo-r2`**, que no se versiona en este repo. Lo que sigue describe la versión de este repo, que quedó como borrador sin instalar.
+
 - **Código:** `src/infrastructure/cli/subir_respaldo_r2.py`, solo biblioteca estándar (firma SigV4 con `hmac` y `hashlib`, `urllib`): **no agrega dependencias** al servidor ni a `requirements`.
 - **Unidades (borrador):** `deploy/madypack-respaldo-r2.service` (oneshot, usuario `madypack`) y `deploy/madypack-respaldo-r2.timer` (04:00, después del respaldo de las 03:30).
 - **Credenciales:** `/etc/madypack/r2.env` (600, root) con `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`; la unidad lo lee con `EnvironmentFile=-` (el guion lo hace opcional). **Sin ese archivo está apagado**: sale con 0 y no toca el respaldo local.

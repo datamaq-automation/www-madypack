@@ -1,5 +1,7 @@
-# BORRADOR para DevOps (no instalado todavía). Sube a Cloudflare R2 las copias cifradas con age
-# (madypack-*.db.age) que genera madypack-respaldo.service. Procedimiento: docs/procedimiento-respaldo-r2.md
+# En el servidor NO corre esta unidad: la subida diaria a R2 la hace otra tarea, `respaldo-r2`, activa desde el 11/12/2026
+# y no versionada en este repo. Este archivo queda como referencia; no instalarlo además de la otra.
+# BORRADOR (no instalado). Sube a Cloudflare R2 las copias cifradas con age
+# (madypack-*.db.age) que genera madypack-respaldo.service. Procedimiento: docs/seguridad/procedimiento-respaldo-r2.md
 # (repo mady), paso 3. Solo biblioteca estándar de Python: no agrega dependencias al servidor.
 #
 # - Corre como el usuario madypack (el mismo que genera las copias; no usa root). Las credenciales viven en

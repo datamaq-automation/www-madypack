@@ -1,4 +1,6 @@
-# BORRADOR para DevOps (no instalado todavía). Dispara madypack-respaldo-r2.service una vez por día, media hora
+# En el servidor NO corre este timer: la subida diaria a R2 la hace otra tarea, `respaldo-r2`, activa desde el 11/12/2026
+# y no versionada en este repo. Este archivo queda como referencia; no instalarlo además de la otra.
+# BORRADOR (no instalado). Dispara madypack-respaldo-r2.service una vez por día, media hora
 # después del respaldo de las 03:30 (madypack-respaldo.timer), para que la copia cifrada ya exista.
 [Unit]
 Description=MadyPack: subida diaria de las copias cifradas a Cloudflare R2
