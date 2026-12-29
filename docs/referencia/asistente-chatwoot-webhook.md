@@ -251,6 +251,7 @@ memoria de cada proceso:
     aunque llegue dos veces (dedupe por el id del mensaje de Chatwoot).
   - `asistente_bot_estados`: estado del Agent Bot por conversación.
   - `asistente_bot_mensajes`: ids de los mensajes que el bot atiende o ya atendió, sin contenido.
+  - `asistente_bot_turnos`: quién está atendiendo cada conversación, para que sea un mensaje a la vez.
   - `asistente_contadores`: contadores de las métricas.
 - **Cómo llega la respuesta al widget:** el widget la lee por polling de la base, así que funciona aunque el evento
   haya llegado a otro worker. El WebSocket revisa la base cada segundo (`INTERVALO_ENTREGA_WS_SEG`) y entrega lo nuevo;

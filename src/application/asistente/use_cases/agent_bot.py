@@ -112,7 +112,7 @@ class ResponderVisitanteUseCase:
                 ocupado = toma is TomaDeTurno.OCUPADO
                 return DecisionBotResponse(False, MOTIVO_POR_TOMA[toma], reintentar=ocupado)
         try:
-            decision = self._atender(entrante)
+            decision = self._atender_en_turno(entrante)
         except Exception:
             if not entrante.publicado:
                 self._turnos.soltar(mensaje_id, entrante.dueno)
@@ -122,6 +122,16 @@ class ResponderVisitanteUseCase:
         else:
             self._terminar(entrante)
         return decision
+
+    def _atender_en_turno(self, entrante: _Entrante) -> DecisionBotResponse:
+        """El estado se lee y se guarda entero: dos mensajes de la misma conversación no pueden
+        atenderse a la vez, tampoco en procesos distintos."""
+        if not self._turnos.tomar_conversacion(entrante.remota_id, entrante.dueno):
+            return DecisionBotResponse(False, OCUPADO, reintentar=True)
+        try:
+            return self._atender(entrante)
+        finally:
+            self._turnos.soltar_conversacion(entrante.remota_id, entrante.dueno)
 
     def _terminar(self, entrante: _Entrante) -> None:
         """Si no se puede anotar, el id sigue tomado: un reenvío no repite la respuesta."""
