@@ -14,6 +14,7 @@ from src.domain.avisos.ports import (
     MarcasRepository,
     MensajeroGateway,
     SitiosGateway,
+    TareasGateway,
 )
 from src.domain.avisos.services import (
     FORMATO,
@@ -26,6 +27,7 @@ from src.domain.avisos.services import (
     revisar_respaldo,
     revisar_respaldo_r2,
     revisar_ssh,
+    revisar_tarea,
 )
 from src.domain.avisos.value_objects import Chequeo, Marca, Tipo
 
@@ -49,6 +51,7 @@ class AvisarFallasUseCase:
         mensajero: MensajeroGateway,
         latido: LatidoGateway,
         marcas: MarcasRepository,
+        tareas: TareasGateway,
     ) -> None:
         if len({c.nombre for c in chequeos}) != len(chequeos):
             raise ValueError("hay chequeos con el mismo nombre: compartirían la marca")
@@ -58,6 +61,7 @@ class AvisarFallasUseCase:
         self._mensajero = mensajero
         self._latido = latido
         self._marcas = marcas
+        self._tareas = tareas
 
     def execute(self, ahora: datetime) -> list[str]:
         """Textos enviados, en uno o más mensajes. Cada falla se marca recién cuando salió su
@@ -94,13 +98,18 @@ class AvisarFallasUseCase:
     def simular(self, ahora: datetime) -> list[str]:
         """Cómo está cada chequeo ahora, sin mirar lo ya avisado. No envía, no guarda, no late."""
         llave, _ = self._llave(None)
-        estados = [
-            f"✅ {chequeo.nombre}: bien"
-            if (detalle := self._revisar(chequeo, ahora)[0]) is None
-            else linea_de_falla(chequeo, detalle)
-            for chequeo in self._chequeos
-        ]
+        estados = [self._linea(chequeo, ahora) for chequeo in self._chequeos]
         return [*estados, llave] if llave is not None else estados
+
+    def _linea(self, chequeo: Chequeo, ahora: datetime) -> str:
+        """Una tarea que no está instalada no es una falla, pero acá se dice."""
+        detalle, _ = self._revisar(chequeo, ahora)
+        if detalle is not None:
+            return linea_de_falla(chequeo, detalle)
+        tarea = self._tareas.tarea(chequeo.origen) if chequeo.tipo is Tipo.TAREA else None
+        if tarea is not None and not tarea.instalada:
+            return f"⚪ {chequeo.nombre}: no está instalada en este equipo"
+        return f"✅ {chequeo.nombre}: bien"
 
     def _llave(self, anterior: Marca | None) -> tuple[str | None, Marca | None]:
         """Un dato raro ya sale como falla del chequeo SSH: acá solo no corta la corrida."""
@@ -117,6 +126,8 @@ class AvisarFallasUseCase:
                 return (None if self._sitios.responde(chequeo.origen) else "no responde bien"), ""
             if chequeo.tipo is Tipo.COPIAS:
                 return revisar_copia(self._estados.ultima_copia(chequeo.origen), ahora), ""
+            if chequeo.tipo is Tipo.TAREA:
+                return revisar_tarea(self._tareas.tarea(chequeo.origen), ahora), ""
             datos = self._estados.leer_json(chequeo.origen)
             if chequeo.tipo is Tipo.CERTIFICADOS:
                 return revisar_certificados(datos, ahora, chequeo.esperados), ""
