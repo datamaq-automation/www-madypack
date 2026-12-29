@@ -2,9 +2,6 @@
 # tests/unit/domain/test_cotizacion.py
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 import pytest
 from src.domain.cotizaciones.exceptions import ErroresDeValidacion
 from src.domain.cotizaciones.services import validar_cotizacion
@@ -12,10 +9,39 @@ from src.domain.cotizaciones.value_objects import LineaBolsa
 
 from tests.unit.catalogo.vigente import CATALOGO, MEDIDAS
 
-# Los comparte la prueba del navegador (tests/frontend/js/cantidades_compartidas.test.mjs).
-CANTIDADES = json.loads(
-    (Path(__file__).resolve().parents[2] / "casos" / "cantidades.json").read_text(encoding="utf-8")
-)
+# Cómo se lee la cantidad. La prueba del navegador usa los mismos casos
+# (tests/frontend/test_cantidades_compartidas_js.py).
+CANTIDADES_VALIDAS: dict[str, int] = {
+    "1500": 1500,
+    "1.500": 1500,
+    " 12.000 ": 12000,
+    "1.250.000": 1250000,
+    "001500": 1500,
+    "10.000.000": 10000000,
+}
+CANTIDADES_RECHAZADAS: list[str] = [
+    "1.5",
+    "1,5",
+    "1,500",
+    "1500,50",
+    "1.50",
+    "15.00",
+    "1.5000",
+    "1500.000",
+    "0.500",
+    "1.500,00",
+    ".",
+    "0",
+    "-5",
+    "mil",
+    "1500 u",
+    "1 500",
+    "1e3",
+    "\uff11\uff15\uff10\uff10",
+    "1e+22",
+    "1E22",
+]
+CANTIDADES_SOBRE_EL_TOPE: list[str] = ["10.000.001", "9999999999999999999999"]
 
 BASE: dict[str, str] = {
     "nombre": "Ana Ficticia",
@@ -102,13 +128,13 @@ def test_cantidad_obligatoria_en_una_linea_con_opciones(cantidad: str) -> None:
     assert info.value.campos == ["bolsas[0][cantidad]"]
 
 
-@pytest.mark.parametrize(("escrita", "unidades"), CANTIDADES["validas"].items())
+@pytest.mark.parametrize(("escrita", "unidades"), CANTIDADES_VALIDAS.items())
 def test_la_cantidad_admite_punto_de_miles(escrita: str, unidades: int) -> None:
     cot = validar_cotizacion(_con(**_linea(0, cantidad=escrita)), CATALOGO)
     assert cot.bolsas[0].cantidad == unidades
 
 
-@pytest.mark.parametrize("escrita", CANTIDADES["rechazadas"] + CANTIDADES["sobre_el_tope"])
+@pytest.mark.parametrize("escrita", CANTIDADES_RECHAZADAS + CANTIDADES_SOBRE_EL_TOPE)
 def test_la_cantidad_ambigua_o_excesiva_se_rechaza(escrita: str) -> None:
     with pytest.raises(ErroresDeValidacion) as info:
         validar_cotizacion(_con(**_linea(0, cantidad=escrita)), CATALOGO)
