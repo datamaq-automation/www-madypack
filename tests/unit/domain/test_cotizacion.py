@@ -2,12 +2,20 @@
 # tests/unit/domain/test_cotizacion.py
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from src.domain.cotizaciones.exceptions import ErroresDeValidacion
 from src.domain.cotizaciones.services import validar_cotizacion
 from src.domain.cotizaciones.value_objects import LineaBolsa
 
 from tests.unit.catalogo.vigente import CATALOGO, MEDIDAS
+
+# Los mismos casos valen para el navegador (static/js/cotizacion/dominio.js).
+CANTIDADES = json.loads(
+    (Path(__file__).resolve().parents[2] / "casos" / "cantidades.json").read_text(encoding="utf-8")
+)
 
 BASE: dict[str, str] = {
     "nombre": "Ana Ficticia",
@@ -94,6 +102,26 @@ def test_cantidad_obligatoria_en_una_linea_con_opciones(cantidad: str) -> None:
     assert info.value.campos == ["bolsas[0][cantidad]"]
 
 
+@pytest.mark.parametrize(("escrita", "unidades"), CANTIDADES["validas"].items())
+def test_la_cantidad_admite_punto_de_miles(escrita: str, unidades: int) -> None:
+    cot = validar_cotizacion(_con(**_linea(0, cantidad=escrita)), CATALOGO)
+    assert cot.bolsas[0].cantidad == unidades
+
+
+@pytest.mark.parametrize("escrita", CANTIDADES["rechazadas"])
+def test_la_cantidad_ambigua_no_se_adivina(escrita: str) -> None:
+    with pytest.raises(ErroresDeValidacion) as info:
+        validar_cotizacion(_con(**_linea(0, cantidad=escrita)), CATALOGO)
+    assert info.value.campos == ["bolsas[0][cantidad]"]
+
+
+@pytest.mark.parametrize("escrita", ["1.5", "mil"])
+def test_una_linea_con_solo_una_cantidad_ilegible_no_se_descarta(escrita: str) -> None:
+    with pytest.raises(ErroresDeValidacion) as info:
+        validar_cotizacion({**BASE, **_linea(1, cantidad=escrita)}, CATALOGO)
+    assert info.value.campos == ["bolsas[1][cantidad]"]
+
+
 def test_el_error_indica_la_linea() -> None:
     datos = {**BASE, **_linea(1, papel="Kraft blanco")}
     with pytest.raises(ErroresDeValidacion) as info:
@@ -128,8 +156,10 @@ def test_cantidad_maxima_absurda_se_rechaza(cantidad: str) -> None:
     assert info.value.campos == ["bolsas[0][cantidad]"]
 
 
-def test_cantidad_con_caracteres_no_decimales_no_rompe() -> None:
-    assert validar_cotizacion(_con(**_linea(0, cantidad="1000²")), CATALOGO).total == 1000
+def test_cantidad_con_caracteres_no_decimales_se_rechaza_sin_romper() -> None:
+    with pytest.raises(ErroresDeValidacion) as info:
+        validar_cotizacion(_con(**_linea(0, cantidad="1000²")), CATALOGO)
+    assert info.value.campos == ["bolsas[0][cantidad]"]
 
 
 @pytest.mark.parametrize(
