@@ -206,8 +206,12 @@ conversación. El estado está en la base compartida (ver «Estado compartido en
 Chatwoot reenvía un evento, con el mismo id, si la respuesta fue 429 o 500: hasta 3 intentos, cada 3 s.
 - **Ya contestado:** se ignora, aunque llegue a otro proceso.
 - **En curso en otro proceso:** la ruta responde 429 y Chatwoot lo manda otra vez.
-- **Falló antes de publicar:** el id se suelta y el reenvío se atiende.
-- **El proceso se cortó con el mensaje tomado:** el id se libera a los 60 s (`VENCE_SEG`). Si el corte fue entre publicar y
+- **No se pudieron leer las etiquetas:** todavía no pasó nada; también responde 429 y el reenvío se atiende.
+- **Error propio antes de publicar:** responde 500, el id se suelta y el reenvío se atiende. Si el motor ya había avanzado,
+  recibe el mismo texto otra vez.
+- **Chatwoot no confirmó la publicación:** el mensaje queda como atendido, porque pudo salir igual. No se reintenta.
+- **El proceso se cortó con el mensaje tomado:** el id se libera a los 60 s (`VENCE_SEG`). Los 3 intentos terminan
+  antes, en unos 9 s: en ese caso Chatwoot pasa la conversación a una persona. Si el corte fue entre publicar y
   anotarlo, un reenvío posterior puede repetir esa respuesta.
 
 ### Reinicio del servicio (estado de la conversación)
@@ -224,7 +228,7 @@ Qué hace el servicio cuando llega un mensaje de una conversación sin estado en
 3. Abre una **sesión nueva del motor sin saludo** (el saludo no se manda). El historial de la conversación queda en
    Chatwoot, no en el motor.
 4. Si **no se pueden leer las etiquetas** (Chatwoot caído, error de red), el bot **no contesta ese mensaje** y no
-   guarda nada: el siguiente mensaje vuelve a intentarlo. Se prefiere el silencio a contestar sobre una conversación
+   guarda nada: responde 429, para que Chatwoot lo reenvíe. Se prefiere el silencio a contestar sobre una conversación
    que puede estar atendida por una persona.
 
 Límites conocidos:

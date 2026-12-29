@@ -36,7 +36,6 @@ from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, Co
 from src.adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
 from src.application.asistente.dtos.conversacion import DecisionBotResponse
 from src.application.asistente.use_cases.agent_bot import (
-    OCUPADO,
     ResponderVisitanteUseCase,
     SilenciarBotUseCase,
 )
@@ -175,7 +174,7 @@ def registrar_ruta_agent_bot(
         fila = "" if _es_saliente_humano(evento) else _conversacion(evento)
         decision = await hilos.ejecutar(trabajo, fila)
         # Con 429 Chatwoot reenvía el evento a los 3 s: para entonces ya se sabe si se atendió.
-        estado_http = 429 if decision.motivo == OCUPADO else 200
+        estado_http = 429 if decision.reintentar else 200
         return JSONResponse({"ok": True, "respondio": decision.respondio}, status_code=estado_http)
 
 

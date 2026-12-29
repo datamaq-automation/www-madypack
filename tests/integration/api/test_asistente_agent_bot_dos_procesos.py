@@ -43,6 +43,8 @@ class _Mundo:
         self.recibidos: list[str] = []
         self.enviados: list[str] = []
         self.etiquetas: list[str] = []
+        self.leidas: frozenset[str] | None = frozenset()
+        self.id_publicado: str | None = "x1"
         self.al_pensar: Callable[[], object] = lambda: None
         self.al_publicar: Callable[[], object] = lambda: None
         self.al_registrar: Callable[[], object] = lambda: None
@@ -62,13 +64,13 @@ class _Mundo:
         self.al_pensar()
         return _Turno()
 
-    def responder(self, _remota: str, texto: str) -> str:
+    def responder(self, _remota: str, texto: str) -> str | None:
         self.al_publicar()
         self.enviados.append(texto)
-        return "x1"
+        return self.id_publicado
 
-    def leer_etiquetas(self, _remota: str) -> frozenset[str]:
-        return frozenset()
+    def leer_etiquetas(self, _remota: str) -> frozenset[str] | None:
+        return self.leidas
 
     def etiquetar(self, _remota: str, etiqueta: str) -> None:
         self.etiquetas.append(etiqueta)
@@ -159,7 +161,7 @@ def test_un_reenvio_que_llega_durante_el_turno_queda_ocupado(
     vistos: list[DecisionBotResponse] = []
     mundo.al_publicar = lambda: vistos.append(otro.recibir(_visitante(1)))
     assert uno.recibir(_visitante(1)).respondio is True
-    assert vistos == [DecisionBotResponse(False, "ocupado")]
+    assert vistos == [DecisionBotResponse(False, "ocupado", reintentar=True)]
     assert len(mundo.enviados) == 1
 
 
@@ -186,6 +188,32 @@ def test_si_falla_despues_de_publicar_el_reenvio_no_repite_la_respuesta(
         procesos[0].recibir(_visitante(1))
     assert procesos[1].recibir(_visitante(1)) == DecisionBotResponse(False, "repetido")
     assert len(mundo.enviados) == 1
+
+
+def test_si_publica_y_no_puede_anotarlo_el_reenvio_no_repite_la_respuesta(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(procesos[0].turnos, "terminar", lambda *_a: _falla())
+    assert procesos[0].recibir(_visitante(1)).respondio is True
+    assert procesos[1].recibir(_visitante(1)).motivo == "ocupado"
+    assert len(mundo.enviados) == 1
+
+
+def test_sin_poder_leer_las_etiquetas_pide_el_reenvio_y_despues_lo_atiende(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
+) -> None:
+    mundo.leidas = None
+    assert _ruta(procesos[0])(_visitante(1)).status_code == 429
+    mundo.leidas = frozenset()
+    assert procesos[1].recibir(_visitante(1)).respondio is True
+
+
+def test_si_chatwoot_no_confirma_la_publicacion_no_se_reintenta(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
+) -> None:
+    mundo.id_publicado = None
+    assert procesos[0].recibir(_visitante(1)) == DecisionBotResponse(False, "error_chatwoot")
+    assert procesos[1].recibir(_visitante(1)).motivo == "repetido"
 
 
 def test_un_evento_sin_id_se_atiende_siempre(
