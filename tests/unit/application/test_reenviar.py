@@ -5,12 +5,14 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import timedelta
 
+import pytest
 from src.application.cotizaciones.use_cases.reenviar_pendientes import ReenviarPendientesUseCase
 from src.application.cotizaciones.use_cases.registrar_cotizacion import (
     Entrada,
     Politica,
     RegistrarCotizacionUseCase,
 )
+from src.domain.cotizaciones.entities import CanalEntrada, Mensaje, Registro
 
 from tests.unit.application.fakes import (
     CorreoEnMemoria,
@@ -179,3 +181,73 @@ def test_reenviar_no_manda_confirmaciones_sobre_el_tope() -> None:
     _reenviador(repo, correo, reloj).execute(confirmar=True)
     confirmaciones = [m for m in correo.enviados if "Recibimos" in m.asunto]
     assert len(confirmaciones) == 0
+
+
+def _cambiar(repo: RepositorioEnMemoria, id_: int, email: str) -> None:
+    """Deja una fila como si se hubiera guardado con otra validación."""
+    clave = repo._por_id(id_)
+    fila = repo.registros[clave]
+    repo.registros[clave] = replace(fila, cotizacion=replace(fila.cotizacion, email=email))
+
+
+def test_el_aviso_a_ventas_sale_aunque_el_email_no_sirva_para_responder() -> None:
+    repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
+    _cambiar(repo, _pendiente(repo, reloj, "a@ejemplo.test"), "a b")
+    _pendiente(repo, reloj, "b@ejemplo.test")
+    _reenviador(repo, correo, reloj).execute(confirmar=True)
+    a_ventas = [m for m in correo.enviados if m.destinatario == "destino@ejemplo.test"]
+    assert [m.responder_a for m in a_ventas] == ["", "b@ejemplo.test"]
+    assert "a b" in a_ventas[0].texto
+
+
+class _CorreoConError(CorreoEnMemoria):
+    def enviar(self, mensaje: Mensaje) -> None:
+        if "Uno" in mensaje.texto:
+            raise IndexError("dato de la persona")
+        super().enviar(mensaje)
+
+
+def test_un_error_cualquiera_en_un_correo_no_frena_a_los_demas(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), _CorreoConError()
+    primera = _pendiente(repo, reloj, "a@ejemplo.test")
+    clave = repo._por_id(primera)
+    fila = repo.registros[clave]
+    repo.registros[clave] = replace(fila, cotizacion=replace(fila.cotizacion, nombre="Uno"))
+    _pendiente(repo, reloj, "b@ejemplo.test")
+    resumen = _reenviador(repo, correo, reloj).execute(confirmar=True)
+    assert (resumen.enviados, resumen.fallidos) == (2, 1)
+    assert "IndexError" in caplog.text and "dato de la persona" not in caplog.text
+    # El reclamo quedó cerrado: la próxima corrida lo vuelve a intentar enseguida.
+    assert _reenviador(repo, CorreoEnMemoria(), reloj).execute(confirmar=True).enviados == 2
+
+
+def test_una_fila_que_no_se_puede_leer_no_frena_a_las_demas(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
+    primera = _pendiente(repo, reloj, "a@ejemplo.test")
+    _pendiente(repo, reloj, "b@ejemplo.test")
+    leer = repo.obtener
+
+    def obtener(id_: int) -> Registro | None:
+        if id_ == primera:
+            raise ValueError("fila ilegible")
+        return leer(id_)
+
+    monkeypatch.setattr(repo, "obtener", obtener)
+    resumen = _reenviador(repo, correo, reloj).execute(confirmar=True)
+    assert (resumen.enviados, resumen.fallidos) == (2, 1)
+
+
+@pytest.mark.parametrize("canal", ["anuncio", "otro"])
+def test_reenvia_a_ventas_pero_no_le_escribe_al_cliente(canal: CanalEntrada) -> None:
+    """Un anuncio o un canal que esta versión no conoce: no hay un correo al cliente para ellos."""
+    repo, reloj, correo = RepositorioEnMemoria(), RelojFijo(), CorreoEnMemoria()
+    _pendiente(repo, reloj, "a@ejemplo.test")
+    clave, registro = next(iter(repo.registros.items()))
+    repo.registros[clave] = replace(registro, canal_entrada=canal)
+    resumen = _reenviador(repo, correo, reloj).execute(confirmar=True)
+    assert (resumen.enviados, resumen.fallidos, resumen.omitidos) == (1, 0, 1)
+    assert [m.destinatario for m in correo.enviados] == ["destino@ejemplo.test"]

@@ -121,9 +121,19 @@ MEDIOS_PAGO: Final = MEDIOS_PAGO_GOOGLE | frozenset({"paid_social", "display"})
 FUENTES_DIRECTAS: Final = frozenset({"", "directo", "(direct)"})
 
 _ENTERO_CON_MILES = re.compile(r"[0-9]+|[1-9][0-9]{0,2}(?:\.[0-9]{3})+")
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Una sola dirección, en su forma simple. Deja afuera formas válidas pero casi sin uso.
+_ETIQUETA_DOMINIO = r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+_EMAIL = re.compile(
+    r"[A-Za-z0-9.!#$%&'*+/^_`{|}~-]+@"
+    rf"{_ETIQUETA_DOMINIO}(?:\.{_ETIQUETA_DOMINIO})+"
+)
 
 _LARGO_EMAIL = 160
+
+
+def es_email(texto: str) -> bool:
+    return len(texto) <= _LARGO_EMAIL and _EMAIL.fullmatch(texto) is not None
+
 
 # Mensaje libre de «Escribinos» (SPEC 20). Más largo que los comentarios del formulario: es todo
 # lo que la persona cuenta.
@@ -134,11 +144,18 @@ LARGO_TIPO_BOLSA = 120
 LARGO_CANTIDAD_APROX = 40
 
 
-VERSION_ESQUEMA: Final = 9
+VERSION_ESQUEMA: Final = 10
 
-# Canal de entrada (v8, SPEC 20). Mismos valores que `application.modelos.CANALES_ENTRADA`; se
+# Canal de entrada (v8, SPEC 20; `anuncio` y `otro` desde v10). Mismos valores que los de
+# `application/cotizaciones/dtos/cotizacion.py`; se
 # repiten acá porque `domain/` no importa de `application/`. Siempre aparecen, aunque valgan 0.
-CANALES_ENTRADA: Final[tuple[str, ...]] = ("formulario", "correo", "asistente")
+CANALES_ENTRADA: Final[tuple[str, ...]] = (
+    "formulario",
+    "correo",
+    "asistente",
+    "anuncio",
+    "otro",
+)
 
 # Seguimiento comercial (v7, ISO 9001). Mismos estados que `application.modelos`; se repiten acá
 # porque `domain/` no importa de `application/`. Siempre aparecen en el archivo, aunque valgan 0.

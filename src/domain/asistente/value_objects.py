@@ -9,6 +9,7 @@ import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from enum import Enum
 from typing import Final
 
 from src.domain.compartido.value_objects import Catalogo
@@ -387,3 +388,9 @@ class PoliticaWhatsApp:
 
     motivos: frozenset[str]
     enlace: Callable[[str, str], str]
+
+
+class TomaDeTurno(Enum):
+    TOMADO = "tomado"
+    OCUPADO = "ocupado"
+    ATENDIDO = "atendido"

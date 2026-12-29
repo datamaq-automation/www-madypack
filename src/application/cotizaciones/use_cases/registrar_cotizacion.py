@@ -44,7 +44,7 @@ from src.application.cotizaciones.use_cases.envio_mails import EnviadorDeMailsUs
 from src.application.cotizaciones.use_cases.estimar_valor import EstimarValorConversionUseCase
 from src.domain.compartido.ports import RelojGateway
 from src.domain.compartido.value_objects import Catalogo
-from src.domain.cotizaciones.entities import CANAL_FORMULARIO, Registro
+from src.domain.cotizaciones.entities import CANAL_FORMULARIO, CanalEntrada, Registro, es_consulta
 from src.domain.cotizaciones.exceptions import ErroresDeValidacion
 from src.domain.cotizaciones.ports import (
     CorreoGateway,
@@ -135,7 +135,6 @@ class RegistrarCotizacionUseCase:
             rechazo = self._chequeo_de_limite(entrada, ahora, ip_hash)
         if rechazo is not None:
             return rechazo
-        consulta = entrada.canal_entrada == "correo"
         t0 = time.perf_counter()
         try:
             cotizacion = _validar(entrada, p, self._catalogo)
@@ -150,11 +149,11 @@ class RegistrarCotizacionUseCase:
         if rechazo is not None:
             return rechazo
         t0 = time.perf_counter()
-        valor, version = (None, "") if consulta else self._estimar(cotizacion)
+        valor, version = self._valor(entrada.canal_entrada, cotizacion)
         estimacion_ms = (time.perf_counter() - t0) * 1000
         # A una consulta no se le envía la confirmación de cotización: solo, con ES_WHATSAPP=false y
         # el dueño lo habilitaron, el correo con el WhatsApp (texto público: apagado por defecto).
-        confirma = p.confirma_al_cliente(consulta)
+        confirma = p.confirma_al_cliente(entrada.canal_entrada)
         clave, vecinas = self._claves(entrada, cotizacion.contenido(), ahora)
         nuevo = Registro(
             cotizacion=cotizacion,
@@ -296,6 +295,11 @@ class RegistrarCotizacionUseCase:
         except Exception as exc:
             log.warning("no se pudo contar el intento rechazado: %s", type(exc).__name__)
         return CotizacionResponse.silencioso()
+
+    def _valor(self, canal: CanalEntrada, cotizacion: Cotizacion) -> tuple[Decimal | None, str]:
+        if es_consulta(canal, len(cotizacion.bolsas)):
+            return None, ""
+        return self._estimar(cotizacion)
 
     def _estimar(self, cotizacion: Cotizacion) -> tuple[Decimal | None, str]:
         """Valor estimado del pedido (SPEC 09) y la versión de precios con que se calculó.
