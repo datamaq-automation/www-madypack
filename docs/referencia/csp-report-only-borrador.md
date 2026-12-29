@@ -151,8 +151,10 @@ es un cambio de vhost y lo decide el dueño.
 1. La versión activa, y la anterior a la que se volvería, traen `csp-politica.txt`.
 2. El vhost lee ese archivo en solo informe, y `scripts/verificar-sitio.sh` da `ok` en «CSP y scripts en línea» después de una
    versión nueva.
-3. Los informes del navegador salen limpios con la medición activa.
-4. `MADY_CSP_CONF` no está definida en `instalar.env`.
-5. Recién ahí, en la línea del archivo (no en la de respaldo) se cambia el nombre de la cabecera a
+3. En el servidor, la cabecera es igual a `current/csp-politica.txt` (desde afuera solo se comparan los hashes con la portada), y
+   el archivo es legible para Apache y no lo puede escribir el usuario del servicio.
+4. Los informes del navegador salen limpios con la medición activa.
+5. `MADY_CSP_CONF` no está definida en `instalar.env`.
+6. Recién ahí, en la línea del archivo (no en la de respaldo) se cambia el nombre de la cabecera a
    `Content-Security-Policy`, y la verificación posterior del workflow suma `--csp-obligatoria`. Vuelta atrás: el nombre
    anterior y recargar.
