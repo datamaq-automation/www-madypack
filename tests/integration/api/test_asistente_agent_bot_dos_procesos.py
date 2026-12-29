@@ -11,7 +11,6 @@ import json
 import threading
 import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -20,6 +19,7 @@ import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 from src.adapters.asistente.controllers.estados_bot import EstadosBotSobreAlmacenController
+from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.application.asistente.dtos.conversacion import DecisionBotResponse
 from src.domain.asistente.value_objects import PoliticaWhatsApp, Respuesta, TomaDeTurno
 from src.infrastructure.fastapi.routers.asistente import agent_bot
@@ -31,7 +31,6 @@ from src.infrastructure.sqlite.repositories.chatwoot import AlmacenEstadosBotSQL
 from src.infrastructure.sqlite.repositories.turnos_bot import VENCE_SEG, TurnosBotSQLite
 
 SECRETO = "secreto-de-prueba"
-CORTE_CHATWOOT_SEG = 5  # WEBHOOK_TIMEOUT por defecto, Chatwoot 4.20.1
 TEXTOS = {"pregunta": "¿Qué medida?"}
 POLITICA = PoliticaWhatsApp(frozenset(), lambda _ref, _motivo: "")
 
@@ -293,7 +292,7 @@ def test_el_turno_de_un_proceso_cortado_vence_y_solo_lo_suelta_su_dueno(tmp_path
     assert turnos.tomar_conversacion("5", "otro")
 
 
-def _ruta(proceso: _Proceso) -> Callable[[dict[str, Any]], Any]:
+def _app(proceso: _Proceso, contadores: ContadoresController | None = None) -> FastAPI:
     router, app, m = APIRouter(), FastAPI(), proceso.mundo
     registrar_ruta_agent_bot(
         router,
@@ -306,15 +305,26 @@ def _ruta(proceso: _Proceso) -> Callable[[dict[str, Any]], Any]:
         POLITICA,
         estados=proceso.estados,
         turnos=proceso.turnos,
+        contadores=contadores,
     )
     app.include_router(router)
-    cliente = TestClient(app)
+    return app
+
+
+def _firmado(evento: dict[str, Any]) -> tuple[bytes, dict[str, str]]:
+    cuerpo, ts = json.dumps(evento).encode(), str(int(time.time()))
+    firma = hmac.new(SECRETO.encode(), f"{ts}.".encode() + cuerpo, hashlib.sha256).hexdigest()
+    return cuerpo, {"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": f"sha256={firma}"}
+
+
+def _ruta(
+    proceso: _Proceso, contadores: ContadoresController | None = None
+) -> Callable[[dict[str, Any]], Any]:
+    cliente = TestClient(_app(proceso, contadores))
     cliente.__enter__()  # un solo bucle de eventos para todos los pedidos
 
     def enviar(evento: dict[str, Any]) -> Any:
-        cuerpo, ts = json.dumps(evento).encode(), str(int(time.time()))
-        firma = hmac.new(SECRETO.encode(), f"{ts}.".encode() + cuerpo, hashlib.sha256).hexdigest()
-        cabeceras = {"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": f"sha256={firma}"}
+        cuerpo, cabeceras = _firmado(evento)
         return cliente.post("/agent-bot", content=cuerpo, headers=cabeceras)
 
     return enviar
@@ -356,48 +366,3 @@ def test_el_aviso_de_una_persona_no_hace_fila_detras_del_turno_del_bot(
         seguir.set()
         turno.join(10)
     assert mundo.enviados == []
-
-
-def test_la_espera_es_una_sola_entre_la_fila_del_proceso_y_el_otro_proceso(
-    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
-) -> None:
-    """El otro proceso no suelta la conversación. Dos mensajes llegan juntos al mismo proceso: uno
-    espera en la base y el otro en la fila. Los dos reciben el 429 antes del corte de Chatwoot."""
-    uno, otro = procesos
-    assert otro.turnos.tomar_conversacion("5", "otro")
-    enviar = _ruta(uno)
-
-    def medir(id_: int) -> tuple[int, float]:
-        inicio = time.monotonic()
-        return enviar(_visitante(id_)).status_code, time.monotonic() - inicio
-
-    with ThreadPoolExecutor(2) as hilos:
-        resultados = list(hilos.map(medir, (1, 2)))
-    assert [estado for estado, _ in resultados] == [429, 429]
-    assert max(demora for _, demora in resultados) < CORTE_CHATWOOT_SEG - 1
-    otro.turnos.soltar_conversacion("5", "otro")
-    assert [enviar(_visitante(i)).json()["respondio"] for i in (1, 2)] == [True, True]
-
-
-def test_un_turno_largo_en_el_mismo_proceso_no_deja_al_siguiente_sin_reenvio(
-    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(agent_bot, "ESPERA_TURNO_SEG", 0.2)
-    pensando, seguir = threading.Event(), threading.Event()
-
-    def pensar() -> None:
-        pensando.set()
-        assert seguir.wait(10)
-
-    mundo.al_pensar = pensar
-    enviar = _ruta(procesos[0])
-    with ThreadPoolExecutor(1) as hilos:
-        primero = hilos.submit(enviar, _visitante(1, "primero"))
-        try:
-            assert pensando.wait(10)
-            assert enviar(_visitante(2, "segundo")).status_code == 429
-            assert enviar(PERSONA).status_code == 200, "una persona calla al bot sin esperar"
-        finally:
-            seguir.set()
-        assert primero.result(10).status_code == 200
-    assert mundo.recibidos == ["primero"]

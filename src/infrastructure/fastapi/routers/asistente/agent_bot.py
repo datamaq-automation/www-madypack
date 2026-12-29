@@ -54,6 +54,7 @@ from src.infrastructure.fastapi.dependencies.trabajos import (
     SinTurnoError,
     TrabajosEnHilos,
 )
+from starlette.background import BackgroundTask
 
 log = logging.getLogger("asistente.agent_bot")
 
@@ -143,23 +144,24 @@ async def _en_su_turno(
     hilos: TrabajosEnHilos,
     evento: dict[str, Any],
     trabajo: Callable[..., DecisionBotResponse],
-    contadores: ContadoresController | None,
-) -> DecisionBotResponse:
-    """Corre `trabajo` cuando termina el mensaje anterior; si la espera vence, pide el reenvío."""
+) -> tuple[DecisionBotResponse, bool]:
+    """Corre `trabajo` cuando termina el mensaje anterior; si la espera vence, pide el reenvío.
+    Solo hacen fila los mensajes del visitante. Devuelve también si `trabajo` corrió: si no, falta
+    registrar la decisión."""
     if _es_saliente_humano(evento):
         # Que escribió una persona no hace fila ni vence: calla al bot aunque esté contestando.
-        return await hilos.ejecutar(trabajo)
+        return await hilos.ejecutar(trabajo), True
+    if _mensaje_del_visitante(evento) is None:
+        return DecisionBotResponse(False, motivo_sin_datos(evento)), False
     limite = time.monotonic() + ESPERA_TURNO_SEG
 
     def con_lo_que_queda() -> DecisionBotResponse:
         return trabajo(espera_seg=max(0.0, limite - time.monotonic()))
 
     try:
-        return await hilos.ejecutar(con_lo_que_queda, _conversacion(evento), ESPERA_TURNO_SEG)
+        return await hilos.ejecutar(con_lo_que_queda, _conversacion(evento), ESPERA_TURNO_SEG), True
     except SinTurnoError:
-        decision = DecisionBotResponse(False, OCUPADO, reintentar=True)
-        registrar_decision(evento, decision, contadores)
-        return decision
+        return DecisionBotResponse(False, OCUPADO, reintentar=True), False
 
 
 def registrar_ruta_agent_bot(
@@ -209,10 +211,15 @@ def registrar_ruta_agent_bot(
         trabajo = partial(
             procesar_evento, evento, *argumentos, contadores=contadores, turnos=turnos_bot
         )
-        decision = await _en_su_turno(hilos, evento, trabajo, contadores)
+        decision, registrada = await _en_su_turno(hilos, evento, trabajo)
+        registrar = partial(registrar_decision, evento, decision, contadores)
+        # Escribe en la base, que puede estar tomada: en un hilo y con la respuesta ya enviada.
+        despues = None if registrada else BackgroundTask(hilos.ejecutar, registrar)
         # Con 429 Chatwoot reenvía el evento a los 3 s: para entonces ya se sabe si se atendió.
         estado_http = 429 if decision.reintentar else 200
-        return JSONResponse({"ok": True, "respondio": decision.respondio}, status_code=estado_http)
+        return JSONResponse(
+            {"ok": True, "respondio": decision.respondio}, estado_http, background=despues
+        )
 
 
 def registrar_agent_bot_si_hay(

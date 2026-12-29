@@ -208,6 +208,8 @@ Si no hay respuesta en 5 s (`WEBHOOK_TIMEOUT` de Chatwoot), corta y **no** reenv
 la abre para una persona. Leído en Chatwoot 4.20.1: `lib/webhooks/trigger.rb` y `app/jobs/agent_bots/webhook_job.rb`.
 - **El mensaje anterior de la conversación sigue en curso:** espera hasta 3 s en total (`ESPERA_TURNO_SEG`) y después
   responde 429. Entre los 3 intentos cubre unos 15 s. El que vuelve puede quedar detrás de otro más nuevo.
+  Solo hacen fila los mensajes del visitante: los eventos que el bot ignora se responden enseguida, y el aviso de que
+  escribió una persona entra sin esperar.
 - **Ya contestado:** se ignora, aunque llegue a otro proceso.
 - **En curso en otro proceso:** la ruta responde 429 y Chatwoot lo manda otra vez.
 - **No se pudieron leer las etiquetas:** todavía no pasó nada; también responde 429 y el reenvío se atiende.
