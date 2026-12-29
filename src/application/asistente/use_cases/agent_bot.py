@@ -9,6 +9,7 @@ se atiende lo resuelve la entrada (la ruta), que conoce el formato de Chatwoot.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Final
 
 from src.application.asistente.dtos.conversacion import DecisionBotResponse, TurnoResponse
@@ -33,6 +34,14 @@ MOTIVO_POR_CLAVE: Final[Mapping[str, str]] = {
     "derivar_no_entiende": "no_entiende",
     "precio": "precio_con_datos",
 }
+
+
+@dataclass(frozen=True, slots=True)
+class _Entrante:
+    """Un mensaje del visitante."""
+
+    remota_id: str
+    contenido: str
 
 
 class SilenciarBotUseCase:
@@ -76,19 +85,18 @@ class ResponderVisitanteUseCase:
         self._politica = politica
 
     def execute(self, remota_id: str, contenido: str) -> DecisionBotResponse:
-        sesion = self._chatwoot.estado.sesion_de(remota_id)
+        entrante = _Entrante(remota_id, contenido)
+        sesion = self._chatwoot.estado.sesion_de(entrante.remota_id)
         if self._politica is None:
-            return self._sin_politica(remota_id, sesion, contenido)
-        estado = self._estado_de(remota_id, sesion)
+            return self._sin_politica(entrante, sesion)
+        estado = self._estado_de(entrante.remota_id, sesion)
         if estado is None:
             return DecisionBotResponse(False, "error_chatwoot")
-        decision = self._con_politica(remota_id, sesion, contenido, estado, self._politica)
-        self._estados.guardar(remota_id, estado)
+        decision = self._con_politica(entrante, sesion, estado, self._politica)
+        self._estados.guardar(entrante.remota_id, estado)
         return decision
 
-    def _sin_politica(
-        self, remota_id: str, sesion: str | None, contenido: str
-    ) -> DecisionBotResponse:
+    def _sin_politica(self, entrante: _Entrante, sesion: str | None) -> DecisionBotResponse:
         if sesion is None:
             return DecisionBotResponse(False, "sin_sesion")
         estado = self._conversar.estado_actual(sesion)
@@ -96,10 +104,10 @@ class ResponderVisitanteUseCase:
             return DecisionBotResponse(False, "sin_estado")
         if estado == "derivada":  # la atiende la bandeja
             return DecisionBotResponse(False, "derivada")
-        turno = self._conversar.mensaje(sesion, contenido)
+        turno = self._conversar.mensaje(sesion, entrante.contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
-        return self._publicar(remota_id, sesion, self._texto_del_turno(turno))
+        return self._publicar(entrante, sesion, self._texto_del_turno(turno))
 
     def _estado_de(self, remota_id: str, sesion: str | None) -> EstadoBot | None:
         """Estado de la conversación. Si no hay uno guardado, arma uno: con la sesión que ya conoce
@@ -123,9 +131,8 @@ class ResponderVisitanteUseCase:
 
     def _con_politica(
         self,
-        remota_id: str,
+        entrante: _Entrante,
         sesion_conocida: str | None,
-        contenido: str,
         estado: EstadoBot,
         politica: PoliticaWhatsApp,
     ) -> DecisionBotResponse:
@@ -135,15 +142,15 @@ class ResponderVisitanteUseCase:
         if estado.cerrada:
             estado.motor = self._conversar.iniciar().id
             estado.cerrada = False
-        turno = self._conversar.mensaje(estado.motor, contenido)
+        turno = self._conversar.mensaje(estado.motor, entrante.contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
-        texto, etiqueta = self._respuesta(remota_id, turno, estado, politica)
+        texto, etiqueta = self._respuesta(entrante.remota_id, turno, estado, politica)
         # Una persona pudo tomar la conversación mientras se armaba la respuesta.
-        actual = self._estados.obtener(remota_id)
+        actual = self._estados.obtener(entrante.remota_id)
         if actual is not None and actual.silenciada:
             return DecisionBotResponse(False, "atiende_agente")
-        return self._publicar(remota_id, sesion, texto, etiqueta)
+        return self._publicar(entrante, sesion, texto, etiqueta)
 
     def _respuesta(
         self, remota_id: str, turno: TurnoResponse, estado: EstadoBot, politica: PoliticaWhatsApp
@@ -169,10 +176,11 @@ class ResponderVisitanteUseCase:
         return self._textos.get(r.clave, "").replace("{dato}", r.dato or "")
 
     def _publicar(
-        self, remota_id: str, sesion: str, texto: str, etiqueta: str | None = None
+        self, entrante: _Entrante, sesion: str, texto: str, etiqueta: str | None = None
     ) -> DecisionBotResponse:
         if not texto:
             return DecisionBotResponse(False, "sin_texto")
+        remota_id = entrante.remota_id
         mensaje_id = self._responder.responder(remota_id, texto)
         if mensaje_id is None:
             return DecisionBotResponse(False, "error_chatwoot")
