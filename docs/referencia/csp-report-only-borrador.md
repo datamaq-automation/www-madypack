@@ -141,6 +141,8 @@ El vhost (`deploy/vhost-produccion.conf.ejemplo`) la lee en cada pedido por el e
   no hay que recargar Apache.
 - Si el archivo falta (versiones anteriores a este cambio), está vacío o no es un único renglón limpio, sale una política de
   respaldo, siempre de solo informe: no bloquea los scripts de una versión vieja.
+- Excepción: si el archivo existe pero Apache no lo puede leer, la cabecera sale vacía y queda el error AH02557 en el registro.
+  El instalador lo deja en 644, y `--csp-obligatoria` detecta la cabecera vacía.
 - `preparar-release.sh` valida el archivo y corta antes de activar. No se edita a mano en el servidor.
 
 Lo prueba `tests/deploy/test_csp_politica.py`, con un Apache real si está instalado. En el servidor todavía no se aplicó:

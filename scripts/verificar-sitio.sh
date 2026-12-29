@@ -110,7 +110,7 @@ sin_hashes() { sed -E "s/ '(sha256-[^']*)'//g; s/^ +//; s/ +\$//" <<<"$1"; }
 
 # comprobar_csp: los scripts en línea de $portada (el import map cambia en cada release) tienen que estar en la CSP de
 # $cabeceras. Si es de solo informe no bloquea nada: se informa y no cuenta como falla. Si es obligatoria, es una falla,
-# salvo con --linea-base: antes de desplegar solo se informa.
+# salvo con --linea-base: antes de desplegar solo se informa. Una portada sin scripts en línea falla siempre.
 comprobar_csp() {
   local politicas linea nombre politica fuentes hash hashes faltan plantilla calculado=si
   plantilla="$(sed -n 's/^Header always set [^ ]* "\(.*\)"$/\1/p' "$RAIZ/deploy/csp-report-only.tmpl")"
@@ -140,7 +140,7 @@ comprobar_csp() {
     fi
     if [ -z "$faltan" ]; then
       ok "$nombre permite los scripts en línea de la portada"
-    elif [ "$nombre" = content-security-policy ] && [ "$LINEA_BASE" -eq 1 ]; then
+    elif [ "$nombre" = content-security-policy ] && [ "$LINEA_BASE" -eq 1 ] && [ "$calculado" = si ]; then
       printf '  info   %s bloquea scripts en línea de la portada; es la línea base y no frena el despliegue:%s\n' "$nombre" "$faltan"
     elif [ "$nombre" = content-security-policy ]; then
       falla "$nombre no permite scripts en línea de la portada y el navegador los bloquea:$faltan"

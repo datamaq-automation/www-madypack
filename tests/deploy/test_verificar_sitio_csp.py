@@ -111,6 +111,16 @@ def test_en_la_linea_base_una_obligatoria_vieja_no_frena_el_despliegue(tmp_path:
     assert len(lineas) == 1 and lineas[0].startswith("  info ") and IMPORT_MAP in lineas[0]
 
 
+def test_la_linea_base_no_perdona_una_portada_sin_scripts(tmp_path: Path) -> None:
+    codigo, lineas, _ = _verificar(
+        tmp_path,
+        f"{OBLIGATORIA}: {COMPLETA}",
+        portada='<html><body><form action="/api/cotizaciones"></form></body></html>',
+        opciones=("--linea-base",),
+    )
+    assert codigo == 1 and lineas[0].startswith("  FALLA ")
+
+
 def test_el_workflow_usa_la_linea_base_solo_antes_de_enviar() -> None:
     workflow = (RAIZ / ".github/workflows/desplegar-produccion.yml").read_text(encoding="utf-8")
     antes, _, despues = workflow.partition("- name: Enviar el paquete por stdin")
