@@ -56,9 +56,9 @@ from src.infrastructure.fastapi.routers.asistente.contacto import registrar_ruta
 from src.infrastructure.fastapi.routers.asistente.errores_widget import registrar_ruta_errores
 from src.infrastructure.fastapi.routers.asistente.metricas import registrar_metricas
 from src.infrastructure.fastapi.routers.asistente.modo_chatwoot import (
-    inicio_chatwoot,
     mensaje_chatwoot,
     respuesta_sin_bot,
+    sin_entrega,
 )
 from src.infrastructure.fastapi.routers.asistente.vista_previa_logo import (
     registrar_rutas_vista_previa_logo,
@@ -200,7 +200,7 @@ def _registrar_conversacion(
         turno = conversar.iniciar()
         latencia_ms = (time.perf_counter() - t0) * 1000
         if chatwoot is not None:
-            return inicio_chatwoot(chatwoot, turno.id)
+            return respuesta_sin_bot(turno.id)  # la conversación se crea con el primer mensaje
         _log_turno("inicio", turno, textos, latencia_ms=latencia_ms)
         return _json(turno, textos)
 
@@ -311,8 +311,8 @@ def _procesar_audio(
     if estado is None:
         return JSONResponse({"ok": False}, status_code=404)
     if chatwoot is not None:
-        chatwoot.enviar_audio(id_, crudo)
-        return respuesta_sin_bot(id_)
+        entregado = chatwoot.enviar_audio(id_, crudo)
+        return respuesta_sin_bot(id_) if entregado else sin_entrega(id_)
     clasificado = _clasificar_audio_wav(crudo, modelo_audio)
     if clasificado is None:
         return JSONResponse({"ok": False}, status_code=422)
