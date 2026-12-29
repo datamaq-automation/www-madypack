@@ -33,11 +33,9 @@ test("vacío, cero, negativo y texto conservan sus mensajes", () => {
   for (const texto of ["mil", "1500 u", "1e3"]) assert.equal(mensaje(texto), "Ingresá solo números.", texto);
 });
 
-test("el servidor recibe el mismo número que muestra el total", async (t) => {
-  const campos = [
-    { name: "bolsas[0][cantidad]", value: "1.500" },
-    { name: "bolsas[1][cantidad]", value: "2000" },
-  ];
+/* Envía el formulario con esas cantidades y devuelve las que salen hacia el servidor. */
+async function enviar(t, cantidades) {
+  const campos = cantidades.map((value, i) => ({ name: `bolsas[${i}][cantidad]`, value }));
   const original = globalThis.FormData;
   globalThis.FormData = class extends Map {
     constructor(form) { super(form.campos.map((c) => [c.name, c.value])); }
@@ -54,10 +52,21 @@ test("el servidor recibe el mismo número que muestra el total", async (t) => {
     track() {},
     debug() {},
   });
+  return enviado;
+}
+
+test("el servidor recibe el mismo número que muestra el total", async (t) => {
+  const escritas = ["1.500", " 2000 "];
+  const enviado = await enviar(t, escritas);
   assert.deepEqual(enviado, ["1500", "2000"]);
-  const { total } = resumirPedido(campos.map((c) => c.value), 1000);
+  const { total } = resumirPedido(escritas, 1000);
   assert.equal(formatearUnidades(total), "3.500");
   assert.equal(enviado.reduce((suma, c) => suma + Number(c), 0), total);
+});
+
+test("una cantidad enorme sale con sus cifras, no como 1e+22", async (t) => {
+  const enorme = `1${"0".repeat(22)}`;
+  assert.deepEqual(await enviar(t, [enorme]), [enorme]);
 });
 
 test("el campo es de texto: con type=number el navegador cambia lo escrito", () => {
