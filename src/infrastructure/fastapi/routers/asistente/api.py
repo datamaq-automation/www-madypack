@@ -20,6 +20,7 @@ import time
 import unicodedata
 import wave
 from collections.abc import Callable, Mapping
+from functools import partial
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Request
@@ -37,6 +38,7 @@ from src.application.asistente.use_cases.previsualizar_logo import Previsualizar
 from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
 from src.domain.asistente.ports import CanalChatwootGateway, ResponderAgentBotGateway
 from src.domain.asistente.value_objects import ConfigFlexografia, Respuesta, SenalAudio
+from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_CALCULO, TrabajosEnHilos
 from src.infrastructure.fastapi.routers.asistente.agent_bot import (
     PoliticaWhatsApp,
     registrar_agent_bot_si_hay,
@@ -331,7 +333,10 @@ def _registrar_ruta_audio(
     modelo_audio: object | None,
     umbral_audio: float,
 ) -> None:
+    hilos = TrabajosEnHilos(MAXIMO_CALCULO)
+
     @router.post("/conversaciones/{id_}/audio")
     async def audio(id_: str, request: Request) -> JSONResponse:
         crudo = await request.body()
-        return _procesar_audio(id_, crudo, conversar, textos, chatwoot, modelo_audio, umbral_audio)
+        argumentos = (id_, crudo, conversar, textos, chatwoot, modelo_audio, umbral_audio)
+        return await hilos.ejecutar(partial(_procesar_audio, *argumentos), id_)

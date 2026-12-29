@@ -14,6 +14,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from typing import Any, Protocol
 
 from fastapi import APIRouter, Request
@@ -35,6 +36,7 @@ from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, Co
 from src.adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
 from src.application.asistente.use_cases.conversar import Conversar, Turno
 from src.domain.asistente.ports import CanalChatwootGateway, ResponderAgentBotGateway
+from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_RED, TrabajosEnHilos
 
 log = logging.getLogger("asistente.agent_bot")
 
@@ -146,11 +148,15 @@ def _decidir(
     )
 
 
+def _conversacion(evento: dict[str, Any]) -> str:
+    return str((evento.get("conversation") or {}).get("id", ""))
+
+
 def _mensaje_del_visitante(evento: dict[str, Any]) -> tuple[str, str] | None:
     """(conversación, texto) de un mensaje del visitante, o None si no lo es o está vacío."""
     if not _es_mensaje_del_visitante(evento):
         return None
-    remota_id = str((evento.get("conversation") or {}).get("id", ""))
+    remota_id = _conversacion(evento)
     contenido = str(evento.get("content") or "").strip()
     return (remota_id, contenido) if remota_id and contenido else None
 
@@ -166,7 +172,7 @@ def _es_saliente_humano(evento: dict[str, Any]) -> bool:
 def _silenciar(
     evento: dict[str, Any], responder: ResponderAgentBotGateway, estados: EstadosBotController
 ) -> None:
-    remota_id = str((evento.get("conversation") or {}).get("id", ""))
+    remota_id = _conversacion(evento)
     if not remota_id:
         return
     estado = estados.obtener(remota_id) or EstadoBotController(motor="")
@@ -339,6 +345,7 @@ def registrar_ruta_agent_bot(
         log.error("agent bot sin CHATWOOT_AGENT_BOT_SECRET: /api/asistente/agent-bot no se monta")
         return
     estados_bot = estados if estados is not None else EstadosBotMemoriaController()
+    hilos = TrabajosEnHilos(MAXIMO_RED)
 
     @router.post("/agent-bot")
     async def agent_bot(request: Request) -> JSONResponse:
@@ -357,17 +364,9 @@ def registrar_ruta_agent_bot(
             evento = json.loads(cuerpo.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             return JSONResponse({"ok": False}, status_code=400)
-        respondio = procesar_evento(
-            evento,
-            conversar,
-            chatwoot,
-            responder,
-            textos,
-            notificador,
-            politica,
-            estados_bot,
-            contadores=contadores,
-        )
+        argumentos = (conversar, chatwoot, responder, textos, notificador, politica, estados_bot)
+        trabajo = partial(procesar_evento, evento, *argumentos, contadores=contadores)
+        respondio = await hilos.ejecutar(trabajo, _conversacion(evento))
         return JSONResponse({"ok": True, "respondio": respondio})
 
 
