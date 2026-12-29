@@ -16,17 +16,31 @@ class Tipo(Enum):
     SSH = "ssh"
     CERTIFICADOS = "certificados"
     SITIO = "sitio"
+    TAREA = "tarea"
 
 
 @dataclass(frozen=True, slots=True)
 class Chequeo:
-    """`origen` es un archivo, un patrón de archivos o una URL, según el tipo.
+    """`origen` es un archivo, un patrón de archivos, una URL o una tarea, según el tipo.
     `esperados` son los dominios que tienen que figurar en el estado de certificados."""
 
     nombre: str
     tipo: Tipo
     origen: str
     esperados: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class EstadoTarea:
+    """Una tarea programada. `solo_ensaya`: cuenta lo que haría y no cambia nada. `ultima` es la
+    corrida más nueva que se conoce; `encendida_desde`, para una tarea que todavía no corrió."""
+
+    instalada: bool = True
+    encendida: bool = True
+    termino_bien: bool = True
+    solo_ensaya: bool = False
+    ultima: datetime | None = None
+    encendida_desde: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)

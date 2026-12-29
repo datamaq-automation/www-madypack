@@ -18,13 +18,16 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any, Final
 
-from src.domain.avisos.value_objects import Chequeo, Marca, Tipo
+from src.domain.avisos.value_objects import Chequeo, EstadoTarea, Marca, Tipo
 
 RESPALDO_MAXIMO: Final = timedelta(hours=26)
 SSH_MAXIMO: Final = timedelta(hours=2)
 CERTIFICADOS_MAXIMO: Final = timedelta(hours=36)
+TAREA_MAXIMO: Final = timedelta(hours=26)  # corre todos los días
+ENSAYO_MAXIMO: Final = timedelta(days=32)  # si solo ensaya, corre una vez por mes
 RECORDATORIO: Final = timedelta(hours=24)
-FALLAS_DE_SITIO: Final = 2  # un corte de red de una sola corrida no se avisa
+FALLAS_SEGUIDAS: Final = 2  # un corte de red o un reinicio de la tarea no se avisan
+_CON_ESPERA: Final = frozenset({Tipo.SITIO, Tipo.TAREA})
 _FUTURO: Final = timedelta(minutes=5)
 _DIAS_CERTIFICADO: Final = 14
 _DIAS_MANUAL: Final = 30
@@ -48,6 +51,7 @@ _QUE_HACER: Final = {
     Tipo.SSH: "si no fuiste vos ni DevOps, avisá ya a DevOps. No borres nada.",
     Tipo.CERTIFICADOS: "pedile a DevOps que lo renueve o revise antes de que venza.",
     Tipo.SITIO: "probá abrir el sitio en el celular. Si no carga, avisá a DevOps.",
+    Tipo.TAREA: "pedile a DevOps que revise la tarea programada. No borres nada a mano.",
 }
 
 
@@ -245,6 +249,22 @@ def revisar_certificados(
     return "; ".join(f"{nombre}: {falla}" for nombre, falla in fallas if falla) or None
 
 
+def revisar_tarea(tarea: EstadoTarea | None, ahora: datetime) -> str | None:
+    """Donde la tarea no está instalada no hay nada que vigilar. El plazo sale de si solo ensaya:
+    cambia solo cuando la tarea pasa a trabajar de verdad, o al revés."""
+    if tarea is None:
+        return SIN_DATO
+    if not tarea.instalada:
+        return None
+    if not tarea.encendida:
+        return "la tarea está apagada"
+    if not tarea.termino_bien:
+        return "la última corrida terminó mal"
+    maximo = ENSAYO_MAXIMO if tarea.solo_ensaya else TAREA_MAXIMO
+    vigencia = _vigencia(tarea.ultima or tarea.encendida_desde, ahora, maximo)
+    return "la tarea dejó de correr" if vigencia == VIEJO else vigencia
+
+
 def linea_de_falla(chequeo: Chequeo, detalle: str) -> str:
     return f"🔴 {chequeo.nombre}: {detalle}.\nQué hacer: {_QUE_HACER[chequeo.tipo]}"
 
@@ -278,6 +298,6 @@ def decidir(
         if _reciente(anterior.enviado, ahora):
             return None, replace(nueva, enviado=anterior.enviado)
         return linea_de_falla(chequeo, f"sigue igual, {detalle}"), nueva
-    if not anterior.avisado and chequeo.tipo is Tipo.SITIO and seguidas < FALLAS_DE_SITIO:
+    if not anterior.avisado and chequeo.tipo in _CON_ESPERA and seguidas < FALLAS_SEGUIDAS:
         return None, Marca(seguidas)
     return linea_de_falla(chequeo, detalle), nueva
