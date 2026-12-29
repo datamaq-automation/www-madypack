@@ -7,6 +7,9 @@
 #                       sitemap.xml en 200, y que www redirija (301) al dominio sin www.
 #                       Sin esta opción se espera un entorno de pruebas.
 #                       Desde afuera /api/health da 403 (es solo local por decisión del dueño).
+#   --linea-base        control previo a un despliegue: una CSP que no permite los scripts de la portada se
+#                       informa y no cuenta como falla, para no frenar la versión que la corrige.
+#   --csp-obligatoria   exige que la portada mande Content-Security-Policy. Para usar cuando se active.
 #   --resolver H:P:IP   como curl --resolve. Ensayo en el servidor:
 #                       --resolver prueba-corte.madypack.com.ar:443:127.0.0.1
 #                       (con --resolver no se comprueba www, salvo que se pase también el de www.<dominio>)
@@ -27,6 +30,8 @@ RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BASE=""
 MODO="pruebas"
 COMMIT=""
+LINEA_BASE=0
+EXIGE_CSP=0
 RESOLVERS=""
 # --connect-timeout y --retry: una conexión que tarda en abrirse (1 a 5 s es normal en algunas redes) o se pierde no debe
 # contarse como falla del sitio. Los reintentos solo cubren errores transitorios de red y 5xx 408/429/500/502/503/504.
@@ -35,6 +40,8 @@ CURL=(curl -4 -s -m 20 --connect-timeout 5 --retry 2 --retry-delay 1)
 while [ $# -gt 0 ]; do
   case "$1" in
     --produccion) MODO="produccion" ;;
+    --linea-base) LINEA_BASE=1 ;;
+    --csp-obligatoria) EXIGE_CSP=1 ;;
     --resolver) CURL+=(--resolve "${2:?falta el valor de --resolver}"); RESOLVERS+=" $2"; shift ;;
     --inseguro) CURL+=(-k) ;;
     --commit) COMMIT="${2:?falta el valor de --commit}"; shift ;;
@@ -43,7 +50,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ -n "$BASE" ] || { echo "uso: $0 <url-base> [--produccion] [--resolver H:P:IP] [--inseguro] [--commit sha]" >&2; exit 2; }
+[ -n "$BASE" ] || { echo "uso: $0 <url-base> [--produccion] [--linea-base] [--csp-obligatoria] [--resolver H:P:IP] [--inseguro] [--commit sha]" >&2; exit 2; }
 
 OK=0
 FALLAS=0
@@ -98,11 +105,20 @@ politicas_por_renglon() {
   done
 }
 
+# sin_hashes <política>: la política sin sus hashes, para compararla con la plantilla del repo.
+sin_hashes() { sed -E "s/ '(sha256-[^']*)'//g; s/^ +//; s/ +\$//" <<<"$1"; }
+
 # comprobar_csp: los scripts en línea de $portada (el import map cambia en cada release) tienen que estar en la CSP de
-# $cabeceras. Si es de solo informe no bloquea nada: se informa y no cuenta como falla. Si es obligatoria, es una falla.
+# $cabeceras. Si es de solo informe no bloquea nada: se informa y no cuenta como falla. Si es obligatoria, es una falla,
+# salvo con --linea-base: antes de desplegar solo se informa.
 comprobar_csp() {
-  local politicas linea nombre politica fuentes hash hashes faltan calculado=si
+  local politicas linea nombre politica fuentes hash hashes faltan plantilla calculado=si
+  plantilla="$(sed -n 's/^Header always set [^ ]* "\(.*\)"$/\1/p' "$RAIZ/deploy/csp-report-only.tmpl")"
+  plantilla="${plantilla/ __HASHES_IMPORTMAP__/}"
   politicas="$(tr -d '\r' <<<"$cabeceras" | grep -iE '^content-security-policy(-report-only)?:' || true)"
+  if [ "$EXIGE_CSP" -eq 1 ] && ! grep -qiE '^content-security-policy:.*[^[:space:]]' <<<"$politicas"; then
+    falla "la portada no manda Content-Security-Policy, o la manda vacía"
+  fi
   if [ -z "$politicas" ]; then printf '  info   la portada no manda CSP: no se compara\n'; return 0; fi
   hashes="$(hashes_en_linea)" || calculado=no
   # La portada siempre tiene scripts en línea: sin ninguno, llegó vacía o cortada, y no hay nada comprobado.
@@ -119,8 +135,13 @@ comprobar_csp() {
         if ! grep -qF "'$hash'" <<<"$fuentes"; then faltan+=" $hash"; fi
       done
     fi
+    if [ "$(sin_hashes "$politica")" != "$plantilla" ]; then
+      printf '  info   %s no es la de deploy/csp-report-only.tmpl de este commit\n' "$nombre"
+    fi
     if [ -z "$faltan" ]; then
       ok "$nombre permite los scripts en línea de la portada"
+    elif [ "$nombre" = content-security-policy ] && [ "$LINEA_BASE" -eq 1 ]; then
+      printf '  info   %s bloquea scripts en línea de la portada; es la línea base y no frena el despliegue:%s\n' "$nombre" "$faltan"
     elif [ "$nombre" = content-security-policy ]; then
       falla "$nombre no permite scripts en línea de la portada y el navegador los bloquea:$faltan"
     else

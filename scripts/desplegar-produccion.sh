@@ -219,7 +219,7 @@ fi
 if [ "$verificar_despues" -eq 1 ]; then
   echo
   echo "== Línea base del sitio (solo lectura)"
-  "$AQUI/verificar-sitio.sh" "$url_sitio" --produccion \
+  "$AQUI/verificar-sitio.sh" "$url_sitio" --produccion --linea-base \
     || error "la línea base del sitio no está bien: no se despliega (nada se envió)"
 fi
 

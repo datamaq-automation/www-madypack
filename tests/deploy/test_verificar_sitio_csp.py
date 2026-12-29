@@ -22,8 +22,9 @@ PORTADA = """<html><head><script>document.documentElement.dataset.tema = 'claro'
 <body><form action="/api/cotizaciones"></form></body></html>
 """
 TEMA, IMPORT_MAP = hashes_del_html(PORTADA)
-COMPLETA = f"default-src 'self'; script-src 'self' '{TEMA}' '{IMPORT_MAP}'"
-VIEJA = f"default-src 'self'; script-src 'self' '{TEMA}' 'sha256-deOtroRelease='"
+PLANTILLA = (RAIZ / "deploy/csp-report-only.tmpl").read_text(encoding="utf-8").split('"')[1]
+COMPLETA = PLANTILLA.replace("__HASHES_IMPORTMAP__", f"'{TEMA}' '{IMPORT_MAP}'")
+VIEJA = PLANTILLA.replace("__HASHES_IMPORTMAP__", f"'{TEMA}' 'sha256-deOtroRelease='")
 INFORME = "Content-Security-Policy-Report-Only"
 OBLIGATORIA = "Content-Security-Policy"
 
@@ -58,7 +59,7 @@ esac
 
 
 def _verificar(
-    tmp_path: Path, *cabeceras: str, portada: str = PORTADA
+    tmp_path: Path, *cabeceras: str, portada: str = PORTADA, opciones: tuple[str, ...] = ()
 ) -> tuple[int, list[str], str]:
     """Código de salida, líneas de la sección de CSP y resumen final."""
     binarios = tmp_path / "bin"
@@ -71,7 +72,7 @@ def _verificar(
         "".join(f"{linea}\r\n" for linea in ("HTTP/2 200", *cabeceras, "")).encode()
     )
     corrida = subprocess.run(
-        ["bash", str(SCRIPT), BASE, "--produccion"],
+        ["bash", str(SCRIPT), BASE, "--produccion", *opciones],
         capture_output=True,
         text=True,
         check=False,
@@ -100,6 +101,21 @@ def test_en_obligatoria_es_una_falla(tmp_path: Path) -> None:
     codigo, lineas, resumen = _verificar(tmp_path, f"{OBLIGATORIA}: {VIEJA}")
     assert codigo == 1 and "1 con falla" in resumen
     assert len(lineas) == 1 and lineas[0].startswith("  FALLA ") and IMPORT_MAP in lineas[0]
+
+
+def test_en_la_linea_base_una_obligatoria_vieja_no_frena_el_despliegue(tmp_path: Path) -> None:
+    codigo, lineas, resumen = _verificar(
+        tmp_path, f"{OBLIGATORIA}: {VIEJA}", opciones=("--linea-base",)
+    )
+    assert codigo == 0 and "0 con falla" in resumen
+    assert len(lineas) == 1 and lineas[0].startswith("  info ") and IMPORT_MAP in lineas[0]
+
+
+def test_el_workflow_usa_la_linea_base_solo_antes_de_enviar() -> None:
+    workflow = (RAIZ / ".github/workflows/desplegar-produccion.yml").read_text(encoding="utf-8")
+    antes, _, despues = workflow.partition("- name: Enviar el paquete por stdin")
+    assert antes.count("--produccion --linea-base\n") == 1
+    assert "verificar-sitio.sh" in despues and "--linea-base" not in despues
 
 
 def test_sin_cabecera_informa_y_no_falla(tmp_path: Path) -> None:
@@ -151,3 +167,27 @@ def test_varias_politicas_en_una_cabecera_se_miran_todas(
     codigo, lineas, _ = _verificar(tmp_path, f"{nombre}: {COMPLETA}, {VIEJA}")
     assert codigo == codigo_esperado
     assert [linea.split()[0] for linea in lineas] == ["ok", marca]
+
+
+def test_avisa_si_la_politica_no_es_la_del_repo(tmp_path: Path) -> None:
+    otra = f"script-src 'self' '{TEMA}' '{IMPORT_MAP}'"
+    codigo, lineas, _ = _verificar(tmp_path, f"{INFORME}: {otra}")
+    assert codigo == 0
+    assert [linea.split()[0] for linea in lineas] == ["info", "ok"]
+    assert "no es la de deploy/csp-report-only.tmpl" in lineas[0]
+
+
+@pytest.mark.parametrize(
+    ("cabeceras", "codigo_esperado"),
+    [
+        ((f"{OBLIGATORIA}: {COMPLETA}",), 0),
+        ((f"{INFORME}: {COMPLETA}",), 1),
+        ((f"{OBLIGATORIA}: ",), 1),
+        ((), 1),
+    ],
+)
+def test_cuando_es_obligatoria_se_exige_que_llegue_y_no_este_vacia(
+    tmp_path: Path, cabeceras: tuple[str, ...], codigo_esperado: int
+) -> None:
+    codigo, _, _ = _verificar(tmp_path, *cabeceras, opciones=("--csp-obligatoria",))
+    assert codigo == codigo_esperado
