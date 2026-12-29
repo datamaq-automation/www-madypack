@@ -137,7 +137,13 @@ class ResponderVisitanteUseCase:
         estado = self._estado_de(entrante.remota_id, sesion)
         if estado is None:  # todavía no pasó nada: que Chatwoot lo reenvíe
             return DecisionBotResponse(False, "error_chatwoot", reintentar=True)
-        decision = self._con_politica(entrante, sesion, estado, self._politica)
+        try:
+            decision = self._con_politica(entrante, sesion, estado, self._politica)
+        except Exception:
+            # Ya salió la respuesta: el reenvío no la repite, así que el estado se guarda ahora.
+            if entrante.publicado:
+                self._estados.guardar(entrante.remota_id, estado)
+            raise
         self._estados.guardar(entrante.remota_id, estado)
         return decision
 

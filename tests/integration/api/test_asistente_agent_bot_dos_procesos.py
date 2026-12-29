@@ -190,6 +190,22 @@ def test_si_falla_despues_de_publicar_el_reenvio_no_repite_la_respuesta(
     assert len(mundo.enviados) == 1
 
 
+@pytest.mark.parametrize("publica", [True, False])
+def test_el_estado_se_guarda_solo_si_la_respuesta_salio(
+    mundo: _Mundo,
+    procesos: tuple[_Proceso, _Proceso],
+    monkeypatch: pytest.MonkeyPatch,
+    publica: bool,
+) -> None:
+    uno, otro = procesos
+    monkeypatch.setattr(_Turno, "estado", "cierre")
+    setattr(mundo, "al_registrar" if publica else "al_publicar", _falla)
+    with pytest.raises(RuntimeError):
+        uno.recibir(_visitante(1))
+    guardado = otro.estados.obtener("5")
+    assert guardado is not None and guardado.cerrada is publica
+
+
 def test_si_publica_y_no_puede_anotarlo_el_reenvio_no_repite_la_respuesta(
     mundo: _Mundo, procesos: tuple[_Proceso, _Proceso], monkeypatch: pytest.MonkeyPatch
 ) -> None:
