@@ -40,9 +40,8 @@ writeFileSync(process.argv[3], JSON.stringify(out));
 
 def _ejecutar(casos: list[list[Any]], tmp_path: Path) -> list[Any]:
     (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
-    (tmp_path / "formulario.js").write_text(
-        (COTIZACION / "formulario.js").read_text(encoding="utf-8"), encoding="utf-8"
-    )
+    for modulo in ("formulario.js", "dominio.js"):
+        shutil.copy(COTIZACION / modulo, tmp_path / modulo)
     (tmp_path / "run.mjs").write_text(RUNNER, encoding="utf-8")
     salida = tmp_path / "salida.json"
     subprocess.run(
@@ -74,9 +73,9 @@ def test_mensajes_de_campo_por_tipo(tmp_path: Path) -> None:
         ["mensajeDeCampo", _campo("nombre", "", valueMissing=True)],
         ["mensajeDeCampo", _campo("email", "", valueMissing=True)],
         ["mensajeDeCampo", _campo("email", "x", typeMismatch=True)],
-        ["mensajeDeCampo", _campo("lineas[0][cantidad]", "0", rangeUnderflow=True)],
-        ["mensajeDeCampo", _campo("lineas[0][cantidad]", "1.5", stepMismatch=True)],
-        ["mensajeDeCampo", _campo("lineas[0][cantidad]", "", badInput=True)],
+        ["mensajeDeCampo", _campo("lineas[0][cantidad]", "0")],
+        ["mensajeDeCampo", _campo("lineas[0][cantidad]", "1.5")],
+        ["mensajeDeCampo", _campo("lineas[0][cantidad]", "mil")],
         ["mensajeDeCampo", _campo("nombre", "Ana Pérez")],
     ]
     assert _ejecutar(casos, tmp_path) == [
@@ -155,9 +154,12 @@ EQUIVALENCIA = Path(__file__).parent / "js" / "equivalencia_formulario.mjs"
 
 
 def test_el_modulo_da_lo_mismo_que_las_reglas_en_linea_de_antes(tmp_path: Path) -> None:
-    """Equivalencia del refactor #426: mismos textos y reglas que el script en línea anterior."""
+    """Equivalencia del refactor #426: mismos textos y reglas que el script en línea anterior.
+
+    La cantidad queda afuera: desde #524 es un campo de texto con reglas propias."""
     (tmp_path / "package.json").write_text('{"type": "module"}', encoding="utf-8")
-    shutil.copy(COTIZACION / "formulario.js", tmp_path / "formulario.js")
+    for modulo in ("formulario.js", "dominio.js"):
+        shutil.copy(COTIZACION / modulo, tmp_path / modulo)
     shutil.copy(EQUIVALENCIA, tmp_path / "equivalencia.mjs")
     salida = tmp_path / "salida.json"
     subprocess.run(
@@ -167,7 +169,7 @@ def test_el_modulo_da_lo_mismo_que_las_reglas_en_linea_de_antes(tmp_path: Path) 
         timeout=60,
     )
     resultado = json.loads(salida.read_text(encoding="utf-8"))
-    assert resultado["n"] > 300
+    assert resultado["n"] > 200
     assert resultado["fallas"] == []
 
 

@@ -73,7 +73,7 @@ function nodo(tag, o = {}) {
 }
 const campo = (f) => nodo('div', { cls: 'mp-field', hijos: [nodo('label'), nodo('select', { name: `bolsas[0][${f}]` })] });
 function linea() {
-  const cant = nodo('div', { cls: 'mp-field', hijos: [nodo('label'), nodo('input', { type: 'number', name: 'bolsas[0][cantidad]' })] });
+  const cant = nodo('div', { cls: 'mp-field', hijos: [nodo('label'), nodo('input', { type: 'text', name: 'bolsas[0][cantidad]' })] });
   const rm = nodo('button', { cls: 'mp-line__remove', hijos: [nodo('span', { cls: 'mp-sr-only' })] });
   rm.hidden = true;
   return nodo('fieldset', { cls: 'mp-line', hijos: [
