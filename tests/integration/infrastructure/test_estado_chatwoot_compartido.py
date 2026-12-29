@@ -14,11 +14,11 @@ import urllib.request
 from pathlib import Path
 
 from src.adapters.asistente.controllers.estados_bot import (
-    EstadoBotController,
     EstadosBotSobreAlmacenController,
 )
 from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+from src.domain.asistente.entities import EstadoBot
 from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.sqlite.repositories.chatwoot import (
     AlmacenEstadosBotSQLite,
@@ -98,10 +98,10 @@ def test_el_estado_del_bot_se_comparte_entre_procesos(tmp_path: Path) -> None:
     estados_b = EstadosBotSobreAlmacenController(AlmacenEstadosBotSQLite(ruta))
 
     assert estados_b.obtener("562") is None
-    estados_a.guardar("562", EstadoBotController(motor="motor-1", silenciada=True))
+    estados_a.guardar("562", EstadoBot(motor="motor-1", silenciada=True))
 
     leido = estados_b.obtener("562")
-    assert leido == EstadoBotController(motor="motor-1", silenciada=True)
+    assert leido == EstadoBot(motor="motor-1", silenciada=True)
 
 
 def test_los_contadores_suman_todos_los_procesos(tmp_path: Path) -> None:
