@@ -6,7 +6,7 @@ Uso: python -m infrastructure.cli.subir_respaldo_r2. Solo biblioteca estándar (
 `hmac` y `hashlib`, `urllib`): sin dependencias nuevas. Ver `docs/procedimiento-respaldo-r2.md`.
 
 - Sube SOLO los `.db.age` (ya cifrados). Nunca borra ni sobrescribe: `HEAD` primero y `PUT` con
-  `If-None-Match: *`; el bloqueo de 14 días del bucket es la segunda barrera.
+  `If-None-Match: *`; el bloqueo de 30 días del bucket es la segunda barrera.
 - Apagado por defecto: sin las variables R2_* (`/etc/madypack/r2.env`) sale con 0 sin subir nada
   y deja el estado `apagado`. Sin carpeta de origen o sin copias: sale con 1 y estado `sin_origen`.
 - Escribe `ultimo-respaldo-r2.json` (edad en horas; estado ok, alerta a más de 36 h, apagado o

@@ -12,7 +12,8 @@ nombradas en `tests/unit/test_plazos_politica.py`. Trabajo de referencia: #11 y 
 | Hash de IP (`ip_hash`) | 90 días desde la creación (`ip_hash_hasta`) | La columna se vacía. |
 | Intentos de límite por IP (tabla `intentos`) | 90 días | Se borran. |
 | Exportes diarios (`AAAA-MM-DD.json`) | sin plazo (decisión del dueño, 07/12/2026) | No se borran: solo tienen conteos, sin datos personales. `--exportes` se acepta por compatibilidad y no borra nada. |
-| Respaldos de la base (`madypack-*.db`) | las últimas 14 copias diarias (`--conservar 14` en `deploy/madypack-respaldo.service`) | El respaldo diario borra las más viejas; la retención además borra las de más de 12 meses. Un respaldo puede contener datos ya vencidos hasta que él mismo venza. |
+| Respaldos de la base en el servidor (`madypack-*.db`) | las últimas 14 copias diarias (`--conservar 14` en `deploy/madypack-respaldo.service`) | El respaldo diario borra las más viejas; la retención además borra las de más de 12 meses. Un respaldo puede contener datos ya vencidos hasta que él mismo venza. |
+| Copias cifradas en Cloudflare R2 (`madypack-*.db.age`) | unos 35 días (dueño, 29/12/2026; subida activa desde el 11/12/2026) | Las borra solo Cloudflare, con una regla del depósito. Los primeros 30 días están bloqueadas: nadie las puede borrar ni cambiar. Pueden contener datos ya vencidos o suprimidos hasta que vencen. |
 
 Alternativa descartada: **anonimizar** (vaciar los datos personales y conservar la fila con fecha, estado, origen y valor, como
 hizo el código entre el 23/11 y este cambio). Ventaja: los conteos históricos no cambian. Desventaja: la política pública
@@ -41,7 +42,7 @@ Todo paso que toca el servidor lleva OK previo del dueño y `curl -4` a `https:/
 2. **Simulación**: unidad y timer de `deploy/retencion-diaria.service.ejemplo` y `.timer.ejemplo`, en modo `--simular`, con `User=madypack`, `EnvironmentFile=/etc/madypack/produccion.env`, rutas explícitas y horario 04:15 ART. Verificar: `Result=success` y `cotizaciones se borrarían: N`.
 3. **Borrado real**: quitar `--simular` del servicio, con OK del dueño.
 - **Rollback**: `systemctl disable --now madypack-retencion.timer`, borrar las unidades, `daemon-reload`. Volver a simulación: restituir `--simular`.
-- **Recuperar datos borrados por error**: no hay forma desde la base. Solo desde un respaldo previo, deteniendo `madypack.service`, y decidido caso por caso (contradice la política).
+- **Recuperar datos borrados por error**: no hay forma desde la base. Solo desde un respaldo previo, deteniendo `madypack.service`, y decidido caso por caso (contradice la política). Al restaurar, volver a eliminar lo ya suprimido: `docs/guias/supresion-a-pedido.md`, «Si se restaura una copia».
 
 ## Retención en el release
 
