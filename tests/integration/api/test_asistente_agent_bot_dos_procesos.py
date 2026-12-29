@@ -11,6 +11,7 @@ import json
 import threading
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +26,7 @@ from src.infrastructure.fastapi.routers.asistente.agent_bot import (
     registrar_ruta_agent_bot,
 )
 from src.infrastructure.sqlite.repositories.chatwoot import AlmacenEstadosBotSQLite
-from src.infrastructure.sqlite.repositories.turnos_bot import TurnosBotSQLite
+from src.infrastructure.sqlite.repositories.turnos_bot import VENCE_SEG, TurnosBotSQLite
 
 SECRETO = "secreto-de-prueba"
 TEXTOS = {"pregunta": "¿Qué medida?"}
@@ -236,6 +237,56 @@ def test_un_evento_sin_id_se_atiende_siempre(
     mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
 ) -> None:
     assert [procesos[0].recibir(_visitante(None)).respondio for _ in range(2)] == [True, True]
+
+
+def test_dos_mensajes_seguidos_en_dos_procesos_se_atienden_en_orden(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
+) -> None:
+    uno, otro = procesos
+    pensando, seguir = threading.Event(), threading.Event()
+
+    def pensar() -> None:
+        if len(mundo.recibidos) == 1:
+            pensando.set()
+            assert seguir.wait(10)
+
+    mundo.al_pensar = pensar
+    primero = threading.Thread(target=uno.recibir, args=(_visitante(1, "primero"),))
+    segundo = threading.Thread(target=otro.recibir, args=(_visitante(2, "segundo"),))
+    primero.start()
+    try:
+        assert pensando.wait(10)
+        segundo.start()
+        segundo.join(0.5)
+        assert segundo.is_alive() and mundo.recibidos == ["primero"]
+    finally:
+        seguir.set()
+        primero.join(10)
+        segundo.join(10)
+    assert mundo.recibidos == ["primero", "segundo"] and len(mundo.enviados) == 2
+
+
+def test_si_la_conversacion_sigue_tomada_pide_el_reenvio(
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso], tmp_path: Path
+) -> None:
+    uno, otro = procesos
+    uno.turnos = TurnosBotSQLite(tmp_path / "a.sqlite", espera_seg=0)
+    assert otro.turnos.tomar_conversacion("5", "otro")
+    assert uno.recibir(_visitante(1)) == DecisionBotResponse(False, "ocupado", reintentar=True)
+    otro.turnos.soltar_conversacion("5", "otro")
+    assert uno.recibir(_visitante(1)).respondio is True
+    assert len(mundo.enviados) == 1
+
+
+def test_el_turno_de_un_proceso_cortado_vence_y_solo_lo_suelta_su_dueno(tmp_path: Path) -> None:
+    hora = [datetime(2026, 12, 29, tzinfo=UTC)]
+    turnos = TurnosBotSQLite(tmp_path / "b.sqlite", ahora=lambda: hora[0], espera_seg=0)
+    assert turnos.tomar_conversacion("5", "cortado")
+    turnos.soltar_conversacion("5", "otro")
+    hora[0] += timedelta(seconds=VENCE_SEG)
+    assert not turnos.tomar_conversacion("5", "otro")
+    hora[0] += timedelta(seconds=1)
+    assert turnos.tomar_conversacion("5", "otro")
 
 
 def _ruta(proceso: _Proceso) -> Callable[[dict[str, Any]], Any]:
