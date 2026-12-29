@@ -82,6 +82,9 @@ class _Mundo:
     def etiquetar(self, remota: str, etiqueta: str) -> None:
         self.diario.append(("etiquetar", remota, etiqueta))
 
+    def tiene_persona(self, _remota: str) -> bool | None:
+        return False
+
     def leer_etiquetas(self, _remota: str) -> frozenset[str] | None:
         self.diario.append(("leer_etiquetas",))
         return self.etiquetas

@@ -107,6 +107,10 @@ class ResponderAgentBotGateway(Protocol):
         """Etiquetas actuales de la conversación, o None si no se pudieron leer."""
         ...
 
+    def tiene_persona(self, conversacion_remota_id: str) -> bool | None:
+        """Si ahora la atiende una persona asignada, o None si no se pudo leer."""
+        ...
+
 
 class EstadosBotRepository(Protocol):
     """Estado del Agent Bot por conversación. En producción lo comparten todos los procesos."""

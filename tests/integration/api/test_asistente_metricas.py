@@ -54,6 +54,9 @@ class _Responder:
     def etiquetar(self, _remota: str, _etiqueta: str) -> None:
         return None
 
+    def tiene_persona(self, _remota: str) -> bool | None:
+        return False
+
     def leer_etiquetas(self, _remota: str) -> frozenset[str] | None:
         return frozenset()
 
