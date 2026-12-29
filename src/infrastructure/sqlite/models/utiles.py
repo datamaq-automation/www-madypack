@@ -20,6 +20,7 @@ from typing import Final, cast
 
 from src.application.cotizaciones.dtos.cotizacion import CANALES_ENTRADA
 from src.domain.cotizaciones.entities import (
+    CANAL_DESCONOCIDO,
     Atribucion,
     CanalEntrada,
     EstadoComercial,
@@ -184,7 +185,9 @@ def _a_registro(fila: sqlite3.Row) -> Registro:
 
 
 def _canal_entrada(valor: str) -> CanalEntrada:
-    """Un valor desconocido en la base es un error de datos: falla en vez de adivinar."""
+    """Un canal desconocido se lee como «otro»: si fallara, una sola fila escrita por una versión
+    más nueva frenaría el reenvío de todos los correos. La base no se toca."""
     if valor not in CANALES_ENTRADA:
-        raise ValueError(f"canal_entrada desconocido: {valor!r}")
+        _log.warning("canal_entrada desconocido en la base: %.40r, se lee como «otro»", valor)
+        return CANAL_DESCONOCIDO
     return valor
