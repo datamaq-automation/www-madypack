@@ -8,6 +8,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
 from src.domain.cotizaciones.entities import Atribucion, Registro
 from src.domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
 from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
@@ -47,6 +48,26 @@ def test_guardar_es_idempotente_por_clave(tmp_path: Path) -> None:
     segundo, repetida = repo.guardar_si_nueva(_registro())
     assert insertada and not repetida
     assert primero.id == segundo.id is not None
+
+
+@pytest.mark.parametrize(
+    ("segundos", "insertada"), [(-599, False), (599, False), (600, True), (1100, True)]
+)
+def test_una_clave_vecina_solo_cuenta_dentro_de_la_ventana(
+    tmp_path: Path, segundos: int, insertada: bool
+) -> None:
+    """El mismo pedido en otro tramo: repetido hasta los 10 minutos, legítimo después (#534)."""
+    repo = RepositorioSQLite(tmp_path / "madypack.db")
+    primero, _ = repo.guardar_si_nueva(_registro("fp:tramo-1"))
+    otro_tramo = replace(
+        _registro("fp:tramo-2"), creada_en=primero.creada_en + timedelta(seconds=segundos)
+    )
+    guardado, nueva = repo.guardar_si_nueva(
+        otro_tramo, claves_vecinas=("fp:tramo-1",), ventana=timedelta(seconds=600)
+    )
+    assert nueva is insertada
+    assert (guardado.id != primero.id) is insertada
+    assert (repo.obtener_por_clave("fp:tramo-2") is not None) is insertada
 
 
 def test_consentimiento_se_guarda_por_persona(tmp_path: Path) -> None:

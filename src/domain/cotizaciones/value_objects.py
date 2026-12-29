@@ -305,7 +305,7 @@ REDIRECCIONES_301: Final[tuple[Redireccion, ...]] = (
     Redireccion("/cotizacion/", "/#cotizar"),
     Redireccion("/politica-de-privacidad/", "/politica-de-privacidad.html"),
     Redireccion("/productos/", "/#catalogo"),
-    Redireccion("/productos/servicio-de-confeccion-de-bolsas-de-papel/", "/#cotizar"),
+    Redireccion("/productos/servicio-de-confeccion-de-bolsas-de-papel/", "/#catalogo"),
     *(Redireccion(origen, "/#catalogo") for origen in _PRODUCTOS_CATALOGO),
 )
 
