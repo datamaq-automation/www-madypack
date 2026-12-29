@@ -43,12 +43,8 @@ class SilenciarBotUseCase:
         self._estados = estados
 
     def execute(self, remota_id: str) -> DecisionBotResponse:
-        if remota_id:
-            estado = self._estados.obtener(remota_id) or EstadoBot(motor="")
-            if not estado.silenciada:
-                estado.silenciada = True
-                self._estados.guardar(remota_id, estado)
-                self._responder.etiquetar(remota_id, ETIQUETA_HUMANO)
+        if remota_id and self._estados.silenciar(remota_id):
+            self._responder.etiquetar(remota_id, ETIQUETA_HUMANO)
         return DecisionBotResponse(False, "agente_humano")
 
 
@@ -142,21 +138,31 @@ class ResponderVisitanteUseCase:
         turno = self._conversar.mensaje(estado.motor, contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
+        texto, etiqueta = self._respuesta(remota_id, turno, estado, politica)
+        # Una persona pudo tomar la conversación mientras se armaba la respuesta.
+        actual = self._estados.obtener(remota_id)
+        if actual is not None and actual.silenciada:
+            return DecisionBotResponse(False, "atiende_agente")
+        return self._publicar(remota_id, sesion, texto, etiqueta)
+
+    def _respuesta(
+        self, remota_id: str, turno: TurnoResponse, estado: EstadoBot, politica: PoliticaWhatsApp
+    ) -> tuple[str, str | None]:
+        """Texto y etiqueta de la respuesta. Anota en `estado` si derivó y si quedó cerrada."""
         estado.cerrada = turno.estado in ("derivada", "cierre")
         clave = turno.respuesta.clave
         if clave == TEXTO_CONTACTO and estado.wa_enviado:
             # Ya se derivó a WhatsApp: no se piden datos otra vez; se repite el enlace del mismo
             # motivo.
             estado.cerrada = True
-            return self._publicar(remota_id, sesion, politica.enlace(remota_id, estado.motivo_wa))
+            return politica.enlace(remota_id, estado.motivo_wa), None
         texto = self._texto_del_turno(turno)
         motivo = MOTIVO_POR_CLAVE.get(clave)
         if motivo is None or motivo not in politica.motivos:
-            return self._publicar(remota_id, sesion, texto)
+            return texto, None
         estado.wa_enviado = True
         estado.motivo_wa = motivo
-        con_enlace = f"{texto}\n{politica.enlace(remota_id, motivo)}".strip()
-        return self._publicar(remota_id, sesion, con_enlace, etiqueta=ETIQUETA_WHATSAPP)
+        return f"{texto}\n{politica.enlace(remota_id, motivo)}".strip(), ETIQUETA_WHATSAPP
 
     def _texto_del_turno(self, turno: TurnoResponse) -> str:
         r = turno.respuesta
