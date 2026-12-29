@@ -147,7 +147,12 @@
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 
-    # CSP en Report-Only: no bloquea nada, solo avisa en la consola del navegador. Pasar a
-    # Content-Security-Policy cuando salga limpio (docs/referencia/csp-report-only-borrador.md). Rollback: quitar la línea.
+    # CSP en Report-Only: no bloquea nada, solo avisa en la consola del navegador. La política la arma cada versión
+    # (scripts/preparar-release.sh, desde deploy/csp-report-only.tmpl) y Apache la lee en cada pedido por el enlace
+    # current/: cambia junto con la página, sin recargar y también con --revertir (#50).
+    # Primero va la de respaldo, siempre de solo informe. La reemplaza la de la versión activa si el archivo existe y es un
+    # único renglón limpio: sin esa condición, un archivo con salto de línea haría que Apache responda 500.
+    # Pasar a Content-Security-Policy es decisión del dueño (docs/referencia/csp-report-only-borrador.md).
     Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.clarity.ms https://*.clarity.ms https://www.google.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.facebook.com https://connect.facebook.net https://googleads.g.doubleclick.net https://www.google.com https://*.clarity.ms https://cloudflareinsights.com https://challenges.cloudflare.com; img-src 'self' data: https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://www.facebook.com https://googleads.g.doubleclick.net https://www.google.com https://*.clarity.ms; frame-src https://challenges.cloudflare.com https://maps.google.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    Header always set Content-Security-Policy-Report-Only "expr=%{file:/opt/apache/madypack/current/csp-politica.txt}" "expr=-s '/opt/apache/madypack/current/csp-politica.txt' && file('/opt/apache/madypack/current/csp-politica.txt') =~ m#\A[\x20-\x7e]+\z#"
 </VirtualHost>

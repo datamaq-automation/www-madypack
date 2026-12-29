@@ -30,8 +30,9 @@ y el instalador verifica el SHA del paquete que recibe, así que no hay problema
 commit) y el script lo imprime en la salida como «SHA256 instalador». Ese valor es el que DevOps compara con
 `/usr/local/sbin/madypack-install` (o `madypack-staging-install`) antes de reemplazarlo. Verificación de solo lectura:
 `sha256sum /usr/local/sbin/madypack-install` debe dar el mismo valor. Si no coincide, primero se actualiza el
-instalador del servidor (bloque manual por release, con OK del dueño) y después se aplica el Include de CSP
-(`MADY_CSP_CONF`, issue #275). Ningún release cambia el instalador del servidor solo.
+instalador del servidor (bloque manual por release, con OK del dueño). La CSP no pasa por el instalador: cada
+versión trae su `csp-politica.txt` (#50). Si `MADY_CSP_CONF` está en `instalar.env`, se quita en el mismo cambio que el
+vhost: con las dos activas habría dos fuentes para la cabecera. Ningún release cambia el instalador del servidor solo.
 
 **2. Enviar por un solo stream (en la PC).** La llave y el `known_hosts` los pasa el dueño; el script no los crea
 ni los guarda, y no imprime la llave. La llave debe ser de permisos 600.
@@ -238,7 +239,7 @@ Qué hace, en orden:
 1. Job `compuertas`: falla si la referencia no es `refs/heads/main`, o si HEAD no tiene una **etiqueta anotada** `vYYYY.MM.DD` (o `vYYYY.MM.DD-N`). Hay que etiquetar el commit antes de disparar.
 2. Job `ci`: llama a `ci.yml` sobre ese commit.
 3. Job `paquete`: arma `madypack-backend-<commit>.tar.gz` y su `.sha256`, igual que en staging.
-4. Job `desplegar`, en el environment `produccion`: verifica el instalador contra `PROD_INSTALADOR_SHA256`, comprueba la línea base del sitio con `scripts/verificar-sitio.sh --produccion`, envía el paquete por stdin al wrapper con `StrictHostKeyChecking=yes`, borra la llave y, al final, verifica el sitio hasta 6 veces con 10 s de espera. Si la verificación falla, el job termina con «desplegado; decidir rollback (madypack-install --revertir)».
+4. Job `desplegar`, en el environment `produccion`: verifica el instalador contra `PROD_INSTALADOR_SHA256`, comprueba la línea base del sitio con `scripts/verificar-sitio.sh --produccion --linea-base`, envía el paquete por stdin al wrapper con `StrictHostKeyChecking=yes`, borra la llave y, al final, verifica el sitio hasta 6 veces con 10 s de espera. Si la verificación falla, el job termina con «desplegado; decidir rollback (madypack-install --revertir)».
 
 Nota: `/api/health` de producción da 403 desde afuera, a propósito. El commit lo confirma la salida del instalador en el log del job.
 
