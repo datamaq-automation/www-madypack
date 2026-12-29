@@ -68,7 +68,7 @@ secciones:
       - tipo: parrafo
         texto: Las copias que guarda Cloudflare están fuera de la Argentina, en Norteamérica, y se borran solas a los 35 días, aproximadamente. Por eso, cuando eliminamos un dato, puede seguir en las copias de seguridad durante ese tiempo. No lo usamos para nada más.
       - tipo: parrafo
-        texto: Una vez por semana descargamos además una copia cifrada a una computadora de la persona que administra nuestros sistemas, donde conservamos solo las dos últimas.
+        texto: Todos los días descargamos además una copia cifrada a una computadora de la persona que administra nuestros sistemas, donde la conservamos unos 30 días.
 
   - titulo: Tus derechos
     bloques:
