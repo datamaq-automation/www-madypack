@@ -15,8 +15,8 @@ from typing import Any
 
 import pytest
 from src.adapters.asistente.controllers.estados_bot import EstadosBotMemoriaController
-from src.domain.asistente.value_objects import Respuesta
-from src.infrastructure.fastapi.routers.asistente.agent_bot import PoliticaWhatsApp, procesar_evento
+from src.domain.asistente.value_objects import PoliticaWhatsApp, Respuesta
+from src.infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
 
 REMOTA = "77"
 TEXTOS = {

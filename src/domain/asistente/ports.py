@@ -9,7 +9,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Protocol
 
-from src.domain.asistente.entities import Conversacion
+from src.domain.asistente.entities import Conversacion, EstadoBot
 from src.domain.asistente.services.imagenes import ImagenRGBA
 from src.domain.asistente.value_objects import MensajeOperador, Slots
 
@@ -104,6 +104,20 @@ class ResponderAgentBotGateway(Protocol):
     def leer_etiquetas(self, conversacion_remota_id: str) -> frozenset[str] | None:
         """Etiquetas actuales de la conversación, o None si no se pudieron leer."""
         ...
+
+
+class EstadosBotRepository(Protocol):
+    """Estado del Agent Bot por conversación. En producción lo comparten todos los procesos."""
+
+    def obtener(self, remota_id: str) -> EstadoBot | None: ...
+
+    def guardar(self, remota_id: str, estado: EstadoBot) -> None: ...
+
+
+class AvisosWidgetGateway(Protocol):
+    """Puerto para avisarle al widget del visitante que hay un mensaje nuevo."""
+
+    def notificar(self, sesion_id: str, payload: dict[str, str]) -> None: ...
 
 
 class ConversacionesRepository(Protocol):

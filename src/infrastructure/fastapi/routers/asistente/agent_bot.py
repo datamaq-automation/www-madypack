@@ -13,9 +13,8 @@ import json
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
 from functools import partial
-from typing import Any, Protocol
+from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -27,22 +26,23 @@ from src.adapters.asistente.controllers.decision_agent_bot import (
     tipo_sender,
 )
 from src.adapters.asistente.controllers.estados_bot import (
-    EstadoBotController,
     EstadoCompartidoBotController,
-    EstadosBotController,
     EstadosBotMemoriaController,
 )
 from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
 from src.adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
 from src.application.asistente.use_cases.conversar import Conversar, Turno
-from src.domain.asistente.ports import CanalChatwootGateway, ResponderAgentBotGateway
+from src.domain.asistente.entities import EstadoBot
+from src.domain.asistente.ports import (
+    AvisosWidgetGateway,
+    CanalChatwootGateway,
+    EstadosBotRepository,
+    ResponderAgentBotGateway,
+)
+from src.domain.asistente.value_objects import PoliticaWhatsApp
 from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_RED, TrabajosEnHilos
 
 log = logging.getLogger("asistente.agent_bot")
-
-
-class _NotificadorLike(Protocol):
-    def notificar(self, sesion_id: str, payload: dict[str, str]) -> None: ...
 
 
 def _texto_del_turno(turno: Turno, textos: dict[str, str]) -> str:
@@ -61,14 +61,6 @@ MOTIVO_POR_CLAVE = {
     "derivar_no_entiende": "no_entiende",
     "precio": "precio_con_datos",
 }
-
-
-@dataclass(frozen=True)
-class PoliticaWhatsApp:
-    """Qué motivos dan el enlace de WhatsApp de ventas, y cómo se arma el enlace (ref → URL)."""
-
-    motivos: frozenset[str]
-    enlace: Callable[[str, str], str]
 
 
 def _es_mensaje_del_visitante(evento: dict[str, Any]) -> bool:
@@ -90,9 +82,9 @@ def procesar_evento(
     chatwoot: CanalChatwootGateway,
     responder: ResponderAgentBotGateway,
     textos: dict[str, str],
-    notificador: _NotificadorLike,
+    notificador: AvisosWidgetGateway,
     politica: PoliticaWhatsApp | None = None,
-    estados: EstadosBotController | None = None,
+    estados: EstadosBotRepository | None = None,
     *,
     contadores: ContadoresController | None = None,
 ) -> bool:
@@ -115,9 +107,9 @@ def _decidir(
     chatwoot: CanalChatwootGateway,
     responder: ResponderAgentBotGateway,
     textos: dict[str, str],
-    notificador: _NotificadorLike,
+    notificador: AvisosWidgetGateway,
     politica: PoliticaWhatsApp | None,
-    estados: EstadosBotController | None,
+    estados: EstadosBotRepository | None,
 ) -> DecisionController:
     if _es_saliente_humano(evento):
         _silenciar(
@@ -170,12 +162,12 @@ def _es_saliente_humano(evento: dict[str, Any]) -> bool:
 
 
 def _silenciar(
-    evento: dict[str, Any], responder: ResponderAgentBotGateway, estados: EstadosBotController
+    evento: dict[str, Any], responder: ResponderAgentBotGateway, estados: EstadosBotRepository
 ) -> None:
     remota_id = _conversacion(evento)
     if not remota_id:
         return
-    estado = estados.obtener(remota_id) or EstadoBotController(motor="")
+    estado = estados.obtener(remota_id) or EstadoBot(motor="")
     if not estado.silenciada:
         estado.silenciada = True
         estados.guardar(remota_id, estado)
@@ -190,7 +182,7 @@ def _atender_sin_politica(
     chatwoot: CanalChatwootGateway,
     responder: ResponderAgentBotGateway,
     textos: dict[str, str],
-    notificador: _NotificadorLike,
+    notificador: AvisosWidgetGateway,
 ) -> DecisionController:
     estado = conversar.estado_actual(sesion)
     if not _atendible(estado):
@@ -205,10 +197,10 @@ def _atender_sin_politica(
 def _estado_de(
     remota_id: str,
     sesion_conocida: str | None,
-    estados: EstadosBotController,
+    estados: EstadosBotRepository,
     conversar: Conversar,
     responder: ResponderAgentBotGateway,
-) -> EstadoBotController | None:
+) -> EstadoBot | None:
     """Estado de la conversación. Sin estado en memoria, arma uno: con la sesión que ya conoce la
     bandeja o, tras un reinicio, una sesión nueva del motor sin saludo, con las etiquetas
     de Chatwoot.
@@ -220,7 +212,7 @@ def _estado_de(
     etiquetas = responder.leer_etiquetas(remota_id)
     if etiquetas is None:
         return None
-    estado = EstadoBotController(
+    estado = EstadoBot(
         motor=sesion_conocida or conversar.iniciar().id,
         wa_enviado=ETIQUETA_WHATSAPP in etiquetas,
         silenciada=ETIQUETA_HUMANO in etiquetas,
@@ -232,12 +224,12 @@ def _estado_de(
 def _atender_con_politica(
     remota_id: str,
     contenido: str,
-    estados: EstadosBotController,
+    estados: EstadosBotRepository,
     conversar: Conversar,
     chatwoot: CanalChatwootGateway,
     responder: ResponderAgentBotGateway,
     textos: dict[str, str],
-    notificador: _NotificadorLike,
+    notificador: AvisosWidgetGateway,
     politica: PoliticaWhatsApp,
 ) -> DecisionController:
     sesion_conocida = chatwoot.estado.sesion_de(remota_id)
@@ -263,13 +255,13 @@ def _atender_con_politica(
 def _turno_con_estado(
     remota_id: str,
     contenido: str,
-    estado: EstadoBotController,
+    estado: EstadoBot,
     sesion_conocida: str | None,
     conversar: Conversar,
     chatwoot: CanalChatwootGateway,
     responder: ResponderAgentBotGateway,
     textos: dict[str, str],
-    notificador: _NotificadorLike,
+    notificador: AvisosWidgetGateway,
     politica: PoliticaWhatsApp,
 ) -> DecisionController:
     if estado.silenciada:
@@ -311,7 +303,7 @@ def _publicar(
     texto: str,
     responder: ResponderAgentBotGateway,
     chatwoot: CanalChatwootGateway,
-    notificador: _NotificadorLike,
+    notificador: AvisosWidgetGateway,
     etiqueta: str | None = None,
 ) -> DecisionController:
     if not texto:
@@ -333,12 +325,12 @@ def registrar_ruta_agent_bot(
     chatwoot: CanalChatwootGateway,
     responder: ResponderAgentBotGateway,
     textos: dict[str, str],
-    notificador: _NotificadorLike,
+    notificador: AvisosWidgetGateway,
     politica: PoliticaWhatsApp | None = None,
     *,
     ahora: Callable[[], float] = time.time,
     contadores: ContadoresController | None = CONTADORES_AGENT_BOT,
-    estados: EstadosBotController | None = None,
+    estados: EstadosBotRepository | None = None,
 ) -> None:
     """Cerrado por defecto: sin CHATWOOT_AGENT_BOT_SECRET la ruta no se monta."""
     if not secreto:
@@ -377,7 +369,7 @@ def registrar_agent_bot_si_hay(
     chatwoot: CanalChatwootGateway | None,
     responder: ResponderAgentBotGateway | None,
     textos: dict[str, str],
-    notificador: _NotificadorLike,
+    notificador: AvisosWidgetGateway,
     politica: PoliticaWhatsApp | None,
     compartido: EstadoCompartidoBotController,
 ) -> None:

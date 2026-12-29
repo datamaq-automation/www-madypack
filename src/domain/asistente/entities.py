@@ -276,3 +276,16 @@ def estados_alcanzables(desde: str = "saludo") -> frozenset[str]:
                 visitados.add(t.destino)
                 pendientes.append(t.destino)
     return frozenset(visitados)
+
+
+@dataclass
+class EstadoBot:
+    """Estado del Agent Bot en una conversación de Chatwoot, con política de WhatsApp."""
+
+    motor: str
+    wa_enviado: bool = False
+    motivo_wa: str = "desconocido"
+    # El motor llegó a derivada o cierre: el próximo mensaje arranca una conversación nueva.
+    cerrada: bool = False
+    # Un agente humano escribió en la conversación: el bot calla en ella.
+    silenciada: bool = False
