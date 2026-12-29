@@ -204,6 +204,10 @@ conversación. El estado está en la base compartida (ver «Estado compartido en
 
 ### Mensajes reenviados por Chatwoot
 Chatwoot reenvía un evento, con el mismo id, si la respuesta fue 429 o 500: hasta 3 intentos, cada 3 s.
+Si no hay respuesta en 5 s (`WEBHOOK_TIMEOUT` de Chatwoot), corta y **no** reenvía: si la conversación estaba pendiente,
+la abre para una persona. Leído en Chatwoot 4.20.1: `lib/webhooks/trigger.rb` y `app/jobs/agent_bots/webhook_job.rb`.
+- **El mensaje anterior de la conversación sigue en curso:** espera hasta 3 s en total (`ESPERA_TURNO_SEG`) y después
+  responde 429. Entre los 3 intentos cubre unos 15 s. El que vuelve puede quedar detrás de otro más nuevo.
 - **Ya contestado:** se ignora, aunque llegue a otro proceso.
 - **En curso en otro proceso:** la ruta responde 429 y Chatwoot lo manda otra vez.
 - **No se pudieron leer las etiquetas:** todavía no pasó nada; también responde 429 y el reenvío se atiende.

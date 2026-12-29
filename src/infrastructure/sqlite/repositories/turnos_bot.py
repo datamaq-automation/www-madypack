@@ -20,8 +20,6 @@ from src.infrastructure.sqlite.repositories.chatwoot import _conectar, _preparar
 
 # Un turno hace hasta tres llamadas a Chatwoot de 5 s cada una. Pasado este plazo se da por cortado.
 VENCE_SEG: Final = 60
-# Cuánto espera un mensaje a que termine el anterior de su conversación antes de pedir el reenvío.
-ESPERA_TURNO_SEG: Final = 15.0
 _PAUSA_SEG: Final = 0.1
 
 
@@ -33,11 +31,9 @@ class TurnosBotSQLite:
         ruta: Path,
         *,
         ahora: Callable[[], datetime] = lambda: datetime.now(UTC),
-        espera_seg: float = ESPERA_TURNO_SEG,
     ) -> None:
         self._ruta = ruta
         self._ahora = ahora
-        self._espera_seg = espera_seg
         _preparar(ruta)
 
     def tomar(self, remota_id: str, mensaje_id: str, dueno: str) -> TomaDeTurno:
@@ -75,8 +71,8 @@ class TurnosBotSQLite:
                 (mensaje_id, dueno),
             )
 
-    def tomar_conversacion(self, remota_id: str, dueno: str) -> bool:
-        limite = time.monotonic() + self._espera_seg
+    def tomar_conversacion(self, remota_id: str, dueno: str, espera_seg: float = 0) -> bool:
+        limite = time.monotonic() + espera_seg
         while not self._intentar_conversacion(remota_id, dueno):
             if time.monotonic() >= limite:
                 return False

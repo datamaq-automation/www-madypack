@@ -104,7 +104,10 @@ class ResponderVisitanteUseCase:
         self._textos = textos
         self._politica = politica
 
-    def execute(self, remota_id: str, contenido: str, mensaje_id: str) -> DecisionBotResponse:
+    def execute(
+        self, remota_id: str, contenido: str, mensaje_id: str, espera_seg: float = 0
+    ) -> DecisionBotResponse:
+        """`espera_seg`: cuánto puede esperar a que termine el mensaje anterior."""
         entrante = _Entrante(remota_id, contenido, mensaje_id, uuid.uuid4().hex)
         if mensaje_id:
             toma = self._turnos.tomar(remota_id, mensaje_id, entrante.dueno)
@@ -112,7 +115,7 @@ class ResponderVisitanteUseCase:
                 ocupado = toma is TomaDeTurno.OCUPADO
                 return DecisionBotResponse(False, MOTIVO_POR_TOMA[toma], reintentar=ocupado)
         try:
-            decision = self._atender_en_turno(entrante)
+            decision = self._atender_en_turno(entrante, espera_seg)
         except Exception:
             if not entrante.publicado:
                 self._turnos.soltar(mensaje_id, entrante.dueno)
@@ -123,10 +126,10 @@ class ResponderVisitanteUseCase:
             self._terminar(entrante)
         return decision
 
-    def _atender_en_turno(self, entrante: _Entrante) -> DecisionBotResponse:
+    def _atender_en_turno(self, entrante: _Entrante, espera_seg: float) -> DecisionBotResponse:
         """El estado se lee y se guarda entero: dos mensajes de la misma conversación no pueden
         atenderse a la vez, tampoco en procesos distintos."""
-        if not self._turnos.tomar_conversacion(entrante.remota_id, entrante.dueno):
+        if not self._turnos.tomar_conversacion(entrante.remota_id, entrante.dueno, espera_seg):
             return DecisionBotResponse(False, OCUPADO, reintentar=True)
         try:
             return self._atender(entrante)

@@ -17,7 +17,7 @@ import logging
 import time
 from collections.abc import Callable
 from functools import partial
-from typing import Any
+from typing import Any, Final
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -36,6 +36,7 @@ from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, Co
 from src.adapters.asistente.gateways.chatwoot_http import evento_legible, verificar_firma_agent_bot
 from src.application.asistente.dtos.conversacion import DecisionBotResponse
 from src.application.asistente.use_cases.agent_bot import (
+    OCUPADO,
     ResponderVisitanteUseCase,
     SilenciarBotUseCase,
 )
@@ -48,9 +49,17 @@ from src.domain.asistente.ports import (
     TurnosBotRepository,
 )
 from src.domain.asistente.value_objects import PoliticaWhatsApp
-from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_RED, TrabajosEnHilos
+from src.infrastructure.fastapi.dependencies.trabajos import (
+    MAXIMO_RED,
+    SinTurnoError,
+    TrabajosEnHilos,
+)
 
 log = logging.getLogger("asistente.agent_bot")
+
+# Chatwoot corta el pedido a los 5 s y no lo reenvía; con 429 sí. Es el total que un mensaje puede
+# esperar al anterior de su conversación, en este proceso y en los demás: deja 2 s para contestarlo.
+ESPERA_TURNO_SEG: Final = 3.0
 
 
 def _es_mensaje_del_visitante(evento: dict[str, Any]) -> bool:
@@ -73,6 +82,7 @@ def procesar_evento(
     *,
     contadores: ContadoresController | None = None,
     turnos: TurnosBotRepository | None = None,
+    espera_seg: float = ESPERA_TURNO_SEG,
 ) -> DecisionBotResponse:
     """Atiende un evento. Devuelve si el bot respondió y por qué, y registra la decisión."""
     estados = estados if estados is not None else EstadosBotMemoriaController()
@@ -87,13 +97,16 @@ def procesar_evento(
         textos=textos,
         politica=politica,
     )
-    decision = _decidir(evento, silenciar, atender)
+    decision = _decidir(evento, silenciar, atender, espera_seg)
     registrar_decision(evento, decision, contadores)
     return decision
 
 
 def _decidir(
-    evento: dict[str, Any], silenciar: SilenciarBotUseCase, atender: ResponderVisitanteUseCase
+    evento: dict[str, Any],
+    silenciar: SilenciarBotUseCase,
+    atender: ResponderVisitanteUseCase,
+    espera_seg: float,
 ) -> DecisionBotResponse:
     """Según quién escribió: una persona del equipo, el visitante o alguien que se ignora."""
     if _es_saliente_humano(evento):
@@ -101,7 +114,7 @@ def _decidir(
     datos = _mensaje_del_visitante(evento)
     if datos is None:
         return DecisionBotResponse(False, motivo_sin_datos(evento))
-    return atender.execute(*datos)
+    return atender.execute(*datos, espera_seg)
 
 
 def _conversacion(evento: dict[str, Any]) -> str:
@@ -124,6 +137,29 @@ def _es_saliente_humano(evento: dict[str, Any]) -> bool:
         and evento.get("message_type") == "outgoing"
         and (evento.get("sender") or {}).get("type") == "user"
     )
+
+
+async def _en_su_turno(
+    hilos: TrabajosEnHilos,
+    evento: dict[str, Any],
+    trabajo: Callable[..., DecisionBotResponse],
+    contadores: ContadoresController | None,
+) -> DecisionBotResponse:
+    """Corre `trabajo` cuando termina el mensaje anterior; si la espera vence, pide el reenvío."""
+    if _es_saliente_humano(evento):
+        # Que escribió una persona no hace fila ni vence: calla al bot aunque esté contestando.
+        return await hilos.ejecutar(trabajo)
+    limite = time.monotonic() + ESPERA_TURNO_SEG
+
+    def con_lo_que_queda() -> DecisionBotResponse:
+        return trabajo(espera_seg=max(0.0, limite - time.monotonic()))
+
+    try:
+        return await hilos.ejecutar(con_lo_que_queda, _conversacion(evento), ESPERA_TURNO_SEG)
+    except SinTurnoError:
+        decision = DecisionBotResponse(False, OCUPADO, reintentar=True)
+        registrar_decision(evento, decision, contadores)
+        return decision
 
 
 def registrar_ruta_agent_bot(
@@ -173,9 +209,7 @@ def registrar_ruta_agent_bot(
         trabajo = partial(
             procesar_evento, evento, *argumentos, contadores=contadores, turnos=turnos_bot
         )
-        # El aviso de que escribió una persona no hace fila: calla al bot aunque esté contestando.
-        fila = "" if _es_saliente_humano(evento) else _conversacion(evento)
-        decision = await hilos.ejecutar(trabajo, fila)
+        decision = await _en_su_turno(hilos, evento, trabajo, contadores)
         # Con 429 Chatwoot reenvía el evento a los 3 s: para entonces ya se sabe si se atendió.
         estado_http = 429 if decision.reintentar else 200
         return JSONResponse({"ok": True, "respondio": decision.respondio}, status_code=estado_http)
