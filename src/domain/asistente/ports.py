@@ -140,9 +140,9 @@ class TurnosBotRepository(Protocol):
         """Olvida un mensaje tomado y sin terminar, para que un reenvío se pueda atender."""
         ...
 
-    def tomar_conversacion(self, remota_id: str, dueno: str) -> bool:
-        """Un mensaje a la vez por conversación. Puede esperar un rato a que se libere; False si
-        sigue tomada. Un turno sin soltar vence solo."""
+    def tomar_conversacion(self, remota_id: str, dueno: str, espera_seg: float = 0) -> bool:
+        """Un mensaje a la vez por conversación. Espera hasta `espera_seg` a que se libere; False
+        si sigue tomada. Un turno sin soltar vence solo."""
         ...
 
     def soltar_conversacion(self, remota_id: str, dueno: str) -> None: ...

@@ -26,16 +26,32 @@ MAXIMO_CALCULO = 2
 T = TypeVar("T")
 
 
+class SinTurnoError(Exception):
+    """El trabajo no llegó a empezar dentro de la espera pedida."""
+
+
 class TrabajosEnHilos:
     def __init__(self, maximo: int) -> None:
         self._cupo = asyncio.Semaphore(maximo)
         self._turnos: dict[str, tuple[asyncio.Lock, int]] = {}
 
-    async def ejecutar(self, trabajo: Callable[[], T], clave: str = "") -> T:
+    async def ejecutar(
+        self, trabajo: Callable[[], T], clave: str = "", espera_seg: float | None = None
+    ) -> T:
         """Corre `trabajo` en un hilo. Primero espera su turno y recién después pide cupo: los
-        mensajes en espera de una conversación no le quitan lugar a las otras."""
-        async with self._turno(clave), self._cupo:
-            return await run_in_threadpool(trabajo)
+        mensajes en espera de una conversación no le quitan lugar a las otras.
+
+        Con `espera_seg`, si no empezó en ese tiempo lanza `SinTurnoError`. Ya empezado, no se
+        corta."""
+        plazo = asyncio.timeout(espera_seg)
+        try:
+            async with plazo, self._turno(clave), self._cupo:
+                plazo.reschedule(None)
+                return await run_in_threadpool(trabajo)
+        except TimeoutError:
+            if plazo.expired():
+                raise SinTurnoError from None
+            raise  # lo lanzó el trabajo
 
     @asynccontextmanager
     async def _turno(self, clave: str) -> AsyncIterator[None]:
