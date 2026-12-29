@@ -121,9 +121,19 @@ MEDIOS_PAGO: Final = MEDIOS_PAGO_GOOGLE | frozenset({"paid_social", "display"})
 FUENTES_DIRECTAS: Final = frozenset({"", "directo", "(direct)"})
 
 _ENTERO_CON_MILES = re.compile(r"[0-9]+|[1-9][0-9]{0,2}(?:\.[0-9]{3})+")
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Una sola dirección, en su forma simple. Deja afuera formas válidas pero casi sin uso.
+_ETIQUETA_DOMINIO = r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+_EMAIL = re.compile(
+    r"[A-Za-z0-9.!#$%&'*+/^_`{|}~-]+@"
+    rf"{_ETIQUETA_DOMINIO}(?:\.{_ETIQUETA_DOMINIO})+"
+)
 
 _LARGO_EMAIL = 160
+
+
+def es_email(texto: str) -> bool:
+    return len(texto) <= _LARGO_EMAIL and _EMAIL.fullmatch(texto) is not None
+
 
 # Mensaje libre de «Escribinos» (SPEC 20). Más largo que los comentarios del formulario: es todo
 # lo que la persona cuenta.
