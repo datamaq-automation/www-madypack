@@ -20,7 +20,7 @@ export function crearLineas({ lista, botonAgregar, molde, maximo, alRenumerar = 
   }
 
   function cantidad(linea) {
-    return linea.querySelector('input[type="number"]');
+    return campo(linea, 'cantidad');
   }
 
   /* Renumera títulos, names, ids y etiquetas. Sin esto, los names bolsas[i] quedan desalineados. */

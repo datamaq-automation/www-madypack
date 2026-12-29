@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /* Adaptador HTTP y medición para el envío de cotizaciones. */
 
-import { lineasConCantidad, totalUnidades } from './dominio.js';
+import { lineasConCantidad, totalUnidades, unidadesDe } from './dominio.js';
 
 export function enviarCotizacion({
   form,
@@ -18,10 +18,18 @@ export function enviarCotizacion({
   started.value = String(Date.now() - startTime);
   vista.fijarEnviando(true);
 
+  /* El servidor recibe las cifras escritas, sin el punto de miles. No se convierte a número: desde 22 cifras
+   * saldría «1e+22». */
+  const cuerpo = new FormData(form);
+  lineas.todas().forEach((l) => {
+    const cantidad = lineas.cantidad(l);
+    if (unidadesDe(cantidad.value) !== null) cuerpo.set(cantidad.name, cantidad.value.trim().replaceAll('.', ''));
+  });
+
   let codigoHttp = 0;
   return fetchFn(form.action, {
     method: 'POST',
-    body: new FormData(form),
+    body: cuerpo,
     headers: { Accept: 'application/json' },
   })
     .then((r) => {

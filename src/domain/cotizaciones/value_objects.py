@@ -120,6 +120,7 @@ MEDIOS_PAGO: Final = MEDIOS_PAGO_GOOGLE | frozenset({"paid_social", "display"})
 
 FUENTES_DIRECTAS: Final = frozenset({"", "directo", "(direct)"})
 
+_ENTERO_CON_MILES = re.compile(r"[0-9]+|[1-9][0-9]{0,2}(?:\.[0-9]{3})+")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 _LARGO_EMAIL = 160
