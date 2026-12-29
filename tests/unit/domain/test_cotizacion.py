@@ -210,7 +210,37 @@ def test_nombre_obligatorio() -> None:
     assert info.value.campos == ["nombre"]
 
 
-@pytest.mark.parametrize("email", ["", "sin-arroba", "a@b", "a b@c.d", "x" * 150 + "@ejemplo.test"])
+@pytest.mark.parametrize(
+    "email",
+    [
+        "ana@ejemplo.test",
+        "ana.perez+bolsas@compras.ejemplo.com.ar",
+        "o'hara_1-2@ejemplo-uno.test",
+        "123@9ejemplo.test",
+    ],
+)
+def test_email_valido(email: str) -> None:
+    assert validar_cotizacion(_con(email=f" {email} "), CATALOGO).email == email
+
+
+@pytest.mark.parametrize(
+    "email",
+    [
+        "",
+        "sin-arroba",
+        "a@b",
+        "a b@c.d",
+        "x" * 150 + "@ejemplo.test",
+        "a@b@ejemplo.test",
+        "ana@ejemplo..test",
+        "ana@-ejemplo.test",
+        "ana@ejemplo.test.",
+        "ana@ejem_plo.test",
+        "ana,luis@ejemplo.test",
+        "añá@ejemplo.test",
+        "<ana@ejemplo.test>",
+    ],
+)
 def test_email_invalido(email: str) -> None:
     with pytest.raises(ErroresDeValidacion) as info:
         validar_cotizacion(_con(email=email), CATALOGO)

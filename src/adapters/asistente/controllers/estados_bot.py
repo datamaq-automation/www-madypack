@@ -8,12 +8,14 @@ por eso el estado se lee por el puerto `EstadosBotRepository` y no de un diccion
 
 from __future__ import annotations
 
+import threading
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol
 
 from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.domain.asistente.entities import EstadoBot
-from src.domain.asistente.ports import EstadosBotRepository
+from src.domain.asistente.ports import EstadosBotRepository, TurnosBotRepository
+from src.domain.asistente.value_objects import TomaDeTurno
 
 
 class AlmacenDatosBotController(Protocol):
@@ -21,18 +23,34 @@ class AlmacenDatosBotController(Protocol):
 
     def leer(self, remota_id: str) -> dict[str, Any] | None: ...
 
-    def guardar(self, remota_id: str, datos: dict[str, Any]) -> None: ...
+    def guardar(self, remota_id: str, datos: dict[str, Any]) -> None:
+        """Reemplaza los datos, salvo `silenciada`: si ya estaba en verdadero, queda así."""
+        ...
+
+    def silenciar(self, remota_id: str, inicial: dict[str, Any]) -> bool:
+        """Pone `silenciada` en una sola operación; sin datos, usa `inicial`. False si ya estaba."""
+        ...
 
 
 class _AlmacenDatosMemoria:
     def __init__(self) -> None:
         self._datos: dict[str, dict[str, Any]] = {}
+        self._cerrojo = threading.Lock()
 
     def leer(self, remota_id: str) -> dict[str, Any] | None:
         return dict(self._datos[remota_id]) if remota_id in self._datos else None
 
     def guardar(self, remota_id: str, datos: dict[str, Any]) -> None:
-        self._datos[remota_id] = dict(datos)
+        with self._cerrojo:
+            callada = self._datos.get(remota_id, {}).get("silenciada", False)
+            self._datos[remota_id] = {**datos, "silenciada": callada or datos["silenciada"]}
+
+    def silenciar(self, remota_id: str, inicial: dict[str, Any]) -> bool:
+        with self._cerrojo:
+            datos = self._datos.setdefault(remota_id, {**inicial, "silenciada": False})
+            nueva = not datos["silenciada"]
+            datos["silenciada"] = True
+            return nueva
 
 
 class EstadosBotSobreAlmacenController:
@@ -49,6 +67,10 @@ class EstadosBotSobreAlmacenController:
         datos = asdict(estado)
         self._almacen.guardar(remota_id, datos)
 
+    def silenciar(self, remota_id: str) -> bool:
+        inicial = EstadoBot(motor="", silenciada=True)
+        return self._almacen.silenciar(remota_id, asdict(inicial))
+
 
 class EstadosBotMemoriaController(EstadosBotSobreAlmacenController):
     """Estado en memoria del proceso (tests y operación sin base)."""
@@ -57,9 +79,39 @@ class EstadosBotMemoriaController(EstadosBotSobreAlmacenController):
         super().__init__(_AlmacenDatosMemoria())
 
 
+class TurnosBotMemoriaController:
+    """Turnos en memoria del proceso (tests y operación sin base). No vencen: si el proceso se
+    corta, se pierden con él."""
+
+    def __init__(self) -> None:
+        self._cerrojo = threading.Lock()
+        self._duenos: dict[str, str] = {}
+        self._terminados: set[str] = set()
+
+    def tomar(self, remota_id: str, mensaje_id: str, dueno: str) -> TomaDeTurno:
+        with self._cerrojo:
+            if mensaje_id in self._terminados:
+                return TomaDeTurno.ATENDIDO
+            if mensaje_id in self._duenos:
+                return TomaDeTurno.OCUPADO
+            self._duenos[mensaje_id] = dueno
+            return TomaDeTurno.TOMADO
+
+    def terminar(self, mensaje_id: str, dueno: str) -> None:
+        with self._cerrojo:
+            if self._duenos.get(mensaje_id) == dueno:
+                self._terminados.add(mensaje_id)
+
+    def soltar(self, mensaje_id: str, dueno: str) -> None:
+        with self._cerrojo:
+            if self._duenos.get(mensaje_id) == dueno and mensaje_id not in self._terminados:
+                del self._duenos[mensaje_id]
+
+
 @dataclass(frozen=True)
 class EstadoCompartidoBotController:
-    """Estado y contadores del Agent Bot que comparten todos los procesos del servicio."""
+    """Estado, contadores y turnos del Agent Bot que comparten todos los procesos del servicio."""
 
     estados: EstadosBotRepository
     contadores: ContadoresController
+    turnos: TurnosBotRepository

@@ -11,7 +11,7 @@ from typing import Protocol
 
 from src.domain.asistente.entities import Conversacion, EstadoBot
 from src.domain.asistente.services.imagenes import ImagenRGBA
-from src.domain.asistente.value_objects import MensajeOperador, Slots
+from src.domain.asistente.value_objects import MensajeOperador, Slots, TomaDeTurno
 
 
 class CotizadorDePedidoGateway(Protocol):
@@ -111,7 +111,32 @@ class EstadosBotRepository(Protocol):
 
     def obtener(self, remota_id: str) -> EstadoBot | None: ...
 
-    def guardar(self, remota_id: str, estado: EstadoBot) -> None: ...
+    def guardar(self, remota_id: str, estado: EstadoBot) -> None:
+        """Guarda el estado sin borrar un silencio ya puesto: pudo ponerlo otro proceso."""
+        ...
+
+    def silenciar(self, remota_id: str) -> bool:
+        """Calla al bot en la conversación, en una sola operación. False si ya estaba callado."""
+        ...
+
+
+class TurnosBotRepository(Protocol):
+    """Mensajes de Chatwoot que el bot atiende o ya atendió, compartidos entre procesos. Solo ids.
+
+    `dueno` identifica a quien tomó el mensaje: nadie más lo puede cerrar ni soltar. Un turno sin
+    cerrar vence solo, por si el proceso se cortó."""
+
+    def tomar(self, remota_id: str, mensaje_id: str, dueno: str) -> TomaDeTurno:
+        """Toma el mensaje, en una sola operación, o dice por qué no se puede."""
+        ...
+
+    def terminar(self, mensaje_id: str, dueno: str) -> None:
+        """Marca el mensaje como atendido: un reenvío ya no se contesta."""
+        ...
+
+    def soltar(self, mensaje_id: str, dueno: str) -> None:
+        """Olvida un mensaje tomado y sin terminar, para que un reenvío se pueda atender."""
+        ...
 
 
 class AvisosWidgetGateway(Protocol):

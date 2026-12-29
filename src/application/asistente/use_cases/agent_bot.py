@@ -8,7 +8,10 @@ se atiende lo resuelve la entrada (la ruta), que conoce el formato de Chatwoot.
 
 from __future__ import annotations
 
+import logging
+import uuid
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Final
 
 from src.application.asistente.dtos.conversacion import DecisionBotResponse, TurnoResponse
@@ -19,8 +22,9 @@ from src.domain.asistente.ports import (
     CanalChatwootGateway,
     EstadosBotRepository,
     ResponderAgentBotGateway,
+    TurnosBotRepository,
 )
-from src.domain.asistente.value_objects import PoliticaWhatsApp
+from src.domain.asistente.value_objects import PoliticaWhatsApp, TomaDeTurno
 
 ETIQUETA_WHATSAPP: Final = "derivado_whatsapp"
 ETIQUETA_HUMANO: Final = "atiende_agente"
@@ -33,6 +37,24 @@ MOTIVO_POR_CLAVE: Final[Mapping[str, str]] = {
     "derivar_no_entiende": "no_entiende",
     "precio": "precio_con_datos",
 }
+log = logging.getLogger("asistente.agent_bot")
+
+OCUPADO: Final = "ocupado"
+MOTIVO_POR_TOMA: Final[Mapping[TomaDeTurno, str]] = {
+    TomaDeTurno.OCUPADO: OCUPADO,
+    TomaDeTurno.ATENDIDO: "repetido",
+}
+
+
+@dataclass(slots=True)
+class _Entrante:
+    """Un mensaje del visitante y quién lo tomó. Sin `id` no hay cómo reconocer un reenvío."""
+
+    remota_id: str
+    contenido: str
+    id: str
+    dueno: str
+    publicado: bool = False
 
 
 class SilenciarBotUseCase:
@@ -43,12 +65,8 @@ class SilenciarBotUseCase:
         self._estados = estados
 
     def execute(self, remota_id: str) -> DecisionBotResponse:
-        if remota_id:
-            estado = self._estados.obtener(remota_id) or EstadoBot(motor="")
-            if not estado.silenciada:
-                estado.silenciada = True
-                self._estados.guardar(remota_id, estado)
-                self._responder.etiquetar(remota_id, ETIQUETA_HUMANO)
+        if remota_id and self._estados.silenciar(remota_id):
+            self._responder.etiquetar(remota_id, ETIQUETA_HUMANO)
         return DecisionBotResponse(False, "agente_humano")
 
 
@@ -58,6 +76,11 @@ class ResponderVisitanteUseCase:
     Sin `politica`: derivada = silencio, sin enlace de WhatsApp.
     Con `politica`: al derivar por un motivo de la lista manda el enlace de ventas y la etiqueta,
     y sigue atendiendo en una conversación nueva del motor.
+
+    Cada mensaje se contesta una vez: su id se toma antes de atenderlo y queda como atendido apenas
+    sale la respuesta. Si algo falla antes, se suelta y el reenvío de Chatwoot se puede atender; una
+    vez publicada, no se suelta nunca.
+    Si el proceso se corta entre publicar y marcarlo, un reenvío puede repetir la respuesta.
     """
 
     def __init__(
@@ -67,6 +90,7 @@ class ResponderVisitanteUseCase:
         responder: ResponderAgentBotGateway,
         avisos: AvisosWidgetGateway,
         estados: EstadosBotRepository,
+        turnos: TurnosBotRepository,
         *,
         textos: Mapping[str, str],
         politica: PoliticaWhatsApp | None,
@@ -76,23 +100,48 @@ class ResponderVisitanteUseCase:
         self._responder = responder
         self._avisos = avisos
         self._estados = estados
+        self._turnos = turnos
         self._textos = textos
         self._politica = politica
 
-    def execute(self, remota_id: str, contenido: str) -> DecisionBotResponse:
-        sesion = self._chatwoot.estado.sesion_de(remota_id)
-        if self._politica is None:
-            return self._sin_politica(remota_id, sesion, contenido)
-        estado = self._estado_de(remota_id, sesion)
-        if estado is None:
-            return DecisionBotResponse(False, "error_chatwoot")
-        decision = self._con_politica(remota_id, sesion, contenido, estado, self._politica)
-        self._estados.guardar(remota_id, estado)
+    def execute(self, remota_id: str, contenido: str, mensaje_id: str) -> DecisionBotResponse:
+        entrante = _Entrante(remota_id, contenido, mensaje_id, uuid.uuid4().hex)
+        if mensaje_id:
+            toma = self._turnos.tomar(remota_id, mensaje_id, entrante.dueno)
+            if toma is not TomaDeTurno.TOMADO:
+                ocupado = toma is TomaDeTurno.OCUPADO
+                return DecisionBotResponse(False, MOTIVO_POR_TOMA[toma], reintentar=ocupado)
+        try:
+            decision = self._atender(entrante)
+        except Exception:
+            if not entrante.publicado:
+                self._turnos.soltar(mensaje_id, entrante.dueno)
+            raise
+        if decision.reintentar:
+            self._turnos.soltar(mensaje_id, entrante.dueno)
+        else:
+            self._terminar(entrante)
         return decision
 
-    def _sin_politica(
-        self, remota_id: str, sesion: str | None, contenido: str
-    ) -> DecisionBotResponse:
+    def _terminar(self, entrante: _Entrante) -> None:
+        """Si no se puede anotar, el id sigue tomado: un reenvío no repite la respuesta."""
+        try:
+            self._turnos.terminar(entrante.id, entrante.dueno)
+        except Exception:
+            log.exception("agent bot: no se pudo anotar como atendido el mensaje %s", entrante.id)
+
+    def _atender(self, entrante: _Entrante) -> DecisionBotResponse:
+        sesion = self._chatwoot.estado.sesion_de(entrante.remota_id)
+        if self._politica is None:
+            return self._sin_politica(entrante, sesion)
+        estado = self._estado_de(entrante.remota_id, sesion)
+        if estado is None:  # todavía no pasó nada: que Chatwoot lo reenvíe
+            return DecisionBotResponse(False, "error_chatwoot", reintentar=True)
+        decision = self._con_politica(entrante, sesion, estado, self._politica)
+        self._estados.guardar(entrante.remota_id, estado)
+        return decision
+
+    def _sin_politica(self, entrante: _Entrante, sesion: str | None) -> DecisionBotResponse:
         if sesion is None:
             return DecisionBotResponse(False, "sin_sesion")
         estado = self._conversar.estado_actual(sesion)
@@ -100,10 +149,10 @@ class ResponderVisitanteUseCase:
             return DecisionBotResponse(False, "sin_estado")
         if estado == "derivada":  # la atiende la bandeja
             return DecisionBotResponse(False, "derivada")
-        turno = self._conversar.mensaje(sesion, contenido)
+        turno = self._conversar.mensaje(sesion, entrante.contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
-        return self._publicar(remota_id, sesion, self._texto_del_turno(turno))
+        return self._publicar(entrante, sesion, self._texto_del_turno(turno))
 
     def _estado_de(self, remota_id: str, sesion: str | None) -> EstadoBot | None:
         """Estado de la conversación. Si no hay uno guardado, arma uno: con la sesión que ya conoce
@@ -127,9 +176,8 @@ class ResponderVisitanteUseCase:
 
     def _con_politica(
         self,
-        remota_id: str,
+        entrante: _Entrante,
         sesion_conocida: str | None,
-        contenido: str,
         estado: EstadoBot,
         politica: PoliticaWhatsApp,
     ) -> DecisionBotResponse:
@@ -139,37 +187,50 @@ class ResponderVisitanteUseCase:
         if estado.cerrada:
             estado.motor = self._conversar.iniciar().id
             estado.cerrada = False
-        turno = self._conversar.mensaje(estado.motor, contenido)
+        turno = self._conversar.mensaje(estado.motor, entrante.contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
+        texto, etiqueta = self._respuesta(entrante.remota_id, turno, estado, politica)
+        # Una persona pudo tomar la conversación mientras se armaba la respuesta.
+        actual = self._estados.obtener(entrante.remota_id)
+        if actual is not None and actual.silenciada:
+            return DecisionBotResponse(False, "atiende_agente")
+        return self._publicar(entrante, sesion, texto, etiqueta)
+
+    def _respuesta(
+        self, remota_id: str, turno: TurnoResponse, estado: EstadoBot, politica: PoliticaWhatsApp
+    ) -> tuple[str, str | None]:
+        """Texto y etiqueta de la respuesta. Anota en `estado` si derivó y si quedó cerrada."""
         estado.cerrada = turno.estado in ("derivada", "cierre")
         clave = turno.respuesta.clave
         if clave == TEXTO_CONTACTO and estado.wa_enviado:
             # Ya se derivó a WhatsApp: no se piden datos otra vez; se repite el enlace del mismo
             # motivo.
             estado.cerrada = True
-            return self._publicar(remota_id, sesion, politica.enlace(remota_id, estado.motivo_wa))
+            return politica.enlace(remota_id, estado.motivo_wa), None
         texto = self._texto_del_turno(turno)
         motivo = MOTIVO_POR_CLAVE.get(clave)
         if motivo is None or motivo not in politica.motivos:
-            return self._publicar(remota_id, sesion, texto)
+            return texto, None
         estado.wa_enviado = True
         estado.motivo_wa = motivo
-        con_enlace = f"{texto}\n{politica.enlace(remota_id, motivo)}".strip()
-        return self._publicar(remota_id, sesion, con_enlace, etiqueta=ETIQUETA_WHATSAPP)
+        return f"{texto}\n{politica.enlace(remota_id, motivo)}".strip(), ETIQUETA_WHATSAPP
 
     def _texto_del_turno(self, turno: TurnoResponse) -> str:
         r = turno.respuesta
         return self._textos.get(r.clave, "").replace("{dato}", r.dato or "")
 
     def _publicar(
-        self, remota_id: str, sesion: str, texto: str, etiqueta: str | None = None
+        self, entrante: _Entrante, sesion: str, texto: str, etiqueta: str | None = None
     ) -> DecisionBotResponse:
         if not texto:
             return DecisionBotResponse(False, "sin_texto")
+        remota_id = entrante.remota_id
         mensaje_id = self._responder.responder(remota_id, texto)
-        if mensaje_id is None:
+        if mensaje_id is None:  # pudo salir igual (tiempo agotado): no se reintenta
             return DecisionBotResponse(False, "error_chatwoot")
+        entrante.publicado = True
+        self._terminar(entrante)
         if etiqueta is not None:
             self._responder.etiquetar(remota_id, etiqueta)
         self._chatwoot.registrar_mensaje_operador(remota_id, texto, mensaje_id=mensaje_id)

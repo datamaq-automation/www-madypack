@@ -100,7 +100,7 @@ def _atender(
         _Notificador(),
         politica=_politica(),
         estados=estados,
-    )
+    ).respondio
 
 
 def test_derivacion_con_motivo_de_whatsapp_manda_enlace_y_etiqueta() -> None:
@@ -190,7 +190,7 @@ def test_agente_humano_silencia_la_conversacion_con_etiqueta() -> None:
             _Notificador(),
             politica=_politica(),
             estados=estados,
-        )
+        ).respondio
         is False
     )
     assert _atender(motor, buzon, responder, estados, "¿siguen ahí?") is False

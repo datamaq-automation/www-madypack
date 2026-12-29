@@ -30,6 +30,7 @@ from src.adapters.asistente.controllers.decision_agent_bot import (
 from src.adapters.asistente.controllers.estados_bot import (
     EstadoCompartidoBotController,
     EstadosBotMemoriaController,
+    TurnosBotMemoriaController,
 )
 from src.adapters.asistente.controllers.metricas import CONTADORES_AGENT_BOT, ContadoresController
 from src.adapters.asistente.gateways.chatwoot_http import verificar_firma_agent_bot
@@ -44,6 +45,7 @@ from src.domain.asistente.ports import (
     CanalChatwootGateway,
     EstadosBotRepository,
     ResponderAgentBotGateway,
+    TurnosBotRepository,
 )
 from src.domain.asistente.value_objects import PoliticaWhatsApp
 from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_RED, TrabajosEnHilos
@@ -70,16 +72,24 @@ def procesar_evento(
     estados: EstadosBotRepository | None = None,
     *,
     contadores: ContadoresController | None = None,
-) -> bool:
-    """Atiende un evento. Devuelve True si el bot respondió y registra el motivo de la decisión."""
+    turnos: TurnosBotRepository | None = None,
+) -> DecisionBotResponse:
+    """Atiende un evento. Devuelve si el bot respondió y por qué, y registra la decisión."""
     estados = estados if estados is not None else EstadosBotMemoriaController()
     silenciar = SilenciarBotUseCase(responder, estados)
     atender = ResponderVisitanteUseCase(
-        conversar, chatwoot, responder, notificador, estados, textos=textos, politica=politica
+        conversar,
+        chatwoot,
+        responder,
+        notificador,
+        estados,
+        turnos if turnos is not None else TurnosBotMemoriaController(),
+        textos=textos,
+        politica=politica,
     )
     decision = _decidir(evento, silenciar, atender)
     registrar_decision(evento, decision, contadores)
-    return decision.respondio
+    return decision
 
 
 def _decidir(
@@ -98,13 +108,14 @@ def _conversacion(evento: dict[str, Any]) -> str:
     return str((evento.get("conversation") or {}).get("id", ""))
 
 
-def _mensaje_del_visitante(evento: dict[str, Any]) -> tuple[str, str] | None:
-    """(conversación, texto) de un mensaje del visitante, o None si no lo es o está vacío."""
+def _mensaje_del_visitante(evento: dict[str, Any]) -> tuple[str, str, str] | None:
+    """(conversación, texto, id) de un mensaje del visitante, o None si no lo es o está vacío."""
     if not _es_mensaje_del_visitante(evento):
         return None
     remota_id = _conversacion(evento)
     contenido = str(evento.get("content") or "").strip()
-    return (remota_id, contenido) if remota_id and contenido else None
+    mensaje_id = str(evento.get("id") or "")
+    return (remota_id, contenido, mensaje_id) if remota_id and contenido else None
 
 
 def _es_saliente_humano(evento: dict[str, Any]) -> bool:
@@ -128,12 +139,14 @@ def registrar_ruta_agent_bot(
     ahora: Callable[[], float] = time.time,
     contadores: ContadoresController | None = CONTADORES_AGENT_BOT,
     estados: EstadosBotRepository | None = None,
+    turnos: TurnosBotRepository | None = None,
 ) -> None:
     """Cerrado por defecto: sin CHATWOOT_AGENT_BOT_SECRET la ruta no se monta."""
     if not secreto:
         log.error("agent bot sin CHATWOOT_AGENT_BOT_SECRET: /api/asistente/agent-bot no se monta")
         return
     estados_bot = estados if estados is not None else EstadosBotMemoriaController()
+    turnos_bot = turnos if turnos is not None else TurnosBotMemoriaController()
     hilos = TrabajosEnHilos(MAXIMO_RED)
 
     @router.post("/agent-bot")
@@ -154,9 +167,15 @@ def registrar_ruta_agent_bot(
         except (UnicodeDecodeError, json.JSONDecodeError):
             return JSONResponse({"ok": False}, status_code=400)
         argumentos = (conversar, chatwoot, responder, textos, notificador, politica, estados_bot)
-        trabajo = partial(procesar_evento, evento, *argumentos, contadores=contadores)
-        respondio = await hilos.ejecutar(trabajo, _conversacion(evento))
-        return JSONResponse({"ok": True, "respondio": respondio})
+        trabajo = partial(
+            procesar_evento, evento, *argumentos, contadores=contadores, turnos=turnos_bot
+        )
+        # El aviso de que escribió una persona no hace fila: calla al bot aunque esté contestando.
+        fila = "" if _es_saliente_humano(evento) else _conversacion(evento)
+        decision = await hilos.ejecutar(trabajo, fila)
+        # Con 429 Chatwoot reenvía el evento a los 3 s: para entonces ya se sabe si se atendió.
+        estado_http = 429 if decision.reintentar else 200
+        return JSONResponse({"ok": True, "respondio": decision.respondio}, status_code=estado_http)
 
 
 def registrar_agent_bot_si_hay(
@@ -184,4 +203,5 @@ def registrar_agent_bot_si_hay(
         politica,
         contadores=compartido.contadores,
         estados=compartido.estados,
+        turnos=compartido.turnos,
     )

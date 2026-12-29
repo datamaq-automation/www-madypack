@@ -42,12 +42,25 @@ class AgentBotHttpGateway:
         self._timeout = timeout_seg
 
     def etiquetar(self, conversacion_remota_id: str, etiqueta: str) -> None:
-        """POST .../conversations/{id}/labels (config/routes.rb:219, label_concern.rb:2-4)."""
+        """POST .../conversations/{id}/labels (config/routes.rb:219, label_concern.rb:2-4).
+
+        Chatwoot reemplaza la lista entera: se manda junto con las que ya tiene. Si no se pueden
+        leer, no se manda nada: es mejor que falte una etiqueta a borrar las del equipo."""
+        actuales = self.leer_etiquetas(conversacion_remota_id)
+        if actuales is None:
+            log.warning(
+                "agent bot: conversación %s sin la etiqueta %s: no se pudieron leer las que tiene",
+                conversacion_remota_id,
+                etiqueta,
+            )
+            return
+        if etiqueta in actuales:
+            return
         url = (
             f"{self._base}/api/v1/accounts/{self._cuenta}"
             f"/conversations/{conversacion_remota_id}/labels"
         )
-        cuerpo = json.dumps({"labels": [etiqueta]}).encode("utf-8")
+        cuerpo = json.dumps({"labels": sorted(actuales | {etiqueta})}).encode("utf-8")
         req = urllib.request.Request(
             url,
             data=cuerpo,
@@ -86,7 +99,10 @@ class AgentBotHttpGateway:
                 conversacion_remota_id,
             )
             datos = json.loads(respuesta.decode("utf-8"))
-            return frozenset(str(e) for e in datos.get("labels") or [])
+            # Sin la lista no se sabe qué tiene: tomarla por vacía haría borrar las demás.
+            if not isinstance(datos["labels"], list):
+                raise TypeError("labels no es una lista")
+            return frozenset(str(e) for e in datos["labels"])
         except Exception:
             log.exception(
                 "agent bot: no se pudieron leer las etiquetas de la conversación %s",
