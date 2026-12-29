@@ -17,7 +17,7 @@ from src.domain.cotizaciones.entities import (
     es_consulta,
 )
 from src.domain.cotizaciones.services import canal_de
-from src.domain.cotizaciones.value_objects import FUENTES_DIRECTAS, Cotizacion
+from src.domain.cotizaciones.value_objects import FUENTES_DIRECTAS, Cotizacion, es_email
 
 # Cómo se nombra cada canal de `canal_de` en el correo interno.
 ETIQUETAS_ORIGEN = {
@@ -57,6 +57,11 @@ WHATSAPP_MENSAJE = (
     "¡Hola! Estoy en su web y quiero hacerles una consulta específica y rápida sobre las bolsas "
     "de papel. ¿Me ayudan?"
 )
+
+
+def _responder_a(cot: Cotizacion) -> str:
+    """El aviso a ventas sale siempre: si la dirección no sirve, va sin «Responder a»."""
+    return cot.email if es_email(cot.email) else ""
 
 
 def url_whatsapp() -> str:
@@ -200,7 +205,7 @@ def mensaje_madypack(
         asunto=asunto,
         texto=texto,
         html=html,
-        responder_a=cot.email,
+        responder_a=_responder_a(cot),
     )
 
 
@@ -249,7 +254,7 @@ def _mensaje_consulta(
         asunto=f"{asunto}{_numero_de(registro)} · {cot.nombre or 'sin nombre'}",
         texto=texto,
         html=html,
-        responder_a=cot.email,
+        responder_a=_responder_a(cot),
     )
 
 

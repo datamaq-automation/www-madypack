@@ -111,7 +111,13 @@ class EstadosBotRepository(Protocol):
 
     def obtener(self, remota_id: str) -> EstadoBot | None: ...
 
-    def guardar(self, remota_id: str, estado: EstadoBot) -> None: ...
+    def guardar(self, remota_id: str, estado: EstadoBot) -> None:
+        """Guarda el estado sin borrar un silencio ya puesto: pudo ponerlo otro proceso."""
+        ...
+
+    def silenciar(self, remota_id: str) -> bool:
+        """Calla al bot en la conversación, en una sola operación. False si ya estaba callado."""
+        ...
 
 
 class AvisosWidgetGateway(Protocol):

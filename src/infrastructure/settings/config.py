@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from src.domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
+from src.domain.cotizaciones.value_objects import es_email
 
 # src/infrastructure/settings/config.py -> raíz del repo
 RAIZ_REPO = Path(__file__).resolve().parents[3]
@@ -245,6 +246,10 @@ class Ajustes(BaseSettings):
             ]
             if faltan:
                 raise ValueError(f"MAIL_HABILITADO=true requiere: {', '.join(faltan)}")
+            if not es_email(self.mail_destino):
+                raise ValueError(
+                    "MAIL_DESTINO tiene que ser una sola dirección, sin nombre ni comas"
+                )
         return self
 
 

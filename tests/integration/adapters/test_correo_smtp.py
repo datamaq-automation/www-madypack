@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import smtplib
 from dataclasses import replace
+from email import message_from_bytes
 from email.header import decode_header, make_header
 from email.message import EmailMessage
+from email.policy import default
 from typing import Any
 
 import pytest
@@ -19,6 +21,7 @@ class ConexionFalsa:
         self.sesion = sesion
         self.falla = falla
         self.enviados: list[EmailMessage] = []
+        self.destinatarios: list[list[str]] = []
 
     def __enter__(self) -> ConexionFalsa:
         self.sesion.append("conectar")
@@ -36,10 +39,11 @@ class ConexionFalsa:
     def login(self, usuario: str, contrasena: str) -> None:
         self.sesion.append(f"login:{usuario}")
 
-    def send_message(self, mensaje: EmailMessage) -> None:
+    def send_message(self, mensaje: EmailMessage, *, to_addrs: list[str]) -> None:
         if self.falla:
             raise self.falla
         self.enviados.append(mensaje)
+        self.destinatarios.append(to_addrs)
 
 
 def _mensaje() -> Mensaje:
@@ -130,6 +134,45 @@ def test_asunto_con_acentos_se_codifica() -> None:
     _correo(conexion).enviar(_mensaje())
     cabecera = conexion.enviados[0]["Subject"]
     assert str(make_header(decode_header(str(cabecera)))) == "Cotización web · Ana Ficticia"
+
+
+def test_cada_correo_va_a_un_solo_destinatario() -> None:
+    conexion = ConexionFalsa([])
+    _correo(conexion).enviar(_mensaje())
+    assert conexion.destinatarios == [["destino@ejemplo.test"]]
+
+
+@pytest.mark.parametrize(
+    "destinatario", ["", "sin-arroba", "Ana <ana@ejemplo.test>", "a@b", "a b@c.d"]
+)
+def test_sin_un_destinatario_valido_no_se_conecta(destinatario: str) -> None:
+    sesion: list[str] = []
+    with pytest.raises(ErrorDeEnvio) as info:
+        _correo(ConexionFalsa(sesion)).enviar(replace(_mensaje(), destinatario=destinatario))
+    assert info.value.tipo == "DestinatarioInvalido"
+    assert sesion == []
+
+
+def test_el_asunto_va_en_un_renglon() -> None:
+    conexion = ConexionFalsa([])
+    _correo(conexion).enviar(replace(_mensaje(), asunto="Cotización\nweb"))
+    assert conexion.enviados[0]["Subject"] == "Cotización web"
+
+
+@pytest.mark.parametrize("texto", ["=?utf-8?b?/w==?=", "=?utf-8?q?hola?=", "a==?b"])
+def test_el_asunto_sale_literal(texto: str) -> None:
+    conexion = ConexionFalsa([])
+    _correo(conexion).enviar(replace(_mensaje(), asunto=f"Cotización web · {texto}"))
+    recibido = message_from_bytes(conexion.enviados[0].as_bytes(), policy=default)
+    assert recibido["Subject"] == f"Cotización web · {texto}".replace("=?", "= ?")
+
+
+def test_un_dato_que_no_entra_en_la_cabecera_es_un_error_de_envio() -> None:
+    sesion: list[str] = []
+    with pytest.raises(ErrorDeEnvio) as info:
+        _correo(ConexionFalsa(sesion)).enviar(replace(_mensaje(), responder_a="a\nb"))
+    assert info.value.tipo == "ValueError"
+    assert sesion == []
 
 
 def test_sin_direccion_de_respuesta_no_lleva_la_cabecera() -> None:

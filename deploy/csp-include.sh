@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Escribe la cabecera CSP Report-Only del release en un archivo de inclusión de Apache, la valida y recarga.
 # Lo llama deploy/instalar.sh después de un despliegue correcto, solo si MADY_CSP_CONF está definida (opt-in).
+# REEMPLAZADO por csp-politica.txt (#50): este camino escribe la cabecera después de activar la versión y no cubre
+# --revertir, así que no sirve para una CSP obligatoria. No definir MADY_CSP_CONF. Se retira en el próximo cambio
+# de deploy/instalar.sh.
 #
 # Uso: csp-include.sh <csp-importmap.txt> <plantilla.tmpl> <archivo_conf>
 #   Variables:

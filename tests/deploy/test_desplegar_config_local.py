@@ -102,7 +102,10 @@ def test_verificar_despues_corre_la_linea_base_y_la_verificacion_posterior(
     log = _con_verificador(entorno)
     resultado = _correr(entorno, "--verificar-despues", "--url-sitio", "https://sitio.test")
     assert resultado.returncode == 0, resultado.stdout + resultado.stderr
-    assert log.read_text().splitlines() == ["https://sitio.test --produccion"] * 2
+    assert log.read_text().splitlines() == [
+        "https://sitio.test --produccion --linea-base",
+        "https://sitio.test --produccion",
+    ]
 
 
 def test_si_la_linea_base_falla_no_se_envia_nada(entorno: Entorno) -> None:
