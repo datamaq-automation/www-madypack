@@ -87,6 +87,7 @@ class TurnosBotMemoriaController:
         self._cerrojo = threading.Lock()
         self._duenos: dict[str, str] = {}
         self._terminados: set[str] = set()
+        self._conversaciones: dict[str, str] = {}
 
     def tomar(self, remota_id: str, mensaje_id: str, dueno: str) -> TomaDeTurno:
         with self._cerrojo:
@@ -106,6 +107,15 @@ class TurnosBotMemoriaController:
         with self._cerrojo:
             if self._duenos.get(mensaje_id) == dueno and mensaje_id not in self._terminados:
                 del self._duenos[mensaje_id]
+
+    def tomar_conversacion(self, remota_id: str, dueno: str) -> bool:
+        with self._cerrojo:
+            return self._conversaciones.setdefault(remota_id, dueno) == dueno
+
+    def soltar_conversacion(self, remota_id: str, dueno: str) -> None:
+        with self._cerrojo:
+            if self._conversaciones.get(remota_id) == dueno:
+                del self._conversaciones[remota_id]
 
 
 @dataclass(frozen=True)

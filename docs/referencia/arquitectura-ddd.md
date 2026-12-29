@@ -41,7 +41,8 @@ La raíz de composición es `src/infrastructure/composicion/` ([composicion.md](
 | `application/` no define puertos ni lee la fecha del sistema | `test_reglas_application.py` |
 | `application/` no espera ni mide el tiempo por su cuenta, salvo dos archivos declarados (sección 6) | `test_reglas_application.py` |
 | `infrastructure/` no cruza contextos en un mismo módulo, salvo `composicion/` y `cli/` | `test_reglas_lote1.py` |
-| Nada importa la composición de forma estática: se carga por nombre al arrancar | `test_dependencias.py`, en parte: no revisa `infrastructure/` (sección 6) |
+| Solo la composición importa **costeo**, **precios**, **presupuestos** y **remuneraciones** desde afuera. `infrastructure/mysql/`, que es la base de costeo, importa ese contexto y ningún otro | `test_dependencias.py`, salvo `cli/` (sección 6) |
+| Nada importa la composición de forma estática: se carga por nombre al arrancar | `test_dependencias.py`, salvo `cli/` (sección 6) |
 
 Las pruebas están en `tests/unit/arquitectura/`. De esos límites sale lo demás: **cotizaciones** recibe un precio por un
 puerto, nunca un costo; **costeo** devuelve costos y no conoce el margen, que es de **precios**.
@@ -148,12 +149,13 @@ chat deriva, calla o reabre se decide en `src/application/asistente/use_cases/ag
    fuera del dominio. El más claro es `AlmacenDatosBotController`, en
    `src/adapters/asistente/controllers/estados_bot.py`. Los demás están en `metricas.py`,
    `presentacion.py` y `cotizador_asistente.py`. `test_reglas_application.py` cuida solo `src/application/`.
-3. **Solo la composición importa costeo y precios a la vez.** Dos comandos también lo hacen: `lista_intercambio.py` y
-   `registrar_valor_lista.py`, en `src/infrastructure/cli/`. La prueba de `test_dependencias.py` sobre esta regla busca el
-   paquete `presupuestador`, que ya no existe, así que no detecta nada. Lo decide el dueño.
+3. **Solo la composición importa costeo y precios.** Tres comandos de `src/infrastructure/cli/` también lo hacen:
+   `lista_intercambio.py` y `registrar_valor_lista.py` importan los dos contextos, y `verificar_mysql.py`, solo costeo.
 4. **Nadie importa la composición de forma estática.** `src/infrastructure/cli/lista_intercambio.py` importa dos módulos
-   de `src/infrastructure/composicion/`. La prueba no lo marca porque permite toda la capa `infrastructure/`. Lo decide
-   el dueño, junto con el punto 3.
+   de `src/infrastructure/composicion/`.
+
+`test_dependencias.py` cuida las reglas 3 y 4 en todo `src/` menos `cli/`. Si los comandos pueden hacerlo o hay que
+corregirlos lo decide el dueño.
 
 ## 7. Dónde viven los valores
 
