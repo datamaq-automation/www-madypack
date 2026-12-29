@@ -74,12 +74,13 @@ def test_sin_chatwoot_el_saludo_y_la_respuesta_son_de_madybot() -> None:
     assert buzon.estado.remota_de(id_) is None and buzon.enviados == []
 
 
-def test_con_chatwoot_el_saludo_no_tiene_texto_del_bot() -> None:
-    cliente, _ = _cliente(con_chatwoot=True)
+def test_con_chatwoot_al_abrir_se_ve_la_bienvenida_sin_mandarla_a_la_bandeja() -> None:
+    cliente, buzon = _cliente(con_chatwoot=True)
     inicio = cliente.post("/api/asistente/conversaciones", json={}).json()
     assert inicio["estado"] == "chatwoot"
-    assert inicio["respuesta"]["texto"] == ""
+    assert inicio["respuesta"]["texto"] == TEXTOS["bienvenida"] != ""
     assert inicio["respuesta"]["opciones"] == []
+    assert buzon.estado.remota_de(inicio["id"]) is None and buzon.enviados == []
 
 
 def test_la_conversacion_se_crea_con_el_primer_mensaje_y_no_al_abrir() -> None:

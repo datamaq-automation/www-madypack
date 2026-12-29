@@ -200,7 +200,8 @@ def _registrar_conversacion(
         turno = conversar.iniciar()
         latencia_ms = (time.perf_counter() - t0) * 1000
         if chatwoot is not None:
-            return respuesta_sin_bot(turno.id)  # la conversación se crea con el primer mensaje
+            # La conversación de Chatwoot se crea recién con el primer mensaje.
+            return respuesta_sin_bot(turno.id, textos.get(turno.respuesta.clave, ""))
         _log_turno("inicio", turno, textos, latencia_ms=latencia_ms)
         return _json(turno, textos)
 

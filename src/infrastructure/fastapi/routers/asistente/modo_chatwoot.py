@@ -33,13 +33,14 @@ def sin_entrega(id_: str) -> JSONResponse:
     return JSONResponse({"ok": False}, status_code=502)
 
 
-def respuesta_sin_bot(id_: str) -> JSONResponse:
-    """Modo Chatwoot: sin texto ni opciones del bot. El operador responde por polling o WS."""
+def respuesta_sin_bot(id_: str, texto: str = "") -> JSONResponse:
+    """Modo Chatwoot: el operador responde por polling o WS. Sin opciones del bot, y sin texto salvo
+    la bienvenida al abrir: se ve en el widget y no se manda a la bandeja."""
     return JSONResponse(
         {
             "ok": True,
             "id": id_,
             "estado": "chatwoot",
-            "respuesta": {"clave": "", "opciones": [], "dato": None, "texto": ""},
+            "respuesta": {"clave": "", "opciones": [], "dato": None, "texto": texto},
         }
     )
