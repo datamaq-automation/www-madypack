@@ -66,7 +66,6 @@ from src.domain.cotizaciones.exceptions import (
 from src.domain.cotizaciones.value_objects import (
     _BUSCADORES_REFERRER,
     _CONTROL,
-    _EMAIL,
     _ENTERO_CON_MILES,
     _GCLID_VALIDO,
     _GOOGLE,
@@ -92,6 +91,7 @@ from src.domain.cotizaciones.value_objects import (
     PLAZO_IP,
     Cotizacion,
     LineaBolsa,
+    es_email,
 )
 
 
@@ -274,7 +274,7 @@ def _validar_contacto(datos: Mapping[str, str], errores: list[str]) -> tuple[str
         errores.append("nombre")
     empresa = _linea(datos.get("empresa", ""), 120)
     email = _linea(datos.get("email", ""), _LARGO_EMAIL + 1)
-    if len(email) > _LARGO_EMAIL or not _EMAIL.match(email):
+    if not es_email(email):
         errores.append("email")
     celular = _linea(datos.get("celular", ""), 40)
     if celular and sum(c.isdigit() for c in celular) < 8:

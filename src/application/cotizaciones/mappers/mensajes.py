@@ -10,7 +10,7 @@ from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
 from src.domain.cotizaciones.entities import Mensaje, Registro
-from src.domain.cotizaciones.value_objects import Cotizacion
+from src.domain.cotizaciones.value_objects import Cotizacion, es_email
 
 RenderizadorPlantilla = Callable[[str, Mapping[str, Any]], str]
 
@@ -25,6 +25,11 @@ WHATSAPP_MENSAJE = (
     "¡Hola! Estoy en su web y quiero hacerles una consulta específica y rápida sobre las bolsas "
     "de papel. ¿Me ayudan?"
 )
+
+
+def _responder_a(cot: Cotizacion) -> str:
+    """El aviso a ventas sale siempre: si la dirección no sirve, va sin «Responder a»."""
+    return cot.email if es_email(cot.email) else ""
 
 
 def url_whatsapp() -> str:
@@ -144,7 +149,7 @@ def mensaje_madypack(
         asunto=asunto,
         texto=texto,
         html=html,
-        responder_a=cot.email,
+        responder_a=_responder_a(cot),
     )
 
 
@@ -175,7 +180,7 @@ def _mensaje_consulta(
         asunto=f"Consulta web (Escribinos) · {cot.nombre}",
         texto=texto,
         html=html,
-        responder_a=cot.email,
+        responder_a=_responder_a(cot),
     )
 
 

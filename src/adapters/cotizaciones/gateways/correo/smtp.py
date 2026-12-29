@@ -13,6 +13,7 @@ from typing import Any
 
 from src.domain.cotizaciones.entities import Mensaje
 from src.domain.cotizaciones.exceptions import ErrorDeEnvio
+from src.domain.cotizaciones.value_objects import es_email
 
 
 class CorreoSmtpGateway:
@@ -37,13 +38,7 @@ class CorreoSmtpGateway:
         self._fabrica = fabrica
 
     def enviar(self, mensaje: Mensaje) -> None:
-        cabecera = EmailMessage()
-        cabecera["Subject"] = mensaje.asunto
-        cabecera["From"] = f"MadyPack <{self._remitente}>"
-        cabecera["To"] = mensaje.destinatario
-        cabecera["Reply-To"] = mensaje.responder_a
-        cabecera.set_content(mensaje.texto)
-        cabecera.add_alternative(mensaje.html, subtype="html")
+        cabecera = self._armar(mensaje)
         try:
             with self._fabrica(self._host, self._puerto, timeout=self._timeout) as conexion:
                 if self._starttls:
@@ -52,7 +47,8 @@ class CorreoSmtpGateway:
                     conexion.ehlo()
                 if self._usuario:
                     conexion.login(self._usuario, self._contrasena)
-                conexion.send_message(cabecera)
+                # Cada correo va a un solo destinatario, siempre explícito.
+                conexion.send_message(cabecera, to_addrs=[mensaje.destinatario])
         except smtplib.SMTPResponseException as exc:
             # Código y texto de la respuesta del servidor. El texto puede repetir una dirección:
             # se quitan antes de salir de este adaptador.
@@ -62,6 +58,22 @@ class CorreoSmtpGateway:
         except (smtplib.SMTPException, OSError) as exc:
             # Solo el tipo: el mensaje original puede contener la dirección del destinatario.
             raise ErrorDeEnvio(type(exc).__name__) from None
+
+    def _armar(self, mensaje: Mensaje) -> EmailMessage:
+        if not es_email(mensaje.destinatario):
+            raise ErrorDeEnvio("DestinatarioInvalido")
+        try:
+            correo = EmailMessage()
+            correo["Subject"] = " ".join(mensaje.asunto.split())
+            correo["From"] = f"MadyPack <{self._remitente}>"
+            correo["To"] = mensaje.destinatario
+            if mensaje.responder_a:
+                correo["Reply-To"] = mensaje.responder_a
+            correo.set_content(mensaje.texto)
+            correo.add_alternative(mensaje.html, subtype="html")
+        except Exception as exc:  # la librería lanza de varios tipos según el dato
+            raise ErrorDeEnvio(type(exc).__name__) from None
+        return correo
 
 
 _DIRECCION = re.compile(r"[^\s<>\"',;:()]+@[^\s<>\"',;:()]+")
