@@ -2,7 +2,7 @@
 /* Composición del formulario de cotización: registra bloqueo nativo y conecta dominio y adaptadores. */
 
 import { crearLineas } from './lineas.js';
-import { formatearUnidades, mensajeDeCampo, textoMinimo } from './formulario.js';
+import { formatearUnidades, mensajeDeCampo, textoMinimo, tipoDeCampo } from './formulario.js';
 import { leerLimites } from './limites.js';
 import {
   construirHtmlFallo,
@@ -92,13 +92,13 @@ export function iniciarCotizacion(doc = document, win = window) {
   ['mp-nombre', 'mp-email', 'mp-celular'].forEach((id) => vigilar(doc.getElementById(id)));
 
   list.addEventListener('input', (e) => {
-    if (e.target.type !== 'number') return;
+    if (tipoDeCampo(e.target.name) !== 'cantidad') return;
     actualizarTotal();
     if (/pedido mínimo/.test(status.textContent) && !/is-low/.test(totalBox.className)) vista.limpiarEstado();
     if (e.target.getAttribute('aria-invalid')) vista.mostrarErrorCampo(e.target, mensajeDeCampo(e.target));
   });
   list.addEventListener('focusout', (e) => {
-    if (e.target.type === 'number' && (e.target.value || e.target.validity.badInput)) {
+    if (tipoDeCampo(e.target.name) === 'cantidad' && e.target.value) {
       vista.mostrarErrorCampo(e.target, mensajeDeCampo(e.target));
     }
   });
