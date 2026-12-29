@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 
+import pytest
 from src.application.cotizaciones.use_cases.envio_mails import INTENTOS_MAIL
 from src.application.cotizaciones.use_cases.registrar_cotizacion import RegistrarCotizacionUseCase
 from src.domain.cotizaciones.exceptions import ErrorDeEnvio
@@ -53,8 +54,6 @@ def test_reintenta_el_mail_a_madypack_y_se_envia() -> None:
 def test_tras_los_intentos_queda_pendiente_y_se_registra_con_el_id(
     caplog: object,
 ) -> None:
-    import pytest
-
     assert isinstance(caplog, pytest.LogCaptureFixture)
     repo = RepositorioEnMemoria()
     correo = CorreoQueFallaSiempre()
@@ -69,3 +68,28 @@ def test_tras_los_intentos_queda_pendiente_y_se_registra_con_el_id(
     assert correo.intentos == INTENTOS_MAIL == 2
     assert f"id={registro.id}" in caplog.text
     assert "falló el envío del mail a MadyPack tras 2 intentos" in caplog.text
+
+
+class CorreoConErrorInesperado:
+    def enviar(self, mensaje: object) -> None:
+        raise AttributeError("dato de la persona")
+
+
+def test_un_error_inesperado_cierra_el_reclamo_y_no_muestra_el_dato(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    repo, reloj = RepositorioEnMemoria(), RelojFijo()
+    caso = RegistrarCotizacionUseCase(
+        repo,
+        CorreoConErrorInesperado(),
+        reloj,
+        hash_ip_de_prueba,
+        _politica(),
+        catalogo=CATALOGO,
+    )
+    assert caso.execute(_entrada()).ok
+    registro = next(iter(repo.registros.values()))
+    assert registro.id is not None and registro.estado_mail == "pendiente"
+    assert "AttributeError" in caplog.text and "dato de la persona" not in caplog.text
+    ahora = reloj.ahora()
+    assert repo.reclamar(registro.id, "mail", ahora, ahora)

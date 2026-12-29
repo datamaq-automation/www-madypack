@@ -12,14 +12,17 @@ from collections.abc import Callable
 from datetime import timedelta
 
 from src.application.cotizaciones.dtos.cotizacion import Resumen as Resumen
-from src.application.cotizaciones.mappers.confirmacion import confirmacion_permitida
+from src.application.cotizaciones.mappers.confirmacion import (
+    confirmacion_permitida,
+    errores_de_un_correo,
+)
 from src.application.cotizaciones.mappers.mensajes import (
     RenderizadorPlantilla,
     mensaje_al_cliente,
     mensaje_madypack,
 )
 from src.domain.compartido.ports import RelojGateway
-from src.domain.cotizaciones.entities import Registro, TipoEnvio
+from src.domain.cotizaciones.entities import Registro, TipoEnvio, correo_al_cliente
 from src.domain.cotizaciones.exceptions import ErrorDeEnvio
 from src.domain.cotizaciones.ports import CorreoGateway, CotizacionesRepository
 
@@ -93,9 +96,8 @@ class ReenviarPendientesUseCase:
 
     def _confirmacion_activa(self, registro: Registro) -> bool:
         """Correo al cliente según el canal: WhatsApp (Escribinos) o confirmación del formulario."""
-        if registro.canal_entrada == "correo":
-            return self._entrega_whatsapp
-        return self._mail_confirmacion
+        habilitados = {"whatsapp": self._entrega_whatsapp, "confirmacion": self._mail_confirmacion}
+        return habilitados.get(correo_al_cliente(registro.canal_entrada), False)
 
     def _pausar_si_corresponde(self, primera: bool) -> bool:
         if not primera and self._pausa > 0:
@@ -103,6 +105,14 @@ class ReenviarPendientesUseCase:
         return False
 
     def _enviar_uno(self, id_: int, tipo: TipoEnvio) -> str:
+        """Un error con una cotización, por ejemplo una fila ilegible, no frena a las demás."""
+        try:
+            return self._reclamar_y_enviar(id_, tipo)
+        except Exception as exc:
+            log.error("falló el reenvío tipo=%s id=%s tipo_error=%s", tipo, id_, type(exc).__name__)
+            return "fallido"
+
+    def _reclamar_y_enviar(self, id_: int, tipo: TipoEnvio) -> str:
         registro = self._repo.obtener(id_)
         if registro is None:
             return "omitido"
@@ -115,14 +125,9 @@ class ReenviarPendientesUseCase:
             return "omitido"  # ese correo está apagado: no se reenvía
         if not self._repo.reclamar(id_, tipo, ahora + LEASE, ahora):
             return "omitido"
-        mensaje = (
-            mensaje_madypack(registro, self._destino, renderizar=self._renderizar)
-            if tipo == "mail"
-            else mensaje_al_cliente(registro, self._respuestas, renderizar=self._renderizar)
-        )
         try:
-            assert self._correo is not None
-            self._correo.enviar(mensaje)
+            with errores_de_un_correo():
+                self._enviar_mensaje(registro, tipo)
         except ErrorDeEnvio as exc:
             self._repo.terminar(id_, tipo, exito=False)
             log.error(
@@ -137,6 +142,14 @@ class ReenviarPendientesUseCase:
         self._repo.terminar(id_, tipo, exito=True)
         log.info("reenviado tipo=%s id=%s", tipo, id_)
         return "enviado"
+
+    def _enviar_mensaje(self, registro: Registro, tipo: TipoEnvio) -> None:
+        assert self._correo is not None
+        self._correo.enviar(
+            mensaje_madypack(registro, self._destino, renderizar=self._renderizar)
+            if tipo == "mail"
+            else mensaje_al_cliente(registro, self._respuestas, renderizar=self._renderizar)
+        )
 
 
 def _sumar(resultado: str, enviados: int, fallidos: int, omitidos: int) -> tuple[int, int, int]:

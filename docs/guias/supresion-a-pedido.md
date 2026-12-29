@@ -12,6 +12,10 @@ quien pide es la persona titular del e-mail (responder a esa casilla). No guarda
    cotizaciones y filas del asistente se borrarían, qué conversaciones de Chatwoot están vinculadas y cuántos respaldos existen.
    - En Chatwoot, buscar el e-mail y anotar el número de cada conversación de esa persona. La base no vincula una conversación del
      asistente con un e-mail: cada número se agrega al comando con `--conversacion <número>` (se puede repetir).
+   - Si la persona no dejó e-mail (una consulta de un anuncio puede no traerlo), buscarla por celular: `--celular <número>`. Solo
+     muestra los números de cotización; después de comprobar que son suyas, se borran con `--cotizacion <número>` (se puede repetir).
+     El número también está en el correo que recibió ventas.
+   - Si el comando dice que otras cotizaciones «pueden ser de la misma persona», revisarlas igual: no las borra solo.
 2. Respaldo previo verificado de la base (`systemctl start madypack-respaldo.service`).
 3. Borrar: el mismo comando con `--confirmar`. Borra con `secure_delete`, trunca el `-wal` y deja una fila en `supresiones` (fecha y cantidades, sin e-mail).
 4. A mano, fuera del comando:

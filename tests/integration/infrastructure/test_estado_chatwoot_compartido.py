@@ -13,12 +13,15 @@ import json
 import urllib.request
 from pathlib import Path
 
+import pytest
 from src.adapters.asistente.controllers.estados_bot import (
+    EstadosBotMemoriaController,
     EstadosBotSobreAlmacenController,
 )
 from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
 from src.domain.asistente.entities import EstadoBot
+from src.domain.asistente.ports import EstadosBotRepository
 from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.sqlite.repositories.chatwoot import (
     AlmacenEstadosBotSQLite,
@@ -118,3 +121,27 @@ def test_los_contadores_suman_todos_los_procesos(tmp_path: Path) -> None:
     assert cifras["respondidos"] == 1
     assert cifras["errores_chatwoot"] == 1
     assert cifras["ignorados_por_motivo"] == {"atiende_agente": 1, "error_chatwoot": 1}
+
+
+@pytest.fixture(params=["memoria", "sqlite"])
+def estados(request: pytest.FixtureRequest, tmp_path: Path) -> EstadosBotRepository:
+    if request.param == "memoria":
+        return EstadosBotMemoriaController()
+    return EstadosBotSobreAlmacenController(AlmacenEstadosBotSQLite(tmp_path / "a.sqlite"))
+
+
+def test_guardar_un_estado_leido_antes_no_borra_el_silencio(estados: EstadosBotRepository) -> None:
+    estados.guardar("1", EstadoBot(motor="m1"))
+    viejo = estados.obtener("1")
+    assert viejo is not None
+    assert estados.silenciar("1") is True
+    viejo.motor, viejo.wa_enviado = "m2", True
+    estados.guardar("1", viejo)
+    assert estados.obtener("1") == EstadoBot(motor="m2", wa_enviado=True, silenciada=True)
+
+
+def test_silenciar_avisa_solo_la_primera_vez(estados: EstadosBotRepository) -> None:
+    assert [estados.silenciar("1"), estados.silenciar("1")] == [True, False]
+    assert estados.obtener("1") == EstadoBot(motor="", silenciada=True)
+    estados.guardar("2", EstadoBot(motor="m", silenciada=True))
+    assert estados.silenciar("2") is False

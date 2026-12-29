@@ -103,7 +103,7 @@ class _Mundo:
         if motivos is not None:
             politica = PoliticaWhatsApp(motivos, lambda ref, motivo: f"wa:{ref}:{motivo}")
         self.diario, self.motivos = [], []
-        respondio = procesar_evento(
+        decision = procesar_evento(
             evento,
             doble,
             doble,
@@ -115,8 +115,8 @@ class _Mundo:
             contadores=doble,
         )
         ((contado, motivo),) = self.motivos  # una sola decisión por evento
-        assert contado is respondio
-        return respondio, motivo, self.diario
+        assert (contado, motivo) == (decision.respondio, decision.motivo)
+        return decision.respondio, motivo, self.diario
 
     def guardado(self) -> dict[str, Any] | None:
         estado = self.estados.obtener(REMOTA)

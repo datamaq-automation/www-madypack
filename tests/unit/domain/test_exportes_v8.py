@@ -16,18 +16,27 @@ FILAS = [("enviado", "directo"), ("pendiente", "meta"), ("enviado", "directo")]
 V8 = ("por_canal_entrada", "clics_whatsapp")
 
 
+def _por_entrada(**cantidades: int) -> dict[str, int]:
+    return {canal: 0 for canal in CANALES_ENTRADA} | cantidades
+
+
 def test_sin_canales_de_entrada_todo_es_formulario_y_sin_clics() -> None:
     datos = construir_export(DIA, FILAS)
-    assert datos["por_canal_entrada"] == {"formulario": 3, "correo": 0, "asistente": 0}
+    assert datos["por_canal_entrada"] == _por_entrada(formulario=3)
     assert datos["clics_whatsapp"] == {canal: 0 for canal in CANALES}
 
 
 def test_cuenta_por_canal_de_entrada_y_suma_el_total() -> None:
     datos = construir_export(DIA, FILAS, canales_entrada=["formulario", "correo", "correo"])
     por_entrada = cast(dict[str, int], datos["por_canal_entrada"])
-    assert por_entrada == {"formulario": 1, "correo": 2, "asistente": 0}
+    assert por_entrada == _por_entrada(formulario=1, correo=2)
     assert tuple(por_entrada) == CANALES_ENTRADA
     assert sum(por_entrada.values()) == datos["total"]
+
+
+def test_un_canal_de_entrada_desconocido_cuenta_como_otro_y_no_corta_el_export() -> None:
+    datos = construir_export(DIA, FILAS, canales_entrada=["fax", "anuncio", "formulario"])
+    assert datos["por_canal_entrada"] == _por_entrada(formulario=1, anuncio=1, otro=1)
 
 
 def test_clics_trae_los_seis_canales() -> None:
@@ -40,7 +49,6 @@ def test_clics_trae_los_seis_canales() -> None:
 @pytest.mark.parametrize(
     "cambios",
     [
-        {"canales_entrada": ["fax", "formulario", "formulario"]},
         {"canales_entrada": ["formulario"]},
         {"clics_whatsapp": {"tiktok": 1}},
     ],

@@ -171,7 +171,7 @@ def test_outgoing_y_mensajes_del_bot_se_ignoran() -> None:
     for evento in casos:
         assert not procesar_evento(
             evento, _conversar(), buzon, responder, cargar_textos(), _Notificador()
-        )
+        ).respondio
     assert responder.enviados == []
 
 
@@ -190,5 +190,5 @@ def test_conversacion_derivada_no_recibe_respuesta_del_bot() -> None:
         responder,
         cargar_textos(),
         _Notificador(),
-    )
+    ).respondio
     assert responder.enviados == []
