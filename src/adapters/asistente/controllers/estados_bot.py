@@ -14,7 +14,7 @@ from typing import Any, Protocol
 
 from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.domain.asistente.entities import EstadoBot
-from src.domain.asistente.ports import EstadosBotRepository
+from src.domain.asistente.ports import EstadosBotRepository, TurnosBotRepository
 from src.domain.asistente.value_objects import TomaDeTurno
 
 
@@ -110,7 +110,8 @@ class TurnosBotMemoriaController:
 
 @dataclass(frozen=True)
 class EstadoCompartidoBotController:
-    """Estado y contadores del Agent Bot que comparten todos los procesos del servicio."""
+    """Estado, contadores y turnos del Agent Bot que comparten todos los procesos del servicio."""
 
     estados: EstadosBotRepository
     contadores: ContadoresController
+    turnos: TurnosBotRepository
