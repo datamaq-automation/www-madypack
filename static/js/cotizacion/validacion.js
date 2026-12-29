@@ -1,17 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /* Reglas puras de validación, origen y mensajes de cotización (sin DOM ni red). */
 
+import { lineasConCantidad, totalUnidades } from './dominio.js';
+
 export function resumirPedido(cantidades, minTotal) {
-  let total = 0;
-  let tipos = 0;
-  for (const raw of cantidades) {
-    const n = parseInt(raw, 10);
-    if (n > 0) {
-      total += n;
-      tipos += 1;
-    }
-  }
-  return { total, tipos, cumpleMinimo: total >= minTotal };
+  const total = totalUnidades(cantidades);
+  return { total, tipos: lineasConCantidad(cantidades), cumpleMinimo: total >= minTotal };
 }
 
 export function esClaveTurnstileValida(clave) {

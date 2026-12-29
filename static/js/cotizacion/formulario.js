@@ -3,6 +3,8 @@
  * Funciones puras: no tocan el DOM ni llaman a medición. Mostrar errores, foco y eventos siguen
  * en index.html hasta el PR 4 (envío). El mínimo llega por parámetro (limites.js). */
 
+import { unidadesDe } from './dominio.js';
+
 export const MENSAJES = {
   nombre: { valueMissing: 'Ingresá tu nombre y apellido.' },
   email: {
@@ -23,8 +25,20 @@ export function tipoDeCampo(nombre) {
   return m ? m[1] : nombre;
 }
 
+/* La cantidad es un campo de texto: el navegador no valida el número y las reglas van acá. */
+function mensajeDeCantidad(valor) {
+  const texto = valor.trim();
+  const m = MENSAJES.cantidad;
+  if (!texto) return m.valueMissing;
+  if (!/^-?[\d.,]+$/.test(texto)) return m.badInput;
+  const n = unidadesDe(texto);
+  if (n === 0 || texto.startsWith('-')) return m.rangeUnderflow;
+  return n === null ? m.stepMismatch : '';
+}
+
 /* campo: { name, value, validity }. Devuelve el texto del error, o '' si el campo está bien. */
 export function mensajeDeCampo(campo) {
+  if (tipoDeCampo(campo.name) === 'cantidad') return mensajeDeCantidad(campo.value);
   const v = campo.validity;
   const mensajes = MENSAJES[tipoDeCampo(campo.name)] || {};
   if (campo.name === 'celular' && campo.value.trim() && campo.value.replace(/\D/g, '').length < 8) {
