@@ -15,6 +15,7 @@ def _ajustes(monkeypatch: pytest.MonkeyPatch, **entorno: str) -> Ajustes:
         "SECRETO_IP",
         "SERVIR_FRONTEND",
         "MAIL_HABILITADO",
+        "MAIL_CONFIRMACION",
         "SMTP_HOST",
         "MAIL_REMITENTE",
         "MAIL_DESTINO",
@@ -82,6 +83,20 @@ def test_mail_habilitado_exige_un_solo_destino(
 
 def test_mail_deshabilitado_por_defecto(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _ajustes(monkeypatch, ENTORNO="dev").mail_habilitado is False
+
+
+def test_la_confirmacion_al_cliente_se_enciende_solo_a_proposito(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    publicado = {"ENTORNO": "prod", "SECRETO_IP": "x"}
+    assert _ajustes(monkeypatch, **publicado).mail_confirmacion is False
+    encendida = _ajustes(monkeypatch, MAIL_CONFIRMACION="true", **publicado)
+    assert encendida.mail_confirmacion is True
+
+
+def test_el_ejemplo_de_entorno_trae_la_confirmacion_apagada() -> None:
+    lineas = RAIZ_REPO.joinpath(".env.example").read_text(encoding="utf-8").splitlines()
+    assert [x for x in lineas if x.startswith("MAIL_CONFIRMACION=")] == ["MAIL_CONFIRMACION=false"]
 
 
 def test_contrasena_smtp_no_aparece_en_repr(monkeypatch: pytest.MonkeyPatch) -> None:
