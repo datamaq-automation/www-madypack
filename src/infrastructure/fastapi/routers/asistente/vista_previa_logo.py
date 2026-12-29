@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, UploadFile
@@ -12,6 +13,7 @@ from src.adapters.asistente.gateways.imagen_flexo import ImagenInvalidaError
 from src.application.asistente.dtos.logo import PrevisualizarLogoRequest
 from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
 from src.domain.asistente.value_objects import ConfigFlexografia
+from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_CALCULO, TrabajosEnHilos
 
 
 def registrar_rutas_vista_previa_logo(
@@ -20,6 +22,7 @@ def registrar_rutas_vista_previa_logo(
     config_flexo: ConfigFlexografia,
 ) -> None:
     """Registra GET /api/asistente/flexografia y POST /api/asistente/vista-previa-logo."""
+    hilos = TrabajosEnHilos(MAXIMO_CALCULO)
 
     @router.get("/flexografia")
     def presets_flexografia() -> dict[str, object]:
@@ -44,15 +47,10 @@ def registrar_rutas_vista_previa_logo(
         datos = await archivo.read()
         lista_tintas = tuple(t.strip() for t in tintas.split(",") if t.strip())
         try:
-            res = caso_logo.execute(
-                PrevisualizarLogoRequest(
-                    datos=datos,
-                    colores=colores,
-                    lpi=lpi,
-                    tintas=lista_tintas,
-                    papel=papel,
-                )
+            pedido = PrevisualizarLogoRequest(
+                datos=datos, colores=colores, lpi=lpi, tintas=lista_tintas, papel=papel
             )
+            res = await hilos.ejecutar(partial(caso_logo.execute, pedido))
         except (ImagenInvalidaError, ValueError) as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=422)
         return JSONResponse({"ok": True, **res.model_dump()})
