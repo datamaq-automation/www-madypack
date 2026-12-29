@@ -6,14 +6,17 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from html import escape
 
+import pytest
 from src.application.cotizaciones.mappers.mensajes import (
+    ETIQUETAS_ORIGEN,
     WHATSAPP_MENSAJE,
     mensaje_confirmacion,
     mensaje_madypack,
     url_whatsapp,
 )
-from src.domain.cotizaciones.entities import Registro
-from src.domain.cotizaciones.value_objects import Cotizacion, LineaBolsa
+from src.domain.cotizaciones.entities import Atribucion, Registro
+from src.domain.cotizaciones.services import atribucion_desde
+from src.domain.cotizaciones.value_objects import CANALES, Cotizacion, LineaBolsa
 from src.infrastructure.plantillas.entorno import renderizar
 
 AHORA = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)
@@ -116,3 +119,53 @@ def test_confirmacion_detalla_el_pedido_sin_comentarios_y_responde_a_contacto() 
     assert "comentario-privado" not in mensaje.texto
     assert "comentario-privado" not in mensaje.html
     assert mensaje.responder_a == "contacto@madypack.com.ar"
+
+
+def _con_origen(**datos: str) -> Registro:
+    return replace(_registro(), atribucion=atribucion_desde(datos))
+
+
+@pytest.mark.parametrize(
+    ("datos", "origen"),
+    [
+        ({"gclid": "Clic-123", "referrer": "www.google.com"}, "Google Ads"),
+        ({"utm_source": "instagram", "utm_medium": "paid_social"}, "Meta"),
+        ({"referrer": "www.google.com"}, "Google o Bing (orgánico)"),
+        ({"referrer": "www.bing.com"}, "Google o Bing (orgánico)"),
+        ({"pagina_entrada": "/"}, "Directo"),
+        ({"referrer": "chatgpt.com"}, "Asistente de IA"),
+        ({"referrer": "blog.ejemplo.test"}, "Otro"),
+        ({}, "sin dato"),
+    ],
+)
+def test_el_correo_interno_muestra_el_origen(datos: dict[str, str], origen: str) -> None:
+    mensaje = mensaje_madypack(_con_origen(**datos), "destino@ejemplo.test", renderizar=renderizar)
+    assert f"\nOrigen: {origen}\n" in mensaje.texto
+    assert f">{origen}</td>" in mensaje.html
+    assert "Campaña" not in mensaje.texto + mensaje.html
+
+
+def test_una_cotizacion_guardada_sin_atribucion_dice_sin_dato() -> None:
+    mensaje = mensaje_madypack(
+        replace(_registro(), atribucion=Atribucion()), "destino@ejemplo.test"
+    )
+    assert "\nOrigen: sin dato\n" in mensaje.texto
+
+
+def test_cada_canal_tiene_su_etiqueta() -> None:
+    assert set(ETIQUETAS_ORIGEN) == set(CANALES)
+
+
+def test_la_campana_se_muestra_escapada_y_el_gclid_nunca() -> None:
+    registro = _con_origen(gclid="Clic-123", utm_campaign="bolsas <b>kraft</b>\nX: 1")
+    mensaje = mensaje_madypack(registro, "destino@ejemplo.test", renderizar=renderizar)
+    assert "\nCampaña: bolsas <b>kraft</b>X: 1\n" in mensaje.texto
+    assert "bolsas &lt;b&gt;kraft&lt;/b&gt;" in mensaje.html
+    assert "Clic-123" not in mensaje.asunto + mensaje.texto + mensaje.html
+
+
+def test_la_confirmacion_al_visitante_no_lleva_el_origen() -> None:
+    registro = _con_origen(gclid="Clic-123", utm_campaign="campania-interna")
+    mensaje = mensaje_confirmacion(registro, "respuestas@ejemplo.test", renderizar=renderizar)
+    for dato in ("Origen", "Google Ads", "campania-interna", "Clic-123"):
+        assert dato not in mensaje.asunto + mensaje.texto + mensaje.html
