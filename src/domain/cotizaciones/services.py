@@ -67,6 +67,7 @@ from src.domain.cotizaciones.value_objects import (
     _BUSCADORES_REFERRER,
     _CONTROL,
     _EMAIL,
+    _ENTERO_CON_MILES,
     _GCLID_VALIDO,
     _GOOGLE,
     _LARGO_EMAIL,
@@ -200,17 +201,21 @@ def _bloque(valor: str, maximo: int) -> str:
 
 
 def _cantidad(valor: str) -> int | None:
-    """Entero con los dígitos del texto. Sin dígitos devuelve None.
+    """Unidades escritas como entero, con o sin punto de miles: «1500» o «1.500».
+
+    Misma regla que el navegador (`unidadesDe`, static/js/cotizacion/dominio.js). Lo ambiguo
+    («1.5», «1,500») no se adivina: devuelve None y la validación lo rechaza.
 
     Un número enorme no se convierte: int() falla por encima de los 4300 dígitos y alcanza con
     devolver algo mayor al tope para que la validación lo rechace.
     """
-    solo_digitos = "".join(c for c in valor if c.isdecimal())
-    if not solo_digitos:
+    texto = valor.strip()
+    if not _ENTERO_CON_MILES.fullmatch(texto):
         return None
-    if len(solo_digitos) > len(str(CANTIDAD_MAXIMA)):
+    digitos = texto.replace(".", "").lstrip("0") or "0"
+    if len(digitos) > len(str(CANTIDAD_MAXIMA)):
         return CANTIDAD_MAXIMA + 1
-    return int(solo_digitos)
+    return int(digitos)
 
 
 def _bolsas(
@@ -225,9 +230,10 @@ def _bolsas(
         manija = _linea(datos.get(campo("manija"), ""), 20)
         medida = _linea(datos.get(campo("medida"), ""), 60)
         logo = _linea(datos.get(campo("logo"), ""), 20)
-        cantidad = _cantidad(datos.get(campo("cantidad"), ""))
-        if cantidad is None and not (papel or manija or medida or logo):
+        cantidad_escrita = datos.get(campo("cantidad"), "")
+        if not (cantidad_escrita.strip() or papel or manija or medida or logo):
             continue
+        cantidad = _cantidad(cantidad_escrita)
 
         for nombre, valor, validos in (
             ("papel", papel, catalogo.papeles),
