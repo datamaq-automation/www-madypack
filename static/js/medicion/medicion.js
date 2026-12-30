@@ -187,7 +187,8 @@ function iniciar() {
   /* Clics a WhatsApp (todos los botones) y al catálogo */
   document.addEventListener('click', function (e) {
     const wa = e.target.closest('.js-whatsapp');
-    if (wa) {
+    /* Con el chat encendido el botón lo abre y frena el enlace: ese clic no llega a WhatsApp. */
+    if (wa && !e.defaultPrevented) {
       const sec = wa.closest('section[id], header, aside, footer');
       const ubicacion = wa.classList.contains('mp-wa-float')
         ? 'flotante'
