@@ -121,11 +121,12 @@ def _enlace_whatsapp_ventas(ref: str, motivo: str) -> str:
 
 
 def _regla_califica(ajustes: Ajustes) -> ReglaCalifica | None:
-    """Sin Agent Bot no hay quién mande el enlace: el recorrido queda apagado."""
+    """Sin Agent Bot y sin bandeja no hay quién mande el enlace: el recorrido queda apagado."""
     if not ajustes.asistente_califica_habilitado:
         return None
-    if not ajustes.chatwoot_agent_bot_secret.get_secret_value():
-        log.warning("ASISTENTE_CALIFICA_HABILITADO sin Agent Bot: no se activa")
+    bot = ajustes.chatwoot_agent_bot_secret.get_secret_value()
+    if not (bot and ajustes.chatwoot_url and ajustes.chatwoot_inbox_id):
+        log.warning("ASISTENTE_CALIFICA_HABILITADO sin Agent Bot o sin bandeja: no se activa")
         return None
     return ReglaCalifica(
         ajustes.asistente_califica_minimo, ajustes.asistente_califica_solo_catalogo

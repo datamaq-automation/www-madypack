@@ -11,8 +11,8 @@ import pytest
 from src.adapters.asistente.gateways.faq_yaml import cargar_textos
 from src.infrastructure.composicion.asistente import _politica_whatsapp, _regla_califica
 
-from tests.integration.api.test_asistente import _ajustes
 from tests.integration.api.test_asistente_agent_bot_decisiones import _Mundo, _visitante
+from tests.integration.api.test_rutas import _ajustes
 from tests.unit.asistente.test_recorrido_califica import PEDIDO, _Chat
 
 
@@ -63,18 +63,27 @@ def test_los_textos_del_recorrido_existen_y_no_prometen_atencion() -> None:
         assert textos[clave] and "se va a comunicar" not in textos[clave]
 
 
+CON_BOT = {
+    "chatwoot_agent_bot_secret": "s",
+    "chatwoot_url": "https://chat.ejemplo.test",
+    "chatwoot_inbox_id": "bandeja-de-prueba",
+}
+
+
 def test_apagado_por_defecto(tmp_path: Path) -> None:
-    ajustes = _ajustes(tmp_path, es_whatsapp=False, chatwoot_agent_bot_secret="s")
+    ajustes = _ajustes(tmp_path, es_whatsapp=False, **CON_BOT)
     assert _regla_califica(ajustes) is None
     assert "calificado" not in _politica_whatsapp(ajustes).motivos
 
 
 def test_encendido_solo_da_enlace_a_quien_califica(tmp_path: Path) -> None:
-    ajustes = _ajustes(tmp_path, asistente_califica_habilitado=True, chatwoot_agent_bot_secret="s")
+    ajustes = _ajustes(tmp_path, asistente_califica_habilitado=True, **CON_BOT)
     regla = _regla_califica(ajustes)
     assert regla is not None and (regla.minimo, regla.solo_catalogo) == (1000, True)
     assert _politica_whatsapp(ajustes).motivos == frozenset({"calificado"})
 
 
-def test_sin_agent_bot_no_se_activa(tmp_path: Path) -> None:
-    assert _regla_califica(_ajustes(tmp_path, asistente_califica_habilitado=True)) is None
+@pytest.mark.parametrize("falta", CON_BOT)
+def test_sin_agent_bot_o_sin_bandeja_no_se_activa(tmp_path: Path, falta: str) -> None:
+    ajustes = _ajustes(tmp_path, asistente_califica_habilitado=True, **{**CON_BOT, falta: ""})
+    assert _regla_califica(ajustes) is None
