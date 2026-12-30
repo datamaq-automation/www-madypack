@@ -105,7 +105,8 @@ class ConversarUseCase:
         paso = self._avanzar(conversacion, texto)
         siguiente = replace(paso.conversacion, mensajes=conversacion.mensajes + 1)
         self._repo.guardar(id_, siguiente, self._reloj.ahora())
-        return Turno(id_, paso.respuesta, siguiente.estado)
+        sigue = self._regla is not None and siguiente.estado == "cierre"
+        return Turno(id_, paso.respuesta, siguiente.estado, sigue)
 
     def execute(self, id_: str, texto: str) -> Turno | None:
         return self.mensaje(id_, texto)

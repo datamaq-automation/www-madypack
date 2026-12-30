@@ -3,7 +3,7 @@
 
 import { crearGrabador } from './audio.js';
 import { crearConversacion, pedirJson } from './cliente.js';
-import { atribucionDesdeUrl, renderizarFormularioContacto } from './contacto.js';
+import { atribucionDesdeUrl, mostrarAviso, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
 import { crearVerificacion } from './verificacion.js';
 import { renderizarVistaPreviaLogo } from './vista_previa_logo.js';
@@ -277,6 +277,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     if (!abrirPanel) return;
     if (!aperturaRegistrada) {
       aperturaRegistrada = true;
+      mostrarAviso(doc, panel, lista, campo);
       registrar('asistente_abierto', origenApertura ? { ubicacion: origenApertura } : {});
     }
     origenApertura = undefined;

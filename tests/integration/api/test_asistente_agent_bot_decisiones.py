@@ -34,6 +34,8 @@ MOTIVOS = frozenset(
 
 
 class _Turno:
+    sigue = False
+
     def __init__(self, clave: str, estado: str = "pedido", dato: str | None = None) -> None:
         self.id, self.respuesta, self.estado = "t", Respuesta(clave, dato=dato), estado
 

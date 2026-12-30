@@ -152,6 +152,12 @@ def _ip_config(ajustes: Ajustes) -> IpConfig:
     )
 
 
+def _aviso_del_chat(ajustes: Ajustes) -> dict[str, str]:
+    modulo = importlib.import_module("src.infrastructure.composicion.asistente")
+    aviso: dict[str, str] = modulo.aviso_del_chat(ajustes)
+    return aviso
+
+
 def _config_publica(ajustes: Ajustes) -> dict[str, object]:
     return {
         "chatwoot_activo": bool(ajustes.chatwoot_url and ajustes.chatwoot_inbox_id),
@@ -161,6 +167,7 @@ def _config_publica(ajustes: Ajustes) -> dict[str, object]:
         else "local",
         "audio_habilitado": bool(ajustes.asistente_audio_modelo_ruta),
         "vista_previa_logo_habilitada": ajustes.asistente_vista_previa_logo_habilitada,
+        **_aviso_del_chat(ajustes),
     }
 
 
