@@ -16,6 +16,7 @@ from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from src.adapters.asistente.gateways.chatwoot_http import evento_legible, verificar_token_webhook
 from src.domain.asistente.ports import CanalChatwootGateway
+from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_RED, TrabajosEnHilos
 
 log = logging.getLogger("asistente.api")
 
@@ -25,12 +26,16 @@ INTERVALO_ENTREGA_WS_SEG = 1.0
 
 
 async def _enviar_nuevos(
-    websocket: WebSocket, chatwoot: CanalChatwootGateway | None, id_: str, cursor: int
+    websocket: WebSocket,
+    chatwoot: CanalChatwootGateway | None,
+    hilos: TrabajosEnHilos,
+    id_: str,
+    cursor: int,
 ) -> int:
-    """Envía los mensajes de operador desde `cursor`, leídos de la base."""
+    """Envía los mensajes de operador desde `cursor`, leídos de la base en un hilo."""
     if chatwoot is None:
         return cursor
-    nuevos, siguiente = chatwoot.mensajes_operador(id_, desde=cursor)
+    nuevos, siguiente = await hilos.ejecutar(lambda: chatwoot.mensajes_operador(id_, desde=cursor))
     for mensaje in nuevos:
         await websocket.send_json({"id": mensaje.id, "texto": mensaje.contenido})
     return siguiente
@@ -75,6 +80,8 @@ def registrar_rutas_chatwoot(
     secreto_webhook: str,
     notificador: NotificadorWs,
 ) -> None:
+    lecturas = TrabajosEnHilos(MAXIMO_RED)
+
     @router.get("/conversaciones/{id_}/mensajes")
     def listar_mensajes(id_: str, desde: Annotated[int, Query(ge=0)] = 0) -> JSONResponse:
         if chatwoot is None:
@@ -94,11 +101,11 @@ def registrar_rutas_chatwoot(
         log.info("asistente ws conectado sesion=%s desde=%d", id_[:8], max(0, desde))
         cola = notificador.suscribir(id_)
         try:
-            cursor = await _enviar_nuevos(websocket, chatwoot, id_, max(0, desde))
+            cursor = await _enviar_nuevos(websocket, chatwoot, lecturas, id_, max(0, desde))
             while True:
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(cola.get(), timeout=INTERVALO_ENTREGA_WS_SEG)
-                cursor = await _enviar_nuevos(websocket, chatwoot, id_, cursor)
+                cursor = await _enviar_nuevos(websocket, chatwoot, lecturas, id_, cursor)
         except WebSocketDisconnect:
             pass
         finally:
@@ -124,13 +131,16 @@ def registrar_webhook_chatwoot(
             )
         return
 
+    # Aparte de las lecturas: una escritura que espera la base no les quita lugar.
+    escrituras = TrabajosEnHilos(MAXIMO_RED)
+
     @router.post("/webhook/chatwoot/{token}")
     async def webhook_chatwoot(token: str, request: Request) -> JSONResponse:
         if not verificar_token_webhook(token, secreto_webhook):
             log.warning("asistente webhook token invalido")
             return JSONResponse({"ok": False}, status_code=401)
         cuerpo = await request.body()
-        return _procesar_webhook_chatwoot(cuerpo, chatwoot, notificador)
+        return await _procesar_webhook_chatwoot(cuerpo, chatwoot, notificador, escrituras)
 
 
 def _extraer_mensaje_operador(cuerpo: bytes) -> tuple[str, str, str] | None:
@@ -152,8 +162,11 @@ def _extraer_mensaje_operador(cuerpo: bytes) -> tuple[str, str, str] | None:
     return remota_id, contenido, str(evento.get("id", ""))
 
 
-def _procesar_webhook_chatwoot(
-    cuerpo: bytes, chatwoot: CanalChatwootGateway | None, notificador: NotificadorWs
+async def _procesar_webhook_chatwoot(
+    cuerpo: bytes,
+    chatwoot: CanalChatwootGateway | None,
+    notificador: NotificadorWs,
+    escrituras: TrabajosEnHilos,
 ) -> JSONResponse:
     if chatwoot is None:
         return JSONResponse({"ok": True, "registrado": False})
@@ -165,7 +178,11 @@ def _procesar_webhook_chatwoot(
         log.info("asistente webhook bandeja sin mensaje de operador conversacion=-")
         return JSONResponse({"ok": True, "registrado": False})
     remota_id, contenido, mensaje_id = datos
-    sesion_id = chatwoot.registrar_mensaje_operador(remota_id, contenido, mensaje_id=mensaje_id)
+    # Los de una misma conversación van de a uno: se guardan en el orden en que llegaron.
+    sesion_id = await escrituras.ejecutar(
+        lambda: chatwoot.registrar_mensaje_operador(remota_id, contenido, mensaje_id=mensaje_id),
+        clave=remota_id,
+    )
     # Sin contenido: solo la correlación conversacion (Chatwoot) ↔ sesion (widget).
     log.info(
         "asistente webhook bandeja registrado=%s conversacion=%s sesion=%s",
