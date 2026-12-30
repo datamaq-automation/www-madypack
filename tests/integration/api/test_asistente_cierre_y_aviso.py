@@ -41,6 +41,26 @@ def test_despues_del_enlace_recuerda_donde_esta(texto: str) -> None:
     assert chat.decir(texto) == ("ya_tenes_enlace", "cierre")
 
 
+@pytest.mark.parametrize(
+    ("pregunta", "clave"),
+    [
+        ("¿hacen envíos?", "faq_envios"),
+        ("¿cuánto tardan?", "faq_plazos"),
+        ("¿cuál es el pedido mínimo?", "faq_pedido_minimo"),
+        ("¿de qué material son?", "faq_materiales"),
+        ("¿cómo se paga?", "faq_pagos"),
+        ("¿dónde están?", "faq_ubicacion"),
+    ],
+)
+def test_despues_del_enlace_las_frecuentes_se_responden(pregunta: str, clave: str) -> None:
+    chat = _Chat()
+    chat.decir(f"2000 {PEDIDO}", "sí")
+    respondida, estado = chat.decir(pregunta)
+    assert estado == "cierre"
+    assert respondida == clave
+    assert chat.respuesta.pendiente is None
+
+
 def test_con_datos_nuevos_arma_otro_pedido_sin_los_anteriores() -> None:
     chat = _Chat()
     chat.decir(f"2000 {PEDIDO}", "sí")

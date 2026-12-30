@@ -82,6 +82,8 @@ class ConversarUseCase:
         self._motor_vectorial = motor_vectorial
         self._autoridad_faq = autoridad_faq
         self._regla = regla
+        # Con el recorrido que califica, la conversación sigue después del enlace.
+        self._con_faq = _CON_FAQ if regla is None else _CON_FAQ | {"cierre"}
 
     def iniciar(self) -> Turno:
         id_ = self._nuevo_id()
@@ -165,7 +167,7 @@ class ConversarUseCase:
         slots: Slots,
     ) -> str | None:
         """El tema que pregunta un mensaje cuyo número no es claramente una cantidad."""
-        if slots.cantidad is None or conversacion.estado not in _CON_FAQ:
+        if slots.cantidad is None or conversacion.estado not in self._con_faq:
             return None
         if cantidad_clara(analizado, self._catalogo.cantidad_minima):
             return None
@@ -183,7 +185,7 @@ class ConversarUseCase:
             sin_cantidad = tuple(c for c in slots.conflictos if c != "cantidad")
             slots = replace(slots, cantidad=None, conflictos=sin_cantidad)
         intencion = self._clasificar_intencion(enmascarado, analizado, slots)
-        if slots.vacio() and intencion != "persona" and conversacion.estado in _CON_FAQ:
+        if slots.vacio() and intencion != "persona" and conversacion.estado in self._con_faq:
             faq_id = self._buscar_faq(enmascarado, analizado) or tema
             if faq_id is not None:
                 respuesta = contestar(conversacion, f"faq_{faq_id}", self._catalogo)

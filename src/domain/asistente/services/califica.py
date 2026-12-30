@@ -48,7 +48,7 @@ def responder_calificando(
     catalogo = replace(catalogo, cantidad_minima=regla.minimo)
     if conv.estado == "cierre" and not nuevos.vacio():  # trae datos: es otro pedido
         conv = replace(conv, estado="pedido", slots=Slots(), fallos=0)
-    elif conv.estado == "cierre" and intencion not in _PREGUNTAS_FRECUENTES:
+    elif conv.estado == "cierre":
         # Ya tiene el enlace: no se saluda ni se pide nada de nuevo (#517).
         return Paso(conv, contestar(conv, "ya_tenes_enlace", catalogo))
     return _en_curso(conv, texto, nuevos, intencion, catalogo, regla)
