@@ -25,6 +25,7 @@ TEXTOS = {"derivar_fuera_de_catalogo": "Te derivo.", "derivar_bajo_el_minimo": "
 
 class _Turno:
     sigue = False
+    pasos: tuple[str, ...] = ()
 
     def __init__(self, clave: str, estado: str) -> None:
         self.id, self.respuesta, self.estado = "m", Respuesta(clave), estado

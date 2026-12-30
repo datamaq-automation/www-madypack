@@ -381,6 +381,7 @@ class MensajeOperador:
     id: str
     conversacion_id: str
     contenido: str
+    pasos: str = ""  # del recorrido que califica, separados por comas; el widget los mide
 
 
 @dataclass(frozen=True)

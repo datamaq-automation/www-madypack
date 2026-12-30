@@ -37,6 +37,8 @@ POLITICA = PoliticaWhatsApp(frozenset(), lambda _ref, _motivo: "")
 
 class _Turno:
     sigue = False
+    pasos: tuple[str, ...] = ()
+
     id, estado, respuesta = "m1", "pedido", Respuesta("pregunta")
 
 

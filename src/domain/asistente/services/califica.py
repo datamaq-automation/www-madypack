@@ -24,6 +24,25 @@ from src.domain.compartido.value_objects import Catalogo
 _SIN_AVANCE: Final = ("cierre", "derivada", "precio")
 
 
+_PASO_DE_LA_RESPUESTA: Final = {
+    "califica": "califico",
+    "no_califica_minimo": "no_califico_minimo",
+    "no_califica_medida": "no_califico_medida",
+}
+
+
+def pasos_del_turno(antes: str, despues: str, clave: str) -> tuple[str, ...]:
+    """Pasos del recorrido que cumplió este turno, para contarlos. Sin datos de la persona."""
+    pasos = []
+    if antes in ("saludo", "cierre") and despues not in ("saludo", "cierre"):
+        pasos.append("empezo")
+    if antes != "confirmacion" and despues == "confirmacion":
+        pasos.append("termino")  # corregir un dato y volver a confirmar lo cuenta otra vez
+    if clave in _PASO_DE_LA_RESPUESTA:
+        pasos.append(_PASO_DE_LA_RESPUESTA[clave])
+    return tuple(pasos)
+
+
 @dataclass(frozen=True, slots=True)
 class ReglaCalifica:
     """Qué pedido califica. Los valores salen de la configuración."""

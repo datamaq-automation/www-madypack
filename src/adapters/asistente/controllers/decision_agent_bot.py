@@ -41,7 +41,7 @@ def registrar_decision(
     """Una línea de info por decisión y el conteo. Sin contenido de mensajes ni datos personales:
     solo metadatos del evento y el id de la conversación de Chatwoot (correlación)."""
     if contadores is not None:
-        contadores.registrar(decision.respondio, decision.motivo)
+        contadores.registrar(decision.respondio, decision.motivo, decision.pasos)
     log.info(
         "agent bot: decision respondio=%s motivo=%s evento=%s message_type=%s sender_type=%s "
         "status=%s conversacion=%s",

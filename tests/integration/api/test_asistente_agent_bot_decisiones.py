@@ -35,6 +35,7 @@ MOTIVOS = frozenset(
 
 class _Turno:
     sigue = False
+    pasos: tuple[str, ...] = ()
 
     def __init__(self, clave: str, estado: str = "pedido", dato: str | None = None) -> None:
         self.id, self.respuesta, self.estado = "t", Respuesta(clave, dato=dato), estado
@@ -44,6 +45,7 @@ class _Mundo:
     """Motor, bandeja, Chatwoot y widget de mentira. Todos anotan en el mismo diario."""
 
     def __init__(self, *turnos: _Turno | None, sesion: str | None = "s1") -> None:
+        self.pasos_guardados: list[str] = []
         self.diario: list[tuple[str, ...]] = []
         self.turnos, self.sesion, self.motores = list(turnos), sesion, 0
         self.etiquetas: frozenset[str] | None = frozenset()
@@ -73,7 +75,10 @@ class _Mundo:
     def sesion_de(self, _remota: str) -> str | None:
         return self.sesion
 
-    def registrar_mensaje_operador(self, remota: str, texto: str, *, mensaje_id: str) -> None:
+    def registrar_mensaje_operador(
+        self, remota: str, texto: str, *, mensaje_id: str, pasos: str = ""
+    ) -> None:
+        self.pasos_guardados.append(pasos)
         self.diario.append(("registrar", remota, texto, mensaje_id))
 
     # Chatwoot
@@ -92,7 +97,7 @@ class _Mundo:
         return self.etiquetas
 
     # Contadores
-    def registrar(self, respondio: bool, motivo: str) -> None:
+    def registrar(self, respondio: bool, motivo: str, _pasos: tuple[str, ...] = ()) -> None:
         self.motivos.append((respondio, motivo))
 
     # Widget

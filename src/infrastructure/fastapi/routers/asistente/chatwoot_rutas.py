@@ -16,6 +16,7 @@ from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from src.adapters.asistente.gateways.chatwoot_http import evento_legible, verificar_token_webhook
 from src.domain.asistente.ports import CanalChatwootGateway
+from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_RED, TrabajosEnHilos
 
 log = logging.getLogger("asistente.api")
@@ -23,6 +24,13 @@ log = logging.getLogger("asistente.api")
 # Cada cuánto el WebSocket revisa la base compartida por mensajes nuevos (T9b). La notificación en
 # memoria solo despierta el ciclo: el worker que atiende el webhook puede no ser el que tiene el WS.
 INTERVALO_ENTREGA_WS_SEG = 1.0
+
+
+def _para_el_widget(mensaje: MensajeOperador) -> dict[str, str]:
+    salida = {"id": mensaje.id, "texto": mensaje.contenido}
+    if mensaje.pasos:
+        salida["pasos"] = mensaje.pasos
+    return salida
 
 
 async def _enviar_nuevos(
@@ -37,7 +45,7 @@ async def _enviar_nuevos(
         return cursor
     nuevos, siguiente = await hilos.ejecutar(lambda: chatwoot.mensajes_operador(id_, desde=cursor))
     for mensaje in nuevos:
-        await websocket.send_json({"id": mensaje.id, "texto": mensaje.contenido})
+        await websocket.send_json(_para_el_widget(mensaje))
     return siguiente
 
 
@@ -90,7 +98,7 @@ def registrar_rutas_chatwoot(
         return JSONResponse(
             {
                 "ok": True,
-                "mensajes": [{"id": m.id, "texto": m.contenido} for m in nuevos],
+                "mensajes": [_para_el_widget(m) for m in nuevos],
                 "siguiente": siguiente,
             }
         )
