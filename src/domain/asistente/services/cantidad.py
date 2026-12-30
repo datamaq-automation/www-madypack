@@ -11,13 +11,20 @@ from src.domain.asistente.value_objects import TextoNormalizado
 
 _DESPUES: Final = frozenset({"bolsa", "bolsas", "u", "unidad", "unidades", "uds"})
 _ANTES: Final = frozenset(
-    "quiero quisiera necesito serian son pedir encargar cotizar cotizame".split()
+    {
+        *("quiero", "queremos", "quisiera", "quisieramos", "necesito", "necesitamos", "serian"),
+        *("son", "pedir", "pedimos", "encargar", "encargo", "cotizar", "cotizame", "cotizanos"),
+        *("mandame", "mandanos", "armame", "busco", "buscamos", "llevo", "por", "salen", "sale"),
+        "cuestan",
+    }
 )
+# «precio de 500»: el número detrás de «de» es cantidad cuando lo que se pide es un precio.
+_PRECIO: Final = frozenset({"precio", "presupuesto", "cotizacion"})
 _ARTICULOS: Final = frozenset({"unas", "unos"})
 
 
 def cantidad_clara(texto: TextoNormalizado, minimo: int) -> bool:
-    """Algún número llega al mínimo, va con «bolsas» o «unidades», o sigue a un verbo de pedido."""
+    """Algún número llega al mínimo, va con «bolsas» o «unidades», o se pide o se cotiza."""
     palabras = texto.palabras
     i = 0
     while i < len(palabras):
@@ -29,6 +36,7 @@ def cantidad_clara(texto: TextoNormalizado, minimo: int) -> bool:
                 valor >= minimo
                 or _DESPUES.intersection(palabras[fin : fin + 1])
                 or _ANTES.intersection(previas[-1:])
+                or (previas[-1:] == ["de"] and _PRECIO.intersection(previas[-2:-1]))
             ):
                 return True
         i = fin

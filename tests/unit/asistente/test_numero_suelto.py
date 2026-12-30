@@ -66,6 +66,13 @@ def test_con_otros_datos_del_pedido_los_conserva_y_no_deriva() -> None:
         "serían unas 500, ¿cuánto demoran?",
         "500 unidades, ¿hacen envíos?",
         "¿hacen envíos de 500 bolsas?",
+        "necesitamos 500, ¿hacen envíos?",
+        "queremos 500, ¿cuánto demoran?",
+        "mandame 500, ¿hacen envíos?",
+        "busco 300, ¿hacen envíos?",
+        "¿precio de 500 con envío?",
+        "¿precio por 500 con envío?",
+        "¿cuánto salen 500 con envío?",
         "somos dos",
     ],
 )
@@ -82,9 +89,7 @@ def test_una_cantidad_clara_o_sin_tema_sigue_derivando_bajo_el_minimo(texto: str
         (("quiero bolsas", "3000"), 3000),
     ],
 )
-def test_las_cantidades_siguen_entrando_al_pedido(
-    mensajes: tuple[str, ...], cantidad: int
-) -> None:
+def test_las_cantidades_siguen_entrando_al_pedido(mensajes: tuple[str, ...], cantidad: int) -> None:
     respuesta, _, guardada = _responder(*mensajes)
     assert (respuesta.clave, guardada) == ("preguntar_medida", cantidad)
 
