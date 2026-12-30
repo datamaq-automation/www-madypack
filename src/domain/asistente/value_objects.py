@@ -385,10 +385,10 @@ class MensajeOperador:
 
 @dataclass(frozen=True)
 class PoliticaWhatsApp:
-    """Qué motivos dan el enlace de WhatsApp de ventas, y cómo se arma el enlace (ref → URL)."""
+    """Qué motivos dan el enlace de ventas, y cómo se arma (ref, motivo y resumen → URL)."""
 
     motivos: frozenset[str]
-    enlace: Callable[[str, str], str]
+    enlace: Callable[..., str]
 
 
 class TomaDeTurno(Enum):

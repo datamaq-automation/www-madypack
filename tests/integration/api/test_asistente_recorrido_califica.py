@@ -6,10 +6,16 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from src.adapters.asistente.gateways.faq_yaml import cargar_textos
-from src.infrastructure.composicion.asistente import _politica_whatsapp, _regla_califica
+from src.application.cotizaciones.mappers.mensajes import WHATSAPP_MENSAJE
+from src.infrastructure.composicion.asistente import (
+    _enlace_whatsapp_ventas,
+    _politica_whatsapp,
+    _regla_califica,
+)
 
 from tests.integration.api.test_asistente_agent_bot_decisiones import _Mundo, _visitante
 from tests.integration.api.test_rutas import _ajustes
@@ -36,10 +42,18 @@ def _publicado(mundo: _ConMotor, texto: str) -> str:
     return "\n".join(paso[2] for paso in diario if paso[0] == "responder")
 
 
+def test_el_enlace_real_lleva_el_pedido_solo_cuando_hay_resumen() -> None:
+    con = parse_qs(urlsplit(_enlace_whatsapp_ventas("7", "calificado", "2000 bolsas")).query)
+    sin = parse_qs(urlsplit(_enlace_whatsapp_ventas("7", "sin_precio")).query)
+    assert con["text"] == ["¡Hola! Hablé con MadyBot: 2000 bolsas (ref. MadyBot 7)"]
+    assert sin["text"] == [f"{WHATSAPP_MENSAJE} (ref. MadyBot 7)"]
+    assert (con["utm_source"], con["utm_content"]) == (["madybot"], ["calificado"])
+
+
 def test_quien_califica_recibe_el_enlace() -> None:
     mundo = _ConMotor()
     assert "wa:" not in _publicado(mundo, f"2000 {PEDIDO}")
-    assert _publicado(mundo, "sí").endswith(":calificado")
+    assert ":calificado:2000 bolsas · " in _publicado(mundo, "sí")
 
 
 @pytest.mark.parametrize(

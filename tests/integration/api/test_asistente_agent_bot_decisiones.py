@@ -104,7 +104,12 @@ class _Mundo:
         doble: Any = self
         politica = None
         if motivos is not None:
-            politica = PoliticaWhatsApp(motivos, lambda ref, motivo: f"wa:{ref}:{motivo}")
+            politica = PoliticaWhatsApp(
+                motivos,
+                lambda ref, motivo, resumen="": ":".join(
+                    filter(None, ["wa", ref, motivo, resumen])
+                ),
+            )
         self.diario, self.motivos = [], []
         decision = procesar_evento(
             evento,
