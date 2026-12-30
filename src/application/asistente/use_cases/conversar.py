@@ -18,7 +18,11 @@ from typing import Final
 from src.application.asistente.dtos.conversacion import Turno as Turno
 from src.domain.asistente.entities import Conversacion, Paso, contestar
 from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedidoGateway
-from src.domain.asistente.services.califica import ReglaCalifica, responder_calificando
+from src.domain.asistente.services.califica import (
+    ReglaCalifica,
+    pasos_del_turno,
+    responder_calificando,
+)
 from src.domain.asistente.services.cantidad import cantidad_clara
 from src.domain.asistente.services.dcg import parsear_dcg
 from src.domain.asistente.services.dialogo import (
@@ -108,7 +112,10 @@ class ConversarUseCase:
         siguiente = replace(paso.conversacion, mensajes=conversacion.mensajes + 1)
         self._repo.guardar(id_, siguiente, self._reloj.ahora())
         sigue = self._regla is not None and siguiente.estado == "cierre"
-        return Turno(id_, paso.respuesta, siguiente.estado, sigue)
+        pasos: tuple[str, ...] = ()
+        if self._regla is not None:
+            pasos = pasos_del_turno(conversacion.estado, siguiente.estado, paso.respuesta.clave)
+        return Turno(id_, paso.respuesta, siguiente.estado, sigue, pasos)
 
     def execute(self, id_: str, texto: str) -> Turno | None:
         return self.mensaje(id_, texto)

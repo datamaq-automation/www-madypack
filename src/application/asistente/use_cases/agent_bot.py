@@ -197,7 +197,7 @@ class ResponderVisitanteUseCase:
         turno = self._conversar.mensaje(sesion, entrante.contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
-        return self._publicar(entrante, sesion, self._texto_del_turno(turno))
+        return self._publicar(entrante, sesion, self._texto_del_turno(turno), pasos=turno.pasos)
 
     def _estado_de(self, remota_id: str, sesion: str | None) -> EstadoBot | None:
         """Estado de la conversación. Si no hay uno guardado, arma uno: con la sesión que ya conoce
@@ -241,7 +241,7 @@ class ResponderVisitanteUseCase:
         actual = self._estados.obtener(entrante.remota_id)
         if actual is not None and actual.silenciada:
             return DecisionBotResponse(False, "atiende_agente")
-        decision = self._publicar(entrante, sesion, texto, etiqueta)
+        decision = self._publicar(entrante, sesion, texto, etiqueta, turno.pasos)
         if decision.motivo == "atiende_agente":  # el enlace no salió
             estado.wa_enviado, estado.motivo_wa = derivacion
         return decision
@@ -272,7 +272,12 @@ class ResponderVisitanteUseCase:
         return texto_de_respuesta(turno.respuesta, self._textos)
 
     def _publicar(
-        self, entrante: _Entrante, sesion: str, texto: str, etiqueta: str | None = None
+        self,
+        entrante: _Entrante,
+        sesion: str,
+        texto: str,
+        etiqueta: str | None = None,
+        pasos: tuple[str, ...] = (),
     ) -> DecisionBotResponse:
         if not texto:
             return DecisionBotResponse(False, "sin_texto")
@@ -288,6 +293,9 @@ class ResponderVisitanteUseCase:
         self._terminar(entrante)
         if etiqueta is not None:
             self._responder.etiquetar(remota_id, etiqueta)
-        self._chatwoot.registrar_mensaje_operador(remota_id, texto, mensaje_id=mensaje_id)
+        self._chatwoot.registrar_mensaje_operador(
+            remota_id, texto, mensaje_id=mensaje_id, pasos=",".join(pasos)
+        )
         self._avisos.notificar(sesion, {"id": mensaje_id, "texto": texto})
-        return DecisionBotResponse(True, "derivado" if etiqueta is not None else "respondio")
+        motivo = "derivado" if etiqueta is not None else "respondio"
+        return DecisionBotResponse(True, motivo, pasos=pasos)

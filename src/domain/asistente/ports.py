@@ -80,7 +80,7 @@ class CanalChatwootGateway(Protocol):
         ...
 
     def registrar_mensaje_operador(
-        self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str
+        self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str, pasos: str = ""
     ) -> str | None:
         """Almacena un mensaje de operador por webhook y devuelve el sesion_id si es nuevo."""
         ...

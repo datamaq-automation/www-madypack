@@ -110,12 +110,12 @@ class BuzonChatwootMemoriaGateway:
         }
 
     def registrar_mensaje_operador(
-        self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str
+        self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str, pasos: str = ""
     ) -> str | None:
         sesion_id = self._estado.sesion_de(conversacion_remota_id)
         if sesion_id is None or not contenido:
             return None
-        mensaje = MensajeOperador(id=mensaje_id, conversacion_id=sesion_id, contenido=contenido)
+        mensaje = MensajeOperador(mensaje_id, sesion_id, contenido, pasos)
         return sesion_id if self._estado.encolar(sesion_id, mensaje) else None
 
     def mensajes_operador(

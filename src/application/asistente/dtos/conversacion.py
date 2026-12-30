@@ -15,6 +15,7 @@ class TurnoResponse:
     respuesta: Respuesta
     estado: str
     sigue: bool = False  # al cerrar no se arranca otra conversación: la sigue el mismo motor
+    pasos: tuple[str, ...] = ()  # solo en el recorrido que califica
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +42,7 @@ class DecisionBotResponse:
     respondio: bool
     motivo: str
     reintentar: bool = False  # no se atendió: conviene que Chatwoot lo reenvíe
+    pasos: tuple[str, ...] = ()  # los que cumplió la respuesta publicada, para contarlos
 
 
 Turno = TurnoResponse
