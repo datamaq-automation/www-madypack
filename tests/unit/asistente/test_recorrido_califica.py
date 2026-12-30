@@ -83,10 +83,12 @@ def test_si_la_regla_acepta_cualquier_medida_sigue_el_recorrido() -> None:
     assert chat.decir("sí") == ("califica", "cierre")
 
 
-def test_dos_medidas_piden_aclarar_y_no_califican() -> None:
+def test_dos_medidas_del_catalogo_piden_elegir_una() -> None:
     chat = _Chat()
-    assert chat.decir("2000 bolsas 22x30 y 30x41")[1] == "pedido"
-    assert chat.decir("sí")[0] != "califica"
+    assert chat.decir("2000 bolsas 22x30 y 30x41") == ("aclarar_varias_medidas", "pedido")
+    assert chat.respuesta.opciones == CATALOGO.medidas
+    assert (chat.conversacion.slots.cantidad, chat.conversacion.slots.medida) == (2000, None)
+    assert chat.decir("22x30") == ("preguntar_papel", "pedido")
 
 
 @pytest.mark.parametrize("solo_catalogo", [True, False])

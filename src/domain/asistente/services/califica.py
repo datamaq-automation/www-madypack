@@ -100,6 +100,21 @@ def _con_datos(
             return _rechazar(
                 conv, nuevos, "medida", Respuesta("no_califica_medida", catalogo.medidas, medidas)
             )
+    return _con_un_pedido(conv, texto, nuevos, intencion, catalogo, regla)
+
+
+def _con_un_pedido(
+    conv: Conversacion,
+    texto: TextoNormalizado,
+    nuevos: Slots,
+    intencion: str,
+    catalogo: Catalogo,
+    regla: ReglaCalifica,
+) -> Paso:
+    """Con la medida ya revisada contra el catálogo: varias medidas o cantidad que no califica."""
+    if "medida" in nuevos.conflictos:  # dos del catálogo: no se elige por la persona
+        varias = Respuesta("aclarar_varias_medidas", catalogo.medidas)
+        return _rechazar(conv, nuevos, "medida", varias)
     if "cantidad" in nuevos.conflictos:  # dos cantidades: ninguna vale hasta que la aclare
         nuevos = replace(nuevos, cantidad=None)
     elif nuevos.cantidad is not None and nuevos.cantidad < regla.minimo:
