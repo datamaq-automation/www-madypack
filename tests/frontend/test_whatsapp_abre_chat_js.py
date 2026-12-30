@@ -6,6 +6,9 @@ Ejecuta medicion.js y asistente.js juntos con un DOM falso: el clic pasa primero
 botón y después por los del documento, como en el navegador.
 """
 
+# El JS de prueba va embebido como texto: sus líneas pueden superar 100 caracteres.
+# ruff: noqa: E501
+
 from __future__ import annotations
 
 import json
