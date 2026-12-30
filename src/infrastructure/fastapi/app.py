@@ -245,6 +245,8 @@ def _router_asistente(
 
 
 def _espejar_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] | None:
+    if not ajustes.chatwoot_copiar_formulario:
+        return None
     if not (ajustes.chatwoot_url and ajustes.chatwoot_inbox_id):
         return None
     modulo = importlib.import_module("src.infrastructure.composicion.asistente")
