@@ -253,6 +253,20 @@ def _construir_conversar(
     )
 
 
+def _textos_vigentes(ajustes: Ajustes) -> dict[str, str]:
+    textos = cargar_textos()
+    if _regla_califica(ajustes) is not None:  # nadie contesta después: sin esa promesa
+        textos |= {clave: textos[f"califica_{clave}"] for clave in ("faq_logo", "faq_plazos")}
+    return textos
+
+
+def aviso_del_chat(ajustes: Ajustes) -> dict[str, str]:
+    """El aviso de privacidad del panel. Solo con el recorrido que califica encendido."""
+    if _regla_califica(ajustes) is None:
+        return {}
+    return {"aviso_chat": cargar_textos()["aviso_chat"]}
+
+
 def _construir_caso_logo(
     ajustes: Ajustes,
 ) -> tuple[PrevisualizarLogoUseCase | None, ConfigFlexografia | None]:
@@ -306,7 +320,7 @@ def router_asistente(
     return crear_router_asistente(
         conversar,
         admitir,
-        cargar_textos(),
+        _textos_vigentes(ajustes),
         chatwoot=_construir_chatwoot(ajustes, EstadoChatwootSQLite(ruta)),
         secreto_webhook=ajustes.chatwoot_webhook_secret.get_secret_value(),
         audio_habilitado=modelo_audio is not None,

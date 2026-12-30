@@ -14,6 +14,7 @@ class TurnoResponse:
     id: str
     respuesta: Respuesta
     estado: str
+    sigue: bool = False  # al cerrar no se arranca otra conversación: la sigue el mismo motor
 
 
 @dataclass(frozen=True, slots=True)

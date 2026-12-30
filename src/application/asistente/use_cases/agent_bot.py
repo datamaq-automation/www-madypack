@@ -250,7 +250,7 @@ class ResponderVisitanteUseCase:
         self, remota_id: str, turno: TurnoResponse, estado: EstadoBot, politica: PoliticaWhatsApp
     ) -> tuple[str, str | None]:
         """Texto y etiqueta de la respuesta. Anota en `estado` si derivó y si quedó cerrada."""
-        estado.cerrada = turno.estado in ("derivada", "cierre")
+        estado.cerrada = turno.estado in ("derivada", "cierre") and not turno.sigue
         clave = turno.respuesta.clave
         if clave == TEXTO_CONTACTO and estado.wa_enviado:
             # Ya se derivó a WhatsApp: no se piden datos otra vez; se repite el enlace del mismo

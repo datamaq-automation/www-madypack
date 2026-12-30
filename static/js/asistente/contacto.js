@@ -111,3 +111,23 @@ export function renderizarFormularioContacto(doc, contenedor, alEnviar) {
   if (typeof inputs.nombre.focus === 'function') inputs.nombre.focus();
   return form;
 }
+
+/* Aviso de privacidad del panel, antes de escribir. El servidor manda el texto solo si corresponde. */
+export async function mostrarAviso(doc, panel, antesDe, campo) {
+  try {
+    const cfg = await (await globalThis.fetch('/api/configuracion', { headers: { Accept: 'application/json' } })).json();
+    if (!cfg.aviso_chat) return;
+    const aviso = doc.createElement('p');
+    aviso.id = 'mp-asistente-aviso';
+    aviso.className = 'mp-asistente__aviso';
+    aviso.textContent = cfg.aviso_chat + ' ';
+    const enlace = doc.createElement('a');
+    enlace.href = 'politica-de-privacidad.html';
+    enlace.target = '_blank';
+    enlace.rel = 'noopener';
+    enlace.textContent = 'Política de privacidad';
+    aviso.appendChild(enlace);
+    panel.insertBefore(aviso, antesDe);
+    campo.setAttribute('aria-describedby', aviso.id);
+  } catch { /* sin configuración no hay aviso que mostrar */ }
+}

@@ -46,6 +46,23 @@ def responder_calificando(
 ) -> Paso:
     """Como `responder`, pero termina en «califica» y nunca deriva."""
     catalogo = replace(catalogo, cantidad_minima=regla.minimo)
+    if conv.estado == "cierre" and not nuevos.vacio():  # trae datos: es otro pedido
+        conv = replace(conv, estado="pedido", slots=Slots(), fallos=0)
+    elif conv.estado == "cierre":
+        # Ya tiene el enlace: no se saluda ni se pide nada de nuevo (#517).
+        return Paso(conv, contestar(conv, "ya_tenes_enlace", catalogo))
+    return _en_curso(conv, texto, nuevos, intencion, catalogo, regla)
+
+
+def _en_curso(
+    conv: Conversacion,
+    texto: TextoNormalizado,
+    nuevos: Slots,
+    intencion: str,
+    catalogo: Catalogo,
+    regla: ReglaCalifica,
+) -> Paso:
+    """Un mensaje que no es el de después del enlace."""
     if conv.estado in _SIN_AVANCE:
         return responder(conv, texto, nuevos, intencion, catalogo)
     if intencion == "persona":
