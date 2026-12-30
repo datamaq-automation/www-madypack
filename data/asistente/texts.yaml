@@ -43,6 +43,6 @@ faq_plazos: "El plazo de entrega estimado es de 30 días. Consultanos con tu ped
 califica: "Listo: {dato}. Escribinos por WhatsApp con este enlace."
 no_califica_minimo: "Fabricamos a partir de {dato} unidades, así que este pedido no lo podemos tomar. Si cambia la cantidad, escribime."
 no_califica_medida: "Esa medida no está en el catálogo. Estas son las disponibles: {dato}. ¿Te sirve alguna?"
-sin_asesor: "Este chat es automático: acá no contesta una persona. Cuando completemos tu pedido te paso el WhatsApp de ventas."
+sin_asesor: "Soy un asistente automático. Si tu pedido es de {dato} bolsas o más en una medida del catálogo, te paso el WhatsApp de ventas."
 sin_entender: "No te entendí."
 califica_limite: "Llegamos al límite de mensajes de este chat. Si querés cotizar, abrí una conversación nueva."

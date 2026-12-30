@@ -49,7 +49,7 @@ def responder_calificando(
     if conv.estado in _SIN_AVANCE:
         return responder(conv, texto, nuevos, intencion, catalogo)
     if intencion == "persona":
-        return Paso(conv, contestar(conv, "sin_asesor", catalogo))
+        return Paso(conv, contestar(conv, "sin_asesor", catalogo, _miles(regla.minimo)))
     if conv.estado == "contacto":  # quedó pidiendo datos antes de activar este recorrido
         return _resultado(conv, catalogo, regla)
     if intencion in _PREGUNTAS_FRECUENTES and nuevos.vacio():
@@ -57,6 +57,10 @@ def responder_calificando(
     if nuevos.vacio():
         return _sin_datos(conv, texto, intencion, catalogo, regla)
     return _con_datos(conv, texto, nuevos, intencion, catalogo, regla)
+
+
+def _miles(numero: int) -> str:
+    return f"{numero:,}".replace(",", ".")
 
 
 def _sin_datos(
@@ -99,8 +103,8 @@ def _con_datos(
     if "cantidad" in nuevos.conflictos:  # dos cantidades: ninguna vale hasta que la aclare
         nuevos = replace(nuevos, cantidad=None)
     elif nuevos.cantidad is not None and nuevos.cantidad < regla.minimo:
-        minimo = f"{regla.minimo:,}".replace(",", ".")
-        return _rechazar(conv, nuevos, "cantidad", Respuesta("no_califica_minimo", dato=minimo))
+        rechazo = Respuesta("no_califica_minimo", dato=_miles(regla.minimo))
+        return _rechazar(conv, nuevos, "cantidad", rechazo)
     return responder(conv, texto, nuevos, intencion, catalogo)
 
 

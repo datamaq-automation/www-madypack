@@ -115,6 +115,12 @@ def test_ni_pedir_una_persona_ni_no_entender_derivan(texto: str, clave: str) -> 
     assert chat.respuesta.pendiente.clave == "preguntar_medida"
 
 
+def test_a_quien_pide_una_persona_se_le_dice_el_minimo_vigente() -> None:
+    chat = _Chat(ReglaCalifica(5000))
+    assert chat.decir("quiero hablar con un asesor")[0] == "sin_asesor"
+    assert chat.respuesta.dato == "5.000"
+
+
 def test_los_datos_personales_no_se_repiten_ni_se_guardan() -> None:
     chat = _Chat()
     chat.decir("2000")
