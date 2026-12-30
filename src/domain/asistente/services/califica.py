@@ -15,6 +15,7 @@ from src.domain.asistente.value_objects import (
     _NO,
     _PREGUNTAS_FRECUENTES,
     _SI,
+    REQUERIDOS,
     Respuesta,
     Slots,
     TextoNormalizado,
@@ -22,6 +23,11 @@ from src.domain.asistente.value_objects import (
 from src.domain.compartido.value_objects import Catalogo
 
 _SIN_AVANCE: Final = ("cierre", "derivada", "precio")
+# Respuestas de una palabra a «¿con manija?» y «¿con logo?», con la cortesía que las acompaña.
+_AFIRMA: Final = _SI | {"con"}
+_NIEGA: Final = frozenset({"no", "sin"})
+_CORTESIA: Final = frozenset({"por", "favor", "gracias"})
+_HABLA_DE_MEDIDAS: Final = frozenset({"medida", "medidas", "tamano", "tamanos", "talle", "talles"})
 
 
 _PASO_DE_LA_RESPUESTA: Final = {
@@ -109,10 +115,41 @@ def _sin_datos(
     palabras = set(texto.palabras)
     if conv.estado == "confirmacion" and palabras & _SI and not palabras & _NO:
         return _resultado(conv, catalogo, regla)
+    pendiente = _falta(conv)
+    contestado = _si_o_no(pendiente, palabras, catalogo)
+    if contestado is not None:
+        return responder(conv, texto, contestado, intencion, catalogo)
+    if conv.estado in ("saludo", "pedido") and (
+        pendiente == "medida" or palabras & _HABLA_DE_MEDIDAS
+    ):
+        medidas = ", ".join(catalogo.medidas)
+        return Paso(conv, contestar(conv, "medidas_disponibles", catalogo, medidas))
     if conv.estado == "saludo" or (conv.estado == "confirmacion" and palabras & _NO):
         return responder(conv, texto, Slots(), intencion, catalogo)
     # No se cuentan los fallos: no se deriva a nadie ni se guarda lo que escribió.
     return Paso(conv, contestar(conv, "sin_entender", catalogo))
+
+
+def _falta(conv: Conversacion) -> str | None:
+    """El dato que se está preguntando."""
+    if conv.estado != "pedido":
+        return None
+    return next((c for c in REQUERIDOS if getattr(conv.slots, c) is None), None)
+
+
+def _si_o_no(pendiente: str | None, palabras: set[str], catalogo: Catalogo) -> Slots | None:
+    """«Sí» o «no» a la manija o al logo, solo si es la pregunta pendiente y no dice otra cosa."""
+    dichas = palabras - _CORTESIA
+    si = bool(dichas) and dichas <= _AFIRMA
+    if not si and not (dichas and dichas <= _NIEGA):
+        return None
+    if pendiente == "manija":
+        con, sin = catalogo.manijas
+        return Slots(manija=con if si else sin)
+    if pendiente == "logo":
+        sin, con = catalogo.logos
+        return Slots(logo=con if si else sin)
+    return None
 
 
 def _con_datos(
