@@ -139,4 +139,6 @@ def _resultado(conv: Conversacion, catalogo: Catalogo, regla: ReglaCalifica) -> 
         nuevo = replace(conv, estado="pedido", slots=Slots(), fallos=0)
         return Paso(nuevo, contestar(nuevo, "sin_entender", catalogo))
     cerrada = replace(conv, estado="cierre")
-    return Paso(cerrada, Respuesta("califica", dato=resumen(conv.slots)))
+    # El resumen viaja en el enlace: solo valores del catálogo, nada de lo que escribió.
+    medida = conv.slots.medida if conv.slots.medida in catalogo.medidas else None
+    return Paso(cerrada, Respuesta("califica", dato=resumen(replace(conv.slots, medida=medida))))

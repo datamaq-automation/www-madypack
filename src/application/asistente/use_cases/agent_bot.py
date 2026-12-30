@@ -263,7 +263,10 @@ class ResponderVisitanteUseCase:
             return texto, None
         estado.wa_enviado = True
         estado.motivo_wa = motivo
-        return f"{texto}\n{politica.enlace(remota_id, motivo)}".strip(), ETIQUETA_WHATSAPP
+        # Solo quien califica lleva el pedido escrito: valores del catálogo, sin datos personales.
+        pedido = {"resumen": turno.respuesta.dato or ""} if motivo == "calificado" else {}
+        enlace = politica.enlace(remota_id, motivo, **pedido)
+        return f"{texto}\n{enlace}".strip(), ETIQUETA_WHATSAPP
 
     def _texto_del_turno(self, turno: TurnoResponse) -> str:
         return texto_de_respuesta(turno.respuesta, self._textos)

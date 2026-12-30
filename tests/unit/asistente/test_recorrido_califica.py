@@ -81,6 +81,8 @@ def test_si_la_regla_acepta_cualquier_medida_sigue_el_recorrido() -> None:
     chat = _Chat(ReglaCalifica(1000, solo_catalogo=False))
     chat.decir("2000 bolsas blancas 50x60 con manija sin logo")
     assert chat.decir("sí") == ("califica", "cierre")
+    # La medida escrita a mano no viaja en el enlace.
+    assert chat.respuesta.dato and "50" not in chat.respuesta.dato.replace("2000", "")
 
 
 def test_dos_medidas_del_catalogo_piden_elegir_una() -> None:
