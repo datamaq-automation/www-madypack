@@ -37,6 +37,7 @@ from src.application.asistente.use_cases.clasificar_audio import ClasificarAudio
 from src.application.asistente.use_cases.conversar import Conversar, Turno
 from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
 from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
+from src.domain.asistente.entities import texto_de_respuesta
 from src.domain.asistente.ports import CanalChatwootGateway, ResponderAgentBotGateway
 from src.domain.asistente.value_objects import (
     ConfigFlexografia,
@@ -243,7 +244,7 @@ def _registrar_bot_y_metricas(
 
 def _json(turno: Turno, textos: Mapping[str, str]) -> JSONResponse:
     r = turno.respuesta
-    texto = textos.get(r.clave, "").replace("{dato}", r.dato or "")
+    texto = texto_de_respuesta(r, textos)
     return JSONResponse(
         {
             "ok": True,
