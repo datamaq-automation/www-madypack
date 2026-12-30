@@ -100,10 +100,11 @@ class AgentBotHttpGateway:
             )
             return None
 
-    def tiene_persona(self, conversacion_remota_id: str) -> bool | None:
+    def tiene_persona(self, conversacion_remota_id: str, limite_seg: float) -> bool | None:
         """El mismo detalle trae `status` y `meta.assignee_type` (Chatwoot 4.20.1)."""
         try:
-            datos = self._detalle(conversacion_remota_id, "leer_asignacion")
+            limite = min(self._timeout, limite_seg)
+            datos = self._detalle(conversacion_remota_id, "leer_asignacion", limite)
             return la_atiende_una_persona(datos["status"], datos["meta"].get("assignee_type"))
         except Exception:
             log.exception(
@@ -112,14 +113,16 @@ class AgentBotHttpGateway:
             )
             return None
 
-    def _detalle(self, conversacion_remota_id: str, operacion: str) -> dict[str, Any]:
+    def _detalle(
+        self, conversacion_remota_id: str, operacion: str, limite_seg: float | None = None
+    ) -> dict[str, Any]:
         url = f"{self._base}/api/v1/accounts/{self._cuenta}/conversations/{conversacion_remota_id}"
         req = urllib.request.Request(
             url,
             headers={**CABECERAS_BASE, "api_access_token": self._token},
             method="GET",
         )
-        estado_http, respuesta = self._transporte(req, self._timeout)
+        estado_http, respuesta = self._transporte(req, limite_seg or self._timeout)
         log.info(
             "agent bot: chatwoot http=%s op=%s conversacion=%s",
             estado_http,

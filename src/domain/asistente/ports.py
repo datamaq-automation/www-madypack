@@ -107,8 +107,8 @@ class ResponderAgentBotGateway(Protocol):
         """Etiquetas actuales de la conversación, o None si no se pudieron leer."""
         ...
 
-    def tiene_persona(self, conversacion_remota_id: str) -> bool | None:
-        """Si ahora la atiende una persona asignada, o None si no se pudo leer."""
+    def tiene_persona(self, conversacion_remota_id: str, limite_seg: float) -> bool | None:
+        """Si ahora la atiende una persona asignada, o None si no se pudo leer en `limite_seg`."""
         ...
 
 

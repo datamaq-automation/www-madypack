@@ -7,8 +7,10 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from src.infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
 
 from tests.integration.api.test_asistente_agent_bot_decisiones import (
+    TEXTOS,
     _estado,
     _Mundo,
     _publica,
@@ -24,7 +26,10 @@ class _ConAsignacion(_Mundo):
 
     ahora: bool | None = False
 
-    def tiene_persona(self, _remota: str) -> bool | None:
+    limites: list[float] | None = None
+
+    def tiene_persona(self, _remota: str, limite: float) -> bool | None:
+        self.limites = [*(self.limites or []), limite]
         return self.ahora
 
 
@@ -68,3 +73,17 @@ def test_si_no_se_puede_volver_a_mirar_la_respuesta_sale() -> None:
     mundo = _ConAsignacion(_Turno("pregunta"))
     mundo.ahora = None
     assert mundo.recibir(_visitante())[:2] == (True, "respondio")
+
+
+@pytest.mark.parametrize(
+    ("resta", "limites"), [(None, [1.0]), (30.0, [1.0]), (0.5, [0.5]), (-0.1, [])]
+)
+def test_la_segunda_lectura_no_pasa_del_plazo_del_turno(
+    resta: float | None, limites: list[float]
+) -> None:
+    mundo = _ConAsignacion(_Turno("pregunta"))
+    queda = None if resta is None else (lambda: resta)
+    doble: Any = mundo
+    decision = procesar_evento(_visitante(), doble, doble, doble, TEXTOS, doble, queda=queda)
+    assert (mundo.limites or []) == limites
+    assert decision.motivo == "respondio"  # sin tiempo para leer, la respuesta sale igual

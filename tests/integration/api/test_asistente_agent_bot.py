@@ -64,7 +64,7 @@ class _Responder:
     def etiquetar(self, _conversacion_remota_id: str, _etiqueta: str) -> None:
         pass
 
-    def tiene_persona(self, _remota: str) -> bool | None:
+    def tiene_persona(self, _remota: str, _limite: float) -> bool | None:
         return False
 
     def leer_etiquetas(self, _conversacion_remota_id: str) -> frozenset[str] | None:

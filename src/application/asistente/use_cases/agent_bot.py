@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Final
 
@@ -39,6 +39,10 @@ MOTIVO_POR_CLAVE: Final[Mapping[str, str]] = {
 }
 log = logging.getLogger("asistente.agent_bot")
 
+# Lectura de la asignación antes de publicar. Una sola llamada de Chatwoot ronda los 0,1 s: 1 s
+# sobra; y el turno entero tiene que dejar tiempo para publicar antes de los 5 s en que corta.
+LIMITE_LECTURA_SEG: Final = 1.0
+
 OCUPADO: Final = "ocupado"
 MOTIVO_POR_TOMA: Final[Mapping[TomaDeTurno, str]] = {
     TomaDeTurno.OCUPADO: OCUPADO,
@@ -55,6 +59,7 @@ class _Entrante:
     id: str
     dueno: str
     asignada: bool = False  # según el evento, ya tiene una persona asignada
+    queda: Callable[[], float] | None = None  # segundos que quedan para leer antes de publicar
     publicado: bool = False
 
 
@@ -113,9 +118,10 @@ class ResponderVisitanteUseCase:
         espera_seg: float = 0,
         *,
         asignada: bool = False,
+        queda: Callable[[], float] | None = None,
     ) -> DecisionBotResponse:
         """`espera_seg`: cuánto puede esperar a que termine el mensaje anterior."""
-        entrante = _Entrante(remota_id, contenido, mensaje_id, uuid.uuid4().hex, asignada)
+        entrante = _Entrante(remota_id, contenido, mensaje_id, uuid.uuid4().hex, asignada, queda)
         if mensaje_id:
             toma = self._turnos.tomar(remota_id, mensaje_id, entrante.dueno)
             if toma is not TomaDeTurno.TOMADO:
@@ -132,6 +138,14 @@ class ResponderVisitanteUseCase:
         else:
             self._terminar(entrante)
         return decision
+
+    def _tiene_persona(self, entrante: _Entrante) -> bool | None:
+        limite = LIMITE_LECTURA_SEG
+        if entrante.queda is not None:
+            limite = min(limite, entrante.queda())
+        if limite <= 0:  # ya no hay tiempo: no se lee
+            return None
+        return self._responder.tiene_persona(entrante.remota_id, limite)
 
     def _atender_en_turno(self, entrante: _Entrante, espera_seg: float) -> DecisionBotResponse:
         """El estado se lee y se guarda entero: dos mensajes de la misma conversación no pueden
@@ -260,9 +274,9 @@ class ResponderVisitanteUseCase:
         if not texto:
             return DecisionBotResponse(False, "sin_texto")
         remota_id = entrante.remota_id
-        # La pudieron asignar mientras esperaba o se armaba la respuesta. Si no se puede leer, sale:
-        # al llegar el mensaje no tenía a nadie y reintentar avanzaría dos veces el motor.
-        if self._responder.tiene_persona(remota_id):
+        # La pudieron asignar mientras esperaba o se armaba la respuesta. Si no se puede leer a
+        # tiempo, sale: al llegar no tenía a nadie y reintentar avanzaría dos veces el motor.
+        if self._tiene_persona(entrante):
             return DecisionBotResponse(False, "atiende_agente")
         mensaje_id = self._responder.responder(remota_id, texto)
         if mensaje_id is None:  # pudo salir igual (tiempo agotado): no se reintenta
