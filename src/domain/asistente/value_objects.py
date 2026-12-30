@@ -51,6 +51,7 @@ class Respuesta:
     clave: str
     opciones: tuple[str, ...] = ()
     dato: str | None = None
+    pendiente: Respuesta | None = None  # pregunta que se repite después de contestar otra cosa
 
 
 # Palabras que no distinguen una pregunta de otra. «bolsa» está en casi todas las del sitio.

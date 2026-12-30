@@ -16,7 +16,7 @@ from dataclasses import fields, replace
 from typing import Final
 
 from src.application.asistente.dtos.conversacion import Turno as Turno
-from src.domain.asistente.entities import Conversacion, Paso
+from src.domain.asistente.entities import Conversacion, Paso, contestar
 from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedidoGateway
 from src.domain.asistente.services.cantidad import cantidad_clara
 from src.domain.asistente.services.dcg import parsear_dcg
@@ -172,7 +172,8 @@ class ConversarUseCase:
         if slots.vacio() and intencion != "persona" and conversacion.estado in _CON_FAQ:
             faq_id = self._buscar_faq(enmascarado, analizado) or tema
             if faq_id is not None:
-                return Paso(conversacion, Respuesta(f"faq_{faq_id}"))
+                respuesta = contestar(conversacion, f"faq_{faq_id}", self._catalogo)
+                return Paso(conversacion, respuesta)
         paso = responder(conversacion, analizado, slots, intencion, self._catalogo)
         if paso.conversacion.fallos > conversacion.fallos:
             self._repo.registrar_no_entendido(enmascarado, self._reloj.ahora())

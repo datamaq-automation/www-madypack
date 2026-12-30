@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from typing import Any, Final
@@ -62,10 +63,39 @@ def responder(
     if conv.estado == "contacto":
         return contacto_recibido(conv)
     if intencion in _PREGUNTAS_FRECUENTES and nuevos.vacio():
-        return Paso(conv, Respuesta("pregunta_frecuente", dato=intencion))
+        return Paso(conv, contestar(conv, "pregunta_frecuente", catalogo, intencion))
     if conv.estado == "confirmacion" and nuevos.vacio():
         return _confirmacion(conv, set(texto.palabras), catalogo)
     return _pedido(conv, nuevos, catalogo)
+
+
+def contestar(
+    conv: Conversacion, clave: str, catalogo: Catalogo, dato: str | None = None
+) -> Respuesta:
+    """Respuesta a otra pregunta, con la del pedido que quedó pendiente y sus opciones."""
+    pendiente = _pregunta_pendiente(conv, catalogo)
+    return Respuesta(clave, pendiente.opciones if pendiente else (), dato, pendiente)
+
+
+def _pregunta_pendiente(conv: Conversacion, catalogo: Catalogo) -> Respuesta | None:
+    if conv.estado == "confirmacion":
+        return Respuesta("confirmar", _SI_NO, dato=resumen(conv.slots))
+    if conv.estado != "pedido":
+        return None
+    for campo in REQUERIDOS:
+        if getattr(conv.slots, campo) is None:
+            return Respuesta(f"preguntar_{campo}", opciones(catalogo)[campo])
+    return Respuesta("que_cambiar", REQUERIDOS)
+
+
+def texto_de_respuesta(respuesta: Respuesta, textos: Mapping[str, str]) -> str:
+    """Texto de la respuesta y, debajo, el de la pregunta pendiente."""
+    partes = (
+        textos.get(r.clave, "").replace("{dato}", r.dato or "")
+        for r in (respuesta, respuesta.pendiente)
+        if r is not None
+    )
+    return "\n".join(p for p in partes if p)
 
 
 def con_precio(conv: Conversacion, precio: Decimal | None) -> Paso:
