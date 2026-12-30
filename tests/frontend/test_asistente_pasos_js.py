@@ -50,3 +50,35 @@ def test_los_pasos_sin_evento_o_desconocidos_no_emiten_nada() -> None:
 
 def test_el_motivo_calificado_se_reconoce() -> None:
     assert _correr([])["motivo"] == "calificado"
+
+
+TRANSPORTE = RAIZ_REPO / "static" / "js" / "asistente" / "transporte.js"
+RUNNER_SONDEO = r"""
+const { crearTransporte } = await import(process.argv[1]);
+let tic;
+globalThis.setInterval = (f) => { tic = f; return 1; };
+globalThis.fetch = async () => ({ json: async () => ({ chatwoot_activo: true }) });
+globalThis.WebSocket = undefined;
+const recibidos = [];
+const transporte = crearTransporte({
+  conversacion: { id: 'x', mensajesOperador: async () => (
+    { mensajes: [{ texto: 'Hola', pasos: 'empezo' }], siguiente: 1 }) },
+  estaOculto: () => false,
+  alMensaje: (texto, pasos) => recibidos.push([texto, pasos]),
+  alAudioHabilitado: () => {},
+});
+await transporte.iniciar();
+await tic();
+console.log(JSON.stringify(recibidos));
+"""
+
+
+def test_el_sondeo_entrega_los_pasos_igual_que_el_websocket() -> None:
+    salida = subprocess.run(
+        [str(NODE), "--input-type=module", "-e", RUNNER_SONDEO, str(TRANSPORTE)],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    assert json.loads(salida.stdout) == [["Hola", "empezo"]]

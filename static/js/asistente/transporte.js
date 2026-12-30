@@ -19,7 +19,7 @@ export function crearTransporte({
     if (typeof conversacion.mensajesOperador !== 'function' || estaOculto()) return;
     const res = await conversacion.mensajesOperador(cursorOperador);
     cursorOperador = res.siguiente;
-    for (const m of res.mensajes) alMensaje(m.texto);
+    for (const m of res.mensajes) alMensaje(m.texto, m.pasos);
   }
 
   function iniciarPolling() {
