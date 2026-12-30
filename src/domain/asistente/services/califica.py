@@ -84,6 +84,9 @@ def _con_datos(
     regla: ReglaCalifica,
 ) -> Paso:
     fuera = nuevos.medida_fuera_de_catalogo
+    # Su aclaración ofrece un asesor: en este recorrido no se usa.
+    conflictos = tuple(c for c in nuevos.conflictos if c != "medida_fuera_de_catalogo")
+    nuevos = replace(nuevos, conflictos=conflictos)
     if fuera is not None and not regla.solo_catalogo:
         nuevos = replace(nuevos, medida=nuevos.medida or fuera, medida_fuera_de_catalogo=None)
     elif fuera is not None:

@@ -89,6 +89,13 @@ def test_dos_medidas_piden_aclarar_y_no_califican() -> None:
     assert chat.decir("sí")[0] != "califica"
 
 
+@pytest.mark.parametrize("solo_catalogo", [True, False])
+def test_varias_medidas_fuera_del_catalogo_no_ofrecen_un_asesor(solo_catalogo: bool) -> None:
+    chat = _Chat(ReglaCalifica(1000, solo_catalogo))
+    clave, estado = chat.decir("2000 bolsas 22x30, 50x60 y 70x80")
+    assert (clave, estado) == ("preguntar_papel", "pedido")
+
+
 def test_el_minimo_sale_de_la_configuracion() -> None:
     chat = _Chat(ReglaCalifica(5000))
     assert chat.decir(f"4999 {PEDIDO}") == ("no_califica_minimo", "pedido")
