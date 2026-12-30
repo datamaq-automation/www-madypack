@@ -18,6 +18,7 @@ from typing import Final
 from src.application.asistente.dtos.conversacion import Turno as Turno
 from src.domain.asistente.entities import Conversacion, Paso
 from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedidoGateway
+from src.domain.asistente.services.cantidad import cantidad_clara
 from src.domain.asistente.services.dcg import parsear_dcg
 from src.domain.asistente.services.dialogo import (
     IndiceFaq,
@@ -33,7 +34,12 @@ from src.domain.asistente.services.ir_grafos import combinar_ranking
 from src.domain.asistente.services.ir_vectorial import MotorVectorial
 from src.domain.asistente.services.ngrams import ClasificadorNGrams
 from src.domain.asistente.services.segmentacion import segmentar_oraciones
-from src.domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
+from src.domain.asistente.value_objects import (
+    _PREGUNTAS_FRECUENTES,
+    Respuesta,
+    Slots,
+    TextoNormalizado,
+)
 from src.domain.compartido.ports import RelojGateway
 from src.domain.compartido.value_objects import Catalogo
 
@@ -137,13 +143,34 @@ class ConversarUseCase:
         coincidencia = self._faq.buscar(analizado)
         return coincidencia.id if coincidencia is not None else None
 
+    def _tema_con_numero_suelto(
+        self,
+        conversacion: Conversacion,
+        enmascarado: str,
+        analizado: TextoNormalizado,
+        slots: Slots,
+    ) -> str | None:
+        """El tema que pregunta un mensaje cuyo número no es claramente una cantidad."""
+        if slots.cantidad is None or conversacion.estado not in _CON_FAQ:
+            return None
+        if cantidad_clara(analizado, self._catalogo.cantidad_minima):
+            return None
+        intencion = clasificar(analizado, Slots())
+        if intencion in _PREGUNTAS_FRECUENTES:
+            return intencion
+        return self._buscar_faq(enmascarado, analizado)
+
     def _avanzar(self, conversacion: Conversacion, texto: str) -> Paso:
         enmascarado = enmascarar(texto)
         analizado = normalizar(enmascarado)
         slots = self._extraer_slots(enmascarado, analizado)
+        tema = self._tema_con_numero_suelto(conversacion, enmascarado, analizado, slots)
+        if tema is not None:
+            sin_cantidad = tuple(c for c in slots.conflictos if c != "cantidad")
+            slots = replace(slots, cantidad=None, conflictos=sin_cantidad)
         intencion = self._clasificar_intencion(enmascarado, analizado, slots)
         if slots.vacio() and intencion != "persona" and conversacion.estado in _CON_FAQ:
-            faq_id = self._buscar_faq(enmascarado, analizado)
+            faq_id = self._buscar_faq(enmascarado, analizado) or tema
             if faq_id is not None:
                 return Paso(conversacion, Respuesta(f"faq_{faq_id}"))
         paso = responder(conversacion, analizado, slots, intencion, self._catalogo)
