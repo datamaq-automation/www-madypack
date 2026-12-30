@@ -16,7 +16,7 @@ from typing import Final
 
 from src.application.asistente.dtos.conversacion import DecisionBotResponse, TurnoResponse
 from src.application.asistente.use_cases.conversar import ConversarUseCase
-from src.domain.asistente.entities import EstadoBot
+from src.domain.asistente.entities import EstadoBot, texto_de_respuesta
 from src.domain.asistente.ports import (
     AvisosWidgetGateway,
     CanalChatwootGateway,
@@ -265,8 +265,7 @@ class ResponderVisitanteUseCase:
         return f"{texto}\n{politica.enlace(remota_id, motivo)}".strip(), ETIQUETA_WHATSAPP
 
     def _texto_del_turno(self, turno: TurnoResponse) -> str:
-        r = turno.respuesta
-        return self._textos.get(r.clave, "").replace("{dato}", r.dato or "")
+        return texto_de_respuesta(turno.respuesta, self._textos)
 
     def _publicar(
         self, entrante: _Entrante, sesion: str, texto: str, etiqueta: str | None = None
