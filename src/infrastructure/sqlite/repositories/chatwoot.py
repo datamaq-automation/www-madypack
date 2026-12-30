@@ -33,6 +33,7 @@ from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.sqlite.models.utiles import _modo_privado
 
 _ESPERA_SEG: Final = 10
+_ENTERO_MAXIMO: Final = 2**63 - 1  # el mayor que admite SQLite; el cursor llega del visitante
 DIAS_ESTADO_BOT: Final = 7
 TABLA_ESTADO: Final = "asistente_bot_estados"
 TABLA_MENSAJES_BOT: Final = "asistente_bot_mensajes"
@@ -170,18 +171,26 @@ class EstadoChatwootSQLite:
             return cursor.rowcount == 1
 
     def entrantes(self, sesion_id: str, desde: int) -> tuple[list[MensajeOperador], int]:
+        """Los mensajes desde la posición `desde` y la posición que sigue."""
+        inicio = max(0, min(desde, _ENTERO_MAXIMO))
         with closing(_conectar(self._ruta)) as con:
             filas = con.execute(
                 "SELECT mensaje_id, contenido FROM asistente_chatwoot_entrantes "
-                "WHERE sesion_id = ? ORDER BY id",
-                (sesion_id,),
+                "WHERE sesion_id = ? ORDER BY id LIMIT -1 OFFSET ?",
+                (sesion_id, inicio),
             ).fetchall()
-        inicio = max(0, min(desde, len(filas)))
+            siguiente = inicio + len(filas)
+            if not filas and inicio:  # el cursor puede haber quedado más allá del final
+                total = con.execute(
+                    "SELECT COUNT(*) FROM asistente_chatwoot_entrantes WHERE sesion_id = ?",
+                    (sesion_id,),
+                ).fetchone()[0]
+                siguiente = min(inicio, int(total))
         nuevos = [
             MensajeOperador(id=str(mid), conversacion_id=sesion_id, contenido=str(texto))
-            for mid, texto in filas[inicio:]
+            for mid, texto in filas
         ]
-        return nuevos, len(filas)
+        return nuevos, siguiente
 
     def _unico(self, sql: str, clave: str) -> str | None:
         with closing(_conectar(self._ruta)) as con:
