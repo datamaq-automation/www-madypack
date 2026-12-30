@@ -111,6 +111,11 @@
   border-radius: 8px;
 }
 /* Pantalla baja (celular acostado, zoom de 400 %): el panel usa todo el alto. */
+/* En pantallas bajas no entran el chat y el aviso de cookies: mientras está abierto, el chat va encima
+   y el aviso vuelve a verse al cerrarlo. */
+@media (max-width: 768px) and (max-height: 700px) {
+  .has-consent-banner .mp-asistente__panel { bottom: 8px; z-index: 61; height: min(560px, calc(100vh - 16px)); height: min(560px, calc(100dvh - 16px)); }
+}
 @media (max-height: 480px) {
   .mp-asistente__panel, .has-consent-banner .mp-asistente__panel { top: 8px; bottom: 8px; z-index: 61; height: auto; padding: 8px 16px; }
   .mp-asistente__mensajes { min-height: 64px; }
