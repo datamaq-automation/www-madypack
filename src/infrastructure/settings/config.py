@@ -84,6 +84,12 @@ class Ajustes(BaseSettings):
         "precio_con_datos,fuera_de_catalogo,sin_precio,no_entiende,pedido_cliente"
     )
 
+    # Recorrido que califica el pedido y da el WhatsApp de ventas, sin contacto ni precio. Apagado.
+    # Requiere el Agent Bot; con él, los motivos de arriba no se usan.
+    asistente_califica_habilitado: bool = False
+    asistente_califica_minimo: int = Field(default=1000, ge=1)
+    asistente_califica_solo_catalogo: bool = True
+
     mail_habilitado: bool = False
     mail_confirmacion: bool = False  # la confirmación al cliente se enciende a propósito
     mail_remitente: str = ""

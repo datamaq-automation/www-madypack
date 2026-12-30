@@ -36,6 +36,7 @@ MOTIVO_POR_CLAVE: Final[Mapping[str, str]] = {
     "derivar_sin_precio": "sin_precio",
     "derivar_no_entiende": "no_entiende",
     "precio": "precio_con_datos",
+    "califica": "calificado",
 }
 log = logging.getLogger("asistente.agent_bot")
 

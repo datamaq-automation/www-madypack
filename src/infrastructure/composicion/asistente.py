@@ -45,6 +45,7 @@ from src.domain.asistente.ports import (
     CotizadorDePedidoGateway,
     EstadoChatwootRepository,
 )
+from src.domain.asistente.services.califica import ReglaCalifica
 from src.domain.asistente.services.hmm import ClasificadorHMM
 from src.domain.asistente.services.ngrams import ClasificadorNGrams
 from src.domain.asistente.value_objects import ConfigFlexografia, PoliticaWhatsApp
@@ -119,10 +120,24 @@ def _enlace_whatsapp_ventas(ref: str, motivo: str) -> str:
     return f"https://api.whatsapp.com/send/?{consulta}"
 
 
+def _regla_califica(ajustes: Ajustes) -> ReglaCalifica | None:
+    """Sin Agent Bot no hay quién mande el enlace: el recorrido queda apagado."""
+    if not ajustes.asistente_califica_habilitado:
+        return None
+    if not ajustes.chatwoot_agent_bot_secret.get_secret_value():
+        log.warning("ASISTENTE_CALIFICA_HABILITADO sin Agent Bot: no se activa")
+        return None
+    return ReglaCalifica(
+        ajustes.asistente_califica_minimo, ajustes.asistente_califica_solo_catalogo
+    )
+
+
 def _politica_whatsapp(ajustes: Ajustes) -> PoliticaWhatsApp:
     motivos = frozenset(
         m.strip() for m in ajustes.asistente_motivos_whatsapp.split(",") if m.strip()
     )
+    if _regla_califica(ajustes) is not None:  # solo quien califica recibe el enlace
+        motivos = frozenset({"calificado"})
     return PoliticaWhatsApp(motivos=motivos, enlace=_enlace_whatsapp_ventas)
 
 
@@ -231,6 +246,7 @@ def _construir_conversar(
         usar_dcg=ajustes.asistente_dcg_habilitado,
         clasificador_ngrams=_construir_clasificador_ngrams(ajustes),
         umbral_ngrams=ajustes.asistente_ngrams_umbral,
+        regla=_regla_califica(ajustes),
     )
 
 

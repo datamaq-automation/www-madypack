@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# src/domain/asistente/services/califica.py
+"""Recorrido que califica el pedido y pasa el WhatsApp de ventas, sin datos de contacto ni precio.
+
+Nadie atiende el chat: a quien no califica no se le da el enlace ni se le promete una respuesta.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from typing import Final
+
+from src.domain.asistente.entities import Conversacion, Paso, contestar, responder, resumen
+from src.domain.asistente.value_objects import (
+    _NO,
+    _PREGUNTAS_FRECUENTES,
+    _SI,
+    Respuesta,
+    Slots,
+    TextoNormalizado,
+)
+from src.domain.compartido.value_objects import Catalogo
+
+_SIN_AVANCE: Final = ("cierre", "derivada", "precio")
+
+
+@dataclass(frozen=True, slots=True)
+class ReglaCalifica:
+    """Qué pedido califica. Los valores salen de la configuración."""
+
+    minimo: int
+    solo_catalogo: bool = True
+
+    def califica(self, slots: Slots, catalogo: Catalogo) -> bool:
+        suficiente = slots.cantidad is not None and slots.cantidad >= self.minimo
+        return suficiente and (not self.solo_catalogo or slots.medida in catalogo.medidas)
+
+
+def responder_calificando(
+    conv: Conversacion,
+    texto: TextoNormalizado,
+    nuevos: Slots,
+    intencion: str,
+    catalogo: Catalogo,
+    regla: ReglaCalifica,
+) -> Paso:
+    """Como `responder`, pero termina en «califica» y nunca deriva."""
+    catalogo = replace(catalogo, cantidad_minima=regla.minimo)
+    if conv.estado in _SIN_AVANCE:
+        return responder(conv, texto, nuevos, intencion, catalogo)
+    if intencion == "persona":
+        return Paso(conv, contestar(conv, "sin_asesor", catalogo))
+    if conv.estado == "contacto":  # quedó pidiendo datos antes de activar este recorrido
+        return _resultado(conv, catalogo, regla)
+    if intencion in _PREGUNTAS_FRECUENTES and nuevos.vacio():
+        return responder(conv, texto, nuevos, intencion, catalogo)
+    if nuevos.vacio():
+        return _sin_datos(conv, texto, intencion, catalogo, regla)
+    return _con_datos(conv, texto, nuevos, intencion, catalogo, regla)
+
+
+def _sin_datos(
+    conv: Conversacion,
+    texto: TextoNormalizado,
+    intencion: str,
+    catalogo: Catalogo,
+    regla: ReglaCalifica,
+) -> Paso:
+    palabras = set(texto.palabras)
+    if conv.estado == "confirmacion" and palabras & _SI and not palabras & _NO:
+        return _resultado(conv, catalogo, regla)
+    if conv.estado == "saludo" or (conv.estado == "confirmacion" and palabras & _NO):
+        return responder(conv, texto, Slots(), intencion, catalogo)
+    # No se cuentan los fallos: no se deriva a nadie ni se guarda lo que escribió.
+    return Paso(conv, contestar(conv, "sin_entender", catalogo))
+
+
+def _con_datos(
+    conv: Conversacion,
+    texto: TextoNormalizado,
+    nuevos: Slots,
+    intencion: str,
+    catalogo: Catalogo,
+    regla: ReglaCalifica,
+) -> Paso:
+    fuera = nuevos.medida_fuera_de_catalogo
+    if fuera is not None and not regla.solo_catalogo:
+        nuevos = replace(nuevos, medida=nuevos.medida or fuera, medida_fuera_de_catalogo=None)
+    elif fuera is not None:
+        nuevos = replace(nuevos, medida_fuera_de_catalogo=None)
+        if nuevos.medida is None:
+            medidas = ", ".join(catalogo.medidas)
+            return _rechazar(
+                conv, nuevos, "medida", Respuesta("no_califica_medida", catalogo.medidas, medidas)
+            )
+    if "cantidad" in nuevos.conflictos:  # dos cantidades: ninguna vale hasta que la aclare
+        nuevos = replace(nuevos, cantidad=None)
+    elif nuevos.cantidad is not None and nuevos.cantidad < regla.minimo:
+        minimo = f"{regla.minimo:,}".replace(",", ".")
+        return _rechazar(conv, nuevos, "cantidad", Respuesta("no_califica_minimo", dato=minimo))
+    return responder(conv, texto, nuevos, intencion, catalogo)
+
+
+def _rechazar(conv: Conversacion, nuevos: Slots, campo: str, respuesta: Respuesta) -> Paso:
+    """Guarda los demás datos y deja sin cargar el que no califica, para que pueda cambiarlo."""
+    cambios = {
+        nombre: getattr(nuevos, nombre)
+        for nombre in ("cantidad", "medida", "papel", "manija", "logo", "colores")
+        if getattr(nuevos, nombre) is not None
+    }
+    slots = replace(conv.slots, **{**cambios, campo: None})
+    return Paso(replace(conv, estado="pedido", slots=slots, fallos=0), respuesta)
+
+
+def _resultado(conv: Conversacion, catalogo: Catalogo, regla: ReglaCalifica) -> Paso:
+    if not regla.califica(conv.slots, catalogo):  # pedido anterior a la regla vigente
+        nuevo = replace(conv, estado="pedido", slots=Slots(), fallos=0)
+        return Paso(nuevo, contestar(nuevo, "sin_entender", catalogo))
+    cerrada = replace(conv, estado="cierre")
+    return Paso(cerrada, Respuesta("califica", dato=resumen(conv.slots)))
