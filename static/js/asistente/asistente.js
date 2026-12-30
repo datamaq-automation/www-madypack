@@ -8,7 +8,7 @@ import { crearTransporte } from './transporte.js';
 import { crearVerificacion } from './verificacion.js';
 import { renderizarVistaPreviaLogo } from './vista_previa_logo.js';
 import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
-import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
+import { esEnlaceDeMadybot, eventosDePasos, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
 
 export { crearConversacion };
 
@@ -35,6 +35,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     if (typeof globalThis.mpTrack === 'function') globalThis.mpTrack(nombre, datos);
   };
   let leadRegistrado = false;
+  const medidos = new Set();
   let vistaLogoHabilitada = false;
   let conLogoSeleccionado = false;
   let aperturaRegistrada = false;
@@ -234,7 +235,12 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
   const transporte = crearTransporte({
     conversacion,
     estaOculto: () => Boolean(panel.hidden),
-    alMensaje: (texto) => burbuja(texto, 'mp-asistente__burbuja--asistente'),
+    alMensaje: (texto, pasos) => {
+      burbuja(texto, 'mp-asistente__burbuja--asistente');
+      for (const evento of eventosDePasos(pasos, medidos)) {
+        registrar(evento, { transaction_id: String(conversacion.id), form_name: 'asistente' });
+      }
+    },
     alError: reportar,
     alAudioHabilitado: () => {
       if (audioBtn && audioInput) audioBtn.hidden = false;

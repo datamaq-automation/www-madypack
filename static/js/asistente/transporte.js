@@ -55,7 +55,7 @@ export function crearTransporte({
           const msg = JSON.parse(ev.data);
           if (msg && msg.texto) {
             cursorOperador += 1;
-            alMensaje(msg.texto);
+            alMensaje(msg.texto, msg.pasos);
           }
         } catch { alError('respuesta_inesperada'); /* mensaje mal formado ignorado */ }
       };
