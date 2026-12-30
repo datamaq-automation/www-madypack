@@ -67,6 +67,9 @@ class Ajustes(BaseSettings):
     # Integración con Chatwoot API: vacíos por defecto (fallback 100 % interno en www-madypack).
     chatwoot_url: str = ""
     chatwoot_inbox_id: str = ""
+    # Copiar a la bandeja cada cotización del formulario (datos de contacto incluidos). Apagado por
+    # defecto: se enciende a propósito. Solo «true» o «false»; vacío = false.
+    chatwoot_copiar_formulario: bool = False
     # Obligatorio si CHATWOOT_URL e CHATWOOT_INBOX_ID están puestos: es el token que va en la URL
     # del webhook (/api/asistente/webhook/chatwoot/<token>). Vacío = la ruta no se monta.
     chatwoot_webhook_secret: SecretStr = SecretStr("")
@@ -190,6 +193,18 @@ class Ajustes(BaseSettings):
             except ValueError:
                 pass
         raise ValueError(mensaje)
+
+    @field_validator("chatwoot_copiar_formulario", mode="before")
+    @classmethod
+    def _copiar_formulario_solo_true_o_false(cls, valor: object) -> object:
+        """Solo «true» y «false» (o un booleano); vacío es false. Nada de 1 ni yes."""
+        if isinstance(valor, bool):
+            return valor
+        if valor in ("", "false"):
+            return False
+        if valor == "true":
+            return True
+        raise ValueError("CHATWOOT_COPIAR_FORMULARIO debe ser true o false")
 
     @field_validator("es_whatsapp", mode="before")
     @classmethod
