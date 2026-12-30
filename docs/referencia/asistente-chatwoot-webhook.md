@@ -319,3 +319,10 @@ El widget reporta a `POST /api/asistente/errores` tres tipos de error técnico: 
 - **Log:** una línea `asistente widget error tipo=<tipo> version=<versión>`.
 - **Sin reconexión:** el WebSocket del widget no se reconecta; cuando se cae, pasa a polling. Por eso no hay un tipo
   `websocket_reconectado`.
+
+## Recorrido que califica (apagado)
+
+Con `ASISTENTE_CALIFICA_HABILITADO=true`, el Agent Bot y la bandeja configurados, el chat hace las preguntas del pedido y no pide
+datos de contacto ni muestra precio. Da el enlace de WhatsApp (motivo `calificado`) solo si la cantidad llega a
+`ASISTENTE_CALIFICA_MINIMO` y la medida es del catálogo (`ASISTENTE_CALIFICA_SOLO_CATALOGO`). No deriva a una persona,
+no usa `ASISTENTE_MOTIVOS_WHATSAPP` ni guarda los mensajes que no entiende. Sus textos están pendientes de ventas.
