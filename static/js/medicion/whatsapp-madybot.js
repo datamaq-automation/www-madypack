@@ -64,3 +64,7 @@ export function eventosDePasos(pasos, emitidos) {
   nuevos.forEach((evento) => emitidos.add(evento));
   return nuevos;
 }
+
+export function nuevoIdDeMedicion() {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
