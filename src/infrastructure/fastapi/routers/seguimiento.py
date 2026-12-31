@@ -23,7 +23,7 @@ LARGO_MINIMO_SECRETO = 32
 _CABECERAS = {"X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"}
 
 
-def _firma(ajustes: Ajustes) -> FirmaRespondida | None:
+def firma_de(ajustes: Ajustes) -> FirmaRespondida | None:
     secreto = ajustes.seguimiento_secreto.get_secret_value()
     if not secreto:
         return None
@@ -39,7 +39,7 @@ def _pagina(estado: str) -> HTMLResponse:
 
 
 def montar_seguimiento(app: FastAPI, ajustes: Ajustes, reloj: RelojGateway) -> None:
-    firma = _firma(ajustes)
+    firma = firma_de(ajustes)
     if firma is None:
         return
     repo = SeguimientoSQLite(ajustes.ruta_base_datos)

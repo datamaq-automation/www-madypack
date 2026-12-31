@@ -31,3 +31,18 @@ class SeguimientoSQLite:
                 (momento.isoformat(), id_),
             )
             return cursor.rowcount == 1
+
+    def sin_recordar(self) -> list[tuple[int, datetime]]:
+        with closing(sqlite3.connect(self._ruta, timeout=5)) as con:
+            filas = con.execute(
+                "SELECT id, creada_en FROM cotizaciones WHERE estado_comercial = 'nueva' "
+                "AND recordatorio_en IS NULL AND purgada_en IS NULL ORDER BY id"
+            ).fetchall()
+        return [(int(id_), datetime.fromisoformat(creada)) for id_, creada in filas]
+
+    def anotar_recordatorio(self, id_: int, momento: datetime) -> None:
+        with closing(sqlite3.connect(self._ruta, timeout=5)) as con, con:
+            con.execute(
+                "UPDATE cotizaciones SET recordatorio_en = ? WHERE id = ?",
+                (momento.isoformat(), id_),
+            )

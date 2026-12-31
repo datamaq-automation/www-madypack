@@ -8,6 +8,7 @@ import ipaddress
 import os
 import re
 from collections.abc import Mapping
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -74,7 +75,38 @@ def _https_completa(valor: str) -> str:
     return valor
 
 
-class Ajustes(BaseSettings):
+class AjustesSeguimiento(BaseSettings):
+    # Página «Ya respondí». Vacío: apagado.
+    seguimiento_secreto: SecretStr = SecretStr("")
+    # Recordatorio interno. Vacío: apagado. Las consultas anteriores a esta fecha no cuentan.
+    recordatorio_desde: str = ""
+    recordatorio_dias_habiles: int = Field(default=1, ge=1, le=30)
+    # Fechas AAAA-MM-DD separadas por comas.
+    recordatorio_feriados: str = ""
+    recordatorio_tope: int = Field(default=20, ge=1, le=200)
+
+    @field_validator("recordatorio_desde")
+    @classmethod
+    def _una_fecha(cls, valor: str) -> str:
+        if valor.strip():
+            date.fromisoformat(valor.strip())
+        return valor.strip()
+
+    @field_validator("recordatorio_feriados")
+    @classmethod
+    def _fechas_validas(cls, valor: str) -> str:
+        for texto in valor.split(","):
+            if texto.strip():
+                date.fromisoformat(texto.strip())
+        return valor.strip()
+
+    @property
+    def feriados(self) -> frozenset[date]:
+        textos = (t.strip() for t in self.recordatorio_feriados.split(","))
+        return frozenset(date.fromisoformat(t) for t in textos if t)
+
+
+class Ajustes(AjustesSeguimiento):
     # hide_input_in_errors: un error de validación no repite el valor recibido (URL con
     # credenciales, claves): un arranque fallido no deja secretos en el log.
     model_config = SettingsConfigDict(
@@ -149,9 +181,6 @@ class Ajustes(BaseSettings):
     asistente_califica_solo_catalogo: bool = True
     # Dirección del sitio para el enlace al formulario de ese recorrido. Vacía: no se ofrece.
     asistente_url_sitio: str = "https://madypack.com.ar"
-
-    # Enlace «Ya respondí» del correo a ventas (#556). Vacío: apagado.
-    seguimiento_secreto: SecretStr = SecretStr("")
 
     mail_habilitado: bool = False
     mail_confirmacion: bool = False  # la confirmación al cliente se enciende a propósito
