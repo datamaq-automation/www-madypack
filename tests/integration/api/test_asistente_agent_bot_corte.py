@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from src.adapters.asistente.controllers.estados_bot import EstadosBotSobreAlmacenController
 from src.domain.asistente.entities import EstadoBot
-from src.domain.asistente.ports import PublicacionRechazada
+from src.domain.asistente.exceptions import PublicacionRechazada
 from src.domain.asistente.value_objects import PoliticaWhatsApp, Respuesta
 from src.infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
 from src.infrastructure.sqlite.repositories.chatwoot import AlmacenEstadosBotSQLite

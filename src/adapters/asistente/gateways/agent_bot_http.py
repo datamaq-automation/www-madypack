@@ -17,7 +17,7 @@ from src.adapters.asistente.gateways.chatwoot_http import (
     _transporte_urllib,
 )
 from src.domain.asistente.entities import la_atiende_una_persona
-from src.domain.asistente.ports import PublicacionRechazada
+from src.domain.asistente.exceptions import PublicacionRechazada
 
 log = logging.getLogger("asistente.agent_bot")
 

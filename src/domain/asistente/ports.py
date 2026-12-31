@@ -92,10 +92,6 @@ class CanalChatwootGateway(Protocol):
         ...
 
 
-class PublicacionRechazada(Exception):
-    """Es seguro que el mensaje no llegó a Chatwoot: se puede volver a atender."""
-
-
 class ResponderAgentBotGateway(Protocol):
     """Puerto por el que MadyBot, como Agent Bot, responde en una conversación de Chatwoot."""
 

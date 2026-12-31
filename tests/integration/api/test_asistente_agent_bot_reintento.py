@@ -16,7 +16,7 @@ from src.adapters.asistente.controllers.estados_bot import (
 )
 from src.adapters.asistente.gateways.faq_yaml import cargar_textos
 from src.application.asistente.use_cases.conversar import Conversar
-from src.domain.asistente.ports import PublicacionRechazada
+from src.domain.asistente.exceptions import PublicacionRechazada
 from src.domain.asistente.services.califica import ReglaCalifica
 from src.domain.asistente.value_objects import PoliticaWhatsApp
 from src.infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento

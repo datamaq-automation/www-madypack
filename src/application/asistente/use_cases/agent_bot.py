@@ -18,11 +18,11 @@ from typing import Final
 from src.application.asistente.dtos.conversacion import DecisionBotResponse, TurnoResponse
 from src.application.asistente.use_cases.conversar import ConversarUseCase
 from src.domain.asistente.entities import EstadoBot, texto_de_respuesta
+from src.domain.asistente.exceptions import PublicacionRechazada
 from src.domain.asistente.ports import (
     AvisosWidgetGateway,
     CanalChatwootGateway,
     EstadosBotRepository,
-    PublicacionRechazada,
     ResponderAgentBotGateway,
     TurnosBotRepository,
 )
