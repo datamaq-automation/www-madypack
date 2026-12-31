@@ -156,7 +156,7 @@ def crear_router_asistente(
     registrar_ruta_errores(router)
 
     _registrar_conversacion(router, conversar, admitir, chatwoot, textos)
-    registrar_rutas_chatwoot(router, chatwoot, secreto_webhook, notificador)
+    registrar_rutas_chatwoot(router, chatwoot, secreto_webhook, notificador, conversar)
     _registrar_bot_y_metricas(
         router,
         secreto_agent_bot,

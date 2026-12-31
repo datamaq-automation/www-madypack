@@ -17,6 +17,7 @@ import anyio
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from src.adapters.asistente.gateways.chatwoot_http import evento_legible, verificar_token_webhook
+from src.application.asistente.use_cases.conversar import Conversar
 from src.domain.asistente.ports import CanalChatwootGateway
 from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.fastapi.dependencies.trabajos import MAXIMO_RED, TrabajosEnHilos
@@ -27,6 +28,7 @@ log = logging.getLogger("asistente.api")
 # memoria solo despierta el ciclo: el worker que atiende el webhook puede no ser el que tiene el WS.
 INTERVALO_ENTREGA_WS_SEG = 1.0
 MAXIMO_WS_POR_CONVERSACION = 5
+MAXIMO_WS_EN_TOTAL = 100
 MAXIMO_RECIBIDO_WS = 1024
 
 
@@ -76,6 +78,12 @@ async def _mientras_siga_conectado(
             grupo.cancel_scope.cancel()
 
 
+def _existe(conversar: Conversar, chatwoot: CanalChatwootGateway | None, id_: str) -> bool:
+    if conversar.estado_actual(id_) is not None:
+        return True
+    return chatwoot is not None and chatwoot.estado.remota_de(id_) is not None
+
+
 class NotificadorWs:
     """Cola en memoria por sesión para empujar mensajes de operador vía WebSocket.
 
@@ -95,7 +103,12 @@ class NotificadorWs:
 
     def completa(self, sesion_id: str) -> bool:
         with self._cerrojo:
-            return len(self._colas.get(sesion_id, {})) >= MAXIMO_WS_POR_CONVERSACION
+            en_total = sum(len(colas) for colas in self._colas.values())
+            de_la_sesion = len(self._colas.get(sesion_id, {}))
+        if en_total >= MAXIMO_WS_EN_TOTAL:
+            log.warning("asistente ws sin lugar conexiones=%d", en_total)
+            return True
+        return de_la_sesion >= MAXIMO_WS_POR_CONVERSACION
 
     def desuscribir(self, sesion_id: str, cola: asyncio.Queue[dict[str, str]]) -> None:
         with self._cerrojo:
@@ -118,6 +131,7 @@ def registrar_rutas_chatwoot(
     chatwoot: CanalChatwootGateway | None,
     secreto_webhook: str,
     notificador: NotificadorWs,
+    conversar: Conversar | None = None,
 ) -> None:
     lecturas = TrabajosEnHilos(MAXIMO_RED)
 
@@ -136,6 +150,11 @@ def registrar_rutas_chatwoot(
 
     @router.websocket("/conversaciones/{id_}/ws")
     async def websocket_mensajes(websocket: WebSocket, id_: str, desde: int = 0) -> None:
+        if conversar is not None and not await lecturas.ejecutar(
+            lambda: _existe(conversar, chatwoot, id_)
+        ):
+            await websocket.close(code=1008)
+            return
         await websocket.accept()
         if notificador.completa(id_):
             await websocket.close(code=1013)

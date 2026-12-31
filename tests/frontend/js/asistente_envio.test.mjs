@@ -95,3 +95,56 @@ test("doble clic en una opción: se manda una sola vez", async (t) => {
   assert.deepEqual(enviados, ["Sin logo"]);
   assert.deepEqual(c.lista.hijos.map((h) => h.textContent), ["Hola", "Sin logo", "¿Medida?"]);
 });
+
+/* Deja el primer envío en curso y aprieta Enter con un segundo mensaje en el campo. */
+async function enterDuranteUnEnvio(t, { falla = false, despues = () => {} } = {}) {
+  t.mock.method(globalThis, "fetch", async () => ({ ok: false, json: async () => ({}) }));
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const enviados = [];
+  let responder;
+  const c = chat((texto) => {
+    enviados.push(texto);
+    return new Promise((resolver, rechazar) => {
+      responder = () => (falla ? rechazar(new Error("falla"))
+        : resolver({ error: false, texto: "re " + texto, opciones: [], estado: "pedido" }));
+    });
+  });
+  let frenado = 0;
+  const enter = () => c.campo.oyentes.keydown?.({ key: "Enter", preventDefault() { frenado += 1; } });
+  c.abrir.oyentes.click();
+  await vuelta();
+  c.campo.value = "primero";
+  enter();
+  c.form.oyentes.submit({ preventDefault() {} });
+  await vuelta();
+  c.campo.value = "segundo";
+  enter();
+  enter();
+  despues(c);
+  responder();
+  await vuelta();
+  await vuelta();
+  return { ...c, enviados, frenado, responder: async () => { responder(); await vuelta(); } };
+}
+
+test("Enter durante un envío: el segundo sale una sola vez al terminar el primero", async (t) => {
+  const c = await enterDuranteUnEnvio(t);
+  assert.equal(c.frenado, 2, "sin envío en curso, Enter sigue su camino normal");
+  assert.deepEqual(c.enviados, ["primero", "segundo"]);
+  assert.equal(c.campo.value, "");
+  await c.responder();
+  assert.deepEqual(c.lista.hijos.map((h) => h.textContent),
+    ["Hola", "primero", "re primero", "segundo", "re segundo"]);
+});
+
+test("si el texto en espera se cambia, no se manda solo", async (t) => {
+  const c = await enterDuranteUnEnvio(t, { despues: ({ campo }) => { campo.value = "segundo y algo más"; } });
+  assert.deepEqual(c.enviados, ["primero"]);
+  assert.equal(c.campo.value, "segundo y algo más");
+});
+
+test("si el primero falla, el texto en espera queda en el campo", async (t) => {
+  const c = await enterDuranteUnEnvio(t, { falla: true });
+  assert.deepEqual(c.enviados, ["primero"]);
+  assert.equal(c.campo.value, "segundo");
+});

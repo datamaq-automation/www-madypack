@@ -26,19 +26,22 @@ def _con_enlace() -> _ConMotor:
 def test_despues_del_enlace_no_saluda_ni_vuelve_a_preguntar(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setitem(TEXTOS, "ya_tenes_enlace", "Ya tenés el enlace arriba.")
+    monkeypatch.setitem(TEXTOS, "califica", "Listo: {dato}.")
     mundo = _con_enlace()
     for texto in ("Juana Ejemplo, prueba@example.com", "gracias", "quiero hablar con un asesor"):
         publicado = _publicado(mundo, texto)
         assert mundo.chat.conversacion.estado == "cierre"
-        assert publicado and "wa:" not in publicado and "¡Hola!" not in publicado
+        assert publicado.startswith("Listo: 2000 bolsas") and ":calificado:" in publicado
+        assert "¡Hola!" not in publicado and "?" not in publicado
 
 
 @pytest.mark.parametrize("texto", ["sí", "gracias", "hola", "asdf"])
-def test_despues_del_enlace_recuerda_donde_esta(texto: str) -> None:
+def test_despues_del_enlace_lo_repite(texto: str) -> None:
     chat = _Chat()
     chat.decir(f"2000 {PEDIDO}", "sí")
-    assert chat.decir(texto) == ("ya_tenes_enlace", "cierre")
+    primero = chat.respuesta.dato
+    assert chat.decir(texto) == ("califica", "cierre")
+    assert chat.respuesta.dato == primero
 
 
 @pytest.mark.parametrize(
