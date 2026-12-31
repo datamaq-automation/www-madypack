@@ -302,6 +302,7 @@ preparar_cmd=(
   "ES_WHATSAPP=${ES_WHATSAPP:-true}"
   "MADY_CHATWOOT_TOKEN=${MADY_CHATWOOT_TOKEN:-}"
   "MADY_TURNSTILE_SITEKEY=${MADY_TURNSTILE_SITEKEY:-}"
+  "MADY_CSP_INFORMES=${MADY_CSP_INFORMES:-false}"
   /bin/bash "$tmp/scripts/preparar-release.sh"
 )
 chmod a+x "$MADY_RAIZ" "$RELEASES"

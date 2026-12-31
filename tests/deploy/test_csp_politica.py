@@ -23,7 +23,12 @@ IMPORT_MAP = '<script type="importmap">{"imports":{"/a.js":"/a.js?v=__VERSION__"
 
 
 def _preparar(
-    tmp_path: Path, *, cuerpo: str = IMPORT_MAP, plantilla: str | None = None, commit: str = COMMIT
+    tmp_path: Path,
+    *,
+    cuerpo: str = IMPORT_MAP,
+    plantilla: str | None = None,
+    commit: str = COMMIT,
+    informes: str = "",
 ) -> tuple[subprocess.CompletedProcess[str], Path]:
     version = tmp_path / commit[:8]
     shutil.copytree(RAIZ / "src", version / "src", ignore=shutil.ignore_patterns("__pycache__"))
@@ -45,6 +50,7 @@ def _preparar(
             "MADY_RELEASE_TMP": str(version),
             "MADY_COMMIT": commit,
             "MADY_PYTHON": sys.executable,
+            "MADY_CSP_INFORMES": informes,
         },
     )
     return corrida, version
@@ -58,6 +64,17 @@ def test_la_politica_trae_los_hashes_de_la_pagina_publicada(tmp_path: Path) -> N
     assert f"script-src 'self' '{hash_}' https://www.googletagmanager.com" in politica
     assert politica.startswith("default-src 'self'; ") and "object-src 'none'" in politica
     assert "Header" not in politica and "__" not in politica
+
+
+def test_report_uri_solo_con_la_ruta_encendida(tmp_path: Path) -> None:
+    for valor, esperado in (("", False), ("true", True)):
+        corrida, version = _preparar(tmp_path, commit=("c" if valor else "d") * 40, informes=valor)
+        assert corrida.returncode == 0, corrida.stderr
+        politica = (version / "csp-politica.txt").read_text(encoding="utf-8")
+        assert politica.endswith("; report-uri /api/csp-informe") is esperado
+        assert "wss://madypack.com.ar" in politica
+    corrida, _ = _preparar(tmp_path, commit="e" * 40, informes="si")
+    assert corrida.returncode != 0
 
 
 def test_dos_versiones_llevan_politicas_distintas(tmp_path: Path) -> None:

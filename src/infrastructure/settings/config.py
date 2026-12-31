@@ -182,6 +182,11 @@ class Ajustes(AjustesSeguimiento):
     # Dirección del sitio para el enlace al formulario de ese recorrido. Vacía: no se ofrece.
     asistente_url_sitio: str = "https://madypack.com.ar"
 
+    # Ruta que recibe los informes de la CSP (#50). Apagada. Con ella encendida, la versión se
+    # instala con MADY_CSP_INFORMES=true para que la política diga a dónde mandarlos.
+    csp_informes_habilitado: bool = False
+    csp_informes_db: str = ""  # vacío: csp-informes.db junto a la base
+
     mail_habilitado: bool = False
     mail_confirmacion: bool = False  # la confirmación al cliente se enciende a propósito
     mail_remitente: str = ""
@@ -261,6 +266,12 @@ class Ajustes(AjustesSeguimiento):
         if info.field_name == "asistente_url_sitio":
             return _https_completa(valor)
         return _https_o_loopback(valor, str(info.field_name).upper())
+
+    @property
+    def ruta_csp_informes(self) -> Path:
+        if self.csp_informes_db:
+            return Path(self.csp_informes_db)
+        return Path(self.ruta_base_datos).with_name("csp-informes.db")
 
     @field_validator("chatwoot_copiar_formulario", mode="before")
     @classmethod
