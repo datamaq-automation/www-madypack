@@ -18,6 +18,7 @@ from datetime import datetime, timedelta
 
 from src.infrastructure.sqlite.repositories.vigencia import ActividadSQLite
 from starlette.concurrency import run_in_threadpool
+from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 _RUTA = re.compile(r"^(/api/asistente/conversaciones/)([^/]+)(/(?:mensajes|contacto|audio|ws))$")
@@ -47,7 +48,11 @@ class VencimientoConversaciones:
             await self.app(scope, receive, send)
             return
         inicio, id_, fin = ruta.groups()
-        if await self._vencida(id_):
+        vencida = await self._vencida(id_)
+        if vencida and fin == "/mensajes" and scope.get("method") == "GET":
+            # La consulta periódica tiene que enterarse: con 200 y vacío seguía para siempre.
+            await JSONResponse({"ok": False, "mensajes": []}, status_code=404)(scope, receive, send)
+        elif vencida:
             path = inicio + _INEXISTENTE + fin
             await self.app({**scope, "path": path, "raw_path": path.encode()}, receive, send)
         elif scope["type"] == "websocket":
