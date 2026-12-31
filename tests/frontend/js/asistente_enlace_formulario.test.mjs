@@ -31,6 +31,8 @@ test("solo es enlace la dirección de este sitio", () => {
   assert.deepEqual(tipos(`Completalo acá:\n${URL_FORM}`), ["texto", "formulario"]);
   assert.deepEqual(tipos("https://otro.test/#cotizar"), ["texto"]);
   assert.deepEqual(tipos("https://sitio.test/#cotizar-otra"), ["texto"]);
+  assert.deepEqual(tipos("https://[/#cotizar"), ["texto"]);
+  assert.deepEqual(tipos("https://a%/#cotizar"), ["texto"]);
 });
 
 test("tocarlo cierra el chat y deja el formulario a la vista, sin pestaña nueva", () => {

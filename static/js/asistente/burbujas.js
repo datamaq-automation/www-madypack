@@ -6,12 +6,20 @@ import { partesDelTexto } from '../medicion/whatsapp-madybot.js';
 export const TEXTO_ENLACE_FORMULARIO = 'Cotizá tu pedido';
 const ENLACE_FORMULARIO = /https?:\/\/[^\s/?#]+\/#cotizar(?![\w-])/g;
 
+function hostDe(direccion) {
+  try {
+    return new URL(direccion).host;
+  } catch {
+    return null;   // mal formada: la puede escribir cualquiera y queda como texto
+  }
+}
+
 /* Separa del texto los enlaces al formulario de este sitio; los de otro host quedan como texto. */
 export function partesConFormulario(texto, host) {
   const partes = [];
   let desde = 0;
   for (const m of texto.matchAll(ENLACE_FORMULARIO)) {
-    if (new URL(m[0]).host !== host) continue;
+    if (hostDe(m[0]) !== host) continue;
     if (m.index > desde) partes.push({ tipo: 'texto', valor: texto.slice(desde, m.index) });
     partes.push({ tipo: 'formulario', valor: m[0] });
     desde = m.index + m[0].length;
