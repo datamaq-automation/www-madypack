@@ -116,6 +116,21 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     if (audioBtn) audioBtn.disabled = estado;
     if (micBtn) micBtn.disabled = estado;
   }
+  /* Enter durante un envío: el texto queda en el campo y sale al terminar, si no se tocó. Se toma la
+   * tecla porque con el botón deshabilitado el navegador no dispara «submit». */
+  let enEspera = null;
+  campo.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Enter' || evento.isComposing || !enviando) return;
+    evento.preventDefault();
+    enEspera = campo.value;
+  });
+  function enviarEnEspera(salioBien) {
+    const texto = enEspera;
+    enEspera = null;
+    if (!salioBien || !texto?.trim() || campo.value !== texto) return;
+    campo.value = '';
+    enviar(texto);
+  }
   function mostrar(r) {
     dibujarRespuesta(r);
     /* Las opciones achican el área de mensajes: se baja de nuevo para que la pregunta quede a la vista. */
@@ -210,6 +225,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     const destino = botones.contains && botones.contains(doc.activeElement) ? lista : campo;
     if (submitBtn && doc.activeElement === submitBtn) campo.focus();
     fijarOcupado(true);
+    let salioBien = false;
     try {
       const enviada = burbuja(texto, 'mp-asistente__burbuja--cliente');
       if (!conectada && !(await abrirSesion())) {
@@ -226,9 +242,11 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
       }
       if (respuesta.error) { reportar('envio_fallido'); devolverAlCampo(texto, enviada); }
       mostrar(respuesta);
+      salioBien = !respuesta.error;
     } finally {
       fijarOcupado(false);
       recuperarFoco(destino);
+      enviarEnEspera(salioBien);
     }
   }
   const transporte = crearTransporte({
@@ -295,7 +313,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
   });
   form.addEventListener('submit', (evento) => {
     evento.preventDefault();
-    if (enviando) return;   // lo escrito mientras tanto queda en el campo
+    if (enviando) return;
     const texto = campo.value;
     campo.value = '';
     if (texto.trim()) enviar(texto);
@@ -303,12 +321,16 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
   async function enviarClip(archivo) {
     if (!archivo || enviando) return;
     fijarOcupado(true);
+    let salioBien = false;
     try {
       burbujaAudio(archivo);
-      mostrar(await conReintento(() => conversacion.enviarAudio(archivo), reabrirSesion));
+      const respuesta = await conReintento(() => conversacion.enviarAudio(archivo), reabrirSesion);
+      mostrar(respuesta);
+      salioBien = !respuesta?.error;
     } finally {
       fijarOcupado(false);
       recuperarFoco(micBtn && !micBtn.hidden ? micBtn : lista);
+      enviarEnEspera(salioBien);
     }
   }
   if (audioBtn && audioInput && typeof conversacion.enviarAudio === 'function') {
