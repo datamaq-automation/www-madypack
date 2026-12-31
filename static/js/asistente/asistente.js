@@ -8,6 +8,7 @@ import { atribucionDesdeUrl, mostrarAviso, renderizarFormularioContacto } from '
 import { crearTransporte } from './transporte.js';
 import { crearVerificacion } from './verificacion.js';
 import { renderizarVistaPreviaLogo } from './vista_previa_logo.js';
+import { vigilarVista } from './vista.js';
 import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
 import { esEnlaceDeMadybot, eventosDePasos, nuevoIdDeMedicion, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
 
@@ -31,6 +32,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
   const micBtn = form.querySelector('.mp-asistente__mic-btn');
   const grabador = crearGrabador();
   abrir.hidden = false;
+  const { irAlUltimoMensaje } = vigilarVista({ panel, lista });
 
   const registrar = (nombre, datos) => {
     if (typeof globalThis.mpTrack === 'function') globalThis.mpTrack(nombre, datos);
@@ -48,13 +50,6 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     return sec ? (sec.id || sec.tagName.toLowerCase()) : 'otro';
   };
 
-  /* Muestra el último mensaje; si no entra entero, desde su comienzo. */
-  function irAlUltimoMensaje() {
-    if (typeof lista.scrollTop !== 'number' || typeof lista.scrollHeight !== 'number') return;
-    const ultimo = lista.lastElementChild;
-    const comienzo = ultimo ? ultimo.offsetTop - lista.offsetTop : NaN;
-    lista.scrollTop = ultimo && ultimo.offsetHeight > lista.clientHeight ? comienzo : lista.scrollHeight;
-  }
   /* Al deshabilitar o quitar el control con foco, el foco cae en <body>: se pierde el lugar y Escape deja
    * de cerrar el panel. Solo se recupera si se perdió, sin sacarlo de donde lo haya puesto la persona. */
   function recuperarFoco(destino) {
