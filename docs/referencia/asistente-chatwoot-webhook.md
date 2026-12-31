@@ -296,6 +296,16 @@ recibidos, respondidos, errores de Chatwoot y eventos ignorados por motivo. No t
 - **Reinicio:** los contadores se conservan, porque están en la base. El detalle por línea (decisión y motivo) está en el log, con el id de
   conversación de Chatwoot.
 
+### Mensajes atendidos fuera de orden
+El bot atiende por orden de llegada. Para saber si hace falta ordenar por orden de envío, se cuentan dos casos:
+- **Invertido:** se atendió un mensaje después de otro enviado más tarde. En las métricas es `orden_invertido`, por
+  día, dentro de `pasos`; en el registro, `agent bot: orden caso=invertido`.
+- **En espera:** el anterior no había terminado y se pidió el reenvío, que puede llegar después de un tercero. Es
+  `ignorados_por_motivo.ocupado`.
+
+Cómo leerlo: comparar la suma de `orden_invertido` con `respondidos`. En el registro,
+`grep -c 'orden caso=invertido'`. Ninguno lleva texto ni números de conversación o de mensaje.
+
 ### Duración de cada turno
 Cada mensaje del visitante deja una línea `agent bot: turno …` en el registro del servicio (`medicion_turno.py`):
 - `total_ms`: desde que llegó el evento, ya con la firma verificada, hasta la respuesta.
