@@ -96,7 +96,8 @@ class ResponderAgentBotGateway(Protocol):
     """Puerto por el que MadyBot, como Agent Bot, responde en una conversación de Chatwoot."""
 
     def responder(self, conversacion_remota_id: str, contenido: str) -> str | None:
-        """Publica la respuesta del bot y devuelve el id del mensaje creado, o None si falló."""
+        """Publica la respuesta del bot y devuelve el id del mensaje creado. None: no se sabe si
+        llegó. Si es seguro que no, lanza `PublicacionRechazada`."""
         ...
 
     def etiquetar(self, conversacion_remota_id: str, etiqueta: str) -> None:
@@ -142,6 +143,10 @@ class TurnosBotRepository(Protocol):
 
     def soltar(self, mensaje_id: str, dueno: str) -> None:
         """Olvida un mensaje tomado y sin terminar, para que un reenvío se pueda atender."""
+        ...
+
+    def reabrir(self, mensaje_id: str, dueno: str) -> None:
+        """Olvida un mensaje ya anotado cuya respuesta seguro no salió."""
         ...
 
     def tomar_conversacion(self, remota_id: str, dueno: str, espera_seg: float = 0) -> bool:

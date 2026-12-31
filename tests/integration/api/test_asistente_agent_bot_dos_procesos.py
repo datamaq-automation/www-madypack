@@ -163,14 +163,14 @@ def test_un_reenvio_se_contesta_una_sola_vez(
     assert (len(mundo.enviados), len(mundo.recibidos)) == (2, 2)
 
 
-def test_un_reenvio_que_llega_durante_el_turno_queda_ocupado(
+def test_un_reenvio_que_llega_mientras_se_publica_no_publica(
     mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
 ) -> None:
     uno, otro = procesos
     vistos: list[DecisionBotResponse] = []
     mundo.al_publicar = lambda: vistos.append(otro.recibir(_visitante(1)))
     assert uno.recibir(_visitante(1)).respondio is True
-    assert vistos == [DecisionBotResponse(False, "ocupado", reintentar=True)]
+    assert vistos == [DecisionBotResponse(False, "repetido")]  # ya está anotado
     assert len(mundo.enviados) == 1
 
 
@@ -200,7 +200,7 @@ def test_si_falla_despues_de_publicar_el_reenvio_no_repite_la_respuesta(
 
 
 @pytest.mark.parametrize("publica", [True, False])
-def test_el_estado_se_guarda_solo_si_la_respuesta_salio(
+def test_el_estado_ya_esta_guardado_cuando_se_publica(
     mundo: _Mundo,
     procesos: tuple[_Proceso, _Proceso],
     monkeypatch: pytest.MonkeyPatch,
@@ -212,7 +212,7 @@ def test_el_estado_se_guarda_solo_si_la_respuesta_salio(
     with pytest.raises(RuntimeError):
         uno.recibir(_visitante(1))
     guardado = otro.estados.obtener("5")
-    assert guardado is not None and guardado.cerrada is publica
+    assert guardado is not None and guardado.cerrada is True
 
 
 def test_si_publica_y_no_puede_anotarlo_el_reenvio_no_repite_la_respuesta(

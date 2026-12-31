@@ -108,6 +108,12 @@ class TurnosBotMemoriaController:
             if self._duenos.get(mensaje_id) == dueno and mensaje_id not in self._terminados:
                 del self._duenos[mensaje_id]
 
+    def reabrir(self, mensaje_id: str, dueno: str) -> None:
+        with self._cerrojo:
+            if self._duenos.get(mensaje_id) == dueno:
+                self._terminados.discard(mensaje_id)
+                del self._duenos[mensaje_id]
+
     def tomar_conversacion(self, remota_id: str, dueno: str, espera_seg: float = 0) -> bool:
         """No espera: con un solo proceso, la fila de la ruta ya ordena los mensajes."""
         with self._cerrojo:

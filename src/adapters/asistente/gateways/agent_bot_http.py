@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import json
 import logging
+import socket
+import urllib.error
 import urllib.request
 from typing import Any
 
@@ -15,8 +17,18 @@ from src.adapters.asistente.gateways.chatwoot_http import (
     _transporte_urllib,
 )
 from src.domain.asistente.entities import la_atiende_una_persona
+from src.domain.asistente.exceptions import PublicacionRechazada
 
 log = logging.getLogger("asistente.agent_bot")
+
+
+def _no_llego(error: Exception) -> bool:
+    """Un 4xx o no haber podido conectar. Vencer la espera, un 5xx o un corte dejan la duda."""
+    if isinstance(error, urllib.error.HTTPError):
+        return 400 <= error.code < 500
+    if isinstance(error, urllib.error.URLError):
+        return isinstance(error.reason, ConnectionRefusedError | socket.gaierror)
+    return False
 
 
 class AgentBotHttpGateway:
@@ -161,8 +173,10 @@ class AgentBotHttpGateway:
             )
             datos = json.loads(respuesta.decode("utf-8"))
             return str(datos["id"])
-        except Exception:
+        except Exception as error:
             log.exception(
                 "agent bot: no se pudo responder en la conversación %s", conversacion_remota_id
             )
+            if _no_llego(error):
+                raise PublicacionRechazada from error
             return None
