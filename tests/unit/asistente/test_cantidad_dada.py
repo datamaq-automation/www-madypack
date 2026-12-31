@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # tests/unit/asistente/test_cantidad_dada.py
-"""Un número es cantidad solo si el mensaje la da como tal o responde a esa pregunta (#598)."""
+"""Un número es la cantidad salvo que claramente sea otra cosa (#598)."""
 
 from __future__ import annotations
 
@@ -16,8 +16,13 @@ AJENOS = [
     "CP 1623",
     "B 1623",
     "somos de Ruta 8 km 1500",
-    "somos dos",
     "Av. Rivadavia 450",
+    "estoy en el kilómetro 1500",
+    "desde 2015 fabricamos",
+    "abrimos en marzo de 2027",
+    "mi teléfono es 4555",
+    "necesito de 30 cm",
+    "tengo 5000 pesos",
 ]
 
 
@@ -98,9 +103,10 @@ def test_los_pedidos_comunes_del_primer_mensaje_se_toman(texto: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "texto", ["9 de julio 1200", "Belgrano 1450, Córdoba", "vivo en Mitre 800"]
+    "texto",
+    ["unas 2000 mensuales", "arrancamos con 1000", "creo que 2000", "calle Mitre 500, serían 2000"],
 )
-def test_un_nombre_de_calle_sin_la_palabra_calle_tampoco_es_1200(texto: str) -> None:
+def test_sin_una_senal_clara_el_numero_es_la_cantidad(texto: str) -> None:
     chat = _Chat()
     chat.decir(texto)
-    assert chat.conversacion.slots.cantidad in (None, 9)
+    assert chat.conversacion.slots.cantidad in (1000, 2000)
