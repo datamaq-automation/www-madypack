@@ -56,6 +56,7 @@ async function probar(t, disparar) {
     assert.deepEqual(rechazos, []);
     assert.deepEqual(reportes.filter((r) => r === "envio_fallido"), ["envio_fallido"]);
     assert.equal(c.lista.hijos.at(-1).textContent, AVISO);
+    assert.ok(c.campo.value, "lo que no se pudo enviar vuelve al campo");
     /* No queda bloqueado: se puede mandar otro mensaje. */
     c.campo.value = "de nuevo";
     c.form.oyentes.submit({ preventDefault() {} });
