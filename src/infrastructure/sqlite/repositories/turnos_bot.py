@@ -71,6 +71,13 @@ class TurnosBotSQLite:
                 (mensaje_id, dueno),
             )
 
+    def reabrir(self, mensaje_id: str, dueno: str) -> None:
+        with closing(_conectar(self._ruta)) as con, con:
+            con.execute(
+                "DELETE FROM asistente_bot_mensajes WHERE mensaje_id = ? AND dueno = ?",
+                (mensaje_id, dueno),
+            )
+
     def tomar_conversacion(self, remota_id: str, dueno: str, espera_seg: float = 0) -> bool:
         limite = time.monotonic() + espera_seg
         while not self._intentar_conversacion(remota_id, dueno):

@@ -11,7 +11,8 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, replace
+from functools import partial
 from typing import Final
 
 from src.application.asistente.dtos.conversacion import DecisionBotResponse, TurnoResponse
@@ -21,6 +22,7 @@ from src.domain.asistente.ports import (
     AvisosWidgetGateway,
     CanalChatwootGateway,
     EstadosBotRepository,
+    PublicacionRechazada,
     ResponderAgentBotGateway,
     TurnosBotRepository,
 )
@@ -45,6 +47,7 @@ log = logging.getLogger("asistente.agent_bot")
 LIMITE_LECTURA_SEG: Final = 1.0
 
 OCUPADO: Final = "ocupado"
+RECHAZADA: Final = "rechazada"  # Chatwoot no la recibió: se deshace todo y se pide el reenvío
 MOTIVO_POR_TOMA: Final[Mapping[TomaDeTurno, str]] = {
     TomaDeTurno.OCUPADO: OCUPADO,
     TomaDeTurno.ATENDIDO: "repetido",
@@ -84,10 +87,13 @@ class ResponderVisitanteUseCase:
     Con `politica`: al derivar por un motivo de la lista manda el enlace de ventas y la etiqueta,
     y sigue atendiendo en una conversación nueva del motor.
 
-    Cada mensaje se contesta una vez: su id se toma antes de atenderlo y queda como atendido apenas
-    sale la respuesta. Si algo falla antes, se suelta y el reenvío de Chatwoot se puede atender; una
-    vez publicada, no se suelta nunca.
-    Si el proceso se corta entre publicar y marcarlo, un reenvío puede repetir la respuesta.
+    Cada mensaje se contesta a lo sumo una vez: su id se toma antes de atenderlo y queda como
+    atendido, con el estado ya guardado, justo antes de publicar. Si algo falla antes, se suelta y
+    el reenvío de Chatwoot se puede atender; después no se suelta nunca.
+    Si el proceso se corta entre anotarlo y publicar, ese mensaje queda sin respuesta.
+    Si Chatwoot rechaza la publicación, todo vuelve atrás y el reenvío la contesta. Si no se sabe
+    si llegó, no se reenvía; y si llevaba el enlace, la conversación vuelve al paso anterior, para
+    que el siguiente mensaje de la persona lo pueda traer.
     """
 
     def __init__(
@@ -135,8 +141,9 @@ class ResponderVisitanteUseCase:
                 self._turnos.soltar(mensaje_id, entrante.dueno)
             raise
         if decision.reintentar:
-            self._turnos.soltar(mensaje_id, entrante.dueno)
-        else:
+            olvidar = self._turnos.reabrir if decision.motivo == RECHAZADA else self._turnos.soltar
+            olvidar(mensaje_id, entrante.dueno)
+        elif not entrante.publicado:  # publicado ya quedó anotado
             self._terminar(entrante)
         return decision
 
@@ -176,13 +183,7 @@ class ResponderVisitanteUseCase:
         estado = self._estado_de(entrante.remota_id, sesion)
         if estado is None:  # todavía no pasó nada: que Chatwoot lo reenvíe
             return DecisionBotResponse(False, "error_chatwoot", reintentar=True)
-        try:
-            decision = self._con_politica(entrante, sesion, estado, self._politica)
-        except Exception:
-            # Ya salió la respuesta: el reenvío no la repite, así que el estado se guarda ahora.
-            if entrante.publicado:
-                self._estados.guardar(entrante.remota_id, estado)
-            raise
+        decision = self._con_politica(entrante, sesion, estado, self._politica)
         self._estados.guardar(entrante.remota_id, estado)
         return decision
 
@@ -197,7 +198,11 @@ class ResponderVisitanteUseCase:
         turno = self._conversar.mensaje(sesion, entrante.contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
-        return self._publicar(entrante, sesion, self._texto_del_turno(turno), pasos=turno.pasos)
+        texto = self._texto_del_turno(turno)
+        decision = self._publicar(entrante, sesion, texto, pasos=turno.pasos)
+        if decision.motivo == RECHAZADA:
+            self._conversar.deshacer(turno)
+        return decision
 
     def _estado_de(self, remota_id: str, sesion: str | None) -> EstadoBot | None:
         """Estado de la conversación. Si no hay uno guardado, arma uno: con la sesión que ya conoce
@@ -228,6 +233,7 @@ class ResponderVisitanteUseCase:
     ) -> DecisionBotResponse:
         if estado.silenciada:
             return DecisionBotResponse(False, "atiende_agente")
+        anterior = replace(estado)
         sesion = sesion_conocida or estado.motor
         if estado.cerrada:
             estado.motor = self._conversar.iniciar().id
@@ -235,16 +241,31 @@ class ResponderVisitanteUseCase:
         turno = self._conversar.mensaje(estado.motor, entrante.contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
-        derivacion = estado.wa_enviado, estado.motivo_wa
         texto, etiqueta = self._respuesta(entrante.remota_id, turno, estado, politica)
         # Una persona pudo tomar la conversación mientras se armaba la respuesta.
         actual = self._estados.obtener(entrante.remota_id)
         if actual is not None and actual.silenciada:
             return DecisionBotResponse(False, "atiende_agente")
-        decision = self._publicar(entrante, sesion, texto, etiqueta, turno.pasos)
-        if decision.motivo == "atiende_agente":  # el enlace no salió
-            estado.wa_enviado, estado.motivo_wa = derivacion
+        guardar = partial(self._estados.guardar, entrante.remota_id, estado)
+        decision = self._publicar(entrante, sesion, texto, etiqueta, turno.pasos, guardar)
+        self._ajustar_a_lo_publicado(decision.motivo, etiqueta, turno, estado, anterior)
         return decision
+
+    def _ajustar_a_lo_publicado(
+        self,
+        motivo: str,
+        etiqueta: str | None,
+        turno: TurnoResponse,
+        estado: EstadoBot,
+        anterior: EstadoBot,
+    ) -> None:
+        """Si la respuesta no salió, lo que anotaba no vale."""
+        if motivo == "atiende_agente":  # el enlace no salió
+            estado.wa_enviado, estado.motivo_wa = anterior.wa_enviado, anterior.motivo_wa
+        elif motivo == RECHAZADA or (motivo == "error_chatwoot" and etiqueta is not None):
+            self._conversar.deshacer(turno)
+            for campo in fields(EstadoBot):
+                setattr(estado, campo.name, getattr(anterior, campo.name))
 
     def _respuesta(
         self, remota_id: str, turno: TurnoResponse, estado: EstadoBot, politica: PoliticaWhatsApp
@@ -278,6 +299,7 @@ class ResponderVisitanteUseCase:
         texto: str,
         etiqueta: str | None = None,
         pasos: tuple[str, ...] = (),
+        antes: Callable[[], None] | None = None,
     ) -> DecisionBotResponse:
         if not texto:
             return DecisionBotResponse(False, "sin_texto")
@@ -286,11 +308,18 @@ class ResponderVisitanteUseCase:
         # tiempo, sale: al llegar no tenía a nadie y reintentar avanzaría dos veces el motor.
         if self._tiene_persona(entrante):
             return DecisionBotResponse(False, "atiende_agente")
-        mensaje_id = self._responder.responder(remota_id, texto)
-        if mensaje_id is None:  # pudo salir igual (tiempo agotado): no se reintenta
-            return DecisionBotResponse(False, "error_chatwoot")
+        # Todo lo que no se puede perder se anota antes: después de publicar el proceso puede morir.
+        if antes is not None:
+            antes()
         entrante.publicado = True
         self._terminar(entrante)
+        try:
+            mensaje_id = self._responder.responder(remota_id, texto)
+        except PublicacionRechazada:
+            entrante.publicado = False
+            return DecisionBotResponse(False, RECHAZADA, reintentar=True)
+        if mensaje_id is None:  # pudo salir igual (tiempo agotado): no se reintenta
+            return DecisionBotResponse(False, "error_chatwoot")
         if etiqueta is not None:
             self._responder.etiquetar(remota_id, etiqueta)
         self._chatwoot.registrar_mensaje_operador(

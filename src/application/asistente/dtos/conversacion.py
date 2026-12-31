@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from src.domain.asistente.entities import Conversacion
 from src.domain.asistente.value_objects import Respuesta
 
 
@@ -16,6 +17,7 @@ class TurnoResponse:
     estado: str
     sigue: bool = False  # al cerrar no se arranca otra conversación: la sigue el mismo motor
     pasos: tuple[str, ...] = ()  # solo en el recorrido que califica
+    previa: Conversacion | None = None  # como estaba antes del mensaje, para poder deshacerlo
 
 
 @dataclass(frozen=True, slots=True)

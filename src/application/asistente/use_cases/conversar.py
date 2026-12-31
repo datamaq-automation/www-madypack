@@ -115,7 +115,12 @@ class ConversarUseCase:
         pasos: tuple[str, ...] = ()
         if self._regla is not None:
             pasos = pasos_del_turno(conversacion.estado, siguiente.estado, paso.respuesta.clave)
-        return Turno(id_, paso.respuesta, siguiente.estado, sigue, pasos)
+        return Turno(id_, paso.respuesta, siguiente.estado, sigue, pasos, conversacion)
+
+    def deshacer(self, turno: Turno) -> None:
+        """La respuesta no llegó: la conversación vuelve a como estaba antes del mensaje."""
+        if turno.previa is not None:
+            self._repo.guardar(turno.id, turno.previa, self._reloj.ahora())
 
     def execute(self, id_: str, texto: str) -> Turno | None:
         return self.mensaje(id_, texto)
