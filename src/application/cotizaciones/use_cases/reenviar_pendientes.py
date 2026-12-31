@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from src.application.cotizaciones.dtos.cotizacion import Resumen as Resumen
 from src.application.cotizaciones.mappers.confirmacion import (
@@ -46,7 +46,6 @@ class ReenviarPendientesUseCase:
         *,
         entrega_whatsapp: bool = False,
         renderizar_plantilla: RenderizadorPlantilla | None = None,
-        enlace_respondida: Callable[[int, datetime], str] | None = None,
     ) -> None:
         self._repo = repositorio
         self._correo = correo
@@ -56,7 +55,6 @@ class ReenviarPendientesUseCase:
         self._mail_confirmacion = mail_confirmacion
         self._lote = lote
         self._pausa = pausa
-        self._enlace_respondida = enlace_respondida
         self._pausar = pausar
         # Correo con el WhatsApp a las consultas de «Escribinos» (ES_WHATSAPP=false, #477).
         self._entrega_whatsapp = entrega_whatsapp
@@ -147,13 +145,8 @@ class ReenviarPendientesUseCase:
 
     def _enviar_mensaje(self, registro: Registro, tipo: TipoEnvio) -> None:
         assert self._correo is not None
-        enlace = ""
-        if self._enlace_respondida is not None and registro.id is not None:
-            enlace = self._enlace_respondida(registro.id, self._reloj.ahora())
         self._correo.enviar(
-            mensaje_madypack(
-                registro, self._destino, renderizar=self._renderizar, enlace_respondida=enlace
-            )
+            mensaje_madypack(registro, self._destino, renderizar=self._renderizar)
             if tipo == "mail"
             else mensaje_al_cliente(registro, self._respuestas, renderizar=self._renderizar)
         )

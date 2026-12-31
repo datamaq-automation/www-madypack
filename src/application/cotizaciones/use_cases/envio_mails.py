@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import TYPE_CHECKING, Literal
 
 from src.application.cotizaciones.mappers.confirmacion import (
@@ -75,10 +75,6 @@ class EnviadorDeMailsUseCase:
                 type(exc).__name__,
             )
 
-    def _enlace(self, id_: int, ahora: datetime) -> str:
-        enlace = self._politica.enlace_respondida
-        return enlace(id_, ahora) if enlace is not None else ""
-
     def _enviar_madypack(
         self, registro: Registro
     ) -> Literal["enviado", "deshabilitado", "en_curso", "fallo"]:
@@ -94,12 +90,7 @@ class EnviadorDeMailsUseCase:
             with errores_de_un_correo():
                 self._enviar_con_reintento(
                     self._correo,
-                    mensaje_madypack(
-                        registro,
-                        self._politica.destino,
-                        renderizar=self._renderizar,
-                        enlace_respondida=self._enlace(registro.id, ahora),
-                    ),
+                    mensaje_madypack(registro, self._politica.destino, renderizar=self._renderizar),
                 )
         except ErrorDeEnvio as exc:
             self._repo.terminar(registro.id, "mail", exito=False)

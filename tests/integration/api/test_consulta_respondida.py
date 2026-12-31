@@ -10,24 +10,20 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from src.application.cotizaciones.mappers.mensajes import mensaje_madypack
 from src.domain.cotizaciones.entities import PLAZO_ENLACE, FirmaRespondida
 from src.infrastructure.fastapi.app import crear_app
-from src.infrastructure.fastapi.routers.seguimiento import enlace_respondida, montar_seguimiento
+from src.infrastructure.fastapi.routers.seguimiento import montar_seguimiento
 from src.infrastructure.settings.config import Ajustes
 from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
 
 from tests.unit.application.fakes import RelojFijo
-from tests.unit.application.test_mensajes_confirmacion import _registro
 
 SECRETO = "s" * 40
-SITIO = "https://sitio.ejemplo.test"
 
 
 def _ajustes(ruta: Path, secreto: str = SECRETO) -> Ajustes:
@@ -35,7 +31,6 @@ def _ajustes(ruta: Path, secreto: str = SECRETO) -> Ajustes:
         _env_file=None,
         entorno="dev",
         ruta_base_datos=ruta,
-        asistente_url_sitio=SITIO,
         seguimiento_secreto=SecretStr(secreto),
     )
 
@@ -66,10 +61,7 @@ class _Caso:
         self.cliente = TestClient(app)
 
     def enlace(self, id_: int = 7) -> str:
-        enlace = enlace_respondida(self.ajustes)
-        assert enlace is not None
-        partes = urlsplit(enlace(id_, self.reloj.ahora()))
-        return f"{partes.path}?{partes.query}"
+        return FirmaRespondida(SECRETO).ruta(id_, self.reloj.ahora())
 
     def estado(self) -> tuple[Any, ...]:
         with closing(sqlite3.connect(self.ruta)) as con:
@@ -130,9 +122,8 @@ def test_lo_que_no_vale_da_la_misma_pagina_y_no_marca(
 
 
 @pytest.mark.parametrize("secreto", ["", "corto"])
-def test_sin_secreto_suficiente_no_hay_ruta_ni_enlace(tmp_path: Path, secreto: str) -> None:
+def test_sin_secreto_suficiente_no_hay_ruta(tmp_path: Path, secreto: str) -> None:
     caso = _Caso(tmp_path, secreto)
-    assert enlace_respondida(caso.ajustes) is None
     assert caso.cliente.get("/api/consultas/7/respondida").status_code == 404
 
 
@@ -146,18 +137,8 @@ def test_la_firma_vale_solo_para_su_consulta_y_su_vencimiento() -> None:
     assert SECRETO not in repr(firma)
 
 
-def test_en_la_app_completa_la_pagina_no_se_guarda_y_el_correo_lleva_el_enlace(
-    tmp_path: Path,
-) -> None:
-    ajustes = _ajustes(tmp_path / "app.db").model_copy(update={"mail_habilitado": True})
-    app = crear_app(ajustes)
-    with TestClient(app) as cliente:
+def test_en_la_app_completa_la_pagina_no_se_guarda(tmp_path: Path) -> None:
+    with TestClient(crear_app(_ajustes(tmp_path / "app.db"))) as cliente:
         pagina = cliente.get("/api/consultas/1/respondida?v=1&f=x")
     assert pagina.headers["cache-control"] == "no-store"
     assert "no está disponible" in pagina.text
-    mensaje = mensaje_madypack(
-        _registro(), "ventas@ejemplo.test", enlace_respondida="https://x.test/e"
-    )
-    assert "Marcar como respondida: https://x.test/e" in mensaje.texto
-    sin = mensaje_madypack(_registro(), "ventas@ejemplo.test")
-    assert "respondida" not in sin.texto

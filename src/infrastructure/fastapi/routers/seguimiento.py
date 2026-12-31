@@ -2,14 +2,12 @@
 # src/infrastructure/fastapi/routers/seguimiento.py
 """Página «Ya respondí» (#556): abrirla no cambia nada; marca el botón. Sin datos de la consulta.
 
-Sin SEGUIMIENTO_SECRETO no se monta ni se agrega el enlace al correo.
+Sin SEGUIMIENTO_SECRETO no se monta.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from datetime import datetime
 
 from fastapi import APIRouter, FastAPI
 from fastapi.responses import HTMLResponse
@@ -33,15 +31,6 @@ def _firma(ajustes: Ajustes) -> FirmaRespondida | None:
         log.error("SEGUIMIENTO_SECRETO corto (mínimo %d): no se activa", LARGO_MINIMO_SECRETO)
         return None
     return FirmaRespondida(secreto)
-
-
-def enlace_respondida(ajustes: Ajustes) -> Callable[[int, datetime], str] | None:
-    """El enlace que va en el correo a ventas, o None si no está configurado."""
-    firma = _firma(ajustes)
-    base = ajustes.asistente_url_sitio.rstrip("/")
-    if firma is None or not base:
-        return None
-    return lambda id_, ahora: base + firma.ruta(id_, ahora)
 
 
 def _pagina(estado: str) -> HTMLResponse:

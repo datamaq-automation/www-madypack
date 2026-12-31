@@ -119,10 +119,6 @@ def _fila_numero(registro: Registro) -> list[tuple[str, str]]:
     return [] if registro.id is None else [_fila("Número", str(registro.id))]
 
 
-def _fila_respondida(enlace: str) -> list[tuple[str, str]]:
-    return [_fila("Marcar como respondida", enlace)] if enlace else []
-
-
 def _filas_origen(atribucion: Atribucion) -> list[tuple[str, str]]:
     """Por dónde llegó la persona, solo para el correo interno. Nunca muestra el gclid.
 
@@ -171,13 +167,10 @@ def mensaje_madypack(
     destino: str,
     *,
     renderizar: RenderizadorPlantilla | None = None,
-    enlace_respondida: str = "",
 ) -> Mensaje:
     """Mail interno con todo el detalle, comentarios incluidos."""
     if es_consulta(registro.canal_entrada, len(registro.cotizacion.bolsas)):
-        return _mensaje_consulta(
-            registro, destino, renderizar=renderizar, enlace_respondida=enlace_respondida
-        )
+        return _mensaje_consulta(registro, destino, renderizar=renderizar)
     cot = registro.cotizacion
     fecha = registro.creada_en.astimezone(ZONA_LOCAL).strftime("%d/%m/%Y %H:%M")
     filas = [
@@ -186,7 +179,6 @@ def mensaje_madypack(
         _fila("Comentarios", cot.comentarios),
         _fila("Acepta promociones", cot.acepta_promociones),
         *_filas_origen(registro.atribucion),
-        *_fila_respondida(enlace_respondida),
     ]
     html = (
         renderizar(
@@ -222,7 +214,6 @@ def _mensaje_consulta(
     destino: str,
     *,
     renderizar: RenderizadorPlantilla | None = None,
-    enlace_respondida: str = "",
 ) -> Mensaje:
     """Mail interno de una consulta sin pedido («Escribinos», SPEC 20, o un anuncio): datos de
     contacto y el mensaje."""
@@ -240,7 +231,6 @@ def _mensaje_consulta(
         _fila("Mensaje", cot.comentarios),
         _fila("Acepta promociones", cot.acepta_promociones),
         *(_filas_origen(registro.atribucion) if registro.canal_entrada == "anuncio" else ()),
-        *_fila_respondida(enlace_respondida),
     ]
     html = (
         renderizar(

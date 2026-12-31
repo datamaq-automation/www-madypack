@@ -8,9 +8,8 @@ El registro guardado, el mensaje de correo y los tipos de estado viven en el dom
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime
 from decimal import Decimal
 
 from src.domain.cotizaciones.entities import CanalEntrada, EstadoComercial, correo_al_cliente
@@ -69,7 +68,6 @@ class PoliticaRequest:
     alicuota_iva: Decimal | None = None
     entrega_whatsapp_por_correo: bool = False
     modo_cta: ModoCta = ModoCta.DIRECTO
-    enlace_respondida: Callable[[int, datetime], str] | None = None
 
     def confirma_al_cliente(self, canal: CanalEntrada) -> bool:
         """Si el correo que le corresponde a la persona, según el canal, está habilitado."""
