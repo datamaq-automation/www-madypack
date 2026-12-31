@@ -134,3 +134,9 @@ def test_el_plazo_salta_fines_de_semana_y_feriados() -> None:
 def test_una_fecha_mal_escrita_no_arranca(tmp_path: Path) -> None:
     with pytest.raises(ValidationError):
         _ajustes(tmp_path / "b.db", recordatorio_feriados="26/10/2026")
+
+
+@pytest.mark.parametrize("desde", [",", "2026-01-01,2026-02-02", "ayer"])
+def test_la_fecha_de_activacion_es_una_sola(tmp_path: Path, desde: str) -> None:
+    with pytest.raises(ValidationError):
+        _ajustes(tmp_path / "b.db", recordatorio_desde=desde)

@@ -85,7 +85,14 @@ class AjustesSeguimiento(BaseSettings):
     recordatorio_feriados: str = ""
     recordatorio_tope: int = Field(default=20, ge=1, le=200)
 
-    @field_validator("recordatorio_desde", "recordatorio_feriados")
+    @field_validator("recordatorio_desde")
+    @classmethod
+    def _una_fecha(cls, valor: str) -> str:
+        if valor.strip():
+            date.fromisoformat(valor.strip())
+        return valor.strip()
+
+    @field_validator("recordatorio_feriados")
     @classmethod
     def _fechas_validas(cls, valor: str) -> str:
         for texto in valor.split(","):
