@@ -78,6 +78,17 @@ class TurnosBotSQLite:
                 (mensaje_id, dueno),
             )
 
+    def hay_posterior(self, remota_id: str, mensaje_id: str) -> bool:
+        if not mensaje_id.isdigit():
+            return False
+        with closing(_conectar(self._ruta)) as con:
+            fila = con.execute(
+                "SELECT 1 FROM asistente_bot_mensajes WHERE remota_id = ? AND terminado = 1 "
+                "AND CAST(mensaje_id AS INTEGER) > ? LIMIT 1",
+                (remota_id, int(mensaje_id)),
+            ).fetchone()
+        return fila is not None
+
     def tomar_conversacion(self, remota_id: str, dueno: str, espera_seg: float = 0) -> bool:
         limite = time.monotonic() + espera_seg
         while not self._intentar_conversacion(remota_id, dueno):

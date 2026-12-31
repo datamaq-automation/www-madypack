@@ -179,3 +179,11 @@ def test_sin_direccion_de_respuesta_no_lleva_la_cabecera() -> None:
     conexion = ConexionFalsa([])
     _correo(conexion).enviar(replace(_mensaje(), responder_a=""))
     assert "Reply-To" not in conexion.enviados[0]
+
+
+def test_sin_html_sale_solo_texto() -> None:
+    conexion = ConexionFalsa([])
+    _correo(conexion).enviar(replace(_mensaje(), html="", responder_a=""))
+    enviado = conexion.enviados[0]
+    assert enviado.get_content_type() == "text/plain"
+    assert enviado.get_content().strip() == "texto plano"
