@@ -221,6 +221,7 @@ def crear_app(
             verificar_db=_verificador_db(repo),
         )
     )
+    importlib.import_module("src.infrastructure.composicion.csp").montar(app, ajustes, reloj)
     if ajustes.es_whatsapp is False:
         app.include_router(_router_asistente(ajustes, repo, reloj, fuente, catalogo, caso))
         app.add_middleware(
