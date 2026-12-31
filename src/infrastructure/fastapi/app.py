@@ -57,6 +57,7 @@ from src.infrastructure.fastapi.dependencies.endurecimiento import (
 from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig, parsear_redes
 from src.infrastructure.fastapi.dependencies.vigencia import VencimientoConversaciones
 from src.infrastructure.fastapi.routers.cotizaciones import crear_router
+from src.infrastructure.fastapi.routers.seguimiento import enlace_respondida, montar_seguimiento
 from src.infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from src.infrastructure.settings.config import (
     RAIZ_REPO,
@@ -228,6 +229,7 @@ def crear_app(
             plazo=timedelta(hours=ajustes.asistente_vigencia_horas),
             ahora=reloj.ahora,
         )
+    montar_seguimiento(app, ajustes, reloj)
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
@@ -298,6 +300,7 @@ def _caso(
 
 def _politica(ajustes: Ajustes) -> Politica:
     return Politica(
+        enlace_respondida=enlace_respondida(ajustes),
         limite_por_hora=ajustes.limite_envios_hora,
         tiempo_minimo_ms=ajustes.tiempo_minimo_ms,
         ventana_idempotencia_seg=ajustes.idempotencia_ventana_seg,
