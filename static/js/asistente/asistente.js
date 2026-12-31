@@ -226,7 +226,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
         /* No se relanza: quien llama no espera la promesa. mostrar() avisa del error en el chat. */
         respuesta = { error: true };
       }
-      if (respuesta.error) reportar('envio_fallido');
+      if (respuesta.error) { reportar('envio_fallido'); campo.value ||= texto; }   // no se pierde lo escrito
       mostrar(respuesta);
     } finally {
       fijarOcupado(false);
