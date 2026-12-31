@@ -86,6 +86,14 @@ class SeguimientoRepository(Protocol):
         """Pasa de «nueva» a «contactada» y anota la primera respuesta. False si no era nueva."""
         ...
 
+    def sin_recordar(self) -> list[tuple[int, datetime]]:
+        """(número, fecha) de las consultas «nueva», sin purgar y sin recordatorio."""
+        ...
+
+    def anotar_recordatorio(self, id_: int, momento: datetime) -> None:
+        """La consulta ya salió en un recordatorio."""
+        ...
+
 
 class CotizacionesRepository(Protocol):
     def guardar_si_nueva(

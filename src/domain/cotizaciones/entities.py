@@ -9,7 +9,7 @@ import hmac
 import ipaddress
 import json
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import Enum
 from typing import Any, Final, Literal
@@ -335,3 +335,13 @@ class FirmaRespondida:
 
 def _es_numero(texto: str) -> bool:
     return texto.isascii() and texto.isdigit() and len(texto) <= 12
+
+
+def vence_respuesta(creada: datetime, dias_habiles: int, feriados: frozenset[date]) -> datetime:
+    """La misma hora, `dias_habiles` después, sin contar fines de semana ni feriados (#556)."""
+    momento, faltan = creada, dias_habiles
+    while faltan:
+        momento += timedelta(days=1)
+        if momento.weekday() < 5 and momento.date() not in feriados:
+            faltan -= 1
+    return momento
