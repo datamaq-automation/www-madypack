@@ -95,3 +95,8 @@ def test_con_aviso_de_cookies_en_pantallas_bajas_el_chat_va_encima() -> None:
 
 def test_el_enlace_de_un_mensaje_se_ve_como_enlace() -> None:
     assert "text-decoration: underline" in _regla(".mp-asistente__burbuja a")
+
+
+def test_el_lector_de_pantalla_sabe_quien_habla() -> None:
+    assert '.mp-asistente__burbuja--cliente::before { content: "Vos: "; }' in CSS
+    assert '.mp-asistente__burbuja--asistente::before { content: "MadyBot: "; }' in CSS
