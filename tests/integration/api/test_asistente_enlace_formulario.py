@@ -74,8 +74,8 @@ def test_el_enlace_va_solo_en_su_linea_antes_de_la_pregunta(tmp_path: Path) -> N
     chat = _Chat()
     chat.decir("2000", "quiero hablar con un asesor")
     lineas = texto_de_respuesta(chat.respuesta, _textos_vigentes(ajustes)).split("\n")
-    assert lineas[-2] == "https://prueba.ejemplo.test/#cotizar"
-    assert "medida" in lineas[-1]
+    assert lineas[-3] == "https://prueba.ejemplo.test/#cotizar"  # después: pregunta y medidas
+    assert "medida" in lineas[-2]
 
 
 def test_por_defecto_es_produccion_y_vacia_no_se_ofrece(tmp_path: Path) -> None:

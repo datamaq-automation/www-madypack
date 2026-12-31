@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
@@ -89,14 +90,24 @@ def _pregunta_pendiente(conv: Conversacion, catalogo: Catalogo) -> Respuesta | N
 
 
 def texto_de_respuesta(respuesta: Respuesta, textos: Mapping[str, str]) -> str:
-    """Texto de la respuesta y, debajo, el de la pregunta pendiente."""
+    """Texto de la respuesta y, debajo, el de la pregunta pendiente. Las opciones que el texto no
+    nombra van bajo la pregunta que las ofrece: sin botones, el texto es lo único que se ve."""
     formulario = Respuesta("formulario") if respuesta.formulario else None
-    partes = (
-        textos.get(r.clave, "").replace("{dato}", r.dato or "")
-        for r in (respuesta, formulario, respuesta.pendiente)
-        if r is not None
-    )
+    presentes = [r for r in (respuesta, formulario, respuesta.pendiente) if r is not None]
+    partes = [textos.get(r.clave, "").replace("{dato}", r.dato or "") for r in presentes]
+    lista = _opciones_sin_nombrar(respuesta.opciones, "\n".join(partes))
+    quien = len(partes) - 1 if respuesta.pendiente is not None else 0
+    if lista and partes[quien]:  # sin pregunta no hay qué contestar
+        partes[quien] = f"{partes[quien]}\n{lista}"
     return "\n".join(p for p in partes if p)
+
+
+def _opciones_sin_nombrar(ofrecidas: tuple[str, ...], texto: str) -> str:
+    """La lista, si falta nombrar alguna. Una pregunta de sí o no ya dice cómo contestarla."""
+    if not ofrecidas or ofrecidas == _SI_NO:
+        return ""
+    nombradas = all(re.search(rf"\b{re.escape(o)}\b", texto, re.IGNORECASE) for o in ofrecidas)
+    return "" if nombradas else " · ".join(ofrecidas)
 
 
 def con_precio(conv: Conversacion, precio: Decimal | None) -> Paso:
@@ -129,7 +140,8 @@ def _pedido(conv: Conversacion, nuevos: Slots, catalogo: Catalogo) -> Paso:
         return _derivar(conv, "fuera_de_catalogo")
     if nuevos.conflictos:
         campo = nuevos.conflictos[0]
-        return Paso(conv, Respuesta(f"aclarar_{campo}", opciones(catalogo).get(campo, ())))
+        ofrece = "medida" if campo == "medida_fuera_de_catalogo" else campo
+        return Paso(conv, Respuesta(f"aclarar_{campo}", opciones(catalogo).get(ofrece, ())))
     if slots.cantidad is not None and slots.cantidad < catalogo.cantidad_minima:
         return _derivar(conv, "bajo_el_minimo")
     return _siguiente_pregunta(conv, catalogo)
