@@ -19,7 +19,7 @@ export function crearTransporte({
     if (typeof conversacion.mensajesOperador !== 'function' || estaOculto()) return;
     const res = await conversacion.mensajesOperador(cursorOperador);
     cursorOperador = res.siguiente;
-    for (const m of res.mensajes) alMensaje(m.texto);
+    for (const m of res.mensajes) alMensaje(m.texto, m.pasos);
   }
 
   function iniciarPolling() {
@@ -55,7 +55,7 @@ export function crearTransporte({
           const msg = JSON.parse(ev.data);
           if (msg && msg.texto) {
             cursorOperador += 1;
-            alMensaje(msg.texto);
+            alMensaje(msg.texto, msg.pasos);
           }
         } catch { alError('respuesta_inesperada'); /* mensaje mal formado ignorado */ }
       };
