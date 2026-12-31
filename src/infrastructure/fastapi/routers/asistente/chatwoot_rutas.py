@@ -10,8 +10,10 @@ import contextlib
 import json
 import logging
 import threading
-from typing import Annotated
+from collections.abc import Callable, Coroutine
+from typing import Annotated, Any
 
+import anyio
 from fastapi import APIRouter, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from src.adapters.asistente.gateways.chatwoot_http import evento_legible, verificar_token_webhook
@@ -24,6 +26,8 @@ log = logging.getLogger("asistente.api")
 # Cada cuánto el WebSocket revisa la base compartida por mensajes nuevos (T9b). La notificación en
 # memoria solo despierta el ciclo: el worker que atiende el webhook puede no ser el que tiene el WS.
 INTERVALO_ENTREGA_WS_SEG = 1.0
+MAXIMO_WS_POR_CONVERSACION = 5
+MAXIMO_RECIBIDO_WS = 1024
 
 
 def _para_el_widget(mensaje: MensajeOperador) -> dict[str, str]:
@@ -49,6 +53,29 @@ async def _enviar_nuevos(
     return siguiente
 
 
+async def _esperar_cierre(websocket: WebSocket) -> None:
+    while (mensaje := await websocket.receive())["type"] != "websocket.disconnect":
+        if len(mensaje.get("text") or mensaje.get("bytes") or "") > MAXIMO_RECIBIDO_WS:
+            await websocket.close(code=1009)
+            return
+
+
+async def _mientras_siga_conectado(
+    websocket: WebSocket, entregar: Callable[[], Coroutine[Any, Any, None]]
+) -> None:
+    async with anyio.create_task_group() as grupo:
+
+        async def vigilar() -> None:
+            await _esperar_cierre(websocket)
+            grupo.cancel_scope.cancel()
+
+        grupo.start_soon(vigilar)
+        try:
+            await entregar()
+        except WebSocketDisconnect:
+            grupo.cancel_scope.cancel()
+
+
 class NotificadorWs:
     """Cola en memoria por sesión para empujar mensajes de operador vía WebSocket.
 
@@ -65,6 +92,10 @@ class NotificadorWs:
         with self._cerrojo:
             self._colas.setdefault(sesion_id, {})[cola] = bucle
         return cola
+
+    def completa(self, sesion_id: str) -> bool:
+        with self._cerrojo:
+            return len(self._colas.get(sesion_id, {})) >= MAXIMO_WS_POR_CONVERSACION
 
     def desuscribir(self, sesion_id: str, cola: asyncio.Queue[dict[str, str]]) -> None:
         with self._cerrojo:
@@ -106,16 +137,21 @@ def registrar_rutas_chatwoot(
     @router.websocket("/conversaciones/{id_}/ws")
     async def websocket_mensajes(websocket: WebSocket, id_: str, desde: int = 0) -> None:
         await websocket.accept()
+        if notificador.completa(id_):
+            await websocket.close(code=1013)
+            return
         log.info("asistente ws conectado sesion=%s desde=%d", id_[:8], max(0, desde))
         cola = notificador.suscribir(id_)
-        try:
+
+        async def entregar() -> None:
             cursor = await _enviar_nuevos(websocket, chatwoot, lecturas, id_, max(0, desde))
             while True:
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(cola.get(), timeout=INTERVALO_ENTREGA_WS_SEG)
                 cursor = await _enviar_nuevos(websocket, chatwoot, lecturas, id_, cursor)
-        except WebSocketDisconnect:
-            pass
+
+        try:
+            await _mientras_siga_conectado(websocket, entregar)
         finally:
             notificador.desuscribir(id_, cola)
             log.info("asistente ws desconectado sesion=%s", id_[:8])
