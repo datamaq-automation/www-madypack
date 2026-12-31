@@ -19,8 +19,10 @@ import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 from src.adapters.asistente.controllers.estados_bot import EstadosBotSobreAlmacenController
+from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.application.asistente.dtos.conversacion import DecisionBotResponse
 from src.domain.asistente.value_objects import PoliticaWhatsApp, Respuesta, TomaDeTurno
+from src.infrastructure.fastapi.routers.asistente import agent_bot
 from src.infrastructure.fastapi.routers.asistente.agent_bot import (
     procesar_evento,
     registrar_ruta_agent_bot,
@@ -34,6 +36,9 @@ POLITICA = PoliticaWhatsApp(frozenset(), lambda _ref, _motivo: "")
 
 
 class _Turno:
+    sigue = False
+    pasos: tuple[str, ...] = ()
+
     id, estado, respuesta = "m1", "pedido", Respuesta("pregunta")
 
 
@@ -69,6 +74,9 @@ class _Mundo:
         self.al_publicar()
         self.enviados.append(texto)
         return self.id_publicado
+
+    def tiene_persona(self, _remota: str, _limite: float) -> bool | None:
+        return False
 
     def leer_etiquetas(self, _remota: str) -> frozenset[str] | None:
         return self.leidas
@@ -155,14 +163,14 @@ def test_un_reenvio_se_contesta_una_sola_vez(
     assert (len(mundo.enviados), len(mundo.recibidos)) == (2, 2)
 
 
-def test_un_reenvio_que_llega_durante_el_turno_queda_ocupado(
+def test_un_reenvio_que_llega_mientras_se_publica_no_publica(
     mundo: _Mundo, procesos: tuple[_Proceso, _Proceso]
 ) -> None:
     uno, otro = procesos
     vistos: list[DecisionBotResponse] = []
     mundo.al_publicar = lambda: vistos.append(otro.recibir(_visitante(1)))
     assert uno.recibir(_visitante(1)).respondio is True
-    assert vistos == [DecisionBotResponse(False, "ocupado", reintentar=True)]
+    assert vistos == [DecisionBotResponse(False, "repetido")]  # ya está anotado
     assert len(mundo.enviados) == 1
 
 
@@ -192,7 +200,7 @@ def test_si_falla_despues_de_publicar_el_reenvio_no_repite_la_respuesta(
 
 
 @pytest.mark.parametrize("publica", [True, False])
-def test_el_estado_se_guarda_solo_si_la_respuesta_salio(
+def test_el_estado_ya_esta_guardado_cuando_se_publica(
     mundo: _Mundo,
     procesos: tuple[_Proceso, _Proceso],
     monkeypatch: pytest.MonkeyPatch,
@@ -204,7 +212,7 @@ def test_el_estado_se_guarda_solo_si_la_respuesta_salio(
     with pytest.raises(RuntimeError):
         uno.recibir(_visitante(1))
     guardado = otro.estados.obtener("5")
-    assert guardado is not None and guardado.cerrada is publica
+    assert guardado is not None and guardado.cerrada is True
 
 
 def test_si_publica_y_no_puede_anotarlo_el_reenvio_no_repite_la_respuesta(
@@ -267,12 +275,13 @@ def test_dos_mensajes_seguidos_en_dos_procesos_se_atienden_en_orden(
 
 
 def test_si_la_conversacion_sigue_tomada_pide_el_reenvio(
-    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso], tmp_path: Path
+    mundo: _Mundo, procesos: tuple[_Proceso, _Proceso], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     uno, otro = procesos
-    uno.turnos = TurnosBotSQLite(tmp_path / "a.sqlite", espera_seg=0)
     assert otro.turnos.tomar_conversacion("5", "otro")
-    assert uno.recibir(_visitante(1)) == DecisionBotResponse(False, "ocupado", reintentar=True)
+    enviar = _ruta(uno)
+    monkeypatch.setattr(agent_bot, "ESPERA_TURNO_SEG", 0.2)
+    assert enviar(_visitante(1)).status_code == 429
     otro.turnos.soltar_conversacion("5", "otro")
     assert uno.recibir(_visitante(1)).respondio is True
     assert len(mundo.enviados) == 1
@@ -280,7 +289,7 @@ def test_si_la_conversacion_sigue_tomada_pide_el_reenvio(
 
 def test_el_turno_de_un_proceso_cortado_vence_y_solo_lo_suelta_su_dueno(tmp_path: Path) -> None:
     hora = [datetime(2026, 12, 29, tzinfo=UTC)]
-    turnos = TurnosBotSQLite(tmp_path / "b.sqlite", ahora=lambda: hora[0], espera_seg=0)
+    turnos = TurnosBotSQLite(tmp_path / "b.sqlite", ahora=lambda: hora[0])
     assert turnos.tomar_conversacion("5", "cortado")
     turnos.soltar_conversacion("5", "otro")
     hora[0] += timedelta(seconds=VENCE_SEG)
@@ -289,7 +298,7 @@ def test_el_turno_de_un_proceso_cortado_vence_y_solo_lo_suelta_su_dueno(tmp_path
     assert turnos.tomar_conversacion("5", "otro")
 
 
-def _ruta(proceso: _Proceso) -> Callable[[dict[str, Any]], Any]:
+def _app(proceso: _Proceso, contadores: ContadoresController | None = None) -> FastAPI:
     router, app, m = APIRouter(), FastAPI(), proceso.mundo
     registrar_ruta_agent_bot(
         router,
@@ -302,15 +311,26 @@ def _ruta(proceso: _Proceso) -> Callable[[dict[str, Any]], Any]:
         POLITICA,
         estados=proceso.estados,
         turnos=proceso.turnos,
+        contadores=contadores,
     )
     app.include_router(router)
-    cliente = TestClient(app)
+    return app
+
+
+def _firmado(evento: dict[str, Any]) -> tuple[bytes, dict[str, str]]:
+    cuerpo, ts = json.dumps(evento).encode(), str(int(time.time()))
+    firma = hmac.new(SECRETO.encode(), f"{ts}.".encode() + cuerpo, hashlib.sha256).hexdigest()
+    return cuerpo, {"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": f"sha256={firma}"}
+
+
+def _ruta(
+    proceso: _Proceso, contadores: ContadoresController | None = None
+) -> Callable[[dict[str, Any]], Any]:
+    cliente = TestClient(_app(proceso, contadores))
     cliente.__enter__()  # un solo bucle de eventos para todos los pedidos
 
     def enviar(evento: dict[str, Any]) -> Any:
-        cuerpo, ts = json.dumps(evento).encode(), str(int(time.time()))
-        firma = hmac.new(SECRETO.encode(), f"{ts}.".encode() + cuerpo, hashlib.sha256).hexdigest()
-        cabeceras = {"X-Chatwoot-Timestamp": ts, "X-Chatwoot-Signature": f"sha256={firma}"}
+        cuerpo, cabeceras = _firmado(evento)
         return cliente.post("/agent-bot", content=cuerpo, headers=cabeceras)
 
     return enviar

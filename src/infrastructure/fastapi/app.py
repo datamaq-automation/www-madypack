@@ -11,6 +11,7 @@ import logging
 import secrets
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from functools import partial
 from pathlib import Path
 
@@ -54,6 +55,7 @@ from src.infrastructure.fastapi.dependencies.endurecimiento import (
     RequestIdMiddleware,
 )
 from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig, parsear_redes
+from src.infrastructure.fastapi.dependencies.vigencia import VencimientoConversaciones
 from src.infrastructure.fastapi.routers.cotizaciones import crear_router
 from src.infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from src.infrastructure.settings.config import (
@@ -65,6 +67,7 @@ from src.infrastructure.settings.config import (
 from src.infrastructure.settings.logger import configurar_logging
 from src.infrastructure.sqlite.models.utiles import sqlite_disponible
 from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.infrastructure.sqlite.repositories.vigencia import ActividadSQLite
 from starlette.concurrency import run_in_threadpool
 
 log = logging.getLogger("cotizaciones")
@@ -152,6 +155,12 @@ def _ip_config(ajustes: Ajustes) -> IpConfig:
     )
 
 
+def _aviso_del_chat(ajustes: Ajustes) -> dict[str, str]:
+    modulo = importlib.import_module("src.infrastructure.composicion.asistente")
+    aviso: dict[str, str] = modulo.aviso_del_chat(ajustes)
+    return aviso
+
+
 def _config_publica(ajustes: Ajustes) -> dict[str, object]:
     return {
         "chatwoot_activo": bool(ajustes.chatwoot_url and ajustes.chatwoot_inbox_id),
@@ -161,6 +170,7 @@ def _config_publica(ajustes: Ajustes) -> dict[str, object]:
         else "local",
         "audio_habilitado": bool(ajustes.asistente_audio_modelo_ruta),
         "vista_previa_logo_habilitada": ajustes.asistente_vista_previa_logo_habilitada,
+        **_aviso_del_chat(ajustes),
     }
 
 
@@ -212,6 +222,12 @@ def crear_app(
     )
     if ajustes.es_whatsapp is False:
         app.include_router(_router_asistente(ajustes, repo, reloj, fuente, catalogo, caso))
+        app.add_middleware(
+            VencimientoConversaciones,
+            actividad=ActividadSQLite(ajustes.ruta_base_datos),
+            plazo=timedelta(hours=ajustes.asistente_vigencia_horas),
+            ahora=reloj.ahora,
+        )
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)
@@ -245,6 +261,8 @@ def _router_asistente(
 
 
 def _espejar_formulario_chatwoot(ajustes: Ajustes) -> Callable[[Registro], None] | None:
+    if not ajustes.chatwoot_copiar_formulario:
+        return None
     if not (ajustes.chatwoot_url and ajustes.chatwoot_inbox_id):
         return None
     modulo = importlib.import_module("src.infrastructure.composicion.asistente")

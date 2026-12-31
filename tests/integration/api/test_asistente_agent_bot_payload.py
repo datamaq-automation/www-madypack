@@ -18,6 +18,9 @@ from src.infrastructure.fastapi.routers.asistente.agent_bot import procesar_even
 
 
 class _Turno:
+    sigue = False
+    pasos: tuple[str, ...] = ()
+
     def __init__(self, clave: str, estado: str) -> None:
         self.id, self.respuesta, self.estado = "m", Respuesta(clave), estado
 
@@ -47,6 +50,9 @@ class _Responder:
 
     def etiquetar(self, _remota: str, _etiqueta: str) -> None:
         return None
+
+    def tiene_persona(self, _remota: str, _limite: float) -> bool | None:
+        return False
 
     def leer_etiquetas(self, _remota: str) -> frozenset[str] | None:
         return frozenset()

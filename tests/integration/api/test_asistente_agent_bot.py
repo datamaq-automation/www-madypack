@@ -64,6 +64,9 @@ class _Responder:
     def etiquetar(self, _conversacion_remota_id: str, _etiqueta: str) -> None:
         pass
 
+    def tiene_persona(self, _remota: str, _limite: float) -> bool | None:
+        return False
+
     def leer_etiquetas(self, _conversacion_remota_id: str) -> frozenset[str] | None:
         return frozenset()
 
@@ -123,7 +126,7 @@ def test_firma_valida_y_mensaje_del_visitante_recibe_respuesta_del_bot() -> None
     responder = _Responder()
     cliente, buzon = _cliente(responder)
     id_: str = cliente.post("/api/asistente/conversaciones", json={}).json()["id"]
-    remota = str(buzon.estado.remota_de(id_))
+    remota = buzon.iniciar_conversacion(id_) or ""  # la crea el primer mensaje del visitante
     cuerpo = json.dumps(_evento(remota)).encode()
     ts = str(int(time.time()))
     resp = _post(cliente, _evento(remota), ts, _firmar(cuerpo, ts))

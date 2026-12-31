@@ -11,6 +11,7 @@ export const MOTIVOS_WHATSAPP = [
   'sin_precio',
   'no_entiende',
   'pedido_cliente',
+  'calificado',
 ];
 const BASE = 'https://api.whatsapp.com/send/';
 // Enlaces de WhatsApp que el bot puede dejar en el texto: api.whatsapp.com y wa.me.
@@ -50,4 +51,20 @@ export function partesDelTexto(texto) {
   }
   if (desde < String(texto || '').length) partes.push({ tipo: 'texto', valor: texto.slice(desde) });
   return partes;
+}
+
+/* Paso del recorrido que manda el servidor -> evento del sitio. Los demás pasos no se miden acá. */
+const EVENTO_DEL_PASO = { empezo: 'asistente_inicio', termino: 'lead_asistente', califico: 'asistente_califica' };
+
+/* Eventos que faltan emitir: cada uno, una sola vez por conversación. `emitidos` se va anotando. */
+export function eventosDePasos(pasos, emitidos) {
+  const nuevos = String(pasos || '').split(',')
+    .map((paso) => (Object.hasOwn(EVENTO_DEL_PASO, paso) ? EVENTO_DEL_PASO[paso] : ''))
+    .filter((evento) => evento && !emitidos.has(evento));
+  nuevos.forEach((evento) => emitidos.add(evento));
+  return nuevos;
+}
+
+export function nuevoIdDeMedicion() {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }

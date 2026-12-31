@@ -23,7 +23,7 @@ from src.adapters.asistente.gateways.chatwoot_memoria import BuzonChatwootMemori
 from src.adapters.asistente.gateways.faq_yaml import cargar_textos
 from src.adapters.asistente.gateways.flexografia_yaml import cargar_flexografia
 from src.application.asistente.use_cases.conversar import Conversar, Turno
-from src.infrastructure.fastapi.dependencies.trabajos import TrabajosEnHilos
+from src.infrastructure.fastapi.dependencies.trabajos import SinTurnoError, TrabajosEnHilos
 from src.infrastructure.fastapi.routers.asistente import chatwoot_rutas
 from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from src.infrastructure.fastapi.routers.asistente.chatwoot_rutas import NotificadorWs
@@ -71,9 +71,9 @@ class _BuzonLento(BuzonChatwootMemoriaGateway):
         super().__init__()
         self._traba = traba
 
-    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
+    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> bool:
         self._traba.esperar()
-        super().enviar_audio(sesion_id, audio_wav, nombre)
+        return super().enviar_audio(sesion_id, audio_wav, nombre)
 
 
 class _LogoLento:
@@ -259,3 +259,25 @@ def test_hay_un_tope_de_trabajos_a_la_vez() -> None:
     hilos = asyncio.run(prueba())
     assert maximo == 2
     assert not hilos._turnos, "no quedan turnos de conversaciones terminadas"
+
+
+def test_la_espera_vence_solo_antes_de_empezar() -> None:
+    def lento() -> str:
+        time.sleep(0.2)
+        return "listo"
+
+    def con_error() -> None:
+        raise TimeoutError("del trabajo")
+
+    async def prueba() -> TrabajosEnHilos:
+        hilos = TrabajosEnHilos(2)
+        primero = asyncio.create_task(hilos.ejecutar(lento, "c", 0.05))
+        await asyncio.sleep(0)
+        with pytest.raises(SinTurnoError):
+            await hilos.ejecutar(lento, "c", 0.05)
+        assert await primero == "listo"
+        with pytest.raises(TimeoutError, match="del trabajo"):
+            await hilos.ejecutar(con_error, "c", 1)
+        return hilos
+
+    assert not asyncio.run(prueba())._turnos

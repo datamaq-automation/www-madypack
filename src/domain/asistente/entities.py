@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal
 from typing import Any, Final
@@ -22,6 +24,12 @@ from src.domain.asistente.value_objects import (
     opciones,
 )
 from src.domain.compartido.value_objects import Catalogo
+
+
+def la_atiende_una_persona(estado: str | None, tipo_asignado: str | None) -> bool:
+    """La conversación de Chatwoot tiene una persona asignada y no volvió al bot (pendiente).
+    Con la conversación pendiente, el asignado suele ser el propio Agent Bot (`AgentBot`)."""
+    return tipo_asignado == "User" and estado != "pending"
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,10 +64,50 @@ def responder(
     if conv.estado == "contacto":
         return contacto_recibido(conv)
     if intencion in _PREGUNTAS_FRECUENTES and nuevos.vacio():
-        return Paso(conv, Respuesta("pregunta_frecuente", dato=intencion))
+        return Paso(conv, contestar(conv, "pregunta_frecuente", catalogo, intencion))
     if conv.estado == "confirmacion" and nuevos.vacio():
         return _confirmacion(conv, set(texto.palabras), catalogo)
     return _pedido(conv, nuevos, catalogo)
+
+
+def contestar(
+    conv: Conversacion, clave: str, catalogo: Catalogo, dato: str | None = None
+) -> Respuesta:
+    """Respuesta a otra pregunta, con la del pedido que quedó pendiente y sus opciones."""
+    pendiente = _pregunta_pendiente(conv, catalogo)
+    return Respuesta(clave, pendiente.opciones if pendiente else (), dato, pendiente)
+
+
+def _pregunta_pendiente(conv: Conversacion, catalogo: Catalogo) -> Respuesta | None:
+    if conv.estado == "confirmacion":
+        return Respuesta("confirmar", _SI_NO, dato=resumen(conv.slots))
+    if conv.estado != "pedido":
+        return None
+    for campo in REQUERIDOS:
+        if getattr(conv.slots, campo) is None:
+            return Respuesta(f"preguntar_{campo}", opciones(catalogo)[campo])
+    return Respuesta("que_cambiar", REQUERIDOS)
+
+
+def texto_de_respuesta(respuesta: Respuesta, textos: Mapping[str, str]) -> str:
+    """Texto de la respuesta y, debajo, el de la pregunta pendiente. Las opciones que el texto no
+    nombra van bajo la pregunta que las ofrece: sin botones, el texto es lo único que se ve."""
+    formulario = Respuesta("formulario") if respuesta.formulario else None
+    presentes = [r for r in (respuesta, formulario, respuesta.pendiente) if r is not None]
+    partes = [textos.get(r.clave, "").replace("{dato}", r.dato or "") for r in presentes]
+    lista = _opciones_sin_nombrar(respuesta.opciones, "\n".join(partes))
+    quien = len(partes) - 1 if respuesta.pendiente is not None else 0
+    if lista and partes[quien]:  # sin pregunta no hay qué contestar
+        partes[quien] = f"{partes[quien]}\n{lista}"
+    return "\n".join(p for p in partes if p)
+
+
+def _opciones_sin_nombrar(ofrecidas: tuple[str, ...], texto: str) -> str:
+    """La lista, si falta nombrar alguna. Una pregunta de sí o no ya dice cómo contestarla."""
+    if not ofrecidas or ofrecidas == _SI_NO:
+        return ""
+    nombradas = all(re.search(rf"\b{re.escape(o)}\b", texto, re.IGNORECASE) for o in ofrecidas)
+    return "" if nombradas else " · ".join(ofrecidas)
 
 
 def con_precio(conv: Conversacion, precio: Decimal | None) -> Paso:
@@ -92,7 +140,8 @@ def _pedido(conv: Conversacion, nuevos: Slots, catalogo: Catalogo) -> Paso:
         return _derivar(conv, "fuera_de_catalogo")
     if nuevos.conflictos:
         campo = nuevos.conflictos[0]
-        return Paso(conv, Respuesta(f"aclarar_{campo}", opciones(catalogo).get(campo, ())))
+        ofrece = "medida" if campo == "medida_fuera_de_catalogo" else campo
+        return Paso(conv, Respuesta(f"aclarar_{campo}", opciones(catalogo).get(ofrece, ())))
     if slots.cantidad is not None and slots.cantidad < catalogo.cantidad_minima:
         return _derivar(conv, "bajo_el_minimo")
     return _siguiente_pregunta(conv, catalogo)

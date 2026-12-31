@@ -152,8 +152,8 @@ da 404. Con secreto y una firma inválida, da 401. La firma se verifica sobre el
 
 1. En Chatwoot, abrir la **bandeja** (inbox) del sitio, entrar a sus **Configuraciones** y buscar **Bot Configuration**.
 2. Elegir el Agent Bot creado. Desde ese momento, los mensajes entrantes de la bandeja van al bot.
-3. Para pasar una conversación a un agente humano, el agente la toma en Chatwoot. MadyBot deja de responder en esa
-   conversación (ver «Silencio cuando atiende un agente»).
+3. Para pasar una conversación a un agente humano, el agente la toma en Chatwoot (se la asigna o escribe). MadyBot
+   deja de responder en esa conversación (ver «Silencio cuando atiende un agente»).
 
 ### Rotación de los dos secretos
 
@@ -202,8 +202,23 @@ Si un agente humano escribe en la conversación (mensaje saliente de un usuario 
 conversación: pone la etiqueta `atiende_agente` y no responde más a los mensajes del visitante. El silencio es por
 conversación. El estado está en la base compartida (ver «Estado compartido entre procesos»).
 
+**Asignada sin escribir:** mientras la conversación tenga una persona asignada (`assignee_type` = `User`) y no esté
+pendiente, MadyBot no contesta ni avanza el pedido. Lo mira en el evento y otra vez, en Chatwoot, antes de publicar; si
+esa segunda lectura falla o tarda más de 1 s (menos, si pasaron más de 3 s desde
+que llegó el mensaje), la respuesta sale. No se guarda: al desasignarla o devolverla a pendiente, vuelve a contestar.
+Si la persona ya había escrito, el silencio de arriba sigue.
+
+La asignación automática de la bandeja no se distingue de la de una persona. Chatwoot 4.20.1 solo la hace en
+conversaciones abiertas, también las que abrió él porque el bot falló o tardó.
+
 ### Mensajes reenviados por Chatwoot
 Chatwoot reenvía un evento, con el mismo id, si la respuesta fue 429 o 500: hasta 3 intentos, cada 3 s.
+Si no hay respuesta en 5 s (`WEBHOOK_TIMEOUT` de Chatwoot), corta y **no** reenvía: si la conversación estaba pendiente,
+la abre para una persona. Leído en Chatwoot 4.20.1: `lib/webhooks/trigger.rb` y `app/jobs/agent_bots/webhook_job.rb`.
+- **El mensaje anterior de la conversación sigue en curso:** espera hasta 3 s en total (`ESPERA_TURNO_SEG`) y después
+  responde 429. Entre los 3 intentos cubre unos 15 s. El que vuelve puede quedar detrás de otro más nuevo.
+  Solo hacen fila los mensajes del visitante: los eventos que el bot ignora se responden enseguida, y el aviso de que
+  escribió una persona entra sin esperar.
 - **Ya contestado:** se ignora, aunque llegue a otro proceso.
 - **En curso en otro proceso:** la ruta responde 429 y Chatwoot lo manda otra vez.
 - **No se pudieron leer las etiquetas:** todavía no pasó nada; también responde 429 y el reenvío se atiende.
@@ -281,6 +296,17 @@ recibidos, respondidos, errores de Chatwoot y eventos ignorados por motivo. No t
 - **Reinicio:** los contadores se conservan, porque están en la base. El detalle por línea (decisión y motivo) está en el log, con el id de
   conversación de Chatwoot.
 
+### Duración de cada turno
+Cada mensaje del visitante deja una línea `agent bot: turno …` en el registro del servicio (`medicion_turno.py`):
+- `total_ms`: desde que llegó el evento, ya con la firma verificada, hasta la respuesta.
+- `espera_ms`: lo que esperó al mensaje anterior de la conversación, en su proceso y en los demás, y el cupo de hilos.
+- `chatwoot_ms` y `precios_ms`: lo que tardaron esas llamadas, con su cantidad en `chatwoot_llamadas` y
+  `precios_llamadas`. Lo que falta hasta el total es el motor y la base.
+- `bien=no`: hubo un error, Chatwoot no confirmó la respuesta o se pidió el reenvío. `motivo` dice cuál.
+- `lento=si`: pasó los 5 s en los que Chatwoot corta. Para encontrarlos: `grep 'agent bot: turno.*lento=si'`.
+
+Cada reenvío deja su propia línea. No lleva texto, datos del visitante ni número de conversación.
+
 ## Errores técnicos del widget
 
 El widget reporta a `POST /api/asistente/errores` tres tipos de error técnico: `envio_fallido`, `websocket_caido` y
@@ -293,3 +319,10 @@ El widget reporta a `POST /api/asistente/errores` tres tipos de error técnico: 
 - **Log:** una línea `asistente widget error tipo=<tipo> version=<versión>`.
 - **Sin reconexión:** el WebSocket del widget no se reconecta; cuando se cae, pasa a polling. Por eso no hay un tipo
   `websocket_reconectado`.
+
+## Recorrido que califica (apagado)
+
+Con `ASISTENTE_CALIFICA_HABILITADO=true`, el Agent Bot y la bandeja configurados, el chat hace las preguntas del pedido y no pide
+datos de contacto ni muestra precio. Da el enlace de WhatsApp (motivo `calificado`) solo si la cantidad llega a
+`ASISTENTE_CALIFICA_MINIMO` y la medida es del catálogo (`ASISTENTE_CALIFICA_SOLO_CATALOGO`). No deriva a una persona,
+no usa `ASISTENTE_MOTIVOS_WHATSAPP` ni guarda los mensajes que no entiende. Sus textos están pendientes de ventas.

@@ -85,3 +85,18 @@ def test_en_pantallas_bajas_el_panel_usa_todo_el_alto() -> None:
 
 def test_los_campos_del_chat_no_hacen_acercar_la_pantalla_en_iphone() -> None:
     assert "font-size: 16px" in _regla(".mp-asistente__contacto input")
+
+
+def test_con_aviso_de_cookies_en_pantallas_bajas_el_chat_va_encima() -> None:
+    bloque = CSS.split("@media (max-width: 768px) and (max-height: 700px)")[1].split("@media")[0]
+    assert "z-index: 61" in bloque, "sin esto el aviso tapa el campo"
+    assert "calc(100dvh - 16px)" in bloque
+
+
+def test_el_enlace_de_un_mensaje_se_ve_como_enlace() -> None:
+    assert "text-decoration: underline" in _regla(".mp-asistente__burbuja a")
+
+
+def test_el_lector_de_pantalla_sabe_quien_habla() -> None:
+    assert '.mp-asistente__burbuja--cliente::before { content: "Vos: "; }' in CSS
+    assert '.mp-asistente__burbuja--asistente::before { content: "MadyBot: "; }' in CSS

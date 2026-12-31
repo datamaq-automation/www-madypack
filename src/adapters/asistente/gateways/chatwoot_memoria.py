@@ -81,13 +81,17 @@ class BuzonChatwootMemoriaGateway:
             self._estado.vincular(sesion_id, remota_id, sesion_id)
         return remota_id
 
-    def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> None:
+    def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> bool:
         if contenido:
+            self.iniciar_conversacion(sesion_id)
             self.enviados.append((sesion_id, tipo, contenido))
+        return True
 
-    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
+    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> bool:
         if audio_wav:
+            self.iniciar_conversacion(sesion_id)
             self.audios.append((sesion_id, nombre, audio_wav))
+        return True
 
     def actualizar_contacto(
         self,
@@ -106,12 +110,12 @@ class BuzonChatwootMemoriaGateway:
         }
 
     def registrar_mensaje_operador(
-        self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str
+        self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str, pasos: str = ""
     ) -> str | None:
         sesion_id = self._estado.sesion_de(conversacion_remota_id)
         if sesion_id is None or not contenido:
             return None
-        mensaje = MensajeOperador(id=mensaje_id, conversacion_id=sesion_id, contenido=contenido)
+        mensaje = MensajeOperador(mensaje_id, sesion_id, contenido, pasos)
         return sesion_id if self._estado.encolar(sesion_id, mensaje) else None
 
     def mensajes_operador(

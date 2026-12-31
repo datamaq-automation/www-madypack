@@ -51,6 +51,8 @@ class Respuesta:
     clave: str
     opciones: tuple[str, ...] = ()
     dato: str | None = None
+    pendiente: Respuesta | None = None  # pregunta que se repite después de contestar otra cosa
+    formulario: bool = False  # suma el enlace al formulario, antes de la pregunta pendiente
 
 
 # Palabras que no distinguen una pregunta de otra. «bolsa» está en casi todas las del sitio.
@@ -380,14 +382,15 @@ class MensajeOperador:
     id: str
     conversacion_id: str
     contenido: str
+    pasos: str = ""  # del recorrido que califica, separados por comas; el widget los mide
 
 
 @dataclass(frozen=True)
 class PoliticaWhatsApp:
-    """Qué motivos dan el enlace de WhatsApp de ventas, y cómo se arma el enlace (ref → URL)."""
+    """Qué motivos dan el enlace de ventas, y cómo se arma (ref, motivo y resumen → URL)."""
 
     motivos: frozenset[str]
-    enlace: Callable[[str, str], str]
+    enlace: Callable[..., str]
 
 
 class TomaDeTurno(Enum):

@@ -34,6 +34,9 @@ MOTIVOS = frozenset(
 
 
 class _Turno:
+    sigue = False
+    pasos: tuple[str, ...] = ()
+
     def __init__(self, clave: str, estado: str = "pedido", dato: str | None = None) -> None:
         self.id, self.respuesta, self.estado = "t", Respuesta(clave, dato=dato), estado
 
@@ -42,6 +45,7 @@ class _Mundo:
     """Motor, bandeja, Chatwoot y widget de mentira. Todos anotan en el mismo diario."""
 
     def __init__(self, *turnos: _Turno | None, sesion: str | None = "s1") -> None:
+        self.pasos_guardados: list[str] = []
         self.diario: list[tuple[str, ...]] = []
         self.turnos, self.sesion, self.motores = list(turnos), sesion, 0
         self.etiquetas: frozenset[str] | None = frozenset()
@@ -55,6 +59,9 @@ class _Mundo:
         turno.id = f"m{self.motores}"
         self.diario.append(("iniciar", turno.id))
         return turno
+
+    def deshacer(self, turno: _Turno) -> None:
+        self.diario.append(("deshacer", turno.id))
 
     def estado_actual(self, _sesion: str) -> str | None:
         return self.estado_motor
@@ -71,7 +78,10 @@ class _Mundo:
     def sesion_de(self, _remota: str) -> str | None:
         return self.sesion
 
-    def registrar_mensaje_operador(self, remota: str, texto: str, *, mensaje_id: str) -> None:
+    def registrar_mensaje_operador(
+        self, remota: str, texto: str, *, mensaje_id: str, pasos: str = ""
+    ) -> None:
+        self.pasos_guardados.append(pasos)
         self.diario.append(("registrar", remota, texto, mensaje_id))
 
     # Chatwoot
@@ -82,12 +92,15 @@ class _Mundo:
     def etiquetar(self, remota: str, etiqueta: str) -> None:
         self.diario.append(("etiquetar", remota, etiqueta))
 
+    def tiene_persona(self, _remota: str, _limite: float) -> bool | None:
+        return False
+
     def leer_etiquetas(self, _remota: str) -> frozenset[str] | None:
         self.diario.append(("leer_etiquetas",))
         return self.etiquetas
 
     # Contadores
-    def registrar(self, respondio: bool, motivo: str) -> None:
+    def registrar(self, respondio: bool, motivo: str, _pasos: tuple[str, ...] = ()) -> None:
         self.motivos.append((respondio, motivo))
 
     # Widget
@@ -101,7 +114,12 @@ class _Mundo:
         doble: Any = self
         politica = None
         if motivos is not None:
-            politica = PoliticaWhatsApp(motivos, lambda ref, motivo: f"wa:{ref}:{motivo}")
+            politica = PoliticaWhatsApp(
+                motivos,
+                lambda ref, motivo, resumen="": ":".join(
+                    filter(None, ["wa", ref, motivo, resumen])
+                ),
+            )
         self.diario, self.motivos = [], []
         decision = procesar_evento(
             evento,
@@ -309,13 +327,16 @@ def test_sin_poder_leer_etiquetas_no_contesta_ni_guarda() -> None:
 # --- Fallas
 
 
-def test_hoy_si_falla_la_publicacion_queda_como_derivado_sin_etiqueta_ni_aviso() -> None:
+def test_si_no_se_sabe_si_el_enlace_salio_vuelve_al_paso_anterior() -> None:
     mundo = _Mundo(_Turno("derivar_sin_precio", "derivada"))
     mundo.publica = False
     respondio, motivo, diario = mundo.recibir(_visitante())
     assert (respondio, motivo) == (False, "error_chatwoot")
-    assert diario[2:] == [("responder", REMOTA, f"No tengo el precio.\nwa:{REMOTA}:sin_precio")]
-    assert mundo.guardado() == _estado(wa_enviado=True, motivo_wa="sin_precio", cerrada=True)
+    assert diario[2:] == [
+        ("responder", REMOTA, f"No tengo el precio.\nwa:{REMOTA}:sin_precio"),
+        ("deshacer", "t"),
+    ]
+    assert mundo.guardado() == _estado()
 
 
 def test_una_clave_sin_texto_no_publica_nada() -> None:

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from src.domain.asistente.entities import Conversacion
 from src.domain.asistente.value_objects import Respuesta
 
 
@@ -14,6 +15,9 @@ class TurnoResponse:
     id: str
     respuesta: Respuesta
     estado: str
+    sigue: bool = False  # al cerrar no se arranca otra conversación: la sigue el mismo motor
+    pasos: tuple[str, ...] = ()  # solo en el recorrido que califica
+    previa: Conversacion | None = None  # como estaba antes del mensaje, para poder deshacerlo
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +44,7 @@ class DecisionBotResponse:
     respondio: bool
     motivo: str
     reintentar: bool = False  # no se atendió: conviene que Chatwoot lo reenvíe
+    pasos: tuple[str, ...] = ()  # los que cumplió la respuesta publicada, para contarlos
 
 
 Turno = TurnoResponse

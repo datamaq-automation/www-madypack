@@ -6,7 +6,10 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
+import time
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from src.adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
@@ -59,6 +62,48 @@ def test_leer_etiquetas_ante_un_error_devuelve_none() -> None:
 
     adaptador = AgentBotHttpGateway("https://chat.test", "1", "tok", transporte=caido)
     assert adaptador.leer_etiquetas("5") is None
+
+
+@pytest.mark.parametrize(
+    ("detalle", "esperado"),
+    [
+        ({"status": "open", "meta": {"assignee_type": "User"}}, True),
+        ({"status": "open", "meta": {"assignee_type": "AgentBot"}}, False),
+        ({"status": "pending", "meta": {"assignee_type": "User"}}, False),
+        ({"status": "open", "meta": {}}, False),
+        ({"labels": []}, None),
+    ],
+)
+def test_tiene_persona_sale_del_detalle_de_la_conversacion(
+    detalle: dict[str, object], esperado: bool | None
+) -> None:
+    adaptador = AgentBotHttpGateway(
+        "https://chat.ejemplo.test",
+        "9",
+        "token-bot-de-prueba",
+        transporte=lambda _r, _t: (200, json.dumps(detalle).encode()),
+    )
+    assert adaptador.tiene_persona("cw-7", 1.0) is esperado
+
+
+def test_una_lectura_lenta_de_la_asignacion_se_corta_en_su_limite() -> None:
+    soltar = threading.Event()
+
+    class _Lento(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            soltar.wait(5)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), _Lento) as servidor:
+        threading.Thread(target=servidor.serve_forever, daemon=True).start()
+        adaptador = AgentBotHttpGateway(
+            f"http://127.0.0.1:{servidor.server_port}", "9", "token-bot-de-prueba"
+        )
+        desde = time.monotonic()
+        leida = adaptador.tiene_persona("cw-7", 0.2)
+        tardo = time.monotonic() - desde
+        soltar.set()
+        servidor.shutdown()
+    assert leida is None and tardo < 2.0
 
 
 def test_el_codigo_http_de_chatwoot_queda_en_el_log(caplog: pytest.LogCaptureFixture) -> None:

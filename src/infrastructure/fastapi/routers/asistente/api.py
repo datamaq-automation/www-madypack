@@ -37,6 +37,7 @@ from src.application.asistente.use_cases.clasificar_audio import ClasificarAudio
 from src.application.asistente.use_cases.conversar import Conversar, Turno
 from src.application.asistente.use_cases.previsualizar_logo import PrevisualizarLogoUseCase
 from src.application.asistente.use_cases.registrar_lead import RegistrarLeadAsistenteUseCase
+from src.domain.asistente.entities import texto_de_respuesta
 from src.domain.asistente.ports import CanalChatwootGateway, ResponderAgentBotGateway
 from src.domain.asistente.value_objects import (
     ConfigFlexografia,
@@ -56,9 +57,9 @@ from src.infrastructure.fastapi.routers.asistente.contacto import registrar_ruta
 from src.infrastructure.fastapi.routers.asistente.errores_widget import registrar_ruta_errores
 from src.infrastructure.fastapi.routers.asistente.metricas import registrar_metricas
 from src.infrastructure.fastapi.routers.asistente.modo_chatwoot import (
-    inicio_chatwoot,
     mensaje_chatwoot,
     respuesta_sin_bot,
+    sin_entrega,
 )
 from src.infrastructure.fastapi.routers.asistente.vista_previa_logo import (
     registrar_rutas_vista_previa_logo,
@@ -200,7 +201,8 @@ def _registrar_conversacion(
         turno = conversar.iniciar()
         latencia_ms = (time.perf_counter() - t0) * 1000
         if chatwoot is not None:
-            return inicio_chatwoot(chatwoot, turno.id)
+            # La conversación de Chatwoot se crea recién con el primer mensaje.
+            return respuesta_sin_bot(turno.id, textos.get(turno.respuesta.clave, ""))
         _log_turno("inicio", turno, textos, latencia_ms=latencia_ms)
         return _json(turno, textos)
 
@@ -242,7 +244,7 @@ def _registrar_bot_y_metricas(
 
 def _json(turno: Turno, textos: Mapping[str, str]) -> JSONResponse:
     r = turno.respuesta
-    texto = textos.get(r.clave, "").replace("{dato}", r.dato or "")
+    texto = texto_de_respuesta(r, textos)
     return JSONResponse(
         {
             "ok": True,
@@ -311,8 +313,8 @@ def _procesar_audio(
     if estado is None:
         return JSONResponse({"ok": False}, status_code=404)
     if chatwoot is not None:
-        chatwoot.enviar_audio(id_, crudo)
-        return respuesta_sin_bot(id_)
+        entregado = chatwoot.enviar_audio(id_, crudo)
+        return respuesta_sin_bot(id_) if entregado else sin_entrega(id_)
     clasificado = _clasificar_audio_wav(crudo, modelo_audio)
     if clasificado is None:
         return JSONResponse({"ok": False}, status_code=422)

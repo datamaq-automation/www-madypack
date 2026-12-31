@@ -30,6 +30,8 @@ const EVENTOS = {
   /* Asistente (MadyBot): solo GA4 y dataLayer, separados de generate_lead (que es solo del formulario). */
   lead_asistente: { ga: 'lead_asistente' },
   asistente_abierto: { ga: 'asistente_abierto' },
+  asistente_inicio: { ga: 'asistente_inicio' },
+  asistente_califica: { ga: 'asistente_califica' },
   /* Clic en el enlace de WhatsApp de ventas que manda MadyBot (T7). El motivo va en datos.motivo. */
   whatsapp_madybot: { ga: 'whatsapp_madybot' },
 };
@@ -187,7 +189,8 @@ function iniciar() {
   /* Clics a WhatsApp (todos los botones) y al catálogo */
   document.addEventListener('click', function (e) {
     const wa = e.target.closest('.js-whatsapp');
-    if (wa) {
+    /* Con el chat encendido el botón lo abre y frena el enlace: ese clic no llega a WhatsApp. */
+    if (wa && !e.defaultPrevented) {
       const sec = wa.closest('section[id], header, aside, footer');
       const ubicacion = wa.classList.contains('mp-wa-float')
         ? 'flotante'

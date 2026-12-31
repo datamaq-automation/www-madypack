@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+import threading
 import time
 from decimal import Decimal
 from pathlib import Path
@@ -287,9 +288,25 @@ class CorreoLento:
         self.enviados.append(mensaje)
 
 
+class CorreoRetenido:
+    """Simula un SMTP que no contesta hasta que la prueba lo suelta."""
+
+    def __init__(self) -> None:
+        self.soltar = threading.Event()
+        self.vencidos = 0
+        self.enviados: list[Any] = []
+
+    def enviar(self, mensaje: Any) -> None:
+        # El tope solo evita que la prueba quede colgada si la respuesta espera al envío.
+        if not self.soltar.wait(timeout=10):
+            self.vencidos += 1
+            raise TimeoutError("el SMTP simulado no se soltó a tiempo")
+        self.enviados.append(mensaje)
+
+
 def test_la_respuesta_no_espera_al_smtp(tmp_path: Path) -> None:
-    """#179: el SMTP tarda 1 s por mail. La respuesta sale antes, con la cotización ya guardada, y
-    los mails llegan después en el despachador."""
+    """#179: la respuesta sale con el SMTP todavía trabado y la cotización ya guardada; los mails
+    llegan después en el despachador. Se comprueba el orden, no el reloj."""
     ajustes = _ajustes(
         tmp_path,
         mail_habilitado=True,
@@ -298,19 +315,20 @@ def test_la_respuesta_no_espera_al_smtp(tmp_path: Path) -> None:
         mail_remitente="web@ejemplo.test",
         mail_destino="contacto@ejemplo.test",
     )
-    correo = CorreoLento(demora=1.0)
+    correo = CorreoRetenido()
     despachador = DespachadorEnHilos()
     app = crear_app(ajustes, reloj=RelojFijo(), correo=correo, despachador=despachador)
     cliente = TestClient(app)
 
-    inicio = time.monotonic()
-    respuesta = _envio(cliente, headers=JSON)
-    duracion = time.monotonic() - inicio
+    try:
+        respuesta = _envio(cliente, headers=JSON)
 
-    assert respuesta.status_code == 200 and respuesta.json()["ok"] is True
-    assert duracion < 0.5, f"la respuesta tardó {duracion:.2f} s: espera al SMTP"
-    assert len(_filas(ajustes)) == 1
-    despachador.drenar(timeout=10)
+        assert respuesta.status_code == 200 and respuesta.json()["ok"] is True
+        assert correo.vencidos == 0 and not correo.enviados, "la respuesta esperó al SMTP"
+        assert len(_filas(ajustes)) == 1
+    finally:
+        correo.soltar.set()
+        despachador.drenar(timeout=10)
     assert len(correo.enviados) == 2  # MadyPack y la confirmación al cliente
 
 

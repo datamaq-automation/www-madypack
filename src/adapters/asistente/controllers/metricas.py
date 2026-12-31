@@ -11,7 +11,14 @@ from __future__ import annotations
 
 import threading
 from collections import Counter
+from collections.abc import Callable
+from datetime import date, datetime
 from typing import Protocol
+from zoneinfo import ZoneInfo
+
+
+def _hoy() -> date:
+    return datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
 
 
 class AlmacenContadoresController(Protocol):
@@ -40,12 +47,20 @@ class ContadoresController:
     """Eventos recibidos, respondidos, ignorados por motivo y errores de Chatwoot del Agent Bot.
     Con un almacén compartido (SQLite), los números suman todos los procesos."""
 
-    def __init__(self, almacen: AlmacenContadoresController | None = None) -> None:
+    def __init__(
+        self,
+        almacen: AlmacenContadoresController | None = None,
+        hoy: Callable[[], date] = _hoy,
+    ) -> None:
+        self._hoy = hoy
         self._almacen: AlmacenContadoresController = (
             almacen if almacen is not None else _ContadoresMemoria()
         )
 
-    def registrar(self, respondio: bool, motivo: str) -> None:
+    def registrar(self, respondio: bool, motivo: str, pasos: tuple[str, ...] = ()) -> None:
+        # Cuántas veces se cumplió cada paso del recorrido en el día, sin conversaciones.
+        for paso in pasos:
+            self._almacen.sumar(f"paso:{self._hoy().isoformat()}:{paso}")
         self._almacen.sumar("eventos")
         if respondio:
             self._almacen.sumar("respondidos")
@@ -57,7 +72,13 @@ class ContadoresController:
     def snapshot(self) -> dict[str, object]:
         cuentas = self._almacen.leer()
         prefijo = "ignorado:"
+        pasos: dict[str, dict[str, int]] = {}
+        for clave, valor in cuentas.items():
+            if clave.startswith("paso:"):
+                _, dia, paso = clave.split(":", 2)
+                pasos.setdefault(dia, {})[paso] = valor
         return {
+            **({"pasos": pasos} if pasos else {}),
             "eventos": cuentas.get("eventos", 0),
             "respondidos": cuentas.get("respondidos", 0),
             "errores_chatwoot": cuentas.get("errores_chatwoot", 0),

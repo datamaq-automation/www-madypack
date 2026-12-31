@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import urllib.request
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from urllib.parse import quote, urlencode
@@ -17,7 +18,7 @@ from src.adapters.asistente.controllers.estados_bot import (
 )
 from src.adapters.asistente.controllers.metricas import ContadoresController
 from src.adapters.asistente.gateways.agent_bot_http import AgentBotHttpGateway
-from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway
+from src.adapters.asistente.gateways.chatwoot_http import ChatwootHttpGateway, _transporte_urllib
 from src.adapters.asistente.gateways.faq_yaml import (
     cargar_faq,
     cargar_intenciones,
@@ -44,6 +45,7 @@ from src.domain.asistente.ports import (
     CotizadorDePedidoGateway,
     EstadoChatwootRepository,
 )
+from src.domain.asistente.services.califica import ReglaCalifica
 from src.domain.asistente.services.hmm import ClasificadorHMM
 from src.domain.asistente.services.ngrams import ClasificadorNGrams
 from src.domain.asistente.value_objects import ConfigFlexografia, PoliticaWhatsApp
@@ -59,6 +61,7 @@ from src.domain.cotizaciones.services import clave_de_limite, sumar_meses
 from src.domain.cotizaciones.value_objects import PLAZO_ASISTENTE_MESES
 from src.infrastructure.fastapi.dependencies.cotizador_asistente import CotizadorConFuentePrecios
 from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig, ip_del_cliente
+from src.infrastructure.fastapi.dependencies.medicion_turno import medir
 from src.infrastructure.fastapi.routers.asistente.api import crear_router_asistente
 from src.infrastructure.settings.config import Ajustes
 from src.infrastructure.sqlite.repositories.asistente import RepositorioConversacionesSQLite
@@ -84,6 +87,10 @@ def _construir_chatwoot(
     return ChatwootHttpGateway(ajustes.chatwoot_url, ajustes.chatwoot_inbox_id, estado=estado)
 
 
+def _transporte_medido(req: urllib.request.Request, timeout: float) -> tuple[int, bytes]:
+    return medir("chatwoot", lambda: _transporte_urllib(req, timeout))
+
+
 def _construir_agente_bot(ajustes: Ajustes) -> AgentBotHttpGateway | None:
     if not (ajustes.chatwoot_url and ajustes.chatwoot_account_id and ajustes.chatwoot_bot_token):
         return None
@@ -91,17 +98,20 @@ def _construir_agente_bot(ajustes: Ajustes) -> AgentBotHttpGateway | None:
         ajustes.chatwoot_url,
         ajustes.chatwoot_account_id,
         ajustes.chatwoot_bot_token.get_secret_value(),
+        transporte=_transporte_medido,
     )
 
 
-def _enlace_whatsapp_ventas(ref: str, motivo: str) -> str:
+def _enlace_whatsapp_ventas(ref: str, motivo: str, resumen: str = "") -> str:
     """Enlace al WhatsApp de ventas con el mensaje precargado, la referencia de la conversación
-    (sin datos personales) y el motivo de la derivación (utm_content).
+    (sin datos personales) y el motivo de la derivación (utm_content). Con `resumen`, el mensaje
+    lleva el pedido.
     Mismo número que url_whatsapp()."""
+    mensaje = f"¡Hola! Hablé con MadyBot: {resumen}" if resumen else WHATSAPP_MENSAJE
     consulta = urlencode(
         {
             "phone": WHATSAPP_NUMERO,
-            "text": f"{WHATSAPP_MENSAJE} (ref. MadyBot {ref})",
+            "text": f"{mensaje} (ref. MadyBot {ref})",
             "type": "phone_number",
             "app_absent": "0",
             "utm_source": "madybot",
@@ -112,10 +122,25 @@ def _enlace_whatsapp_ventas(ref: str, motivo: str) -> str:
     return f"https://api.whatsapp.com/send/?{consulta}"
 
 
+def _regla_califica(ajustes: Ajustes) -> ReglaCalifica | None:
+    """Sin Agent Bot y sin bandeja no hay quién mande el enlace: el recorrido queda apagado."""
+    if not ajustes.asistente_califica_habilitado:
+        return None
+    bot = ajustes.chatwoot_agent_bot_secret.get_secret_value()
+    if not (bot and ajustes.chatwoot_url and ajustes.chatwoot_inbox_id):
+        log.warning("ASISTENTE_CALIFICA_HABILITADO sin Agent Bot o sin bandeja: no se activa")
+        return None
+    return ReglaCalifica(
+        ajustes.asistente_califica_minimo, ajustes.asistente_califica_solo_catalogo
+    )
+
+
 def _politica_whatsapp(ajustes: Ajustes) -> PoliticaWhatsApp:
     motivos = frozenset(
         m.strip() for m in ajustes.asistente_motivos_whatsapp.split(",") if m.strip()
     )
+    if _regla_califica(ajustes) is not None:  # solo quien califica recibe el enlace
+        motivos = frozenset({"calificado"})
     return PoliticaWhatsApp(motivos=motivos, enlace=_enlace_whatsapp_ventas)
 
 
@@ -184,12 +209,20 @@ def _registrar_lead(
     )
 
 
+class TurnosBotMedidosSQLite(TurnosBotSQLite):
+    """Suma a la duración del turno lo que se esperó al mensaje anterior de la conversación."""
+
+    def tomar_conversacion(self, remota_id: str, dueno: str, espera_seg: float = 0) -> bool:
+        tomar = super().tomar_conversacion
+        return medir("espera", lambda: tomar(remota_id, dueno, espera_seg))
+
+
 def _estado_compartido_bot(ruta: Path) -> EstadoCompartidoBotController:
     """Estado, contadores y turnos del Agent Bot en SQLite, compartidos entre procesos (T9a)."""
     return EstadoCompartidoBotController(
         EstadosBotSobreAlmacenController(AlmacenEstadosBotSQLite(ruta)),
         ContadoresController(ContadoresSQLite(ruta)),
-        TurnosBotSQLite(ruta),
+        TurnosBotMedidosSQLite(ruta),
     )
 
 
@@ -216,7 +249,24 @@ def _construir_conversar(
         usar_dcg=ajustes.asistente_dcg_habilitado,
         clasificador_ngrams=_construir_clasificador_ngrams(ajustes),
         umbral_ngrams=ajustes.asistente_ngrams_umbral,
+        regla=_regla_califica(ajustes),
     )
+
+
+def _textos_vigentes(ajustes: Ajustes) -> dict[str, str]:
+    textos = cargar_textos()
+    if _regla_califica(ajustes) is not None:  # nadie contesta después: sin esa promesa
+        textos |= {clave: textos[f"califica_{clave}"] for clave in ("faq_logo", "faq_plazos")}
+    url = ajustes.asistente_url_sitio.rstrip("/")
+    textos["formulario"] = textos["formulario"].replace("{url}", f"{url}/#cotizar") if url else ""
+    return textos
+
+
+def aviso_del_chat(ajustes: Ajustes) -> dict[str, str]:
+    """El aviso de privacidad del panel. Solo con el recorrido que califica encendido."""
+    if _regla_califica(ajustes) is None:
+        return {}
+    return {"aviso_chat": cargar_textos()["aviso_chat"]}
 
 
 def _construir_caso_logo(
@@ -272,7 +322,7 @@ def router_asistente(
     return crear_router_asistente(
         conversar,
         admitir,
-        cargar_textos(),
+        _textos_vigentes(ajustes),
         chatwoot=_construir_chatwoot(ajustes, EstadoChatwootSQLite(ruta)),
         secreto_webhook=ajustes.chatwoot_webhook_secret.get_secret_value(),
         audio_habilitado=modelo_audio is not None,

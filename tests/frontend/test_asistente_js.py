@@ -204,7 +204,8 @@ def test_lead_asistente_se_empuja_una_vez_por_conversacion_sin_datos_personales(
     resultado: dict[str, Any],
 ) -> None:
     leads = [datos for nombre, datos in resultado["medidasCierre"] if nombre == "lead_asistente"]
-    assert leads == [{"transaction_id": "c1", "form_name": "asistente"}]
+    assert [lead["form_name"] for lead in leads] == ["asistente"]
+    assert leads[0]["transaction_id"]
 
 
 def test_lead_asistente_no_usa_generate_lead_ni_datos_de_contacto(

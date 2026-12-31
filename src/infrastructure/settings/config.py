@@ -6,13 +6,14 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import re
 from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from src.domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
 from src.domain.cotizaciones.value_objects import es_email
@@ -20,6 +21,57 @@ from src.domain.cotizaciones.value_objects import es_email
 # src/infrastructure/settings/config.py -> raíz del repo
 RAIZ_REPO = Path(__file__).resolve().parents[3]
 RUTA_ENV = RAIZ_REPO
+
+
+def _https_o_loopback(valor: str, variable: str) -> str:
+    """https, o http solo hacia loopback: el token de xubio viaja como Bearer."""
+    if not valor:
+        return valor
+    mensaje = (
+        f"{variable} debe ser https, o http hacia loopback (127.0.0.1 o ::1), "
+        "sin usuario ni contraseña en la URL"
+    )
+    try:
+        partes = urlsplit(valor)
+        host = partes.hostname or ""
+        partes.port  # noqa: B018  (valida el puerto: lanza ValueError si es inválido)
+    except ValueError:
+        raise ValueError(mensaje) from None
+    if not host or partes.username is not None or partes.password is not None:
+        raise ValueError(mensaje)
+    if partes.scheme == "https":
+        return valor
+    if partes.scheme == "http":
+        try:
+            if ipaddress.ip_address(host).is_loopback:
+                return valor
+        except ValueError:
+            pass
+    raise ValueError(mensaje)
+
+
+# Nombres separados por puntos: descarta los marcadores sin completar de los ejemplos.
+_HOST_COMPLETO = re.compile(r"[\w-]+(\.[\w-]+)+")
+
+
+def _https_completa(valor: str) -> str:
+    """La dirección del sitio se le muestra al público: un enlace roto no puede pasar."""
+    if not valor:
+        return valor
+    mensaje = (
+        "ASISTENTE_URL_SITIO debe ser una dirección https completa, como https://www.ejemplo.com, "
+        "sin usuario, consulta ni #. Vacía, no se ofrece el formulario"
+    )
+    try:
+        partes = urlsplit(valor)
+        partes.port  # noqa: B018  (valida el puerto: lanza ValueError si es inválido)
+    except ValueError:
+        raise ValueError(mensaje) from None
+    sobra = partes.username or partes.password or partes.query or partes.fragment
+    completa = _HOST_COMPLETO.fullmatch(partes.hostname or "") is not None
+    if partes.scheme != "https" or not completa or sobra or any(c.isspace() for c in valor):
+        raise ValueError(mensaje)
+    return valor
 
 
 class Ajustes(BaseSettings):
@@ -67,6 +119,9 @@ class Ajustes(BaseSettings):
     # Integración con Chatwoot API: vacíos por defecto (fallback 100 % interno en www-madypack).
     chatwoot_url: str = ""
     chatwoot_inbox_id: str = ""
+    # Copiar a la bandeja cada cotización del formulario (datos de contacto incluidos). Apagado por
+    # defecto: se enciende a propósito. Solo «true» o «false»; vacío = false.
+    chatwoot_copiar_formulario: bool = False
     # Obligatorio si CHATWOOT_URL e CHATWOOT_INBOX_ID están puestos: es el token que va en la URL
     # del webhook (/api/asistente/webhook/chatwoot/<token>). Vacío = la ruta no se monta.
     chatwoot_webhook_secret: SecretStr = SecretStr("")
@@ -83,6 +138,17 @@ class Ajustes(BaseSettings):
     asistente_motivos_whatsapp: str = (
         "precio_con_datos,fuera_de_catalogo,sin_precio,no_entiende,pedido_cliente"
     )
+
+    # Horas sin actividad tras las que una conversación del chat deja de atenderse. No borra nada.
+    asistente_vigencia_horas: int = Field(default=24, ge=1)
+
+    # Recorrido que califica el pedido y da el WhatsApp de ventas, sin contacto ni precio. Apagado.
+    # Requiere el Agent Bot; con él, los motivos de arriba no se usan.
+    asistente_califica_habilitado: bool = False
+    asistente_califica_minimo: int = Field(default=1000, ge=1)
+    asistente_califica_solo_catalogo: bool = True
+    # Dirección del sitio para el enlace al formulario de ese recorrido. Vacía: no se ofrece.
+    asistente_url_sitio: str = "https://madypack.com.ar"
 
     mail_habilitado: bool = False
     mail_confirmacion: bool = False  # la confirmación al cliente se enciende a propósito
@@ -157,33 +223,24 @@ class Ajustes(BaseSettings):
                 pass
         raise ValueError(mensaje)
 
-    @field_validator("xubio_api_url")
+    @field_validator("xubio_api_url", "asistente_url_sitio")
     @classmethod
-    def _xubio_url_segura(cls, valor: str) -> str:
-        """El token viaja como Bearer: la URL tiene que ser https, o http solo hacia loopback."""
-        if not valor:
+    def _url_segura(cls, valor: str, info: ValidationInfo) -> str:
+        if info.field_name == "asistente_url_sitio":
+            return _https_completa(valor)
+        return _https_o_loopback(valor, str(info.field_name).upper())
+
+    @field_validator("chatwoot_copiar_formulario", mode="before")
+    @classmethod
+    def _copiar_formulario_solo_true_o_false(cls, valor: object) -> object:
+        """Solo «true» y «false» (o un booleano); vacío es false. Nada de 1 ni yes."""
+        if isinstance(valor, bool):
             return valor
-        mensaje = (
-            "XUBIO_API_URL debe ser https, o http hacia loopback (127.0.0.1 o ::1), "
-            "sin usuario ni contraseña en la URL"
-        )
-        try:
-            partes = urlsplit(valor)
-            host = partes.hostname or ""
-            partes.port  # noqa: B018  (valida el puerto: lanza ValueError si es inválido)
-        except ValueError:
-            raise ValueError(mensaje) from None
-        if not host or partes.username is not None or partes.password is not None:
-            raise ValueError(mensaje)
-        if partes.scheme == "https":
-            return valor
-        if partes.scheme == "http":
-            try:
-                if ipaddress.ip_address(host).is_loopback:
-                    return valor
-            except ValueError:
-                pass
-        raise ValueError(mensaje)
+        if valor in ("", "false"):
+            return False
+        if valor == "true":
+            return True
+        raise ValueError("CHATWOOT_COPIAR_FORMULARIO debe ser true o false")
 
     @field_validator("es_whatsapp", mode="before")
     @classmethod

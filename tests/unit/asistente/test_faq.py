@@ -107,6 +107,11 @@ def test_textos_yaml_tiene_todas_las_claves_y_textos_completos() -> None:
         "bienvenida", "saludo", "confirmar", "confirmar_audio", "que_cambiar", "calculando_precio",
         "precio",
         "cierre", "pregunta_frecuente", "limite_mensajes",
+        "califica", "no_califica_minimo", "no_califica_medida", "sin_asesor", "sin_entender",
+        "califica_limite", "aclarar_varias_medidas",
+        "ya_tenes_enlace", "formulario", "medidas_disponibles",
+        "califica_faq_logo", "califica_faq_plazos",
+        "aviso_chat",
         *(f"preguntar_{c}" for c in REQUERIDOS),
         *(f"aclarar_{c}" for c in campos),
         *(f"derivar_{m}" for m in (

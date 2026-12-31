@@ -33,6 +33,7 @@ from src.domain.asistente.value_objects import MensajeOperador
 from src.infrastructure.sqlite.models.utiles import _modo_privado
 
 _ESPERA_SEG: Final = 10
+_ENTERO_MAXIMO: Final = 2**63 - 1  # el mayor que admite SQLite; el cursor llega del visitante
 DIAS_ESTADO_BOT: Final = 7
 TABLA_ESTADO: Final = "asistente_bot_estados"
 TABLA_MENSAJES_BOT: Final = "asistente_bot_mensajes"
@@ -54,7 +55,8 @@ CREATE TABLE IF NOT EXISTS asistente_chatwoot_entrantes (
     sesion_id      TEXT NOT NULL,
     mensaje_id     TEXT NOT NULL UNIQUE,
     contenido      TEXT NOT NULL,
-    actualizado_en TEXT NOT NULL DEFAULT ''
+    actualizado_en TEXT NOT NULL DEFAULT '',
+    pasos          TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS asistente_chatwoot_entrantes_sesion
     ON asistente_chatwoot_entrantes (sesion_id, id);
@@ -109,18 +111,17 @@ def _preparar(ruta: Path) -> None:
 
 
 def _migrar(con: sqlite3.Connection) -> None:
-    """Agrega `actualizado_en` a las tablas creadas antes (staging). Dos workers arrancan a la vez:
+    """Agrega las columnas nuevas a las tablas creadas antes. Dos workers arrancan a la vez:
     la migración va en una transacción `BEGIN IMMEDIATE`, así que el segundo espera al primero y
     vuelve a mirar las columnas con el lock tomado (si no, intenta agregar la columna dos veces)."""
     con.isolation_level = None
     con.execute("BEGIN IMMEDIATE")
     try:
-        for tabla in (*TABLAS_DATOS, TABLA_ESTADO):
+        nuevas = [(tabla, "actualizado_en") for tabla in (*TABLAS_DATOS, TABLA_ESTADO)]
+        for tabla, columna in (*nuevas, ("asistente_chatwoot_entrantes", "pasos")):
             columnas = {fila[1] for fila in con.execute(f"PRAGMA table_info({tabla})")}
-            if "actualizado_en" not in columnas:
-                con.execute(
-                    f"ALTER TABLE {tabla} ADD COLUMN actualizado_en TEXT NOT NULL DEFAULT ''"
-                )
+            if columna not in columnas:
+                con.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} TEXT NOT NULL DEFAULT ''")
     except sqlite3.Error:
         con.execute("ROLLBACK")
         raise
@@ -164,24 +165,33 @@ class EstadoChatwootSQLite:
         with closing(_conectar(self._ruta)) as con, con:
             cursor = con.execute(
                 "INSERT OR IGNORE INTO asistente_chatwoot_entrantes "
-                "(sesion_id, mensaje_id, contenido, actualizado_en) VALUES (?, ?, ?, ?)",
-                (sesion_id, mensaje.id, mensaje.contenido, _ahora()),
+                "(sesion_id, mensaje_id, contenido, actualizado_en, pasos) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (sesion_id, mensaje.id, mensaje.contenido, _ahora(), mensaje.pasos),
             )
             return cursor.rowcount == 1
 
     def entrantes(self, sesion_id: str, desde: int) -> tuple[list[MensajeOperador], int]:
+        """Los mensajes desde la posición `desde` y la posición que sigue."""
+        inicio = max(0, min(desde, _ENTERO_MAXIMO))
         with closing(_conectar(self._ruta)) as con:
             filas = con.execute(
-                "SELECT mensaje_id, contenido FROM asistente_chatwoot_entrantes "
-                "WHERE sesion_id = ? ORDER BY id",
-                (sesion_id,),
+                "SELECT mensaje_id, contenido, pasos FROM asistente_chatwoot_entrantes "
+                "WHERE sesion_id = ? ORDER BY id LIMIT -1 OFFSET ?",
+                (sesion_id, inicio),
             ).fetchall()
-        inicio = max(0, min(desde, len(filas)))
+            siguiente = inicio + len(filas)
+            if not filas and inicio:  # el cursor puede haber quedado más allá del final
+                total = con.execute(
+                    "SELECT COUNT(*) FROM asistente_chatwoot_entrantes WHERE sesion_id = ?",
+                    (sesion_id,),
+                ).fetchone()[0]
+                siguiente = min(inicio, int(total))
         nuevos = [
-            MensajeOperador(id=str(mid), conversacion_id=sesion_id, contenido=str(texto))
-            for mid, texto in filas[inicio:]
+            MensajeOperador(str(mid), sesion_id, str(texto), str(pasos))
+            for mid, texto, pasos in filas
         ]
-        return nuevos, len(filas)
+        return nuevos, siguiente
 
     def _unico(self, sql: str, clave: str) -> str | None:
         with closing(_conectar(self._ruta)) as con:

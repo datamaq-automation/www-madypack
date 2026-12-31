@@ -2,13 +2,14 @@
 /* Adaptador DOM del asistente «Cotizá online» (SPEC 20). Sin dependencias de terceros. */
 
 import { crearGrabador } from './audio.js';
-import { crearConversacion, pedirJson } from './cliente.js';
-import { atribucionDesdeUrl, renderizarFormularioContacto } from './contacto.js';
+import { llenarBurbuja } from './burbujas.js';
+import { conReintento, crearConversacion, pedirJson } from './cliente.js';
+import { atribucionDesdeUrl, mostrarAviso, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
 import { crearVerificacion } from './verificacion.js';
 import { renderizarVistaPreviaLogo } from './vista_previa_logo.js';
 import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
-import { esEnlaceDeMadybot, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
+import { esEnlaceDeMadybot, eventosDePasos, nuevoIdDeMedicion, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
 
 export { crearConversacion };
 
@@ -35,6 +36,8 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     if (typeof globalThis.mpTrack === 'function') globalThis.mpTrack(nombre, datos);
   };
   let leadRegistrado = false;
+  const medidos = new Set();
+  const idMedicion = nuevoIdDeMedicion();
   let vistaLogoHabilitada = false;
   let conLogoSeleccionado = false;
   let aperturaRegistrada = false;
@@ -63,14 +66,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     if (!texto) return null;
     const p = doc.createElement('p');
     p.className = 'mp-asistente__burbuja ' + clase;
-    const partes = partesDelTexto(texto);
-    if (partes.some((parte) => parte.tipo === 'enlace')) {
-      for (const parte of partes) {
-        p.appendChild(parte.tipo === 'texto' ? doc.createTextNode(parte.valor) : enlaceWhatsapp(parte.valor));
-      }
-    } else {
-      p.textContent = texto;
-    }
+    llenarBurbuja(doc, p, texto, { enlaceWhatsapp, cerrarChat: () => cerrarPanel() });
     lista.appendChild(p);
     irAlUltimoMensaje();
     return p;
@@ -133,7 +129,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     }
     if (r.estado === 'cierre' && !leadRegistrado && conversacion.id) {
       leadRegistrado = true;
-      registrar('lead_asistente', { transaction_id: String(conversacion.id), form_name: 'asistente' });
+      registrar('lead_asistente', { transaction_id: idMedicion, form_name: 'asistente' });
     }
     burbuja(r.texto, 'mp-asistente__burbuja--asistente');
     if (r.estado === 'contacto' && typeof conversacion.enviarContacto === 'function') {
@@ -200,6 +196,14 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     sesionEnCurso ??= intentarConectar().finally(() => { sesionEnCurso = null; });
     return sesionEnCurso;
   }
+  /* No se envió: lo escrito vuelve al campo y sale de la lista, así al reenviar no se ve dos veces.
+   * Si ya hay otro texto en el campo, el mensaje queda en la lista para no perderlo. */
+  function devolverAlCampo(texto, enviada) {
+    if (campo.value) return;
+    campo.value = texto;
+    enviada?.remove();
+  }
+  const reabrirSesion = () => { conectada = false; return abrirSesion(); };
   async function enviar(texto) {
     if (enviando) return;
     /* Quien escribe sigue en el campo; quien tocó una opción va a los mensajes (sin abrir el teclado). */
@@ -210,21 +214,17 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
       const enviada = burbuja(texto, 'mp-asistente__burbuja--cliente');
       if (!conectada && !(await abrirSesion())) {
         reportar('envio_fallido');
-        /* No se envió: lo escrito vuelve al campo, salvo que ya haya otro texto. */
-        if (!campo.value) {
-          campo.value = texto;
-          enviada.remove();
-        }
+        devolverAlCampo(texto, enviada);
         return;
       }
       let respuesta;
       try {
-        respuesta = await conversacion.decir(texto);
+        respuesta = await conReintento(() => conversacion.decir(texto), reabrirSesion);
       } catch {
         /* No se relanza: quien llama no espera la promesa. mostrar() avisa del error en el chat. */
         respuesta = { error: true };
       }
-      if (respuesta.error) reportar('envio_fallido');
+      if (respuesta.error) { reportar('envio_fallido'); devolverAlCampo(texto, enviada); }
       mostrar(respuesta);
     } finally {
       fijarOcupado(false);
@@ -234,7 +234,12 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
   const transporte = crearTransporte({
     conversacion,
     estaOculto: () => Boolean(panel.hidden),
-    alMensaje: (texto) => burbuja(texto, 'mp-asistente__burbuja--asistente'),
+    alMensaje: (texto, pasos) => {
+      burbuja(texto, 'mp-asistente__burbuja--asistente');
+      for (const evento of eventosDePasos(pasos, medidos)) {
+        registrar(evento, { transaction_id: idMedicion, form_name: 'asistente' });
+      }
+    },
     alError: reportar,
     alAudioHabilitado: () => {
       if (audioBtn && audioInput) audioBtn.hidden = false;
@@ -277,6 +282,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     if (!abrirPanel) return;
     if (!aperturaRegistrada) {
       aperturaRegistrada = true;
+      mostrarAviso(doc, panel, lista, campo);
       registrar('asistente_abierto', origenApertura ? { ubicacion: origenApertura } : {});
     }
     origenApertura = undefined;
@@ -299,7 +305,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     fijarOcupado(true);
     try {
       burbujaAudio(archivo);
-      mostrar(await conversacion.enviarAudio(archivo));
+      mostrar(await conReintento(() => conversacion.enviarAudio(archivo), reabrirSesion));
     } finally {
       fijarOcupado(false);
       recuperarFoco(micBtn && !micBtn.hidden ? micBtn : lista);

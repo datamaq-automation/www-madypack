@@ -16,8 +16,14 @@ from dataclasses import fields, replace
 from typing import Final
 
 from src.application.asistente.dtos.conversacion import Turno as Turno
-from src.domain.asistente.entities import Conversacion, Paso
+from src.domain.asistente.entities import Conversacion, Paso, contestar
 from src.domain.asistente.ports import ConversacionesRepository, CotizadorDePedidoGateway
+from src.domain.asistente.services.califica import (
+    ReglaCalifica,
+    pasos_del_turno,
+    responder_calificando,
+)
+from src.domain.asistente.services.cantidad import cantidad_clara
 from src.domain.asistente.services.dcg import parsear_dcg
 from src.domain.asistente.services.dialogo import (
     IndiceFaq,
@@ -33,7 +39,12 @@ from src.domain.asistente.services.ir_grafos import combinar_ranking
 from src.domain.asistente.services.ir_vectorial import MotorVectorial
 from src.domain.asistente.services.ngrams import ClasificadorNGrams
 from src.domain.asistente.services.segmentacion import segmentar_oraciones
-from src.domain.asistente.value_objects import Respuesta, Slots, TextoNormalizado
+from src.domain.asistente.value_objects import (
+    _PREGUNTAS_FRECUENTES,
+    Respuesta,
+    Slots,
+    TextoNormalizado,
+)
 from src.domain.compartido.ports import RelojGateway
 from src.domain.compartido.value_objects import Catalogo
 
@@ -59,6 +70,7 @@ class ConversarUseCase:
         umbral_ngrams: float = 0.0,
         motor_vectorial: MotorVectorial | None = None,
         autoridad_faq: Mapping[str, float] | None = None,
+        regla: ReglaCalifica | None = None,
     ) -> None:
         self._repo = repositorio
         self._cotizador = cotizador
@@ -73,6 +85,9 @@ class ConversarUseCase:
         self._umbral_ngrams = umbral_ngrams
         self._motor_vectorial = motor_vectorial
         self._autoridad_faq = autoridad_faq
+        self._regla = regla
+        # Con el recorrido que califica, la conversación sigue después del enlace.
+        self._con_faq = _CON_FAQ if regla is None else _CON_FAQ | {"cierre"}
 
     def iniciar(self) -> Turno:
         id_ = self._nuevo_id()
@@ -91,11 +106,21 @@ class ConversarUseCase:
         if conversacion is None:
             return None
         if conversacion.mensajes >= MAXIMO_MENSAJES:
-            return Turno(id_, Respuesta("limite_mensajes"), conversacion.estado)
+            limite = "limite_mensajes" if self._regla is None else "califica_limite"
+            return Turno(id_, Respuesta(limite), conversacion.estado)
         paso = self._avanzar(conversacion, texto)
         siguiente = replace(paso.conversacion, mensajes=conversacion.mensajes + 1)
         self._repo.guardar(id_, siguiente, self._reloj.ahora())
-        return Turno(id_, paso.respuesta, siguiente.estado)
+        sigue = self._regla is not None and siguiente.estado == "cierre"
+        pasos: tuple[str, ...] = ()
+        if self._regla is not None:
+            pasos = pasos_del_turno(conversacion.estado, siguiente.estado, paso.respuesta.clave)
+        return Turno(id_, paso.respuesta, siguiente.estado, sigue, pasos, conversacion)
+
+    def deshacer(self, turno: Turno) -> None:
+        """La respuesta no llegó: la conversación vuelve a como estaba antes del mensaje."""
+        if turno.previa is not None:
+            self._repo.guardar(turno.id, turno.previa, self._reloj.ahora())
 
     def execute(self, id_: str, texto: str) -> Turno | None:
         return self.mensaje(id_, texto)
@@ -137,17 +162,49 @@ class ConversarUseCase:
         coincidencia = self._faq.buscar(analizado)
         return coincidencia.id if coincidencia is not None else None
 
+    def _responder(
+        self, conversacion: Conversacion, texto: TextoNormalizado, slots: Slots, intencion: str
+    ) -> Paso:
+        if self._regla is None:
+            return responder(conversacion, texto, slots, intencion, self._catalogo)
+        return responder_calificando(
+            conversacion, texto, slots, intencion, self._catalogo, self._regla
+        )
+
+    def _tema_con_numero_suelto(
+        self,
+        conversacion: Conversacion,
+        enmascarado: str,
+        analizado: TextoNormalizado,
+        slots: Slots,
+    ) -> str | None:
+        """El tema que pregunta un mensaje cuyo número no es claramente una cantidad."""
+        if slots.cantidad is None or conversacion.estado not in self._con_faq:
+            return None
+        if cantidad_clara(analizado, self._catalogo.cantidad_minima):
+            return None
+        intencion = clasificar(analizado, Slots())
+        if intencion in _PREGUNTAS_FRECUENTES:
+            return intencion
+        return self._buscar_faq(enmascarado, analizado)
+
     def _avanzar(self, conversacion: Conversacion, texto: str) -> Paso:
         enmascarado = enmascarar(texto)
         analizado = normalizar(enmascarado)
         slots = self._extraer_slots(enmascarado, analizado)
+        tema = self._tema_con_numero_suelto(conversacion, enmascarado, analizado, slots)
+        if tema is not None:
+            sin_cantidad = tuple(c for c in slots.conflictos if c != "cantidad")
+            slots = replace(slots, cantidad=None, conflictos=sin_cantidad)
         intencion = self._clasificar_intencion(enmascarado, analizado, slots)
-        if slots.vacio() and intencion != "persona" and conversacion.estado in _CON_FAQ:
-            faq_id = self._buscar_faq(enmascarado, analizado)
+        if slots.vacio() and intencion != "persona" and conversacion.estado in self._con_faq:
+            faq_id = self._buscar_faq(enmascarado, analizado) or tema
             if faq_id is not None:
-                return Paso(conversacion, Respuesta(f"faq_{faq_id}"))
-        paso = responder(conversacion, analizado, slots, intencion, self._catalogo)
-        if paso.conversacion.fallos > conversacion.fallos:
+                respuesta = contestar(conversacion, f"faq_{faq_id}", self._catalogo)
+                return Paso(conversacion, respuesta)
+        paso = self._responder(conversacion, analizado, slots, intencion)
+        # El recorrido que califica cuenta los fallos, pero no guarda lo que escribió.
+        if self._regla is None and paso.conversacion.fallos > conversacion.fallos:
             self._repo.registrar_no_entendido(enmascarado, self._reloj.ahora())
         if paso.conversacion.estado == "precio":
             paso = con_precio(paso.conversacion, self._cotizador.precio(paso.conversacion.slots))

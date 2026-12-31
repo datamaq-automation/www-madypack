@@ -57,12 +57,14 @@ class CanalChatwootGateway(Protocol):
         """Crea contacto anónimo y conversación en Chatwoot; devuelve el id remoto."""
         ...
 
-    def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> None:
-        """Registra un mensaje del visitante o del bot en la conversación de Chatwoot."""
+    def enviar_mensaje(self, sesion_id: str, contenido: str, *, tipo: str = "incoming") -> bool:
+        """Registra un mensaje del visitante o del bot en la conversación de Chatwoot, y la crea
+        si es el primero. False si no se pudo entregar."""
         ...
 
-    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> None:
-        """Adjunta un clip WAV en la conversación de Chatwoot para escucha del asesor."""
+    def enviar_audio(self, sesion_id: str, audio_wav: bytes, nombre: str = "consulta.wav") -> bool:
+        """Adjunta un clip WAV en la conversación de Chatwoot para escucha del asesor; la crea si
+        hace falta. False si no se pudo entregar."""
         ...
 
     def actualizar_contacto(
@@ -78,7 +80,7 @@ class CanalChatwootGateway(Protocol):
         ...
 
     def registrar_mensaje_operador(
-        self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str
+        self, conversacion_remota_id: str, contenido: str, *, mensaje_id: str, pasos: str = ""
     ) -> str | None:
         """Almacena un mensaje de operador por webhook y devuelve el sesion_id si es nuevo."""
         ...
@@ -94,7 +96,8 @@ class ResponderAgentBotGateway(Protocol):
     """Puerto por el que MadyBot, como Agent Bot, responde en una conversación de Chatwoot."""
 
     def responder(self, conversacion_remota_id: str, contenido: str) -> str | None:
-        """Publica la respuesta del bot y devuelve el id del mensaje creado, o None si falló."""
+        """Publica la respuesta del bot y devuelve el id del mensaje creado. None: no se sabe si
+        llegó. Si es seguro que no, lanza `PublicacionRechazada`."""
         ...
 
     def etiquetar(self, conversacion_remota_id: str, etiqueta: str) -> None:
@@ -103,6 +106,10 @@ class ResponderAgentBotGateway(Protocol):
 
     def leer_etiquetas(self, conversacion_remota_id: str) -> frozenset[str] | None:
         """Etiquetas actuales de la conversación, o None si no se pudieron leer."""
+        ...
+
+    def tiene_persona(self, conversacion_remota_id: str, limite_seg: float) -> bool | None:
+        """Si ahora la atiende una persona asignada, o None si no se pudo leer en `limite_seg`."""
         ...
 
 
@@ -138,9 +145,13 @@ class TurnosBotRepository(Protocol):
         """Olvida un mensaje tomado y sin terminar, para que un reenvío se pueda atender."""
         ...
 
-    def tomar_conversacion(self, remota_id: str, dueno: str) -> bool:
-        """Un mensaje a la vez por conversación. Puede esperar un rato a que se libere; False si
-        sigue tomada. Un turno sin soltar vence solo."""
+    def reabrir(self, mensaje_id: str, dueno: str) -> None:
+        """Olvida un mensaje ya anotado cuya respuesta seguro no salió."""
+        ...
+
+    def tomar_conversacion(self, remota_id: str, dueno: str, espera_seg: float = 0) -> bool:
+        """Un mensaje a la vez por conversación. Espera hasta `espera_seg` a que se libere; False
+        si sigue tomada. Un turno sin soltar vence solo."""
         ...
 
     def soltar_conversacion(self, remota_id: str, dueno: str) -> None: ...

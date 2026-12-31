@@ -154,7 +154,10 @@ def test_el_widget_solo_registra_el_clic_en_enlaces_de_madybot() -> None:
     )
     assert "if (esEnlaceDeMadybot(href))" in asistente
     assert "registrar(EVENTO_WHATSAPP_MADYBOT" in asistente
-    assert "partes.some((parte) => parte.tipo === 'enlace')" in asistente
+    burbujas = (RAIZ_REPO / "static" / "js" / "asistente" / "burbujas.js").read_text(
+        encoding="utf-8"
+    )
+    assert "tipo === 'enlace' ? enlaceWhatsapp(valor)" in burbujas
 
 
 def test_el_enlace_de_wa_me_tambien_se_muestra_como_enlace(tmp_path: Path) -> None:
