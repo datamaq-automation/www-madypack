@@ -112,11 +112,11 @@ def test_el_minimo_sale_de_la_configuracion() -> None:
 )
 def test_ni_pedir_una_persona_ni_no_entender_derivan(texto: str, clave: str) -> None:
     chat = _Chat()
-    chat.decir("2000")
+    chat.decir("2000 bolsas 22x30")
     for _ in range(4):
         assert chat.decir(texto) == (clave, "pedido")
     assert chat.respuesta.pendiente is not None
-    assert chat.respuesta.pendiente.clave == "preguntar_medida"
+    assert chat.respuesta.pendiente.clave == "preguntar_papel"
 
 
 def test_a_quien_pide_una_persona_se_le_dice_el_minimo_vigente() -> None:

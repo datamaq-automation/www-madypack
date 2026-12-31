@@ -47,6 +47,7 @@ sin_asesor: "Soy un asistente automático. Si tu pedido es de {dato} bolsas o m�
 sin_entender: "No llegué a entenderte. Probá con una respuesta corta."
 aclarar_varias_medidas: "Me diste más de una medida y armo un pedido por vez. Elegí una:"
 califica_limite: "Llegamos al límite de mensajes de este chat. Si querés cotizar, abrí una conversación nueva."
+medidas_disponibles: "Estas son las disponibles: {dato}."
 ya_tenes_enlace: "Ya tenés el enlace arriba. Si querés cotizar otro pedido, decime la cantidad."
 # Reemplazan a faq_logo y faq_plazos con el recorrido que califica: nadie contesta después.
 califica_faq_logo: "Sí, fabricamos bolsas personalizadas con tu logo."
