@@ -66,3 +66,41 @@ def test_dos_cantidades_siguen_pidiendo_aclaracion() -> None:
     chat = _Chat()
     chat.decir("entre 1000 y 2000 bolsas")
     assert chat.conversacion.slots.cantidad is None
+
+
+COMUNES = [
+    "queria unas 3000",
+    "quería unas 3000",
+    "quiero comprar 2000",
+    "me interesan 2000",
+    "alrededor de 2000",
+    "cerca de 2000",
+    "mas o menos 2000",
+    "serían como 2000",
+    "me gustaría 2000",
+    "pensaba en 2000",
+    "mínimo 1000",
+    "x 2000",
+    "2000 con mi logo",
+    "2000 para mi negocio",
+    "2000 por mes",
+    "me llamo Ana, 2000",
+    "Hola! Tengo un local. 2000.",
+    "2000 medida 22x10x30",
+]
+
+
+@pytest.mark.parametrize("texto", COMUNES)
+def test_los_pedidos_comunes_del_primer_mensaje_se_toman(texto: str) -> None:
+    chat = _Chat()
+    chat.decir(texto)
+    assert chat.conversacion.slots.cantidad in (1000, 2000, 3000)
+
+
+@pytest.mark.parametrize(
+    "texto", ["9 de julio 1200", "Belgrano 1450, Córdoba", "vivo en Mitre 800"]
+)
+def test_un_nombre_de_calle_sin_la_palabra_calle_tampoco_es_1200(texto: str) -> None:
+    chat = _Chat()
+    chat.decir(texto)
+    assert chat.conversacion.slots.cantidad in (None, 9)

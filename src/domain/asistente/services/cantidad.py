@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from dataclasses import replace
 from typing import Final
@@ -14,6 +15,7 @@ from src.domain.asistente.value_objects import (
     Slots,
     TextoNormalizado,
     raiz,
+    sin_tildes,
 )
 
 _DESPUES: Final = frozenset({"bolsa", "bolsas", "u", "unidad", "unidades", "uds"})
@@ -54,6 +56,21 @@ def cantidad_clara(texto: TextoNormalizado, minimo: int) -> bool:
 _UBICACION: Final = frozenset(
     {"altura", "av", "avda", "avenida", "calle", "cp", "km", "nro", "piso", "postal", "ruta"}
 )
+# Otras formas de pedir o aproximar que, justo antes, hacen del número una cantidad.
+_PIDEN: Final = _ANTES | frozenset(
+    {
+        *("queria", "queriamos", "comprar", "compro", "interesan", "interesa", "gustaria"),
+        *("minimo", "x", "como", "menos", "aprox", "aproximadamente"),
+    }
+)
+# Pares que valen lo mismo: «alrededor de 2000», «pensaba en 2000».
+_PARES: Final = frozenset(
+    {("alrededor", "de"), ("cerca", "de"), ("pensaba", "en"), ("pensando", "en")}
+)
+# Fin de frase, sin cortar «1.000».
+_FRASES: Final = re.compile(r"[,;:!?\n]+|\.(?=\s|$)")
+# Un número que abre el mensaje desde acá es cantidad: «9 de julio» y «25 de mayo» son calles.
+_ABRE_DESDE: Final = 100
 # Lo que puede acompañar a un número que es la respuesta entera: «unas 1500 por favor».
 _RELLENO: Final = frozenset(
     {
@@ -82,10 +99,30 @@ def con_cantidad_dada(
 
 def _dadas(texto: TextoNormalizado, lexico: Lexico, preguntada: bool) -> list[int]:
     palabras = texto.palabras
-    suelto = not _UBICACION.intersection(palabras) and (
-        preguntada or all(_acompana(palabras, i, lexico) for i in range(len(palabras)))
-    )
-    return _elegidas(palabras, suelto)
+    ubicacion = bool(_UBICACION.intersection(palabras))
+    suelto = not ubicacion and (preguntada or _solo_acompanan(palabras, lexico))
+    dadas = _elegidas(palabras, suelto)
+    if ubicacion:
+        return dadas
+    for valor in _al_abrir_o_en_su_frase(texto, lexico):
+        if valor not in dadas:
+            dadas.append(valor)
+    return dadas
+
+
+def _al_abrir_o_en_su_frase(texto: TextoNormalizado, lexico: Lexico) -> Iterator[int]:
+    """«2000 para mi negocio» y «me llamo Ana, 2000»."""
+    primero = next(_numeros(texto.palabras), None)
+    if primero is not None and primero[0] == 0 and primero[2] >= _ABRE_DESDE:
+        yield primero[2]
+    frases = _FRASES.split(sin_tildes(texto.original.lower()))
+    for palabras in (tuple(f.split()) for f in frases[1:]):
+        if _solo_acompanan(palabras, lexico):
+            yield from (valor for _, _, valor in _numeros(palabras) if valor >= _ABRE_DESDE)
+
+
+def _solo_acompanan(palabras: tuple[str, ...], lexico: Lexico) -> bool:
+    return all(_acompana(palabras, i, lexico) for i in range(len(palabras)))
 
 
 def _elegidas(palabras: tuple[str, ...], suelto: bool) -> list[int]:
@@ -119,7 +156,8 @@ def _explicita(palabras: tuple[str, ...], i: int, fin: int) -> bool:
     return bool(
         _DESPUES.intersection(palabras[fin : fin + 1])
         or {"mil", "k", "millon", "millones"}.intersection(palabras[i:fin])
-        or _ANTES.intersection(previas[-1:])
+        or _PIDEN.intersection(previas[-1:])
+        or tuple(previas[-2:]) in _PARES
         or (previas[-1:] == ["de"] and _PRECIO.intersection(previas[-2:-1]))
     )
 
