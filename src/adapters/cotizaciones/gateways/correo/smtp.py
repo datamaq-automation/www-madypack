@@ -70,7 +70,8 @@ class CorreoSmtpGateway:
             if mensaje.responder_a:
                 correo["Reply-To"] = mensaje.responder_a
             correo.set_content(mensaje.texto)
-            correo.add_alternative(mensaje.html, subtype="html")
+            if mensaje.html:  # una parte HTML vacía taparía el texto en el cliente de correo
+                correo.add_alternative(mensaje.html, subtype="html")
             correo.as_bytes()  # un error al codificar aparece acá, antes de conectarse
         except Exception as exc:  # la librería lanza de varios tipos según el dato
             raise ErrorDeEnvio(type(exc).__name__) from None

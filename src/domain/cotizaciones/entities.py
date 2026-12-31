@@ -5,13 +5,14 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import ipaddress
 import json
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import Enum
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from src.domain.compartido.value_objects import Cantidad, Catalogo, Combinacion
 from src.domain.cotizaciones.exceptions import ConflictoDeCuerpo
@@ -305,3 +306,42 @@ class Presupuesto:
     referencia: str
     cliente_id: str
     lineas: tuple[LineaDePresupuesto, ...]
+
+
+# Enlace firmado para marcar «Ya respondí» (#556): solo permite marcar esa consulta.
+PLAZO_ENLACE: Final = timedelta(days=14)
+
+
+@dataclass(frozen=True, slots=True)
+class FirmaRespondida:
+    secreto: str = field(repr=False)
+
+    def consulta(self, id_: str, vence: str, firma: str, ahora: datetime) -> int | None:
+        """El número de la consulta, o None si el enlace no vale o venció."""
+        if not (_es_numero(id_) and _es_numero(vence)):
+            return None
+        if not hmac.compare_digest(self._firmar(id_, vence).encode(), firma.encode()):
+            return None
+        return int(id_) if ahora.timestamp() <= int(vence) else None
+
+    def ruta(self, id_: int, ahora: datetime) -> str:
+        vence = str(int((ahora + PLAZO_ENLACE).timestamp()))
+        return f"/api/consultas/{id_}/respondida?v={vence}&f={self._firmar(str(id_), vence)}"
+
+    def _firmar(self, id_: str, vence: str) -> str:
+        mensaje = f"respondida|{id_}|{vence}".encode()
+        return hmac.new(self.secreto.encode(), mensaje, hashlib.sha256).hexdigest()
+
+
+def _es_numero(texto: str) -> bool:
+    return texto.isascii() and texto.isdigit() and len(texto) <= 12
+
+
+def vence_respuesta(creada: datetime, dias_habiles: int, feriados: frozenset[date]) -> datetime:
+    """La misma hora, `dias_habiles` después, sin contar fines de semana ni feriados (#556)."""
+    momento, faltan = creada, dias_habiles
+    while faltan:
+        momento += timedelta(days=1)
+        if momento.weekday() < 5 and momento.date() not in feriados:
+            faltan -= 1
+    return momento
