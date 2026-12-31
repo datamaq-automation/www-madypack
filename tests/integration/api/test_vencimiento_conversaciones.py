@@ -39,7 +39,9 @@ def test_vence_tras_24_horas_sin_actividad_y_no_borra(tmp_path: Path) -> None:
         reloj.avanzar(23 * HORA)
         assert cliente.post(mensajes, json={"texto": "hola"}).status_code == 200
     reloj.avanzar(25 * HORA)
-    assert cliente.get(mensajes).json()["mensajes"] == []
+    vencida = cliente.get(mensajes)
+    assert vencida.status_code == 404  # la consulta periódica se entera y corta
+    assert vencida.json()["mensajes"] == []
     assert cliente.post(mensajes, json={"texto": "hola"}).status_code == 404
     assert cliente.post(f"{BASE}/{id_}/contacto", json={}).status_code != 200
     assert ActividadSQLite(tmp_path / "base.db").ultima(id_) is not None

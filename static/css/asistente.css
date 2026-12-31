@@ -124,6 +124,6 @@
 }
 /* Pantalla baja (celular acostado, zoom de 400 %): el panel usa todo el alto. */
 @media (max-height: 480px) {
-  .mp-asistente__panel, .has-consent-banner .mp-asistente__panel { top: 8px; bottom: 8px; z-index: 61; height: auto; padding: 8px 16px; }
+  .mp-asistente__panel, .has-consent-banner .mp-asistente__panel { top: 8px; bottom: 8px; z-index: 61; height: auto; padding: 8px 16px; gap: 6px; }
   .mp-asistente__mensajes { min-height: 64px; }
 }

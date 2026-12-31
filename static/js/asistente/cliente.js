@@ -80,6 +80,7 @@ export function crearConversacion(pedir) {
       if (id === null) return { mensajes: [], siguiente: desde };
       const url = BASE_ASISTENTE + '/' + encodeURIComponent(id) + '/mensajes?desde=' + encodeURIComponent(String(desde));
       const res = await pedir(url, null, 'GET');
+      if (res?.inexistente) return { mensajes: [], siguiente: desde, inexistente: true };
       if (!res || res.ok !== true) return { mensajes: [], siguiente: desde };
       return {
         mensajes: Array.isArray(res.mensajes) ? res.mensajes : [],
