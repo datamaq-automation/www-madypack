@@ -61,6 +61,8 @@
 .mp-asistente__burbuja--cliente::before { content: "Vos: "; }
 .mp-asistente__burbuja--asistente::before { content: "MadyBot: "; }
 .mp-asistente__opciones { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 6px; max-height: min(200px, 35vh); overflow-y: auto; }
+/* Sin opciones no hay grupo: el lector de pantalla no anuncia uno vacío. */
+.mp-asistente__opciones:empty { display: none; }
 /* Un formulario usa todo el alto que dejan los mensajes, no el tope de la lista de opciones. */
 .mp-asistente__opciones:has(.mp-asistente__contacto, .mp-asistente__logo-flexo) { max-height: none; }
 .mp-asistente__form { display: flex; flex-shrink: 0; gap: 8px; }
@@ -126,4 +128,8 @@
 @media (max-height: 480px) {
   .mp-asistente__panel, .has-consent-banner .mp-asistente__panel { top: 8px; bottom: 8px; z-index: 61; height: auto; padding: 8px 16px; }
   .mp-asistente__mensajes { min-height: 64px; }
+}
+/* Muy poco alto (zoom de 400 %): se desplaza el panel entero para llegar al campo y a «Enviar». */
+@media (max-height: 400px) {
+  .mp-asistente__panel, .has-consent-banner .mp-asistente__panel { overflow-y: auto; }
 }
