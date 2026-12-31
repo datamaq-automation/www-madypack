@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, fields, replace
 from functools import partial
 from typing import Final
@@ -65,6 +66,29 @@ class _Entrante:
     asignada: bool = False  # según el evento, ya tiene una persona asignada
     queda: Callable[[], float] | None = None  # segundos que quedan para leer antes de publicar
     publicado: bool = False
+
+
+@contextmanager
+def _deshacer_si_no_sale(
+    conversar: ConversarUseCase, entrante: _Entrante, turno: TurnoResponse
+) -> Iterator[None]:
+    """El motor ya avanzó: si algo falla antes de publicar, vuelve atrás para el reenvío."""
+    try:
+        yield
+    except Exception:
+        if not entrante.publicado:
+            conversar.deshacer(turno)
+        raise
+
+
+def _no_salio(motivo: str, etiqueta: str | None) -> bool:
+    """Seguro que no llegó, o no se sabe y llevaba el enlace: que se pueda volver a pedir."""
+    return motivo == RECHAZADA or (motivo == "error_chatwoot" and etiqueta is not None)
+
+
+def _reponer(estado: EstadoBot, anterior: EstadoBot) -> None:
+    for campo in fields(EstadoBot):
+        setattr(estado, campo.name, getattr(anterior, campo.name))
 
 
 class SilenciarBotUseCase:
@@ -198,8 +222,9 @@ class ResponderVisitanteUseCase:
         turno = self._conversar.mensaje(sesion, entrante.contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
-        texto = self._texto_del_turno(turno)
-        decision = self._publicar(entrante, sesion, texto, pasos=turno.pasos)
+        with _deshacer_si_no_sale(self._conversar, entrante, turno):
+            texto = self._texto_del_turno(turno)
+            decision = self._publicar(entrante, sesion, texto, pasos=turno.pasos)
         if decision.motivo == RECHAZADA:
             self._conversar.deshacer(turno)
         return decision
@@ -241,31 +266,20 @@ class ResponderVisitanteUseCase:
         turno = self._conversar.mensaje(estado.motor, entrante.contenido)
         if turno is None:
             return DecisionBotResponse(False, "sin_turno")
-        texto, etiqueta = self._respuesta(entrante.remota_id, turno, estado, politica)
-        # Una persona pudo tomar la conversación mientras se armaba la respuesta.
-        actual = self._estados.obtener(entrante.remota_id)
-        if actual is not None and actual.silenciada:
-            return DecisionBotResponse(False, "atiende_agente")
-        guardar = partial(self._estados.guardar, entrante.remota_id, estado)
-        decision = self._publicar(entrante, sesion, texto, etiqueta, turno.pasos, guardar)
-        self._ajustar_a_lo_publicado(decision.motivo, etiqueta, turno, estado, anterior)
-        return decision
-
-    def _ajustar_a_lo_publicado(
-        self,
-        motivo: str,
-        etiqueta: str | None,
-        turno: TurnoResponse,
-        estado: EstadoBot,
-        anterior: EstadoBot,
-    ) -> None:
-        """Si la respuesta no salió, lo que anotaba no vale."""
-        if motivo == "atiende_agente":  # el enlace no salió
+        with _deshacer_si_no_sale(self._conversar, entrante, turno):
+            texto, etiqueta = self._respuesta(entrante.remota_id, turno, estado, politica)
+            # Una persona pudo tomar la conversación mientras se armaba la respuesta.
+            actual = self._estados.obtener(entrante.remota_id)
+            if actual is not None and actual.silenciada:
+                return DecisionBotResponse(False, "atiende_agente")
+            guardar = partial(self._estados.guardar, entrante.remota_id, estado)
+            decision = self._publicar(entrante, sesion, texto, etiqueta, turno.pasos, guardar)
+        if decision.motivo == "atiende_agente":  # el enlace no salió
             estado.wa_enviado, estado.motivo_wa = anterior.wa_enviado, anterior.motivo_wa
-        elif motivo == RECHAZADA or (motivo == "error_chatwoot" and etiqueta is not None):
+        elif _no_salio(decision.motivo, etiqueta):  # lo que anotaba no vale
             self._conversar.deshacer(turno)
-            for campo in fields(EstadoBot):
-                setattr(estado, campo.name, getattr(anterior, campo.name))
+            _reponer(estado, anterior)
+        return decision
 
     def _respuesta(
         self, remota_id: str, turno: TurnoResponse, estado: EstadoBot, politica: PoliticaWhatsApp

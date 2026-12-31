@@ -135,3 +135,36 @@ def test_a_mitad_del_pedido_el_bot_sigue_sin_perder_lo_dicho(falla: str) -> None
     assert "papel" in chat.llegados[-1], chat.llegados[-1]
     chat.escribir("Kraft blanco")
     assert "manija" in chat.llegados[-1]
+
+
+def _fallar_una_vez(monkeypatch: pytest.MonkeyPatch, objeto: object, nombre: str) -> None:
+    original = getattr(objeto, nombre)
+
+    def falla(*_a: object, **_k: object) -> None:
+        monkeypatch.setattr(objeto, nombre, original)
+        raise OSError("falla pasajera")
+
+    monkeypatch.setattr(objeto, nombre, falla)
+
+
+@pytest.mark.parametrize("donde", ["al_guardar", "al_armar_la_respuesta"])
+def test_si_algo_falla_antes_de_publicar_el_reenvio_trae_el_enlace(
+    donde: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chat = _por_confirmar()
+    if donde == "al_guardar":
+        _fallar_una_vez(monkeypatch, chat.estados, "guardar")
+    else:  # la lectura de quién calló al bot, ya con la respuesta armada
+        lecturas = chat.estados.obtener
+        veces = count(1)
+
+        def obtener(remota_id: str) -> Any:
+            if next(veces) == 2:
+                raise OSError("falla pasajera")
+            return lecturas(remota_id)
+
+        monkeypatch.setattr(chat.estados, "obtener", obtener)
+    with pytest.raises(OSError, match="pasajera"):
+        chat.escribir("sí", id_=50)
+    assert chat.escribir("sí", id_=50) == "derivado"
+    assert chat.llegados[-1].endswith("wa:enlace")
