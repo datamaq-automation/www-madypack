@@ -110,3 +110,22 @@ def test_sin_una_senal_clara_el_numero_es_la_cantidad(texto: str) -> None:
     chat = _Chat()
     chat.decir(texto)
     assert chat.conversacion.slots.cantidad in (1000, 2000)
+
+
+SUELTAS = [
+    "este año vamos a usar 2000",
+    "por año usamos 5000",
+    "en diciembre usamos 3000",
+    "para mayo unas 2000",
+    "desde 1000",
+    "bolsas para el celular 2000",
+    "q 2000",
+    "para envío a domicilio 2000",
+]
+
+
+@pytest.mark.parametrize("texto", SUELTAS)
+def test_una_palabra_suelta_en_la_frase_no_descarta_la_cantidad(texto: str) -> None:
+    chat = _Chat()
+    chat.decir(texto)
+    assert chat.conversacion.slots.cantidad in (1000, 2000, 3000, 5000)

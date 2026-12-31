@@ -49,15 +49,24 @@ def cantidad_clara(texto: TextoNormalizado, minimo: int) -> bool:
 # Un número es la cantidad salvo que algo diga claramente que es otra cosa: repreguntar a quien ya
 # la dijo cuesta más que mostrarle al confirmar un número equivocado.
 
-# Con una de estas antes, en la misma frase: dirección, código postal, teléfono o año.
-_ANTES_ES_OTRA_COSA: Final = frozenset(
+# Con una de estas poco antes, en la misma frase: dirección o código postal.
+_UBICACION: Final = frozenset(
     {
-        *("altura", "av", "avda", "avenida", "calle", "direccion", "domicilio", "km", "ruta"),
-        *("kilometro", "nro", "piso", "cp", "postal", "tel", "telefono", "cel", "celular"),
+        *("altura", "av", "avda", "avenida", "calle", "direccion", "km", "ruta", "kilometro"),
+        *("nro", "cp", "postal"),
+    }
+)
+_ALCANCE: Final = 5  # «calle 9 de julio 1200»
+# Pegada al número (o con «de», «del») y solo si parece un año.
+_FECHA: Final = frozenset(
+    {
         *("ano", "desde", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio"),
         *("agosto", "septiembre", "octubre", "noviembre", "diciembre"),
     }
 )
+_ANOS: Final = range(1900, 2101)
+# Pegada al número o con «es»; «bolsas para el celular 2000» es un pedido.
+_TELEFONO: Final = frozenset({"tel", "telefono", "cel", "celular"})
 # Con una de estas justo después: una medida, un plazo o plata.
 _DESPUES_ES_OTRA_COSA: Final = frozenset(
     {
@@ -66,7 +75,7 @@ _DESPUES_ES_OTRA_COSA: Final = frozenset(
     }
 )
 # Letra suelta delante: «B 1623». Quedan fuera las que son palabras o signos («a», «x», «y»).
-_NO_ES_LETRA_POSTAL: Final = frozenset({"a", "e", "o", "u", "x", "y", "k"})
+_NO_ES_LETRA_POSTAL: Final = frozenset({"a", "d", "e", "o", "q", "u", "x", "y", "k"})
 # Fin de frase, sin cortar «1.000» ni «Av. San Martín».
 _FRASES: Final = re.compile(
     r"[,;:!?\n]+|(?<!\bav)(?<!\bavda)(?<!\bcp)(?<!\bnro)(?<!\btel)\.(?=\s|$)", re.IGNORECASE
@@ -83,7 +92,7 @@ def sin_numeros_ajenos(slots: Slots, texto: TextoNormalizado) -> Slots:
     for frase in _FRASES.split(texto.original):
         palabras = normalizar(enmascarar(frase)).palabras
         for i, fin, valor in _numeros(palabras):
-            if _es_otra_cosa(palabras, i, fin):
+            if _es_otra_cosa(palabras, i, fin, valor):
                 ajenos = True
             elif valor not in propios:
                 propios.append(valor)
@@ -105,7 +114,7 @@ def _numeros(palabras: tuple[str, ...]) -> Iterator[tuple[int, int, int]]:
         i = fin
 
 
-def _es_otra_cosa(palabras: tuple[str, ...], i: int, fin: int) -> bool:
+def _es_otra_cosa(palabras: tuple[str, ...], i: int, fin: int, valor: int) -> bool:
     previas = [p for p in palabras[:i] if p not in _ARTICULOS]
     pedido = (
         _DESPUES.intersection(palabras[fin : fin + 1])
@@ -114,10 +123,21 @@ def _es_otra_cosa(palabras: tuple[str, ...], i: int, fin: int) -> bool:
     )
     if pedido:  # «2000 bolsas», «2 mil», «quiero 2000»: vale aunque antes haya una calle
         return False
-    previa = previas[-1] if previas else ""
     return bool(
-        previa == "al"
-        or (len(previa) == 1 and previa.isalpha() and previa not in _NO_ES_LETRA_POSTAL)
-        or _ANTES_ES_OTRA_COSA.intersection(previas)
+        _senal_antes(palabras[:i], valor)
         or _DESPUES_ES_OTRA_COSA.intersection(palabras[fin : fin + 1])
     )
+
+
+def _senal_antes(previas: tuple[str, ...], valor: int) -> bool:
+    """`previas` van como se escribieron: en «para mayo unas 2000» el mes no está pegado."""
+    previa = previas[-1] if previas else ""
+    if previa == "al" or _UBICACION.intersection(previas[-_ALCANCE:]):
+        return True
+    if len(previa) == 1 and previa.isalpha() and previa not in _NO_ES_LETRA_POSTAL:
+        return True
+    pegadas = [p for p in previas if p not in ("de", "del", "es")]
+    pegada = pegadas[-1] if pegadas else ""
+    if pegada in _TELEFONO:
+        return not {"para", "de"}.intersection(previas[-3:-1])
+    return pegada in _FECHA and valor in _ANOS
