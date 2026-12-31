@@ -87,6 +87,7 @@ class TurnosBotMemoriaController:
         self._cerrojo = threading.Lock()
         self._duenos: dict[str, str] = {}
         self._terminados: set[str] = set()
+        self._de: dict[str, str] = {}
         self._conversaciones: dict[str, str] = {}
 
     def tomar(self, remota_id: str, mensaje_id: str, dueno: str) -> TomaDeTurno:
@@ -96,7 +97,17 @@ class TurnosBotMemoriaController:
             if mensaje_id in self._duenos:
                 return TomaDeTurno.OCUPADO
             self._duenos[mensaje_id] = dueno
+            self._de[mensaje_id] = remota_id
             return TomaDeTurno.TOMADO
+
+    def hay_posterior(self, remota_id: str, mensaje_id: str) -> bool:
+        if not mensaje_id.isdigit():
+            return False
+        with self._cerrojo:
+            return any(
+                self._de.get(otro) == remota_id and otro.isdigit() and int(otro) > int(mensaje_id)
+                for otro in self._terminados
+            )
 
     def terminar(self, mensaje_id: str, dueno: str) -> None:
         with self._cerrojo:
