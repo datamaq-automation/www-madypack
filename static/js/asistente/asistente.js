@@ -2,13 +2,14 @@
 /* Adaptador DOM del asistente «Cotizá online» (SPEC 20). Sin dependencias de terceros. */
 
 import { crearGrabador } from './audio.js';
+import { llenarBurbuja } from './burbujas.js';
 import { crearConversacion, pedirJson } from './cliente.js';
 import { atribucionDesdeUrl, mostrarAviso, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
 import { crearVerificacion } from './verificacion.js';
 import { renderizarVistaPreviaLogo } from './vista_previa_logo.js';
 import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
-import { esEnlaceDeMadybot, eventosDePasos, nuevoIdDeMedicion, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, partesDelTexto, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
+import { esEnlaceDeMadybot, eventosDePasos, nuevoIdDeMedicion, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
 
 export { crearConversacion };
 
@@ -65,14 +66,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     if (!texto) return null;
     const p = doc.createElement('p');
     p.className = 'mp-asistente__burbuja ' + clase;
-    const partes = partesDelTexto(texto);
-    if (partes.some((parte) => parte.tipo === 'enlace')) {
-      for (const parte of partes) {
-        p.appendChild(parte.tipo === 'texto' ? doc.createTextNode(parte.valor) : enlaceWhatsapp(parte.valor));
-      }
-    } else {
-      p.textContent = texto;
-    }
+    llenarBurbuja(doc, p, texto, { enlaceWhatsapp, cerrarChat: () => cerrarPanel() });
     lista.appendChild(p);
     irAlUltimoMensaje();
     return p;
