@@ -15,6 +15,7 @@ from src.domain.asistente.value_objects import (
     _NO,
     _PREGUNTAS_FRECUENTES,
     _SI,
+    FALLOS_PARA_DERIVAR,
     REQUERIDOS,
     Respuesta,
     Slots,
@@ -91,7 +92,8 @@ def _en_curso(
     if conv.estado in _SIN_AVANCE:
         return responder(conv, texto, nuevos, intencion, catalogo)
     if intencion == "persona":
-        return Paso(conv, contestar(conv, "sin_asesor", catalogo, _miles(regla.minimo)))
+        persona = contestar(conv, "sin_asesor", catalogo, _miles(regla.minimo))
+        return Paso(conv, replace(persona, formulario=True))
     if conv.estado == "contacto":  # quedó pidiendo datos antes de activar este recorrido
         return _resultado(conv, catalogo, regla)
     if intencion in _PREGUNTAS_FRECUENTES and nuevos.vacio():
@@ -119,15 +121,30 @@ def _sin_datos(
     contestado = _si_o_no(pendiente, palabras, catalogo)
     if contestado is not None:
         return responder(conv, texto, contestado, intencion, catalogo)
-    if conv.estado in ("saludo", "pedido") and (
-        pendiente == "medida" or palabras & _HABLA_DE_MEDIDAS
-    ):
-        medidas = ", ".join(catalogo.medidas)
-        return Paso(conv, contestar(conv, "medidas_disponibles", catalogo, medidas))
+    medidas = _las_medidas(conv, pendiente, palabras, catalogo)
+    if medidas is not None:
+        return medidas
     if conv.estado == "saludo" or (conv.estado == "confirmacion" and palabras & _NO):
         return responder(conv, texto, Slots(), intencion, catalogo)
-    # No se cuentan los fallos: no se deriva a nadie ni se guarda lo que escribió.
-    return Paso(conv, contestar(conv, "sin_entender", catalogo))
+    return _no_entendido(conv, contestar(conv, "sin_entender", catalogo))
+
+
+def _las_medidas(
+    conv: Conversacion, pendiente: str | None, palabras: set[str], catalogo: Catalogo
+) -> Paso | None:
+    """La lista, si preguntan por ella o si no se entiende la respuesta a la medida."""
+    preguntan = bool(palabras & _HABLA_DE_MEDIDAS)
+    if conv.estado not in ("saludo", "pedido") or not (preguntan or pendiente == "medida"):
+        return None
+    lista = contestar(conv, "medidas_disponibles", catalogo, ", ".join(catalogo.medidas))
+    return Paso(conv, lista) if preguntan else _no_entendido(conv, lista)
+
+
+def _no_entendido(conv: Conversacion, respuesta: Respuesta) -> Paso:
+    """A la segunda vez se ofrece el formulario. No se deriva a nadie."""
+    conv = replace(conv, fallos=conv.fallos + 1)
+    ofrecer = conv.fallos >= FALLOS_PARA_DERIVAR
+    return Paso(conv, replace(respuesta, formulario=ofrecer))
 
 
 def _falta(conv: Conversacion) -> str | None:
@@ -170,9 +187,8 @@ def _con_datos(
         nuevos = replace(nuevos, medida_fuera_de_catalogo=None)
         if nuevos.medida is None:
             medidas = ", ".join(catalogo.medidas)
-            return _rechazar(
-                conv, nuevos, "medida", Respuesta("no_califica_medida", catalogo.medidas, medidas)
-            )
+            rechazo = Respuesta("no_califica_medida", catalogo.medidas, medidas, formulario=True)
+            return _rechazar(conv, nuevos, "medida", rechazo)
     return _con_un_pedido(conv, texto, nuevos, intencion, catalogo, regla)
 
 

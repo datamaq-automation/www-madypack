@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from src.domain.cotizaciones.services import ModoCta, modo_cta_desde_es_whatsapp
 from src.domain.cotizaciones.value_objects import es_email
@@ -20,6 +20,34 @@ from src.domain.cotizaciones.value_objects import es_email
 # src/infrastructure/settings/config.py -> raíz del repo
 RAIZ_REPO = Path(__file__).resolve().parents[3]
 RUTA_ENV = RAIZ_REPO
+
+
+def _https_o_loopback(valor: str, variable: str) -> str:
+    """https, o http solo hacia loopback: el token de xubio viaja como Bearer y la dirección del
+    sitio se le muestra al público."""
+    if not valor:
+        return valor
+    mensaje = (
+        f"{variable} debe ser https, o http hacia loopback (127.0.0.1 o ::1), "
+        "sin usuario ni contraseña en la URL"
+    )
+    try:
+        partes = urlsplit(valor)
+        host = partes.hostname or ""
+        partes.port  # noqa: B018  (valida el puerto: lanza ValueError si es inválido)
+    except ValueError:
+        raise ValueError(mensaje) from None
+    if not host or partes.username is not None or partes.password is not None:
+        raise ValueError(mensaje)
+    if partes.scheme == "https":
+        return valor
+    if partes.scheme == "http":
+        try:
+            if ipaddress.ip_address(host).is_loopback:
+                return valor
+        except ValueError:
+            pass
+    raise ValueError(mensaje)
 
 
 class Ajustes(BaseSettings):
@@ -92,6 +120,8 @@ class Ajustes(BaseSettings):
     asistente_califica_habilitado: bool = False
     asistente_califica_minimo: int = Field(default=1000, ge=1)
     asistente_califica_solo_catalogo: bool = True
+    # Dirección del sitio para el enlace al formulario de ese recorrido. Vacía: no se ofrece.
+    asistente_url_sitio: str = "https://madypack.com.ar"
 
     mail_habilitado: bool = False
     mail_confirmacion: bool = False  # la confirmación al cliente se enciende a propósito
@@ -166,33 +196,10 @@ class Ajustes(BaseSettings):
                 pass
         raise ValueError(mensaje)
 
-    @field_validator("xubio_api_url")
+    @field_validator("xubio_api_url", "asistente_url_sitio")
     @classmethod
-    def _xubio_url_segura(cls, valor: str) -> str:
-        """El token viaja como Bearer: la URL tiene que ser https, o http solo hacia loopback."""
-        if not valor:
-            return valor
-        mensaje = (
-            "XUBIO_API_URL debe ser https, o http hacia loopback (127.0.0.1 o ::1), "
-            "sin usuario ni contraseña en la URL"
-        )
-        try:
-            partes = urlsplit(valor)
-            host = partes.hostname or ""
-            partes.port  # noqa: B018  (valida el puerto: lanza ValueError si es inválido)
-        except ValueError:
-            raise ValueError(mensaje) from None
-        if not host or partes.username is not None or partes.password is not None:
-            raise ValueError(mensaje)
-        if partes.scheme == "https":
-            return valor
-        if partes.scheme == "http":
-            try:
-                if ipaddress.ip_address(host).is_loopback:
-                    return valor
-            except ValueError:
-                pass
-        raise ValueError(mensaje)
+    def _url_segura(cls, valor: str, info: ValidationInfo) -> str:
+        return _https_o_loopback(valor, str(info.field_name).upper())
 
     @field_validator("chatwoot_copiar_formulario", mode="before")
     @classmethod

@@ -90,9 +90,10 @@ def _pregunta_pendiente(conv: Conversacion, catalogo: Catalogo) -> Respuesta | N
 
 def texto_de_respuesta(respuesta: Respuesta, textos: Mapping[str, str]) -> str:
     """Texto de la respuesta y, debajo, el de la pregunta pendiente."""
+    formulario = Respuesta("formulario") if respuesta.formulario else None
     partes = (
         textos.get(r.clave, "").replace("{dato}", r.dato or "")
-        for r in (respuesta, respuesta.pendiente)
+        for r in (respuesta, formulario, respuesta.pendiente)
         if r is not None
     )
     return "\n".join(p for p in partes if p)

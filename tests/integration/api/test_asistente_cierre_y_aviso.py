@@ -83,7 +83,8 @@ def test_encendido_logo_y_plazos_no_prometen_respuesta(tmp_path: Path) -> None:
 
 def test_apagado_no_cambian_los_textos_ni_hay_aviso(tmp_path: Path) -> None:
     ajustes = _ajustes(tmp_path, **CON_BOT)
-    assert _textos_vigentes(ajustes) == cargar_textos()
+    textos, originales = _textos_vigentes(ajustes), cargar_textos()
+    assert {**textos, "formulario": ""} == {**originales, "formulario": ""}
     assert aviso_del_chat(ajustes) == {}
 
 
