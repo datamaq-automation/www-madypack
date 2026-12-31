@@ -219,6 +219,10 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
       let respuesta;
       try {
         respuesta = await conversacion.decir(texto);
+        if (respuesta.inexistente) {
+          conectada = false;
+          if (await abrirSesion()) respuesta = await conversacion.decir(texto);
+        }
       } catch {
         /* No se relanza: quien llama no espera la promesa. mostrar() avisa del error en el chat. */
         respuesta = { error: true };

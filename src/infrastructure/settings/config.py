@@ -139,6 +139,9 @@ class Ajustes(BaseSettings):
         "precio_con_datos,fuera_de_catalogo,sin_precio,no_entiende,pedido_cliente"
     )
 
+    # Horas sin actividad tras las que una conversación del chat deja de atenderse. No borra nada.
+    asistente_vigencia_horas: int = Field(default=24, ge=1)
+
     # Recorrido que califica el pedido y da el WhatsApp de ventas, sin contacto ni precio. Apagado.
     # Requiere el Agent Bot; con él, los motivos de arriba no se usan.
     asistente_califica_habilitado: bool = False

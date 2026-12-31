@@ -12,11 +12,14 @@ export function crearTransporte({
   alError = () => {},
 }) {
   let cursorOperador = 0;
+  let delCursor = null;   // conversación a la que pertenece el cursor
   let temporizador = null;
   let socket = null;
 
   async function consultarOperador() {
     if (typeof conversacion.mensajesOperador !== 'function' || estaOculto()) return;
+    if (delCursor !== null && delCursor !== conversacion.id) cursorOperador = 0;
+    delCursor = conversacion.id;
     const res = await conversacion.mensajesOperador(cursorOperador);
     cursorOperador = res.siguiente;
     for (const m of res.mensajes) alMensaje(m.texto, m.pasos);

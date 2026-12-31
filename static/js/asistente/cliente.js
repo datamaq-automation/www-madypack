@@ -18,7 +18,10 @@ export function crearConversacion(pedir) {
   let terminoInicio;
   const inicioTerminado = new Promise((resolver) => { terminoInicio = resolver; });
   function respuesta(cuerpo) {
-    if (!cuerpo || cuerpo.ok !== true) return { error: true, texto: '', opciones: [], estado: null };
+    if (cuerpo?.inexistente) id = null;   // la conversación ya no está: se empieza otra
+    if (!cuerpo || cuerpo.ok !== true) {
+      return { error: true, inexistente: Boolean(cuerpo?.inexistente), texto: '', opciones: [], estado: null };
+    }
     id = cuerpo.id;
     const r = cuerpo.respuesta || {};
     return {
@@ -103,6 +106,7 @@ export async function pedirJson(url, cuerpo, metodo = 'POST') {
       opciones.body = JSON.stringify(cuerpo);
     }
     const r = await fetch(url, opciones);
+    if (r.status === 404) return { ok: false, inexistente: true };
     return await r.json();
   } catch {
     return null;
