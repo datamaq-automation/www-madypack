@@ -150,6 +150,9 @@ class Ajustes(BaseSettings):
     # Dirección del sitio para el enlace al formulario de ese recorrido. Vacía: no se ofrece.
     asistente_url_sitio: str = "https://madypack.com.ar"
 
+    # Enlace «Ya respondí» del correo a ventas (#556). Vacío: apagado.
+    seguimiento_secreto: SecretStr = SecretStr("")
+
     mail_habilitado: bool = False
     mail_confirmacion: bool = False  # la confirmación al cliente se enciende a propósito
     mail_remitente: str = ""

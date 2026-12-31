@@ -79,6 +79,14 @@ class PresupuestosGateway(Protocol):
     def crear(self, presupuesto: Presupuesto) -> str: ...
 
 
+class SeguimientoRepository(Protocol):
+    def existe(self, id_: int) -> bool: ...
+
+    def marcar_contestada(self, id_: int, momento: datetime) -> bool:
+        """Pasa de «nueva» a «contactada» y anota la primera respuesta. False si no era nueva."""
+        ...
+
+
 class CotizacionesRepository(Protocol):
     def guardar_si_nueva(
         self,
