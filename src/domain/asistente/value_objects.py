@@ -52,6 +52,7 @@ class Respuesta:
     opciones: tuple[str, ...] = ()
     dato: str | None = None
     pendiente: Respuesta | None = None  # pregunta que se repite después de contestar otra cosa
+    formulario: bool = False  # suma el enlace al formulario, antes de la pregunta pendiente
 
 
 # Palabras que no distinguen una pregunta de otra. «bolsa» está en casi todas las del sitio.
