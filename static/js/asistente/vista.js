@@ -6,7 +6,7 @@ const MARGEN_PX = 8;
 const TECLADO_PX = 100;   // menos que esto es la barra del navegador, no un teclado
 
 export function vigilarVista({ panel, lista, ventana = globalThis }) {
-  let leyendoArriba = false;
+  let persona = null;     // dónde dejó la lista quien la movió: 'final', 'otro' o sin tocar
   let puesto = null;      // dónde quedó la lista la última vez que se movió desde acá
 
   /* Muestra el último mensaje; si no entra entero, desde su comienzo. */
@@ -17,18 +17,25 @@ export function vigilarVista({ panel, lista, ventana = globalThis }) {
   };
   function irAlUltimoMensaje() {
     if (typeof lista.scrollTop !== 'number' || typeof lista.scrollHeight !== 'number') return;
-    leyendoArriba = false;
+    persona = null;
     lista.scrollTop = destino();
     puesto = lista.scrollTop;
   }
   lista.addEventListener?.('scroll', () => {
     if (puesto !== null && Math.abs(lista.scrollTop - puesto) <= 1) return;
-    const hasta = Math.min(destino(), lista.scrollHeight - lista.clientHeight);
-    leyendoArriba = lista.scrollTop < hasta - MARGEN_PX;
+    persona = lista.scrollTop >= lista.scrollHeight - lista.clientHeight - MARGEN_PX ? 'final' : 'otro';
   });
-  /* El área cambia de alto (teclado, giro, opciones): se vuelve al último, salvo que esté leyendo. */
+  /* El área cambia de alto (teclado, giro, opciones). Sin tocar, se vuelve al último mensaje; quien
+   * estaba al final sigue al final; quien se movió a otra parte se queda donde está. */
+  function alCambiarDeAlto() {
+    if (persona === null) irAlUltimoMensaje();
+    else if (persona === 'final') {
+      lista.scrollTop = lista.scrollHeight;
+      puesto = lista.scrollTop;
+    }
+  }
   if (typeof ventana.ResizeObserver === 'function') {
-    new ventana.ResizeObserver(() => { if (!leyendoArriba) irAlUltimoMensaje(); }).observe(lista);
+    new ventana.ResizeObserver(alCambiarDeAlto).observe(lista);
   }
 
   /* Hay teclados que tapan la página sin cambiar su alto: el panel se ajusta a lo que queda visible. */

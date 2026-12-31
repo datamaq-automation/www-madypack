@@ -75,6 +75,24 @@ test("quien subió a leer no es arrastrado al final", (t) => {
   assert.equal(c.lista.scrollTop, 20);
 });
 
+test("quien bajó a leer el final de una respuesta larga sigue al final", (t) => {
+  const c = chat(t);
+  Object.assign(c.lista, { scrollHeight: 900, lastElementChild: { offsetTop: 200, offsetHeight: 700 } });
+  c.lista.scrollTop = 600;          // bajó hasta el final
+  c.lista.emitir("scroll");
+  c.achicar(64);
+  assert.equal(c.lista.scrollTop, 836);
+});
+
+test("quien bajó sin llegar al final no se mueve", (t) => {
+  const c = chat(t);
+  Object.assign(c.lista, { scrollHeight: 900, lastElementChild: { offsetTop: 200, offsetHeight: 700 } });
+  c.lista.scrollTop = 400;
+  c.lista.emitir("scroll");
+  c.achicar(64);
+  assert.equal(c.lista.scrollTop, 400);
+});
+
 test("teclado que tapa la página: el panel se ajusta a lo visible y después vuelve", (t) => {
   const c = chat(t);
   c.vista.height = 340;
