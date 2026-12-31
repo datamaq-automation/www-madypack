@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import re
 from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
@@ -23,8 +24,7 @@ RUTA_ENV = RAIZ_REPO
 
 
 def _https_o_loopback(valor: str, variable: str) -> str:
-    """https, o http solo hacia loopback: el token de xubio viaja como Bearer y la dirección del
-    sitio se le muestra al público."""
+    """https, o http solo hacia loopback: el token de xubio viaja como Bearer."""
     if not valor:
         return valor
     mensaje = (
@@ -48,6 +48,30 @@ def _https_o_loopback(valor: str, variable: str) -> str:
         except ValueError:
             pass
     raise ValueError(mensaje)
+
+
+# Nombres separados por puntos: descarta los marcadores sin completar de los ejemplos.
+_HOST_COMPLETO = re.compile(r"[\w-]+(\.[\w-]+)+")
+
+
+def _https_completa(valor: str) -> str:
+    """La dirección del sitio se le muestra al público: un enlace roto no puede pasar."""
+    if not valor:
+        return valor
+    mensaje = (
+        "ASISTENTE_URL_SITIO debe ser una dirección https completa, como https://www.ejemplo.com, "
+        "sin usuario, consulta ni #. Vacía, no se ofrece el formulario"
+    )
+    try:
+        partes = urlsplit(valor)
+        partes.port  # noqa: B018  (valida el puerto: lanza ValueError si es inválido)
+    except ValueError:
+        raise ValueError(mensaje) from None
+    sobra = partes.username or partes.password or partes.query or partes.fragment
+    completa = _HOST_COMPLETO.fullmatch(partes.hostname or "") is not None
+    if partes.scheme != "https" or not completa or sobra or any(c.isspace() for c in valor):
+        raise ValueError(mensaje)
+    return valor
 
 
 class Ajustes(BaseSettings):
@@ -199,6 +223,8 @@ class Ajustes(BaseSettings):
     @field_validator("xubio_api_url", "asistente_url_sitio")
     @classmethod
     def _url_segura(cls, valor: str, info: ValidationInfo) -> str:
+        if info.field_name == "asistente_url_sitio":
+            return _https_completa(valor)
         return _https_o_loopback(valor, str(info.field_name).upper())
 
     @field_validator("chatwoot_copiar_formulario", mode="before")
