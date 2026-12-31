@@ -45,7 +45,8 @@ def pasos_del_turno(antes: str, despues: str, clave: str) -> tuple[str, ...]:
         pasos.append("empezo")
     if antes != "confirmacion" and despues == "confirmacion":
         pasos.append("termino")  # corregir un dato y volver a confirmar lo cuenta otra vez
-    if clave in _PASO_DE_LA_RESPUESTA:
+    repetido = antes == despues == "cierre"  # el enlace otra vez no es otro que califica
+    if clave in _PASO_DE_LA_RESPUESTA and not repetido:
         pasos.append(_PASO_DE_LA_RESPUESTA[clave])
     return tuple(pasos)
 
@@ -75,7 +76,9 @@ def responder_calificando(
     if conv.estado == "cierre" and not nuevos.vacio():  # trae datos: es otro pedido
         conv = replace(conv, estado="pedido", slots=Slots(), fallos=0)
     elif conv.estado == "cierre":
-        # Ya tiene el enlace: no se saluda ni se pide nada de nuevo (#517).
+        # No se saluda ni se pide nada de nuevo (#517). Se repite el enlace: pudo no haber llegado.
+        if regla.califica(conv.slots, catalogo):
+            return _resultado(conv, catalogo, regla)
         return Paso(conv, contestar(conv, "ya_tenes_enlace", catalogo))
     return _en_curso(conv, texto, nuevos, intencion, catalogo, regla)
 
