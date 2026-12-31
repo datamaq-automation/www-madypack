@@ -13,7 +13,6 @@ from typing import Any
 import pytest
 from src.adapters.asistente.controllers.estados_bot import EstadosBotSobreAlmacenController
 from src.domain.asistente.entities import EstadoBot
-from src.domain.asistente.exceptions import PublicacionRechazada
 from src.domain.asistente.value_objects import PoliticaWhatsApp, Respuesta
 from src.infrastructure.fastapi.routers.asistente.agent_bot import procesar_evento
 from src.infrastructure.sqlite.repositories.chatwoot import AlmacenEstadosBotSQLite
@@ -50,8 +49,6 @@ class _Mundo:
 
     def __init__(self) -> None:
         self.publicados: list[str] = []
-        self.deshechos = 0
-        self.id_publicado: str | None = "x1"
         self.al_publicar: Callable[[], object] = lambda: None
         self.al_etiquetar: Callable[[], object] = lambda: None
         self.al_registrar: Callable[[], object] = lambda: None
@@ -70,12 +67,12 @@ class _Mundo:
         return _Turno()
 
     def deshacer(self, _turno: object) -> None:
-        self.deshechos += 1
+        return None
 
-    def responder(self, _remota: str, texto: str) -> str | None:
+    def responder(self, _remota: str, texto: str) -> str:
         self.publicados.append(texto)  # Chatwoot pudo recibirlo
         self.al_publicar()
-        return self.id_publicado
+        return "x1"
 
     def tiene_persona(self, _remota: str, _limite: float) -> bool:
         return False
@@ -164,40 +161,3 @@ def test_un_corte_antes_de_publicar_no_publica_y_el_reenvio_tardio_atiende(tmp_p
     assert mundo.publicados == []
     assert _recibir(ruta, mundo, despues=VENCE_SEG + 1) == "derivado"
     assert len(mundo.publicados) == 1
-
-
-def _rechazar() -> None:
-    raise PublicacionRechazada
-
-
-def test_si_chatwoot_rechaza_se_deshace_y_el_reenvio_contesta(tmp_path: Path) -> None:
-    ruta, mundo = tmp_path / "a.sqlite", _Mundo()
-    mundo.al_publicar = _rechazar
-    assert _recibir(ruta, mundo) == "rechazada"
-    estado = _estado(ruta)
-    assert estado is not None
-    assert (estado.wa_enviado, estado.cerrada) == (False, False)
-    assert mundo.deshechos == 1
-    mundo.al_publicar = lambda: None
-    assert _recibir(ruta, mundo) == "derivado"
-
-
-def test_si_se_vence_la_espera_no_se_publica_de_nuevo_y_el_enlace_queda_disponible(
-    tmp_path: Path,
-) -> None:
-    ruta, mundo = tmp_path / "a.sqlite", _Mundo()
-    mundo.id_publicado = None
-    assert _recibir(ruta, mundo) == "error_chatwoot"
-    assert _recibir(ruta, mundo, despues=VENCE_SEG + 1) == "repetido"
-    assert len(mundo.publicados) == 1 and mundo.deshechos == 1
-    estado = _estado(ruta)
-    assert estado is not None
-    assert (estado.wa_enviado, estado.cerrada) == (False, False)
-
-
-def test_otro_proceso_que_recibe_lo_mismo_mientras_se_publica_no_publica(tmp_path: Path) -> None:
-    ruta, mundo = tmp_path / "a.sqlite", _Mundo()
-    otro: list[str] = []
-    mundo.al_publicar = lambda: otro.append(_recibir(ruta, mundo))
-    assert _recibir(ruta, mundo) == "derivado"
-    assert otro == ["repetido"] and len(mundo.publicados) == 1

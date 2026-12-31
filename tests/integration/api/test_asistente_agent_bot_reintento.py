@@ -15,6 +15,7 @@ from src.adapters.asistente.controllers.estados_bot import (
     TurnosBotMemoriaController,
 )
 from src.adapters.asistente.gateways.faq_yaml import cargar_textos
+from src.application.asistente.use_cases import agent_bot
 from src.application.asistente.use_cases.conversar import Conversar
 from src.domain.asistente.exceptions import PublicacionRechazada
 from src.domain.asistente.services.califica import ReglaCalifica
@@ -109,6 +110,7 @@ def test_tras_un_rechazo_el_reenvio_del_mismo_mensaje_trae_el_enlace() -> None:
     chat = _por_confirmar()
     chat.falla = "rechazo"
     assert chat.escribir("sí", id_=50) == "rechazada"
+    assert not chat.estados.obtener("5").cerrada  # type: ignore[union-attr]
     assert chat.escribir("sí", id_=50) == "derivado"
     assert chat.llegados[-1].endswith("wa:enlace")
 
@@ -154,16 +156,8 @@ def test_si_algo_falla_antes_de_publicar_el_reenvio_trae_el_enlace(
     chat = _por_confirmar()
     if donde == "al_guardar":
         _fallar_una_vez(monkeypatch, chat.estados, "guardar")
-    else:  # la lectura de quién calló al bot, ya con la respuesta armada
-        lecturas = chat.estados.obtener
-        veces = count(1)
-
-        def obtener(remota_id: str) -> Any:
-            if next(veces) == 2:
-                raise OSError("falla pasajera")
-            return lecturas(remota_id)
-
-        monkeypatch.setattr(chat.estados, "obtener", obtener)
+    else:
+        _fallar_una_vez(monkeypatch, agent_bot, "texto_de_respuesta")
     with pytest.raises(OSError, match="pasajera"):
         chat.escribir("sí", id_=50)
     assert chat.escribir("sí", id_=50) == "derivado"
