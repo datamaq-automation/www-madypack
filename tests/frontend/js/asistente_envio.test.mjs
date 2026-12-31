@@ -13,6 +13,7 @@ function nodo() {
     hijos: [], hidden: true, dataset: {}, oyentes: {}, value: "", textContent: "",
     appendChild(h) { this.hijos.push(h); },
     replaceChildren() { this.hijos = []; },
+    remove() { this.quitado = true; },
     setAttribute() {}, focus() {}, querySelector: () => null,
     addEventListener(e, f) { this.oyentes[e] = f; },
   };
@@ -57,6 +58,7 @@ async function probar(t, disparar) {
     assert.deepEqual(reportes.filter((r) => r === "envio_fallido"), ["envio_fallido"]);
     assert.equal(c.lista.hijos.at(-1).textContent, AVISO);
     assert.ok(c.campo.value, "lo que no se pudo enviar vuelve al campo");
+    assert.ok(c.lista.hijos.at(-2).quitado, "al reenviar no se ve dos veces");
     /* No queda bloqueado: se puede mandar otro mensaje. */
     c.campo.value = "de nuevo";
     c.form.oyentes.submit({ preventDefault() {} });

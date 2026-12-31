@@ -196,6 +196,13 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     sesionEnCurso ??= intentarConectar().finally(() => { sesionEnCurso = null; });
     return sesionEnCurso;
   }
+  /* No se envió: lo escrito vuelve al campo y sale de la lista, así al reenviar no se ve dos veces.
+   * Si ya hay otro texto en el campo, el mensaje queda en la lista para no perderlo. */
+  function devolverAlCampo(texto, enviada) {
+    if (campo.value) return;
+    campo.value = texto;
+    enviada?.remove();
+  }
   async function enviar(texto) {
     if (enviando) return;
     /* Quien escribe sigue en el campo; quien tocó una opción va a los mensajes (sin abrir el teclado). */
@@ -206,11 +213,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
       const enviada = burbuja(texto, 'mp-asistente__burbuja--cliente');
       if (!conectada && !(await abrirSesion())) {
         reportar('envio_fallido');
-        /* No se envió: lo escrito vuelve al campo, salvo que ya haya otro texto. */
-        if (!campo.value) {
-          campo.value = texto;
-          enviada.remove();
-        }
+        devolverAlCampo(texto, enviada);
         return;
       }
       let respuesta;
@@ -220,7 +223,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
         /* No se relanza: quien llama no espera la promesa. mostrar() avisa del error en el chat. */
         respuesta = { error: true };
       }
-      if (respuesta.error) { reportar('envio_fallido'); campo.value ||= texto; }   // no se pierde lo escrito
+      if (respuesta.error) { reportar('envio_fallido'); devolverAlCampo(texto, enviada); }
       mostrar(respuesta);
     } finally {
       fijarOcupado(false);
