@@ -33,6 +33,7 @@ from src.infrastructure.cli.exportar_cotizaciones import DIRECTORIO_SALIDA_POR_D
 from src.infrastructure.cli.reloj import RelojSistema
 from src.infrastructure.cli.respaldar_base import DESTINO_POR_DEFECTO
 from src.infrastructure.settings.config import cargar_ajustes
+from src.infrastructure.sqlite.repositories.csp import ConteosCspSQLite
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,6 +127,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         ahora,
         args.simular,
     )
+    if not args.simular and ajustes.ruta_csp_informes.is_file():
+        conteos = ConteosCspSQLite(ajustes.ruta_csp_informes)
+        print(f"conteos de CSP borrados: {conteos.purgar(ahora.date())}")
     verbo = "se borrarían" if resumen.simulado else "borradas"
     b = resumen.base
     print(f"momento (UTC): {resumen.ahora.isoformat()}")

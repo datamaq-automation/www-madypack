@@ -144,6 +144,12 @@ politica="$(sed -n 's/^Header always set Content-Security-Policy-Report-Only "\(
 politica="${politica/__HASHES_IMPORTMAP__/"$hashes_csp"}"
 [[ "$politica" == *"script-src 'self' "* && "$politica" != *__* ]] \
   || die "la plantilla de la CSP no tiene la forma esperada"
+# Informes (#50): solo si la ruta está encendida en el .env de la app (CSP_INFORMES_HABILITADO).
+case "${MADY_CSP_INFORMES:-false}" in
+  true) politica="$politica; report-uri /api/csp-informe" ;;
+  false) ;;
+  *) die "MADY_CSP_INFORMES debe ser true o false" ;;
+esac
 LC_ALL=C
 [[ "$politica" =~ ^[\ -~]+$ && "$politica" != *[\"\\]* ]] || die "la política CSP tiene caracteres no permitidos"
 printf '%s' "$politica" > "$csp_politica" || die "no se pudo escribir $csp_politica"

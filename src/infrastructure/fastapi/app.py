@@ -45,6 +45,7 @@ from src.domain.cotizaciones.ports import (
 )
 from src.infrastructure.cli.reloj import RelojSistema
 from src.infrastructure.cli.version import commit_desplegado
+from src.infrastructure.composicion.csp import montar as montar_csp
 from src.infrastructure.fastapi.dependencies import constructor_precios
 from src.infrastructure.fastapi.dependencies.constructor_precios import SinConfiguracion
 from src.infrastructure.fastapi.dependencies.despachador import DespachadorEnHilos
@@ -217,6 +218,7 @@ def crear_app(
             verificar_db=_verificador_db(repo),
         )
     )
+    montar_csp(app, ajustes, reloj)
     if ajustes.es_whatsapp is False:
         app.include_router(_router_asistente(ajustes, repo, reloj, fuente, catalogo, caso))
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
