@@ -55,6 +55,14 @@ MOTIVO_POR_TOMA: Final[Mapping[TomaDeTurno, str]] = {
 }
 
 
+def _contar_orden(decision: DecisionBotResponse, tarde: bool) -> DecisionBotResponse:
+    """Cuenta el mensaje que se atiende después de otro enviado más tarde. Sin ids ni texto."""
+    if not tarde or decision.reintentar:
+        return decision
+    log.warning("agent bot: orden caso=invertido")
+    return replace(decision, pasos=(*decision.pasos, "orden_invertido"))
+
+
 @dataclass(slots=True)
 class _Entrante:
     """Un mensaje del visitante y quién lo tomó. Sin `id` no hay cómo reconocer un reenvío."""
@@ -185,7 +193,8 @@ class ResponderVisitanteUseCase:
         if not self._turnos.tomar_conversacion(entrante.remota_id, entrante.dueno, espera_seg):
             return DecisionBotResponse(False, OCUPADO, reintentar=True)
         try:
-            return self._atender(entrante)
+            tarde = self._turnos.hay_posterior(entrante.remota_id, entrante.id)
+            return _contar_orden(self._atender(entrante), tarde)
         finally:
             self._turnos.soltar_conversacion(entrante.remota_id, entrante.dueno)
 
