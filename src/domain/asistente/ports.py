@@ -137,6 +137,10 @@ class TurnosBotRepository(Protocol):
         """Toma el mensaje, en una sola operación, o dice por qué no se puede."""
         ...
 
+    def hay_posterior(self, remota_id: str, mensaje_id: str) -> bool:
+        """Si ya se atendió un mensaje de la conversación enviado después de este."""
+        ...
+
     def terminar(self, mensaje_id: str, dueno: str) -> None:
         """Marca el mensaje como atendido: un reenvío ya no se contesta."""
         ...
