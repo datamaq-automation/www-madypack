@@ -257,6 +257,8 @@ def _textos_vigentes(ajustes: Ajustes) -> dict[str, str]:
     textos = cargar_textos()
     if _regla_califica(ajustes) is not None:  # nadie contesta después: sin esa promesa
         textos |= {clave: textos[f"califica_{clave}"] for clave in ("faq_logo", "faq_plazos")}
+    url = ajustes.asistente_url_sitio.rstrip("/")
+    textos["formulario"] = textos["formulario"].replace("{url}", f"{url}/#cotizar") if url else ""
     return textos
 
 

@@ -198,7 +198,8 @@ class ConversarUseCase:
                 respuesta = contestar(conversacion, f"faq_{faq_id}", self._catalogo)
                 return Paso(conversacion, respuesta)
         paso = self._responder(conversacion, analizado, slots, intencion)
-        if paso.conversacion.fallos > conversacion.fallos:
+        # El recorrido que califica cuenta los fallos, pero no guarda lo que escribió.
+        if self._regla is None and paso.conversacion.fallos > conversacion.fallos:
             self._repo.registrar_no_entendido(enmascarado, self._reloj.ahora())
         if paso.conversacion.estado == "precio":
             paso = con_precio(paso.conversacion, self._cotizador.precio(paso.conversacion.slots))
