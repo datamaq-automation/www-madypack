@@ -3,7 +3,7 @@
 
 import { crearGrabador } from './audio.js';
 import { llenarBurbuja } from './burbujas.js';
-import { crearConversacion, pedirJson } from './cliente.js';
+import { conReintento, crearConversacion, pedirJson } from './cliente.js';
 import { atribucionDesdeUrl, mostrarAviso, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
 import { crearVerificacion } from './verificacion.js';
@@ -203,6 +203,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     campo.value = texto;
     enviada?.remove();
   }
+  const reabrirSesion = () => { conectada = false; return abrirSesion(); };
   async function enviar(texto) {
     if (enviando) return;
     /* Quien escribe sigue en el campo; quien tocó una opción va a los mensajes (sin abrir el teclado). */
@@ -218,7 +219,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
       }
       let respuesta;
       try {
-        respuesta = await conversacion.decir(texto);
+        respuesta = await conReintento(() => conversacion.decir(texto), reabrirSesion);
       } catch {
         /* No se relanza: quien llama no espera la promesa. mostrar() avisa del error en el chat. */
         respuesta = { error: true };
@@ -304,7 +305,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     fijarOcupado(true);
     try {
       burbujaAudio(archivo);
-      mostrar(await conversacion.enviarAudio(archivo));
+      mostrar(await conReintento(() => conversacion.enviarAudio(archivo), reabrirSesion));
     } finally {
       fijarOcupado(false);
       recuperarFoco(micBtn && !micBtn.hidden ? micBtn : lista);
