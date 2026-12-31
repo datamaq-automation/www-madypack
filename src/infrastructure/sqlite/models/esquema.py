@@ -64,6 +64,8 @@ def agregar_columnas_faltantes(con: sqlite3.Connection, plazo_meses: int) -> Non
         # Canal de entrada (SPEC 20). Las filas anteriores quedan «formulario» por el DEFAULT: no
         # se reescribe ningún dato.
         "canal_entrada": "TEXT NOT NULL DEFAULT 'formulario'",
+        # Cuándo salió el recordatorio interno de una consulta sin marcar (#556).
+        "recordatorio_en": "TEXT",
     }
     for columna, tipo in nuevas.items():
         if columna not in existentes:

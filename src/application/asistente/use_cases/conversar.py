@@ -23,7 +23,7 @@ from src.domain.asistente.services.califica import (
     pasos_del_turno,
     responder_calificando,
 )
-from src.domain.asistente.services.cantidad import cantidad_clara
+from src.domain.asistente.services.cantidad import cantidad_clara, sin_numeros_ajenos
 from src.domain.asistente.services.dcg import parsear_dcg
 from src.domain.asistente.services.dialogo import (
     IndiceFaq,
@@ -115,7 +115,12 @@ class ConversarUseCase:
         pasos: tuple[str, ...] = ()
         if self._regla is not None:
             pasos = pasos_del_turno(conversacion.estado, siguiente.estado, paso.respuesta.clave)
-        return Turno(id_, paso.respuesta, siguiente.estado, sigue, pasos)
+        return Turno(id_, paso.respuesta, siguiente.estado, sigue, pasos, conversacion)
+
+    def deshacer(self, turno: Turno) -> None:
+        """La respuesta no llegó: la conversación vuelve a como estaba antes del mensaje."""
+        if turno.previa is not None:
+            self._repo.guardar(turno.id, turno.previa, self._reloj.ahora())
 
     def execute(self, id_: str, texto: str) -> Turno | None:
         return self.mensaje(id_, texto)
@@ -191,6 +196,8 @@ class ConversarUseCase:
         if tema is not None:
             sin_cantidad = tuple(c for c in slots.conflictos if c != "cantidad")
             slots = replace(slots, cantidad=None, conflictos=sin_cantidad)
+        else:
+            slots = sin_numeros_ajenos(slots, analizado)
         intencion = self._clasificar_intencion(enmascarado, analizado, slots)
         if slots.vacio() and intencion != "persona" and conversacion.estado in self._con_faq:
             faq_id = self._buscar_faq(enmascarado, analizado) or tema

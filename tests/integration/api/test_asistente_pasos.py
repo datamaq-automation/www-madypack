@@ -37,6 +37,7 @@ HOY = date(2030, 1, 15)
         ("saludo", "confirmacion", "confirmar", ("empezo", "termino")),
         ("cierre", "pedido", "preguntar_medida", ("empezo",)),
         ("cierre", "cierre", "ya_tenes_enlace", ()),
+        ("cierre", "cierre", "califica", ()),
         ("pedido", "confirmacion", "confirmar", ("termino",)),
         ("confirmacion", "confirmacion", "faq_envios", ()),
         ("confirmacion", "cierre", "califica", ("califico",)),

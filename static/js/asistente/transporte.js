@@ -12,6 +12,7 @@ export function crearTransporte({
   alError = () => {},
 }) {
   let cursorOperador = 0;
+  let delCursor = null;   // conversación a la que pertenece el cursor
   let temporizador = null;
   let socket = null;
 
@@ -28,7 +29,18 @@ export function crearTransporte({
     if (temporizador && typeof temporizador.unref === 'function') temporizador.unref();
   }
 
+  /* Otra conversación: se suelta lo de la anterior y se cuenta desde cero. */
+  function soltarLaAnterior() {
+    if (delCursor !== null && delCursor !== conversacion.id) {
+      if (socket) { socket.onclose = null; socket.close(); socket = null; }
+      if (temporizador !== null) { clearInterval(temporizador); temporizador = null; }
+      cursorOperador = 0;
+    }
+    delCursor = conversacion.id ?? null;
+  }
+
   async function iniciar() {
+    soltarLaAnterior();
     if (socket !== null || temporizador !== null) return;
     let chatwootActivo = false;
     if (typeof globalThis.fetch === 'function') {

@@ -11,6 +11,7 @@ import logging
 import secrets
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from functools import partial
 from pathlib import Path
 
@@ -54,7 +55,9 @@ from src.infrastructure.fastapi.dependencies.endurecimiento import (
     RequestIdMiddleware,
 )
 from src.infrastructure.fastapi.dependencies.ip_cliente import IpConfig, parsear_redes
+from src.infrastructure.fastapi.dependencies.vigencia import VencimientoConversaciones
 from src.infrastructure.fastapi.routers.cotizaciones import crear_router
+from src.infrastructure.fastapi.routers.seguimiento import montar_seguimiento
 from src.infrastructure.plantillas.entorno import renderizar as renderizar_plantilla
 from src.infrastructure.settings.config import (
     RAIZ_REPO,
@@ -65,6 +68,7 @@ from src.infrastructure.settings.config import (
 from src.infrastructure.settings.logger import configurar_logging
 from src.infrastructure.sqlite.models.utiles import sqlite_disponible
 from src.infrastructure.sqlite.repositories.sqlite import RepositorioSQLite
+from src.infrastructure.sqlite.repositories.vigencia import ActividadSQLite
 from starlette.concurrency import run_in_threadpool
 
 log = logging.getLogger("cotizaciones")
@@ -220,6 +224,13 @@ def crear_app(
     importlib.import_module("src.infrastructure.composicion.csp").montar(app, ajustes, reloj)
     if ajustes.es_whatsapp is False:
         app.include_router(_router_asistente(ajustes, repo, reloj, fuente, catalogo, caso))
+        app.add_middleware(
+            VencimientoConversaciones,
+            actividad=ActividadSQLite(ajustes.ruta_base_datos),
+            plazo=timedelta(hours=ajustes.asistente_vigencia_horas),
+            ahora=reloj.ahora,
+        )
+    montar_seguimiento(app, ajustes, reloj)
     # Cabeceras y límite de cuerpo para toda la app (el middleware más externo va último).
     app.add_middleware(NoGuardarEnCache)
     app.add_middleware(LimiteCuerpo)

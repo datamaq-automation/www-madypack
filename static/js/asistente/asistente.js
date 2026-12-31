@@ -3,11 +3,12 @@
 
 import { crearGrabador } from './audio.js';
 import { llenarBurbuja } from './burbujas.js';
-import { crearConversacion, pedirJson } from './cliente.js';
+import { conReintento, crearConversacion, pedirJson } from './cliente.js';
 import { atribucionDesdeUrl, mostrarAviso, renderizarFormularioContacto } from './contacto.js';
 import { crearTransporte } from './transporte.js';
 import { crearVerificacion } from './verificacion.js';
 import { renderizarVistaPreviaLogo } from './vista_previa_logo.js';
+import { vigilarVista } from './vista.js';
 import { crearReportador, enviarReporteEnRed, versionDelScript } from './reporte.js';
 import { esEnlaceDeMadybot, eventosDePasos, nuevoIdDeMedicion, EVENTO_WHATSAPP_MADYBOT, motivoDelEnlace, TEXTO_ENLACE_WHATSAPP } from '../medicion/whatsapp-madybot.js';
 
@@ -31,6 +32,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
   const micBtn = form.querySelector('.mp-asistente__mic-btn');
   const grabador = crearGrabador();
   abrir.hidden = false;
+  const { irAlUltimoMensaje } = vigilarVista({ panel, lista });
 
   const registrar = (nombre, datos) => {
     if (typeof globalThis.mpTrack === 'function') globalThis.mpTrack(nombre, datos);
@@ -48,13 +50,6 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     return sec ? (sec.id || sec.tagName.toLowerCase()) : 'otro';
   };
 
-  /* Muestra el último mensaje; si no entra entero, desde su comienzo. */
-  function irAlUltimoMensaje() {
-    if (typeof lista.scrollTop !== 'number' || typeof lista.scrollHeight !== 'number') return;
-    const ultimo = lista.lastElementChild;
-    const comienzo = ultimo ? ultimo.offsetTop - lista.offsetTop : NaN;
-    lista.scrollTop = ultimo && ultimo.offsetHeight > lista.clientHeight ? comienzo : lista.scrollHeight;
-  }
   /* Al deshabilitar o quitar el control con foco, el foco cae en <body>: se pierde el lugar y Escape deja
    * de cerrar el panel. Solo se recupera si se perdió, sin sacarlo de donde lo haya puesto la persona. */
   function recuperarFoco(destino) {
@@ -115,6 +110,21 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     if (submitBtn) submitBtn.disabled = estado;
     if (audioBtn) audioBtn.disabled = estado;
     if (micBtn) micBtn.disabled = estado;
+  }
+  /* Enter durante un envío: el texto queda en el campo y sale al terminar, si no se tocó. Se toma la
+   * tecla porque con el botón deshabilitado el navegador no dispara «submit». */
+  let enEspera = null;
+  campo.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Enter' || evento.isComposing || !enviando) return;
+    evento.preventDefault();
+    enEspera = campo.value;
+  });
+  function enviarEnEspera(salioBien) {
+    const texto = enEspera;
+    enEspera = null;
+    if (!salioBien || !texto?.trim() || campo.value !== texto) return;
+    campo.value = '';
+    enviar(texto);
   }
   function mostrar(r) {
     dibujarRespuesta(r);
@@ -203,12 +213,14 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
     campo.value = texto;
     enviada?.remove();
   }
+  const reabrirSesion = () => { conectada = false; return abrirSesion(); };
   async function enviar(texto) {
     if (enviando) return;
     /* Quien escribe sigue en el campo; quien tocó una opción va a los mensajes (sin abrir el teclado). */
     const destino = botones.contains && botones.contains(doc.activeElement) ? lista : campo;
     if (submitBtn && doc.activeElement === submitBtn) campo.focus();
     fijarOcupado(true);
+    let salioBien = false;
     try {
       const enviada = burbuja(texto, 'mp-asistente__burbuja--cliente');
       if (!conectada && !(await abrirSesion())) {
@@ -218,16 +230,18 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
       }
       let respuesta;
       try {
-        respuesta = await conversacion.decir(texto);
+        respuesta = await conReintento(() => conversacion.decir(texto), reabrirSesion);
       } catch {
         /* No se relanza: quien llama no espera la promesa. mostrar() avisa del error en el chat. */
         respuesta = { error: true };
       }
       if (respuesta.error) { reportar('envio_fallido'); devolverAlCampo(texto, enviada); }
       mostrar(respuesta);
+      salioBien = !respuesta.error;
     } finally {
       fijarOcupado(false);
       recuperarFoco(destino);
+      enviarEnEspera(salioBien);
     }
   }
   const transporte = crearTransporte({
@@ -294,7 +308,7 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
   });
   form.addEventListener('submit', (evento) => {
     evento.preventDefault();
-    if (enviando) return;   // lo escrito mientras tanto queda en el campo
+    if (enviando) return;
     const texto = campo.value;
     campo.value = '';
     if (texto.trim()) enviar(texto);
@@ -302,12 +316,16 @@ export function montar(doc, conversacion, { avisoMs = AVISO_MS, ...topes } = {})
   async function enviarClip(archivo) {
     if (!archivo || enviando) return;
     fijarOcupado(true);
+    let salioBien = false;
     try {
       burbujaAudio(archivo);
-      mostrar(await conversacion.enviarAudio(archivo));
+      const respuesta = await conReintento(() => conversacion.enviarAudio(archivo), reabrirSesion);
+      mostrar(respuesta);
+      salioBien = !respuesta?.error;
     } finally {
       fijarOcupado(false);
       recuperarFoco(micBtn && !micBtn.hidden ? micBtn : lista);
+      enviarEnEspera(salioBien);
     }
   }
   if (audioBtn && audioInput && typeof conversacion.enviarAudio === 'function') {

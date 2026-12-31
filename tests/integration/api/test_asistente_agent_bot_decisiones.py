@@ -60,6 +60,9 @@ class _Mundo:
         self.diario.append(("iniciar", turno.id))
         return turno
 
+    def deshacer(self, turno: _Turno) -> None:
+        self.diario.append(("deshacer", turno.id))
+
     def estado_actual(self, _sesion: str) -> str | None:
         return self.estado_motor
 
@@ -324,13 +327,16 @@ def test_sin_poder_leer_etiquetas_no_contesta_ni_guarda() -> None:
 # --- Fallas
 
 
-def test_hoy_si_falla_la_publicacion_queda_como_derivado_sin_etiqueta_ni_aviso() -> None:
+def test_si_no_se_sabe_si_el_enlace_salio_vuelve_al_paso_anterior() -> None:
     mundo = _Mundo(_Turno("derivar_sin_precio", "derivada"))
     mundo.publica = False
     respondio, motivo, diario = mundo.recibir(_visitante())
     assert (respondio, motivo) == (False, "error_chatwoot")
-    assert diario[2:] == [("responder", REMOTA, f"No tengo el precio.\nwa:{REMOTA}:sin_precio")]
-    assert mundo.guardado() == _estado(wa_enviado=True, motivo_wa="sin_precio", cerrada=True)
+    assert diario[2:] == [
+        ("responder", REMOTA, f"No tengo el precio.\nwa:{REMOTA}:sin_precio"),
+        ("deshacer", "t"),
+    ]
+    assert mundo.guardado() == _estado()
 
 
 def test_una_clave_sin_texto_no_publica_nada() -> None:

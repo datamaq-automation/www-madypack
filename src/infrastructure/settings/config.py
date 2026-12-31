@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import re
 from collections.abc import Mapping
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -23,8 +25,7 @@ RUTA_ENV = RAIZ_REPO
 
 
 def _https_o_loopback(valor: str, variable: str) -> str:
-    """https, o http solo hacia loopback: el token de xubio viaja como Bearer y la dirección del
-    sitio se le muestra al público."""
+    """https, o http solo hacia loopback: el token de xubio viaja como Bearer."""
     if not valor:
         return valor
     mensaje = (
@@ -50,7 +51,62 @@ def _https_o_loopback(valor: str, variable: str) -> str:
     raise ValueError(mensaje)
 
 
-class Ajustes(BaseSettings):
+# Nombres separados por puntos: descarta los marcadores sin completar de los ejemplos.
+_HOST_COMPLETO = re.compile(r"[\w-]+(\.[\w-]+)+")
+
+
+def _https_completa(valor: str) -> str:
+    """La dirección del sitio se le muestra al público: un enlace roto no puede pasar."""
+    if not valor:
+        return valor
+    mensaje = (
+        "ASISTENTE_URL_SITIO debe ser una dirección https completa, como https://www.ejemplo.com, "
+        "sin usuario, consulta ni #. Vacía, no se ofrece el formulario"
+    )
+    try:
+        partes = urlsplit(valor)
+        partes.port  # noqa: B018  (valida el puerto: lanza ValueError si es inválido)
+    except ValueError:
+        raise ValueError(mensaje) from None
+    sobra = partes.username or partes.password or partes.query or partes.fragment
+    completa = _HOST_COMPLETO.fullmatch(partes.hostname or "") is not None
+    if partes.scheme != "https" or not completa or sobra or any(c.isspace() for c in valor):
+        raise ValueError(mensaje)
+    return valor
+
+
+class AjustesSeguimiento(BaseSettings):
+    # Página «Ya respondí». Vacío: apagado.
+    seguimiento_secreto: SecretStr = SecretStr("")
+    # Recordatorio interno. Vacío: apagado. Las consultas anteriores a esta fecha no cuentan.
+    recordatorio_desde: str = ""
+    recordatorio_dias_habiles: int = Field(default=1, ge=1, le=30)
+    # Fechas AAAA-MM-DD separadas por comas.
+    recordatorio_feriados: str = ""
+    recordatorio_tope: int = Field(default=20, ge=1, le=200)
+
+    @field_validator("recordatorio_desde")
+    @classmethod
+    def _una_fecha(cls, valor: str) -> str:
+        if valor.strip():
+            date.fromisoformat(valor.strip())
+        return valor.strip()
+
+    @field_validator("recordatorio_feriados")
+    @classmethod
+    def _fechas_validas(cls, valor: str) -> str:
+        for texto in valor.split(","):
+            if texto.strip():
+                date.fromisoformat(texto.strip())
+        return valor.strip()
+
+    @property
+    def feriados(self) -> frozenset[date]:
+        textos = (t.strip() for t in self.recordatorio_feriados.split(","))
+        return frozenset(date.fromisoformat(t) for t in textos if t)
+
+
+class Ajustes(AjustesSeguimiento):
     # hide_input_in_errors: un error de validación no repite el valor recibido (URL con
     # credenciales, claves): un arranque fallido no deja secretos en el log.
     model_config = SettingsConfigDict(
@@ -114,6 +170,9 @@ class Ajustes(BaseSettings):
     asistente_motivos_whatsapp: str = (
         "precio_con_datos,fuera_de_catalogo,sin_precio,no_entiende,pedido_cliente"
     )
+
+    # Horas sin actividad tras las que una conversación del chat deja de atenderse. No borra nada.
+    asistente_vigencia_horas: int = Field(default=24, ge=1)
 
     # Recorrido que califica el pedido y da el WhatsApp de ventas, sin contacto ni precio. Apagado.
     # Requiere el Agent Bot; con él, los motivos de arriba no se usan.
@@ -204,6 +263,8 @@ class Ajustes(BaseSettings):
     @field_validator("xubio_api_url", "asistente_url_sitio")
     @classmethod
     def _url_segura(cls, valor: str, info: ValidationInfo) -> str:
+        if info.field_name == "asistente_url_sitio":
+            return _https_completa(valor)
         return _https_o_loopback(valor, str(info.field_name).upper())
 
     @property
