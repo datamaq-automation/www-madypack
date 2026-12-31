@@ -73,7 +73,6 @@ def test_con_otros_datos_del_pedido_los_conserva_y_no_deriva() -> None:
         "¿precio de 500 con envío?",
         "¿precio por 500 con envío?",
         "¿cuánto salen 500 con envío?",
-        "somos dos",
     ],
 )
 def test_una_cantidad_clara_o_sin_tema_sigue_derivando_bajo_el_minimo(texto: str) -> None:

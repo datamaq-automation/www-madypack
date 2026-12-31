@@ -23,7 +23,7 @@ from src.domain.asistente.services.califica import (
     pasos_del_turno,
     responder_calificando,
 )
-from src.domain.asistente.services.cantidad import cantidad_clara
+from src.domain.asistente.services.cantidad import cantidad_clara, con_cantidad_dada
 from src.domain.asistente.services.dcg import parsear_dcg
 from src.domain.asistente.services.dialogo import (
     IndiceFaq,
@@ -41,6 +41,7 @@ from src.domain.asistente.services.ngrams import ClasificadorNGrams
 from src.domain.asistente.services.segmentacion import segmentar_oraciones
 from src.domain.asistente.value_objects import (
     _PREGUNTAS_FRECUENTES,
+    REQUERIDOS,
     Respuesta,
     Slots,
     TextoNormalizado,
@@ -188,6 +189,14 @@ class ConversarUseCase:
             return intencion
         return self._buscar_faq(enmascarado, analizado)
 
+    def _solo_cantidad_dada(
+        self, conversacion: Conversacion, analizado: TextoNormalizado, slots: Slots
+    ) -> Slots:
+        """El número de una dirección o un código postal no es la cantidad."""
+        faltan = (c for c in REQUERIDOS if getattr(conversacion.slots, c) is None)
+        preguntada = conversacion.estado == "pedido" and next(faltan, None) == "cantidad"
+        return con_cantidad_dada(slots, analizado, self._lexico, preguntada)
+
     def _avanzar(self, conversacion: Conversacion, texto: str) -> Paso:
         enmascarado = enmascarar(texto)
         analizado = normalizar(enmascarado)
@@ -196,6 +205,8 @@ class ConversarUseCase:
         if tema is not None:
             sin_cantidad = tuple(c for c in slots.conflictos if c != "cantidad")
             slots = replace(slots, cantidad=None, conflictos=sin_cantidad)
+        else:
+            slots = self._solo_cantidad_dada(conversacion, analizado, slots)
         intencion = self._clasificar_intencion(enmascarado, analizado, slots)
         if slots.vacio() and intencion != "persona" and conversacion.estado in self._con_faq:
             faq_id = self._buscar_faq(enmascarado, analizado) or tema
