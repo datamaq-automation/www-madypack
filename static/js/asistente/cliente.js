@@ -90,6 +90,13 @@ export function crearConversacion(pedir) {
   };
 }
 
+/* Si la conversación ya no está en el servidor, se abre otra y se repite el pedido una sola vez. */
+export async function conReintento(pedido, reabrir) {
+  const r = await pedido();
+  if (!r?.inexistente) return r;
+  return (await reabrir()) ? pedido() : r;
+}
+
 export async function pedirJson(url, cuerpo, metodo = 'POST') {
   try {
     const opciones = {
